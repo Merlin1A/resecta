@@ -1,0 +1,75 @@
+import CoreGraphics
+import Foundation
+
+// Scan reads a scanned page's recognised lines through a confusable
+// correction (`OCRTextNormalizer`) so that "1OO-23-4567" reads as a number.
+// The same correction turns a number written only in the digits 0, 1, 5
+// and 8 into letters on a line whose label is letters: "Call 515-555-0181"
+// reads "Call SIS-SSS-OIBI", and no detector sees a phone. Scan therefore
+// also reads each line as Vision read it, and adds a result of that reading
+// only where no result of the corrected reading lies. The corrected
+// reading's results, their text and their counts stay as they were.
+extension DocumentSearcher {
+
+    /// One Scan result on a recognised page, with the UTF-16 range in the
+    /// page's joined text that it was found at.
+    struct OCRScanHit {
+        let result: SearchResult
+        let range: NSRange
+    }
+
+    /// The page's lines as Vision read them, laid out exactly as the
+    /// corrected page is (the same line starts, boxes and confidences), so a
+    /// range means the same place in either reading. The correction keeps a
+    /// line's UTF-16 length; a line where it would not reads corrected in
+    /// both. Nil when the correction changed no line, so the second reading
+    /// would list what the first did, and when the two do not describe the
+    /// same lines.
+    nonisolated static func uncorrectedOCRPage(
+        _ lines: [OCREngine.TextLine],
+        alongside corrected: OCRPageCache.NormalizedPage
+    ) -> OCRPageCache.NormalizedPage? {
+        guard lines.count == corrected.entries.count else { return nil }
+        var changed = false
+        var concat = ""
+        var entries: [OCRPageCache.NormalizedLineEntry] = []
+        entries.reserveCapacity(lines.count)
+        for (line, entry) in zip(lines, corrected.entries) {
+            let sameLength = line.text.utf16.count == entry.normalizedText.utf16.count
+            let text = sameLength ? line.text : entry.normalizedText
+            if text != entry.normalizedText { changed = true }
+            entries.append(OCRPageCache.NormalizedLineEntry(
+                start: entry.start,
+                normalizedText: text,
+                normalizedRect: entry.normalizedRect,
+                confidence: entry.confidence
+            ))
+            concat += text + "\n"
+        }
+        guard changed, concat.utf16.count == corrected.concatenated.utf16.count else { return nil }
+        return OCRPageCache.NormalizedPage(concatenated: concat, entries: entries)
+    }
+
+    /// The corrected reading's results, in their order, with each result of
+    /// the uncorrected reading that overlaps none of them placed among them
+    /// in page order.
+    nonisolated static func addUncorrectedReadingHits(
+        _ uncorrected: [OCRScanHit], to corrected: [OCRScanHit]
+    ) -> [SearchResult] {
+        var results = corrected.map(\.result)
+        for hit in uncorrected where !corrected.contains(where: { lieTogether($0, hit) }) {
+            insertInPageOrder(hit.result, into: &results)
+        }
+        return results
+    }
+
+    /// Whether two results lie on the same place: their ranges share a
+    /// character, or, for a result with no range of its own in the joined
+    /// text (an address assembled from separate lines), their boxes meet.
+    nonisolated static func lieTogether(_ a: OCRScanHit, _ b: OCRScanHit) -> Bool {
+        if a.range.length > 0, b.range.length > 0 {
+            return NSIntersectionRange(a.range, b.range).length > 0
+        }
+        return a.result.normalizedRect.intersects(b.result.normalizedRect)
+    }
+}
