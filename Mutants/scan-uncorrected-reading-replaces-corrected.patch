@@ -1,0 +1,18 @@
+Property: Every result of the corrected reading stays, with its corrected text; the uncorrected reading only adds.
+Area: Scan on a recognised page (the uncorrected reading)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ScanUncorrectedReadingTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedReadingTests)
+Must go red: RedactionEngineTests/ScanUncorrectedReadingTests eachLine [Phone: 2O8-555-O147]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -256,7 +256,7 @@
+         let raw = await piiOCRMatches(
+             normalizedPage: rawPage, page: page, pageIndex: pageIndex,
+             categories: categories, reportsToSinks: false)
+-        return Self.addUncorrectedReadingHits(raw, to: corrected)
++        return raw.map(\.result)
+     }
+ 
+     /// One recognition's lines through OCRTextNormalizer, joined with "\n",

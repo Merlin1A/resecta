@@ -1,0 +1,18 @@
+Property: Scan reads a recognised line as Vision read it as well as through the confusable correction, so a number written only in 0, 1, 5 and 8 after a label of letters is listed.
+Area: Scan on a recognised page (the uncorrected reading)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ScanUncorrectedReadingTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedReadingTests)
+Must go red: RedactionEngineTests/ScanUncorrectedReadingTests eachLine [Call 515-555-0181]; RedactionEngineTests/ScanUncorrectedReadingTests eachLine [Phone: 800-555-0100]; RedactionEngineTests/ScanUncorrectedReadingTests eachLine [SSN 515-50-1855]; RedactionEngineTests/ScanUncorrectedReadingTests detectionSweepListsTheNumberOnAPicturePage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -250,7 +250,7 @@
+         let corrected = await piiOCRMatches(
+             normalizedPage: correctedPage, page: page, pageIndex: pageIndex,
+             categories: categories, reportsToSinks: reportsToSinks)
+-        guard let rawPage = Self.uncorrectedOCRPage(lines, alongside: correctedPage) else {
++        guard false, let rawPage = Self.uncorrectedOCRPage(lines, alongside: correctedPage) else {
+             return corrected.map(\.result)
+         }
+         let raw = await piiOCRMatches(
