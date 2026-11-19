@@ -268,11 +268,13 @@ struct ScanUncorrectedReadingTests {
           .enabled(if: DocumentSearcher.readsFastOCRBeside, "only where the fast recognition is read beside the accurate one"))
     func fastReadMergeIsTheCorrectedReadings() async throws {
         let line = CGRect(x: 0.1, y: 0.5, width: 0.6, height: 0.05)
-        // Both corrected readings list the first number (the correction leaves
-        // it as it is); only the accurate read's uncorrected reading lists the
-        // second (corrected to SIS-SSS-OIBI). The fast read's box is a little
-        // off the accurate one, so the merge widens the first number's box.
-        let text = "(208) 555-0147 or 515-555-0181"
+        // A line that leans to letters, where only the first number carries a
+        // clear digit: both corrected readings list the first number (the
+        // correction leaves it as it is); only the accurate read's uncorrected
+        // reading lists the second (corrected to SIS-SSS-OIBI). The fast
+        // read's box is a little off the accurate one, so the merge widens the
+        // first number's box.
+        let text = "Home (208) 555-0147, call 515-555-0181"
         let accurate = [OCREngine.TextLine(text: text, normalizedRect: line, confidence: 0.9)]
         let fastBox = CGRect(x: 0.1, y: 0.49, width: 0.55, height: 0.06)
         let fast = [OCREngine.TextLine(text: text, normalizedRect: fastBox, confidence: 0.8)]
@@ -296,6 +298,21 @@ struct ScanUncorrectedReadingTests {
         #expect(added.count == 1)
         #expect(added.first?.normalizedRect == own.normalizedRect && added.first?.identityRect == own.identityRect,
                 "the addition keeps its own box: \(describe(added))")
+    }
+
+    @Test("Beside a fast read that lists the line's second number itself (a clear 7 keeps it a number), the uncorrected reading's number gives way: the fast read's number is listed, the accurate read's is not added",
+          .enabled(if: DocumentSearcher.readsFastOCRBeside, "only where the fast recognition is read beside the accurate one"))
+    func uncorrectedNumberGivesWayToTheFastRead() async throws {
+        let line = CGRect(x: 0.1, y: 0.5, width: 0.6, height: 0.05)
+        let accurate = [OCREngine.TextLine(text: "Home (208) 555-0147, call 515-555-0181", normalizedRect: line, confidence: 0.9)]
+        let fastBox = CGRect(x: 0.1, y: 0.49, width: 0.55, height: 0.06)
+        let fast = [OCREngine.TextLine(text: "Home (208) 555-0147, call 515-555-0187", normalizedRect: fastBox, confidence: 0.8)]
+        let results = await Self.scanWithFastRead(accurate, fast: fast)
+        print("[SCAN-READINGS] fast lists more: \(results.map { "\($0.matchedText) \($0.normalizedRect)" })")
+        #expect(results.contains { $0.matchedText.contains("555-0147") }, "the first number is listed")
+        #expect(results.contains { $0.matchedText.contains("515-555-0187") }, "the fast read's own second number is listed")
+        #expect(!results.contains { $0.matchedText.contains("515-555-0181") }, "the uncorrected reading's number is not added beside it")
+        #expect(!results.contains { $0.isUncorrectedReadingAddition }, "nothing on the line is an addition")
     }
 
     @Test("With no uncorrected results, the corrected results come back unchanged")
