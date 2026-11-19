@@ -21,6 +21,8 @@ extension DocumentSearcher {
         continuation: AsyncStream<SearchResult>.Continuation
     ) async {
         var totalYielded = 0
+        // The uncorrected reading's additions, counted apart from the limit.
+        var additionsYielded = 0
 
         for pageIndex in 0..<pageCount {
             if Task.isCancelled || totalYielded >= Self.resultCap { break }
@@ -219,15 +221,16 @@ extension DocumentSearcher {
                         }
                     }
                 }
-                emitCapped(await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: pageRects, includeOCR: options.includeOCR) {
-                    await self.scanPagePIIViaOCR(page: page, pageIndex: pageIndex, categories: categories) }, into: continuation, total: &totalYielded)
+                emitCappedScan(await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: pageRects, includeOCR: options.includeOCR) {
+                    await self.scanPagePIIViaOCR(page: page, pageIndex: pageIndex, categories: categories) },
+                    into: continuation, total: &totalYielded, additions: &additionsYielded)
             } else if options.includeOCR {
                 // OCR fallback: render page, OCR, then run PIIDetector on OCR text.
                 let ocrResults = await scanPagePIIViaOCR(
                     page: page, pageIndex: pageIndex,
                     categories: categories
                 )
-                emitCapped(ocrResults, into: continuation, total: &totalYielded)
+                emitCappedScan(ocrResults, into: continuation, total: &totalYielded, additions: &additionsYielded)
             } else if !pageHasRichTextLayer(pageIndex) {
                 // Scanned region (`.sparse`/`.none`) with OCR
                 // disabled: PII in the scanned body was not analyzed.

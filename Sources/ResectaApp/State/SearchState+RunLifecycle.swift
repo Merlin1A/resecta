@@ -143,25 +143,48 @@ extension SearchState {
     /// dropped and stops the run. The engine stops at the limit itself, so
     /// a run at the limit most often stops at its stream's end
     /// (`runEndsCancelled`).
+    /// A match Scan's uncorrected reading added counts apart, by match,
+    /// under a limit of its own, and never takes a counted match's place.
     /// `run` names the run the result belongs to (the token
     /// `beginRun()` handed its consumer); a result from a superseded
     /// run is dropped before anything below sees it. A caller that
     /// holds no token — a direct seed — appends to the current run.
     func appendResult(_ result: SearchResult, run: Int? = nil) {
         if let run, run != runToken { return }
-        // Matches never outnumber rows, so they are counted only once
-        // the rows reach the limit.
-        if results.count + pendingResults.count >= DocumentSearcher.maxResults {
-            let listed = listedMatchKeys()
-            if listed.count >= DocumentSearcher.maxResults, !listed.contains(Self.occurrenceKey(result)) {
-                markCapReached()  // a new match past the limit is dropped
-                return
+        if result.isUncorrectedReadingAddition {
+            // Scan's addition from a line read as Vision read it: counted
+            // apart from the limit, by match as the limit counts, under a
+            // limit of its own, so it never takes a corrected-reading
+            // match's place. Past its own limit a new match is dropped and
+            // the notice shows; the scan goes on.
+            if additionsHeld >= DocumentSearcher.maxResults {
+                let held = listedMatchKeys(additions: true)
+                if held.count >= DocumentSearcher.maxResults, !held.contains(Self.occurrenceKey(result)) {
+                    resultsAtCap = true
+                    return
+                }
             }
-        }
-        pendingResults.append((run: runToken, result: result))
-        if !resultsAtCap, results.count + pendingResults.count >= DocumentSearcher.maxResults,
-           listedMatchKeys().count >= DocumentSearcher.maxResults {
-            noteCapReached()  // the match that reaches the limit is kept, with its later lines
+            additionsHeld += 1
+            pendingResults.append((run: runToken, result: result))
+            if additionsHeld >= DocumentSearcher.maxResults,
+               listedMatchKeys(additions: true).count >= DocumentSearcher.maxResults {
+                resultsAtCap = true
+            }
+        } else {
+            // Matches never outnumber rows, so they are counted only once
+            // the rows reach the limit.
+            if results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults {
+                let listed = listedMatchKeys(additions: false)
+                if listed.count >= DocumentSearcher.maxResults, !listed.contains(Self.occurrenceKey(result)) {
+                    markCapReached()  // a new match past the limit is dropped
+                    return
+                }
+            }
+            pendingResults.append((run: runToken, result: result))
+            if !resultsAtCap, results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults,
+               listedMatchKeys(additions: false).count >= DocumentSearcher.maxResults {
+                noteCapReached()  // the match that reaches the limit is kept, with its later lines
+            }
         }
         if pendingResults.count >= Self.batchFlushSize {
             flushPendingResults()
@@ -175,10 +198,16 @@ extension SearchState {
     }
 
     /// The matches listed so far, by the key that groups a match's lines:
-    /// the published results and those still buffered.
-    private func listedMatchKeys() -> Set<UUID> {
-        var keys = Set(results.map(Self.occurrenceKey))
-        for entry in pendingResults { keys.insert(Self.occurrenceKey(entry.result)) }
+    /// the published results and those still buffered, of one kind: the
+    /// uncorrected reading's additions, or every other result.
+    private func listedMatchKeys(additions: Bool) -> Set<UUID> {
+        var keys = Set<UUID>()
+        for result in results where result.isUncorrectedReadingAddition == additions {
+            keys.insert(Self.occurrenceKey(result))
+        }
+        for entry in pendingResults where entry.result.isUncorrectedReadingAddition == additions {
+            keys.insert(Self.occurrenceKey(entry.result))
+        }
         return keys
     }
 

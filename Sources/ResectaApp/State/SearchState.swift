@@ -346,6 +346,10 @@ final class SearchState: Identifiable {
     /// Whether the result cap has been reached.
     var resultsAtCap: Bool = false
 
+    /// The current run's held additions (`SearchResult.isUncorrectedReadingAddition`),
+    /// which the result cap does not count. Reset with the results.
+    var additionsHeld = 0
+
     /// Pages the cap-cancelled scan never reached. Snapshotted in
     /// `appendResult` at the moment the cap fires (`totalPages` minus the
     /// engine's last-reported `currentSearchPage`; the current page itself
@@ -584,6 +588,7 @@ final class SearchState: Identifiable {
         runToken += 1
         pendingResults.removeAll()
         results = []
+        additionsHeld = 0
         appliedResultIDs.removeAll()
         coveredResultIDs.removeAll()
         appliedFilter = .all

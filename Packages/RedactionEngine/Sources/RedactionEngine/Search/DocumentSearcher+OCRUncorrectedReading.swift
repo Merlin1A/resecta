@@ -68,7 +68,8 @@ extension DocumentSearcher {
 
     /// The page's results as they stand (the corrected reading's, merged with
     /// the fast read's where it ran), unchanged and in their order, with each
-    /// uncorrected-only result placed among them in page order. An addition
+    /// uncorrected-only result placed among them in page order and marked as
+    /// an addition, which the result limit does not count. An addition
     /// the fast read already listed (a result only the fast read made, of the
     /// same term, whose box overlaps it by half the smaller box; or of the
     /// same term and text with no box) is not added again.
@@ -77,7 +78,9 @@ extension DocumentSearcher {
     ) -> [SearchResult] {
         var out = results
         for addition in additions where !fastOnly.contains(where: { listedAlready(addition, by: $0) }) {
-            insertInPageOrder(addition, into: &out)
+            var marked = addition
+            marked.isUncorrectedReadingAddition = true
+            insertInPageOrder(marked, into: &out)
         }
         return out
     }

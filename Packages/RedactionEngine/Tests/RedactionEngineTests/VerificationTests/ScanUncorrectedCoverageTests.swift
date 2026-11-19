@@ -79,7 +79,7 @@ struct ScanUncorrectedCoverageTests {
         #expect(coverage.comparedMatches == 1, "the re-run compares the corrected reading's match only")
     }
 
-    @Test("Extra results on an earlier page do not move the result limit past a later page's partly covered match")
+    @Test("Scan's uncorrected-only additions take no place under the result limit: at a limit of the first page's two results, the later page's phone is still listed and boxed, and its partly covered box is compared and reported")
     func laterPageMatchPastTheLimit() async throws {
         let first = try Self.linesImage(["Home Phone: (208) 555-0147", "Call 515-555-0181"])
         let second = try Self.linesImage(["Home Phone: (208) 555-0147"])
@@ -90,12 +90,17 @@ struct ScanUncorrectedCoverageTests {
         let later = try #require(all.first { $0.pageIndex == 1 && $0.matchedText.contains("208") })
         let firstPage = all.filter { $0.pageIndex == 0 }.count
         try #require(firstPage == 2, "the first page lists the corrected phone and the uncorrected-only one")
-        // A limit of the first page's two results: Scan as the app runs it
-        // stops there, while the corrected reading alone leaves one place for
-        // the second page's phone.
+        // A limit of the first page's two results. The uncorrected-only
+        // addition counts apart from the limit, so the corrected reading's
+        // results alone fill it: page 2's phone takes the place it has
+        // without the uncorrected reading, listed and boxed.
         let cap = firstPage
         let capped = await DocumentSearcher.$resultCapOverride.withValue(cap) { await Self.scan(doc) }
-        try #require(capped.allSatisfy { $0.pageIndex == 0 }, "at this limit, Scan never reaches page 2")
+        let listedLater = capped.first { $0.pageIndex == 1 && $0.matchedText.contains("208") }
+        #expect(listedLater != nil, "at this limit Scan still reaches page 2 and lists its phone")
+        #expect(listedLater?.hasBox == true, "and gives it a box")
+        #expect(capped.contains { $0.pageIndex == 0 && $0.matchedText.contains("515") && $0.isUncorrectedReadingAddition },
+                "the addition is listed too, marked")
         // The later match 60% covered by its box.
         let rect = later.normalizedRect
         let box = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: rect.minX, y: rect.minY, width: rect.width * 0.6, height: rect.height),

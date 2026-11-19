@@ -103,4 +103,32 @@ extension DocumentSearcher {
     static func occurrenceKey(_ result: SearchResult) -> UUID {
         result.hasBox ? (result.occurrenceID ?? result.id) : result.id
     }
+
+    /// Scan's capped emission: as `emitCapped`, counting occurrences, except
+    /// that an occurrence the uncorrected reading added counts toward a limit
+    /// of its own (`additions`), never toward `total`, so an addition never
+    /// takes the place of a result the corrected reading gives on this page
+    /// or a later one. A new addition past its own limit is dropped and the
+    /// page goes on; a piece of an occurrence this call has begun is always
+    /// yielded.
+    func emitCappedScan(
+        _ results: [SearchResult], into continuation: AsyncStream<SearchResult>.Continuation,
+        total: inout Int, additions: inout Int
+    ) {
+        var begun = Set<UUID>()
+        for result in results {
+            let key = Self.occurrenceKey(result)
+            if !begun.contains(key) {
+                if result.isUncorrectedReadingAddition {
+                    if additions >= Self.resultCap { continue }
+                    additions += 1
+                } else {
+                    if total >= Self.resultCap { continue }
+                    total += 1
+                }
+                begun.insert(key)
+            }
+            continuation.yield(result)
+        }
+    }
 }
