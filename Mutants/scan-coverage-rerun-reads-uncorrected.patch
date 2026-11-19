@@ -1,0 +1,18 @@
+Property: The coverage check's re-run lists the matches Scan listed before its uncorrected reading, so an uncorrected-only match neither excuses a drifted box nor moves the result limit.
+Area: the Search Re-check's coverage check (RegionCoverage.check)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedCoverageTests
+Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests driftedBoxOverAnUncorrectedOnlyMatch; RedactionEngineTests/ScanUncorrectedCoverageTests laterPageMatchPastTheLimit
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index fa2cc774..f2ab4f44 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -210,7 +210,6 @@ struct RegionCoverage: Sendable {
+             // reading: a match only that reading lists could excuse a box that
+             // drifted off its own match, and its extra results could move the
+             // result limit past a later page's match.
+-            await searcher.setReadsUncorrectedOCRLine(false)
+             // The pages this request's boxes sit on: where an unread page
+             // means a match may be uncovered.
+             let candidates = request.appliedPages.isEmpty

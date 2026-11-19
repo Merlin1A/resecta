@@ -5,13 +5,14 @@ Must go red: RedactionEngineTests/ScanUncorrectedReadingTests rangelessResultsCo
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 1f21c67c..b6d01969 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -70,6 +70,6 @@
+@@ -102,6 +102,6 @@ extension DocumentSearcher {
          if a.range.length > 0, b.range.length > 0 {
              return NSIntersectionRange(a.range, b.range).length > 0
          }
--        return a.result.normalizedRect.intersects(b.result.normalizedRect)
+-        return a.result.term == b.result.term && a.result.normalizedRect.intersects(b.result.normalizedRect)
 +        return false
      }
  }

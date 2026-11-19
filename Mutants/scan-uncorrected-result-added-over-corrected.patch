@@ -5,14 +5,15 @@ Must go red: RedactionEngineTests/ScanUncorrectedReadingTests eachLine [Phone 20
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 1f21c67c..268b8ddc 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -57,7 +57,7 @@
-         _ uncorrected: [OCRScanHit], to corrected: [OCRScanHit]
+@@ -63,7 +63,7 @@ extension DocumentSearcher {
+     nonisolated static func uncorrectedReadingOnly(
+         _ uncorrected: [OCRScanHit], besides corrected: [OCRScanHit]
      ) -> [SearchResult] {
-         var results = corrected.map(\.result)
--        for hit in uncorrected where !corrected.contains(where: { lieTogether($0, hit) }) {
-+        for hit in uncorrected {
-             insertInPageOrder(hit.result, into: &results)
-         }
-         return results
+-        uncorrected.filter { hit in !corrected.contains(where: { lieTogether($0, hit) }) }.map(\.result)
++        uncorrected.map(\.result)
+     }
+ 
+     /// The page's results as they stand (the corrected reading's, merged with
