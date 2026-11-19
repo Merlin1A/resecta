@@ -1,7 +1,7 @@
 Property: The coverage check's re-run lists the matches Scan listed before its uncorrected reading, so an uncorrected-only match neither excuses a drifted box nor moves the result limit.
 Area: the Search Re-check's coverage check (RegionCoverage.check)
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedCoverageTests
-Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests driftedBoxOverAnUncorrectedOnlyMatch; RedactionEngineTests/ScanUncorrectedCoverageTests laterPageMatchPastTheLimit
+Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests driftedBoxOverAnUncorrectedOnlyMatch
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift

@@ -1,0 +1,19 @@
+Property: The coverage re-run marks the matches the request's unselected Scan results stand for.
+Area: the coverage check's re-run
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter RegionCoverageUnselectedTests
+Must go red: RedactionEngineTests/RegionCoverageUnselectedTests unselectedResultOnTheRequest
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index ac3e778f..710510b5 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -308,7 +308,7 @@ struct RegionCoverage: Sendable {
+             }
+             pieces.append(contentsOf: strays.filter { $0.match.occurrence.map(comparedOccurrences.contains) ?? false })
+             // A match the user left unselected speaks for no box (`vouches`).
+-            markUnselected(request.deselected, read: read, in: &matchesByPage)
++            _ = read  // mutant: the request's unselected results mark no match
+             await searcher.setPageCoverageSink(nil)
+             await searcher.setRegexTimeoutSink(nil)
+             await searcher.setUserTermsTimeoutSink(nil)

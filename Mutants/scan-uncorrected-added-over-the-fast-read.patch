@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanUncorrectedReadingTests additionTheFastRea
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index 1f21c67c..127012c2 100644
+index bb084e38..fdc82181 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -76,7 +76,7 @@ extension DocumentSearcher {
+@@ -77,7 +77,7 @@ extension DocumentSearcher {
          _ additions: [SearchResult], to results: [SearchResult], fastOnly: [SearchResult]
      ) -> [SearchResult] {
          var out = results
 -        for addition in additions where !fastOnly.contains(where: { listedAlready(addition, by: $0) }) {
 +        for addition in additions {
-             insertInPageOrder(addition, into: &out)
-         }
-         return out
+             var marked = addition
+             marked.isUncorrectedReadingAddition = true
+             insertInPageOrder(marked, into: &out)
