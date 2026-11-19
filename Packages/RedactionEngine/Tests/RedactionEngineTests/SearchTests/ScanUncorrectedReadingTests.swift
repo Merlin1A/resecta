@@ -180,11 +180,20 @@ struct ScanUncorrectedReadingTests {
             range: NSRange(location: location, length: length))
     }
 
+    /// The accurate reading's two steps with no fast read: the uncorrected
+    /// results that lie on no corrected one, added to the corrected results.
+    static func added(_ uncorrected: [DocumentSearcher.OCRScanHit],
+                      to corrected: [DocumentSearcher.OCRScanHit]) -> [SearchResult] {
+        DocumentSearcher.addingUncorrectedOnly(
+            DocumentSearcher.uncorrectedReadingOnly(uncorrected, besides: corrected),
+            to: corrected.map(\.result), fastOnly: [])
+    }
+
     @Test("An uncorrected result that shares a character with a corrected one is not added")
     func overlappingUncorrectedResultIsNotAdded() {
         let corrected = [Self.hit("208-555-0147", at: 6, 12)]
         let uncorrected = [Self.hit("208-555-01", at: 6, 10), Self.hit("47 ext l2", at: 16, 9)]
-        let results = DocumentSearcher.addUncorrectedReadingHits(uncorrected, to: corrected)
+        let results = Self.added(uncorrected, to: corrected)
         #expect(results.map(\.matchedText) == ["208-555-0147"])
         #expect(results.map(\.id) == corrected.map(\.result.id))
     }
@@ -193,7 +202,7 @@ struct ScanUncorrectedReadingTests {
     func touchingUncorrectedResultIsAdded() {
         let corrected = [Self.hit("first", at: 0, 5, row: 0, x: 0.1), Self.hit("third", at: 40, 5, row: 2)]
         let uncorrected = [Self.hit("second", at: 5, 6, row: 1)]
-        let results = DocumentSearcher.addUncorrectedReadingHits(uncorrected, to: corrected)
+        let results = Self.added(uncorrected, to: corrected)
         #expect(results.map(\.matchedText) == ["first", "second", "third"])
     }
 
@@ -202,14 +211,97 @@ struct ScanUncorrectedReadingTests {
         let corrected = [Self.hit("12 Elm St", at: 60, 0, row: 1)]
         let meets = Self.hit("12 Elm Street", at: 60, 0, row: 1, x: 0.2)
         let apart = Self.hit("9 Oak Rd", at: 60, 0, row: 4)
-        let results = DocumentSearcher.addUncorrectedReadingHits([meets, apart], to: corrected)
+        let results = Self.added([meets, apart], to: corrected)
         #expect(results.map(\.matchedText) == ["12 Elm St", "9 Oak Rd"])
+    }
+
+    @Test("A number on a line of an address block is added: the address's box holds back only another address")
+    func numberInsideAnAddressBlockIsAdded() {
+        var address = Self.hit("12 Elm St, Springfield", at: 60, 0, row: 1)
+        address = DocumentSearcher.OCRScanHit(
+            result: SearchResult(pageIndex: 0, normalizedRect: CGRect(x: 0.1, y: 0.6, width: 0.6, height: 0.35),
+                                 matchedText: "12 Elm St, Springfield", contextSnippet: "12 Elm St",
+                                 source: .ocr(confidence: 0.9), term: "address"),
+            range: NSRange(location: 60, length: 0))
+        let phone = Self.hit("515-555-0181", at: 70, 12, row: 2)
+        let results = Self.added([phone], to: [address])
+        #expect(results.map(\.matchedText).sorted() == ["12 Elm St, Springfield", "515-555-0181"])
+    }
+
+    @Test("An addition the fast read already listed is not added again")
+    func additionTheFastReadListed() {
+        let corrected = [Self.hit("800-555-0100", at: 0, 12, row: 0)]
+        let addition = Self.hit("515-555-0181", at: 20, 12, row: 2).result
+        let fastOnly = SearchResult(pageIndex: 0, normalizedRect: addition.normalizedRect.insetBy(dx: 0.01, dy: 0),
+                                    matchedText: "515-555-0181", contextSnippet: "515-555-0181",
+                                    source: .ocr(confidence: 0.8), term: "phone")
+        let union = corrected.map(\.result) + [fastOnly]
+        let results = DocumentSearcher.addingUncorrectedOnly([addition], to: union, fastOnly: [fastOnly])
+        #expect(results.map(\.id) == union.map(\.id), "the fast read's result stands for it")
+    }
+
+    // MARK: - The fast read beside the accurate one
+
+    /// Scan over a recognised page with its accurate and its fast read seeded,
+    /// with the uncorrected reading on (as Scan runs) or off (the set Scan
+    /// listed before it).
+    static func scanWithFastRead(_ accurate: [OCREngine.TextLine], fast: [OCREngine.TextLine],
+                                 readsUncorrected: Bool = true) async -> [SearchResult] {
+        guard let doc = PDFDocument(data: TestFixtures.imageOnlyPDF()) else {
+            Issue.record("Failed to create PDFDocument")
+            return []
+        }
+        let searcher = DocumentSearcher()
+        await searcher.setReadsUncorrectedOCRLine(readsUncorrected)
+        await searcher._testSeedOCRLines(accurate, forPageIndex: 0)
+        await searcher._testSeedOCRFastLines(fast, forPageIndex: 0)
+        let stream = searcher.search(
+            SendablePDFDocument(doc),
+            mode: .piiScan(categories: categories, options: SearchOptions(includeOCR: true)),
+            progress: { _, _ in })
+        var out: [SearchResult] = []
+        for await result in stream { out.append(result) }
+        return out
+    }
+
+    @Test("Beside a fast read, the merged results are the corrected readings' merge, unchanged, and the uncorrected number is added once with its own box",
+          .enabled(if: DocumentSearcher.readsFastOCRBeside, "only where the fast recognition is read beside the accurate one"))
+    func fastReadMergeIsTheCorrectedReadings() async throws {
+        let line = CGRect(x: 0.1, y: 0.5, width: 0.6, height: 0.05)
+        // Both corrected readings list the first number (the correction leaves
+        // it as it is); only the accurate read's uncorrected reading lists the
+        // second (corrected to SIS-SSS-OIBI). The fast read's box is a little
+        // off the accurate one, so the merge widens the first number's box.
+        let text = "(208) 555-0147 or 515-555-0181"
+        let accurate = [OCREngine.TextLine(text: text, normalizedRect: line, confidence: 0.9)]
+        let fastBox = CGRect(x: 0.1, y: 0.49, width: 0.55, height: 0.06)
+        let fast = [OCREngine.TextLine(text: text, normalizedRect: fastBox, confidence: 0.8)]
+        let merged = await Self.scanWithFastRead(accurate, fast: fast, readsUncorrected: false)
+        let alone = await Self.scanRecognisedLine(text)
+        let results = await Self.scanWithFastRead(accurate, fast: fast)
+        func describe(_ r: [SearchResult]) -> [String] { r.map { "\($0.matchedText) \($0.normalizedRect) \(String(describing: $0.identityRect))" } }
+        print("[SCAN-READINGS] fast beside: merged \(describe(merged)) | with the reading \(describe(results))")
+        let first = try #require(merged.first { $0.matchedText.contains("555-0147") }, "both corrected readings list the first number")
+        try #require(!merged.contains { $0.matchedText.contains("515-555-0181") }, "the corrected readings list no second number")
+        // The merge's results stand exactly as the corrected readings' merge
+        // made them: text, box, identity, place.
+        let kept = results.filter { !$0.matchedText.contains("515-555-0181") }
+        #expect(kept.map(\.matchedText) == merged.map(\.matchedText))
+        #expect(kept.map(\.normalizedRect) == merged.map(\.normalizedRect), "\(describe(kept))")
+        #expect(kept.map(\.identityRect) == merged.map(\.identityRect))
+        #expect(kept.first { $0.matchedText == first.matchedText }?.normalizedRect == first.normalizedRect)
+        // The addition: once, with the box it has with no fast read.
+        let added = results.filter { $0.matchedText.contains("515-555-0181") }
+        let own = try #require(alone.first { $0.matchedText.contains("515-555-0181") })
+        #expect(added.count == 1)
+        #expect(added.first?.normalizedRect == own.normalizedRect && added.first?.identityRect == own.identityRect,
+                "the addition keeps its own box: \(describe(added))")
     }
 
     @Test("With no uncorrected results, the corrected results come back unchanged")
     func noUncorrectedResults() {
         let corrected = [Self.hit("a", at: 0, 1), Self.hit("b", at: 3, 1, row: 1)]
-        let results = DocumentSearcher.addUncorrectedReadingHits([], to: corrected)
+        let results = Self.added([], to: corrected)
         #expect(results.map(\.id) == corrected.map(\.result.id))
     }
 }

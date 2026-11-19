@@ -225,6 +225,11 @@ struct RegionCoverage: Sendable {
             let configuration = request.record.scanConfiguration
             await searcher.setThresholdVector(configuration?.thresholdVector)
             await searcher.setUserTerms(configuration?.userTermsIndex)
+            // The re-run lists the matches Scan listed before its uncorrected
+            // reading: a match only that reading lists could excuse a box that
+            // drifted off its own match, and its extra results could move the
+            // result limit past a later page's match.
+            await searcher.setReadsUncorrectedOCRLine(false)
             // The pages this request's boxes sit on: where an unread page
             // means a match may be uncovered.
             let candidates = request.appliedPages.isEmpty

@@ -44,6 +44,21 @@ public actor DocumentSearcher {
     /// Maximum results to accumulate.
     public static let maxResults = 1000
 
+    #if DEBUG
+    /// Test seam: a lower result limit for the searches this task starts,
+    /// so a case can reach the limit with a few results.
+    @TaskLocal static var resultCapOverride: Int?
+    #endif
+
+    /// The result limit a search stops at: `maxResults`, or a test's lower one.
+    static var resultCap: Int {
+        #if DEBUG
+        return resultCapOverride ?? maxResults
+        #else
+        return maxResults
+        #endif
+    }
+
     /// Maximum pixel dimension for OCR rendering.
     /// Pages exceeding this in either axis are skipped for OCR to
     /// prevent multi-gigabyte bitmap allocations.
@@ -125,6 +140,13 @@ public actor DocumentSearcher {
     // `UserTermsIndex` so never-flag suppression can run pre-threshold
     // via `UserTermsIndex.merge(into:doctype:)`.
     var userTermsIndex: UserTermsIndex?
+
+    /// Whether Scan on a recognised page also reads each line as Vision
+    /// read it (`DocumentSearcher+OCRUncorrectedReading`). On for Scan and
+    /// the Detection Sweep; the Search Re-check's coverage check turns it
+    /// off, so its re-run lists exactly the matches Scan listed before the
+    /// uncorrected reading.
+    var readsUncorrectedOCRLine = true
 
     // Optional sink for per-page cross-category overlap-suppressed
     // counts. Installed before a scan to route resolver output into the

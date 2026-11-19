@@ -23,7 +23,7 @@ extension DocumentSearcher {
         var totalYielded = 0
 
         for pageIndex in 0..<pageCount {
-            if Task.isCancelled || totalYielded >= Self.maxResults { break }
+            if Task.isCancelled || totalYielded >= Self.resultCap { break }
             // Per-page yield (mirrors searchRegex) so queued actor setters drain on each page boundary.
             await Task.yield()
             progress(pageIndex + 1, pageCount)
@@ -74,7 +74,7 @@ extension DocumentSearcher {
                 let matches = gateAndCompose(merged, pageText: pageText)
                 var pageRects: [CGRect] = []
                 for match in matches {
-                    if Task.isCancelled || totalYielded >= Self.maxResults { break }
+                    if Task.isCancelled || totalYielded >= Self.resultCap { break }
 
                     // An assembled spatial survivor uses the stored
                     // union rect: its range is either the sentinel (no
@@ -173,7 +173,7 @@ extension DocumentSearcher {
                         timeoutOverride: regexTimeoutOverride
                     )
                     for hit in alwaysFlagResult.hits {
-                        if Task.isCancelled || totalYielded >= Self.maxResults { break }
+                        if Task.isCancelled || totalYielded >= Self.resultCap { break }
                         let ns = pageText as NSString
                         let matchedText = ns.substring(with: hit.range)
                         let window = contextSnippet(
@@ -278,9 +278,12 @@ extension DocumentSearcher {
             lines: textLines, correctedPage: normalizedPage, page: page, pageIndex: pageIndex,
             categories: categories, reportsToSinks: true)
         // iOS 27: the same scan over the page's fast read, merged; its
-        // overlap counts and pattern timeouts are not reported twice.
+        // overlap counts and pattern timeouts are not reported twice. The
+        // merge reads the corrected readings only, exactly as before the
+        // uncorrected reading; that reading's results are added after it,
+        // so no merged result changes.
         guard Self.readsFastOCRBeside, let fast = ocrPageCache.fastLines(for: pageIndex), !fast.isEmpty else {
-            return accurate
+            return Self.addingUncorrectedOnly(accurate.uncorrectedOnly, to: accurate.corrected, fastOnly: [])
         }
         let fastPage: NormalizedOCRPage
         if let cached = ocrPageCache.fastNormalizedPage(for: pageIndex) {
@@ -289,14 +292,16 @@ extension DocumentSearcher {
             fastPage = normalizedOCRPage(fast)
             ocrPageCache.setFastNormalizedPage(fastPage, for: pageIndex)
         }
-        return Self.unionFastOCRResults(
-            accurate: accurate,
-            fast: await piiOCRMatchesBothReadings(
-                lines: fast, correctedPage: fastPage, page: page, pageIndex: pageIndex,
-                categories: categories, reportsToSinks: false))
+        let fastCorrected = await piiOCRMatches(
+            normalizedPage: fastPage, page: page, pageIndex: pageIndex,
+            categories: categories, reportsToSinks: false).map(\.result)
+        let union = Self.unionFastOCRResults(accurate: accurate.corrected, fast: fastCorrected)
+        let accurateIDs = Set(accurate.corrected.map(\.id))
+        return Self.addingUncorrectedOnly(
+            accurate.uncorrectedOnly, to: union, fastOnly: union.filter { !accurateIDs.contains($0.id) })
     }
 
-    /// The PII Scan over one recognition, read twice: through the confusable
+    /// The PII Scan over the accurate recognition, read twice: through the confusable
     /// correction (the reading Scan has always used, and the only one that
     /// reports to the sinks), and as Vision read it. The correction can turn
     /// a number written only in 0, 1, 5 and 8 into letters ("515-555-0181"
@@ -312,17 +317,18 @@ extension DocumentSearcher {
         pageIndex: Int,
         categories: Set<PIICategory>,
         reportsToSinks: Bool
-    ) async -> [SearchResult] {
+    ) async -> (corrected: [SearchResult], uncorrectedOnly: [SearchResult]) {
         let corrected = await piiOCRMatches(
             normalizedPage: correctedPage, page: page, pageIndex: pageIndex,
             categories: categories, reportsToSinks: reportsToSinks)
-        guard let rawPage = Self.uncorrectedOCRPage(lines, alongside: correctedPage) else {
-            return corrected.map(\.result)
+        guard readsUncorrectedOCRLine,
+              let rawPage = Self.uncorrectedOCRPage(lines, alongside: correctedPage) else {
+            return (corrected.map(\.result), [])
         }
         let raw = await piiOCRMatches(
             normalizedPage: rawPage, page: page, pageIndex: pageIndex,
             categories: categories, reportsToSinks: false)
-        return Self.addUncorrectedReadingHits(raw, to: corrected)
+        return (corrected.map(\.result), Self.uncorrectedReadingOnly(raw, besides: corrected))
     }
 
     /// One recognition's lines through OCRTextNormalizer, joined with "\n",

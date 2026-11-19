@@ -11,6 +11,14 @@ import Foundation
 // reading's results, their text and their counts stay as they were.
 extension DocumentSearcher {
 
+    /// Turns the uncorrected reading on or off for future scans. The
+    /// coverage check's re-run turns it off: a match only that reading lists
+    /// could otherwise excuse a box that drifted off the match it was placed
+    /// for, and its extra results could move the result limit earlier.
+    public func setReadsUncorrectedOCRLine(_ on: Bool) {
+        readsUncorrectedOCRLine = on
+    }
+
     /// One Scan result on a recognised page, with the UTF-16 range in the
     /// page's joined text that it was found at.
     struct OCRScanHit {
@@ -50,26 +58,50 @@ extension DocumentSearcher {
         return OCRPageCache.NormalizedPage(concatenated: concat, entries: entries)
     }
 
-    /// The corrected reading's results, in their order, with each result of
-    /// the uncorrected reading that overlaps none of them placed among them
-    /// in page order.
-    nonisolated static func addUncorrectedReadingHits(
-        _ uncorrected: [OCRScanHit], to corrected: [OCRScanHit]
+    /// The uncorrected reading's results that lie on none of the corrected
+    /// reading's, in page order.
+    nonisolated static func uncorrectedReadingOnly(
+        _ uncorrected: [OCRScanHit], besides corrected: [OCRScanHit]
     ) -> [SearchResult] {
-        var results = corrected.map(\.result)
-        for hit in uncorrected where !corrected.contains(where: { lieTogether($0, hit) }) {
-            insertInPageOrder(hit.result, into: &results)
+        uncorrected.filter { hit in !corrected.contains(where: { lieTogether($0, hit) }) }.map(\.result)
+    }
+
+    /// The page's results as they stand (the corrected reading's, merged with
+    /// the fast read's where it ran), unchanged and in their order, with each
+    /// uncorrected-only result placed among them in page order. An addition
+    /// the fast read already listed (a result only the fast read made, of the
+    /// same term, whose box overlaps it by half the smaller box; or of the
+    /// same term and text with no box) is not added again.
+    nonisolated static func addingUncorrectedOnly(
+        _ additions: [SearchResult], to results: [SearchResult], fastOnly: [SearchResult]
+    ) -> [SearchResult] {
+        var out = results
+        for addition in additions where !fastOnly.contains(where: { listedAlready(addition, by: $0) }) {
+            insertInPageOrder(addition, into: &out)
         }
-        return results
+        return out
+    }
+
+    /// Whether `listed` already stands for `addition`: one term, and boxes
+    /// overlapping by half the smaller (the fast merge's own test), or no box
+    /// on either and one text.
+    nonisolated static func listedAlready(_ addition: SearchResult, by listed: SearchResult) -> Bool {
+        guard addition.term == listed.term else { return false }
+        if addition.hasBox, listed.hasBox {
+            return overlapsHalfTheSmaller(addition.normalizedRect, listed.normalizedRect)
+        }
+        return !addition.hasBox && !listed.hasBox && addition.matchedText == listed.matchedText
     }
 
     /// Whether two results lie on the same place: their ranges share a
     /// character, or, for a result with no range of its own in the joined
-    /// text (an address assembled from separate lines), their boxes meet.
+    /// text (an address assembled from separate lines), they are of one term
+    /// and their boxes meet. A number on a line of an address block is not
+    /// the address, so it is not held back by the address's box.
     nonisolated static func lieTogether(_ a: OCRScanHit, _ b: OCRScanHit) -> Bool {
         if a.range.length > 0, b.range.length > 0 {
             return NSIntersectionRange(a.range, b.range).length > 0
         }
-        return a.result.normalizedRect.intersects(b.result.normalizedRect)
+        return a.result.term == b.result.term && a.result.normalizedRect.intersects(b.result.normalizedRect)
     }
 }

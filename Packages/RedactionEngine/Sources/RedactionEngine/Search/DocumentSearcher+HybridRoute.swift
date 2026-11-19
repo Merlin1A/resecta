@@ -90,7 +90,7 @@ extension DocumentSearcher {
         for result in results {
             let key = Self.occurrenceKey(result)
             if !begun.contains(key) {
-                if total >= Self.maxResults { continue }
+                if total >= Self.resultCap { continue }
                 begun.insert(key)
                 total += 1
             }
