@@ -1,19 +1,19 @@
 Property: Scan's uncorrected-only additions count apart from the result limit, so an addition never takes the place of a corrected-reading result on a later page.
 Area: Scan's capped emission
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedCoverageTests
-Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests laterPageMatchPastTheLimit
+Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests laterPageMatchPastTheLimit; RedactionEngineTests/ScanUncorrectedCoverageTests scanEmissionCountsMatchesByKind
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-index 5dac4560..537b1f00 100644
+index 0468e7cd..3e48e596 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-@@ -78,7 +78,7 @@ extension DocumentSearcher {
-         total: inout Int, additions: inout Int
-     ) {
+@@ -102,7 +102,7 @@ extension DocumentSearcher {
          for result in results {
--            if result.isUncorrectedReadingAddition {
-+            if false {  // mutant: an addition counts toward the limit
-                 if additions >= Self.resultCap { continue }
-                 continuation.yield(result)
-                 additions += 1
+             let key = Self.occurrenceKey(result)
+             if !begun.contains(key) {
+-                if result.isUncorrectedReadingAddition {
++                if false {  // mutant: an addition counts toward the limit
+                     if additions >= Self.resultCap { continue }
+                     additions += 1
+                 } else {

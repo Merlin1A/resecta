@@ -1,0 +1,33 @@
+Property: Scan's capped emission counts matches, not rows, each kind under its own limit: a match over two lines counts once, and an addition never takes a counted place.
+Area: Scan's result limit
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedCoverageTests
+Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests scanEmissionCountsMatchesByKind
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index 0468e7cd..28b71372 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -100,16 +100,12 @@ extension DocumentSearcher {
+     ) {
+         var begun = Set<UUID>()
+         for result in results {
+-            let key = Self.occurrenceKey(result)
+-            if !begun.contains(key) {
+-                if result.isUncorrectedReadingAddition {
+-                    if additions >= Self.resultCap { continue }
+-                    additions += 1
+-                } else {
+-                    if total >= Self.resultCap { continue }
+-                    total += 1
+-                }
+-                begun.insert(key)
++            if result.isUncorrectedReadingAddition {
++                if additions >= Self.resultCap { continue }
++                additions += 1
++            } else {
++                if total >= Self.resultCap { continue }
++                total += 1
+             }
+             continuation.yield(result)
+         }
