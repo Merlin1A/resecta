@@ -112,4 +112,35 @@ struct ScanUncorrectedCoverageTests {
         print("[SCAN-COVERAGE] later page: \(coverage.shortfalls) compared \(coverage.comparedMatches)")
         #expect(coverage.shortfalls.map(\.pageIndex) == [1], "the partly covered match on page 2 is compared and reported")
     }
+
+    /// One page's results as Scan hands them to its capped emission, built
+    /// here: corrected-reading matches and uncorrected-reading additions,
+    /// one of each kind over two lines.
+    @Test("Scan's capped emission counts matches, each kind under its own limit: at a limit of three, a match over two lines counts once, an addition never takes a counted place, and the first new match of each kind past its limit is dropped")
+    func scanEmissionCountsMatchesByKind() async {
+        func piece(_ text: String, occurrence: UUID? = nil, addition: Bool = false) -> SearchResult {
+            var r = SearchResult(pageIndex: 0, normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.01), matchedText: text,
+                                 contextSnippet: text, source: .ocr(confidence: 0.9), term: "Phone", piiCategory: .phone,
+                                 occurrenceID: occurrence)
+            r.isUncorrectedReadingAddition = addition
+            return r
+        }
+        let addedPair = UUID(), countedPair = UUID()
+        let page = [
+            piece("c1"), piece("a1", occurrence: addedPair, addition: true), piece("a1", occurrence: addedPair, addition: true),
+            piece("c2", occurrence: countedPair), piece("c2", occurrence: countedPair), piece("c3"),
+            piece("a2", addition: true), piece("c4"), piece("a3", addition: true), piece("a4", addition: true),
+        ]
+        let (stream, continuation) = AsyncStream<SearchResult>.makeStream()
+        var total = 0, additions = 0
+        let searcher = DocumentSearcher()
+        await DocumentSearcher.$resultCapOverride.withValue(3) {
+            await searcher.emitCappedScan(page, into: continuation, total: &total, additions: &additions)
+        }
+        continuation.finish()
+        var listed: [String] = []
+        for await result in stream { listed.append(result.matchedText) }
+        #expect(listed == ["c1", "a1", "a1", "c2", "c2", "c3", "a2", "a3"], "\(listed)")
+        #expect(total == 3 && additions == 3, "matches counted: \(total), additions: \(additions)")
+    }
 }
