@@ -1,0 +1,19 @@
+Property: An unticked addition of the uncorrected reading is not in the coverage re-run, so it marks none of the re-run's matches unselected.
+Area: the coverage check's excuses
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter RegionCoverageUnselectedTests
+Must go red: RedactionEngineTests/RegionCoverageUnselectedTests unselectedAdditionMarksNothing
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index 56fa5134..910ed7cc 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -126,7 +126,7 @@ struct RegionCoverage: Sendable {
+         var taken = Set<Int>()
+         // An addition of Scan's uncorrected reading is not in the re-run, so
+         // it stands for none of its matches.
+-        for left in deselected where !left.isUncorrectedReadingAddition {
++        for left in deselected {   // mutant: an unticked addition marks a re-run match
+             let leftText = DetectionSweep.pairingText(left.matchedText)
+             var best: (position: Int, byText: Bool, overlap: CGFloat)?
+             for (position, item) in read.enumerated()

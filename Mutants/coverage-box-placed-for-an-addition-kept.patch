@@ -1,0 +1,20 @@
+Property: The coverage check leaves out the boxes its requests name as placed for the uncorrected reading's additions, and judges the page without them.
+Area: the coverage check's excuses
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter RegionCoverageUnselectedTests
+Must go red: RedactionEngineTests/RegionCoverageUnselectedTests boxPlacedForAnAdditionIsLeftOut
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index 56fa5134..844c50d5 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -242,8 +242,7 @@ struct RegionCoverage: Sendable {
+         // a drifted box from pairing with it. What is judged is the page with
+         // the boxes Scan would have placed without that reading.
+         let placedForAdditions = requests.reduce(into: Set<UUID>()) { $0.formUnion($1.placedForAdditions) }
+-        let regions = placedForAdditions.isEmpty ? regions
+-            : regions.mapValues { $0.filter { !placedForAdditions.contains($0.id) } }
++        let regions = regions   // mutant: the boxes placed for additions are kept
+         var unread = Set<Int>()
+         // The pages' text-layer status as the import and the search read
+         // it, so a scanned or header-only page is re-run through OCR the

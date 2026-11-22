@@ -1,0 +1,20 @@
+Property: On a page read on both legs, the text layer's boxes go first to the corrected reading's results, in their order; an addition of the uncorrected reading meets only the boxes they left.
+Area: Scan, the hybrid page's merge
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter HybridMergeAdditionTests
+Must go red: RedactionEngineTests/HybridMergeAdditionTests additionAheadOfACorrectedResult
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index cfb68630..3fd48fc3 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -72,8 +72,7 @@ extension DocumentSearcher {
+             unmatched.remove(at: index)
+             return true
+         }
+-        let corrected = ocr.filter { $0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
+-        return corrected.filter { !$0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
++        return ocr.filter { !repeatsAnUnmatchedRect($0) }   // mutant: additions meet the rects in page order
+     }
+ 
+     /// Yields `results` until the result cap: the one capped emission every
