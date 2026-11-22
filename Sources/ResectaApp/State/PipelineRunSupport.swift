@@ -232,6 +232,9 @@ extension PipelineCoordinator {
     /// page, so two derivations over the same state are equal. Every request
     /// is `.applied`; `deselected` — the run's un-checked scan results —
     /// rides the Scan requests only (a typed search has nothing to subtract).
+    /// Each request names its present regions that were placed for results
+    /// Scan's uncorrected reading added, read from the audit, so the fact
+    /// holds after a later Scan, a later apply or a capped run.
     nonisolated static func appliedSearches(
         fromRegions regions: [Int: [RedactionRegion]],
         audit: [UUID: MatchAuditSnapshot],
@@ -243,6 +246,7 @@ extension PipelineCoordinator {
             var recordAppliedAt: Date
             var appliedCount: Int
             var appliedPages: Set<Int>
+            var placedForAdditions: Set<UUID> = []
         }
         var groups: [AppliedSearchQuery: Group] = [:]
         var order: [AppliedSearchQuery] = []
@@ -252,7 +256,9 @@ extension PipelineCoordinator {
                       snapshot.origin == .search,
                       let record = snapshot.searchRecord else { continue }
                 let query = record.query
+                let addition: Set<UUID> = snapshot.uncorrectedReadingAddition ? [region.id] : []
                 if var group = groups[query] {
+                    group.placedForAdditions.formUnion(addition)
                     group.appliedCount += 1
                     group.appliedPages.insert(page)
                     if snapshot.appliedAt > group.recordAppliedAt {
@@ -265,7 +271,8 @@ extension PipelineCoordinator {
                         record: record,
                         recordAppliedAt: snapshot.appliedAt,
                         appliedCount: 1,
-                        appliedPages: [page])
+                        appliedPages: [page],
+                        placedForAdditions: addition)
                     order.append(query)
                 }
             }
@@ -284,7 +291,8 @@ extension PipelineCoordinator {
                 appliedCount: group.appliedCount,
                 appliedPages: group.appliedPages,
                 origin: .applied,
-                deselected: { if case .piiScan = query.kind { deselected } else { [] } }())
+                deselected: { if case .piiScan = query.kind { deselected } else { [] } }(),
+                placedForAdditions: group.placedForAdditions)
         }
     }
 

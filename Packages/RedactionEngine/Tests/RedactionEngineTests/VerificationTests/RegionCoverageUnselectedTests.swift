@@ -93,6 +93,46 @@ struct RegionCoverageUnselectedTests {
         #expect(ticked.shortfalls.isEmpty, "with the first phone ticked the line's box is a neighbour's, as before: \(ticked.shortfalls)")
     }
 
+    @Test("A box placed for an addition of the uncorrected reading is left out, with no deselection facts (a later apply, a capped run): the box over the unticked phone's line does not excuse the next phone, and its drifted box is reported")
+    func boxPlacedForAnAdditionIsLeftOut() async throws {
+        let doc = try #require(PDFDocument(data: Self.twoPhoneLines()))
+        let mode = SearchMode.piiScan(categories: [.phone], options: SearchOptions(includeOCR: false))
+        var found: [SearchResult] = []
+        for await r in DocumentSearcher().search(SendablePDFDocument(doc), mode: mode, progress: { _, _ in }) { found.append(r) }
+        let first = try #require(found.first { $0.matchedText.contains("0100") }, "\(found.map(\.matchedText))")
+        let second = try #require(found.first { $0.matchedText.contains("0199") }, "\(found.map(\.matchedText))")
+        let f = first.normalizedRect, s = second.normalizedRect
+        let reach = s.maxY - s.height * 0.12
+        let lineBox = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: min(f.minX, s.minX) - 0.01, y: reach,
+                                      width: max(f.maxX, s.maxX) - min(f.minX, s.minX) + 0.02, height: f.maxY + 0.002 - reach),
+                                      source: .detectedPII(kind: .phone))
+        let drifted = RedactionRegion(id: UUID(), normalizedRect: s.offsetBy(dx: 0, dy: -s.height * 4), source: .detectedPII(kind: .phone))
+        func request(placedForAdditions: Set<UUID>) -> SearchRecheckRequest {
+            SearchRecheckRequest(
+                record: AppliedSearchRecord(query: AppliedSearchQuery(kind: .piiScan(categories: [.phone]), options: SearchOptions(includeOCR: false)),
+                                            foundCount: 2),
+                appliedCount: 2, appliedPages: [0], origin: .applied, deselected: [], placedForAdditions: placedForAdditions)
+        }
+        let leftOut = try await RegionCoverage.check(source: SendablePDFDocument(doc), requests: [request(placedForAdditions: [lineBox.id])],
+                                                     regions: [0: [lineBox, drifted]])
+        #expect(leftOut.shortfalls.count == 1, "the drifted box pairs with a phone no box touches: \(leftOut.shortfalls)")
+        let kept = try await RegionCoverage.check(source: SendablePDFDocument(doc), requests: [request(placedForAdditions: [])],
+                                                  regions: [0: [lineBox, drifted]])
+        #expect(kept.shortfalls.isEmpty, "a box placed for a corrected result is a neighbour's box, as before: \(kept.shortfalls)")
+    }
+
+    @Test("An unticked addition of the uncorrected reading is not in the re-run, so it marks none of its matches")
+    func unselectedAdditionMarksNothing() {
+        let r1 = CGRect(x: 0.1, y: 0.5, width: 0.3, height: 0.04)
+        var byPage: [Int: [RegionCoverage.PageMatch]] = [0: [.init(requestIndex: 0, rect: r1, term: "Phone")]]
+        let read: [(page: Int, index: Int, category: PIICategory?, text: String)] = [(0, 0, .phone, "(208) 555-0147")]
+        var addition = SearchResult(pageIndex: 0, normalizedRect: r1, matchedText: "515-555-0181", contextSnippet: "515-555-0181",
+                                    source: .ocr(confidence: 0.9), term: "Phone", piiCategory: .phone)
+        addition.isUncorrectedReadingAddition = true
+        RegionCoverage.markUnselected([addition], read: read, in: &byPage)
+        #expect(byPage[0]?.map(\.unselected) == [false], "the line's box over a ticked phone is not read as unticked")
+    }
+
     @Test("Each unselected Scan result marks one re-run match of its page and category: by text first, else by box overlap; another category's or another page's match is not marked")
     func unselectedMarksOneMatchEach() {
         func result(_ page: Int, _ category: PIICategory, _ text: String, _ rect: CGRect) -> SearchResult {

@@ -124,7 +124,9 @@ struct RegionCoverage: Sendable {
         in matchesByPage: inout [Int: [PageMatch]]
     ) {
         var taken = Set<Int>()
-        for left in deselected {
+        // An addition of Scan's uncorrected reading is not in the re-run, so
+        // it stands for none of its matches.
+        for left in deselected where !left.isUncorrectedReadingAddition {
             let leftText = DetectionSweep.pairingText(left.matchedText)
             var best: (position: Int, byText: Bool, overlap: CGFloat)?
             for (position, item) in read.enumerated()
@@ -236,6 +238,14 @@ struct RegionCoverage: Sendable {
         requests: [SearchRecheckRequest],
         regions: [Int: [RedactionRegion]]
     ) async throws -> Outcome {
+        // The boxes placed for results Scan's uncorrected reading added are
+        // left out: the re-run does not read that way, so no match speaks for
+        // them, and on their own they could excuse a neighbour's match or keep
+        // a drifted box from pairing with it. What is judged is the page with
+        // the boxes Scan would have placed without that reading.
+        let placedForAdditions = requests.reduce(into: Set<UUID>()) { $0.formUnion($1.placedForAdditions) }
+        let regions = placedForAdditions.isEmpty ? regions
+            : regions.mapValues { $0.filter { !placedForAdditions.contains($0.id) } }
         var unread = Set<Int>()
         // The pages' text-layer status as the search read it, so a page is
         // re-run the way the search that placed its boxes ran: a scanned or

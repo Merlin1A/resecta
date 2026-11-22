@@ -56,6 +56,11 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
     /// The applied box is the widened envelope, not the word's ink
     /// (`SearchResult.inkFitDegraded`): the page keeps its notice.
     let inkFitDegraded: Bool
+    /// The region was placed for a result Scan's uncorrected reading added
+    /// (`SearchResult.isUncorrectedReadingAddition`). Kept with the region,
+    /// whatever later happens to the search session, so every run's coverage
+    /// check leaves that box out (`SearchRecheckRequest.placedForAdditions`).
+    let uncorrectedReadingAddition: Bool
 
     /// Search-origin memberwise shape (field-for-field what
     /// `prepareApply` always recorded).
@@ -72,7 +77,8 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
         term: String?,
         appliedAt: Date,
         searchRecord: AppliedSearchRecord? = nil,
-        inkFitDegraded: Bool = false
+        inkFitDegraded: Bool = false,
+        uncorrectedReadingAddition: Bool = false
     ) {
         self.origin = origin
         self.resultID = resultID
@@ -87,5 +93,6 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
         self.appliedAt = appliedAt
         self.searchRecord = searchRecord
         self.inkFitDegraded = inkFitDegraded
+        self.uncorrectedReadingAddition = uncorrectedReadingAddition
     }
 }
