@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/RegionCoverageUnselectedTests boxPlacedForAnAd
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 56fa5134..844c50d5 100644
+index c2e36948..6f7c8295 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -242,8 +242,7 @@ struct RegionCoverage: Sendable {
+@@ -244,8 +244,7 @@ struct RegionCoverage: Sendable {
          // a drifted box from pairing with it. What is judged is the page with
          // the boxes Scan would have placed without that reading.
          let placedForAdditions = requests.reduce(into: Set<UUID>()) { $0.formUnion($1.placedForAdditions) }
@@ -16,5 +16,5 @@ index 56fa5134..844c50d5 100644
 -            : regions.mapValues { $0.filter { !placedForAdditions.contains($0.id) } }
 +        let regions = regions   // mutant: the boxes placed for additions are kept
          var unread = Set<Int>()
-         // The pages' text-layer status as the import and the search read
-         // it, so a scanned or header-only page is re-run through OCR the
+         // The pages' text-layer status as the search read it, so a page is
+         // re-run the way the search that placed its boxes ran: a scanned or
