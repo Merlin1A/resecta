@@ -310,6 +310,13 @@ struct SearchResultsSection: View {
                         }
                     }
                 }
+                // Matches the filters hide: a quiet line at the foot of the
+                // list, with today's Show All.
+                if let line = Self.hiddenLine(
+                    hidden: searchState.totalCount - searchState.filteredCount,
+                    hiddenSelected: max(0, searchState.selectedCount - searchState.selectedFilteredCount)) {
+                    filteredFootLine(line)
+                }
             }
         .listStyle(.plain)
         // The field keeps its focus while results arrive, so the keyboard
@@ -583,6 +590,38 @@ struct SearchResultsSection: View {
     }
 
     // MARK: - Filtered Out State
+
+    /// How many listed matches the filters hide, and how many of those are
+    /// selected; nil when none is hidden.
+    static func hiddenLine(hidden: Int, hiddenSelected: Int) -> String? {
+        guard hidden > 0 else { return nil }
+        let count = hidden.formatted(.number.locale(Locale(identifier: "en_US")))
+        let first = hidden == 1 ? "1 match is hidden by filters." : "\(count) matches are hidden by filters."
+        switch (hidden, hiddenSelected) {
+        case (_, ...0): return first
+        case (1, _): return first + " It is selected and will be boxed when you apply."
+        case (_, 1): return first + " 1 of them is selected and will be boxed when you apply."
+        default:
+            let selected = min(hiddenSelected, hidden).formatted(.number.locale(Locale(identifier: "en_US")))
+            return first + " \(selected) of them are selected and will be boxed when you apply."
+        }
+    }
+
+    private func filteredFootLine(_ text: String) -> some View {
+        HStack(alignment: .center, spacing: ResectaTokens.Spacing.sm) {
+            QuietNoticeLine(text: text, identifier: "filteredFootLine")
+            Button(SearchEmptyStateCopy.showAllButton) {
+                Self.showAll(on: searchState)
+            }
+            .buttonStyle(.plain)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(ResectaTokens.BrandTeal.text)
+            .frame(minWidth: ResectaTokens.TouchTarget.minimum, minHeight: ResectaTokens.TouchTarget.minimum)
+            .contentShape(Rectangle())
+            .accessibilityIdentifier("filteredFootShowAll")
+        }
+        .listRowSeparator(.hidden)
+    }
 
     /// Clears every filter that can hide a result row: the source, the
     /// OCR confidence floor, the category chips and the applied state.

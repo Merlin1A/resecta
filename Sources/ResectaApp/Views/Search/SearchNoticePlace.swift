@@ -17,6 +17,11 @@ struct SearchNoticeLine: Equatable, Sendable {
         case degraded
         /// Boxes drawn larger than their words.
         case fit
+        /// Two lines or more of pages not searched, folded into one row; it
+        /// always opens the details.
+        case folded
+        /// Pages whose only gap is small pictures: never a notice, never spoken.
+        case quiet
     }
 
     let kind: Kind
@@ -25,6 +30,10 @@ struct SearchNoticeLine: Equatable, Sendable {
     /// 0-based, sorted: the pages the sentence names by number.
     let pages: [Int]
     let identifier: String
+    /// The pages this line counts in the folded row as not read at all.
+    var notReadPages: Set<Int> = []
+    /// The pages this line counts in the folded row as read only in part.
+    var partlyReadPages: Set<Int> = []
 
     /// What "the same notice" means for folding and for speaking it once.
     var key: String { identifier + "\u{1F}" + sentence }
@@ -32,15 +41,13 @@ struct SearchNoticeLine: Equatable, Sendable {
 
 enum SearchNoticePlace {
 
-    /// The run's facts the lines are read from.
+    /// The facts the lines are read from: the statement of the last run's
+    /// account (nil until a run's account closes), how that run ended, its
+    /// page count, and the boxes drawn larger than their words.
     struct Facts: Equatable, Sendable {
-        var tooLargePages: Set<Int> = []
-        var timedOutPages: Set<Int> = []
-        var atResultLimit = false
-        /// 1-based: the page the run was on when the result limit was met.
-        var limitStopPage = 0
-        /// Pages after the stop page that the run never reached.
-        var unscannedPageCount = 0
+        var statement: SearchStatement.Statement?
+        var ending: SearchAccount.Ending?
+        var pageCount = 0
         var interface: SearchInterface = .search
         var widenedPages: Set<Int> = []
     }
@@ -51,31 +58,12 @@ enum SearchNoticePlace {
     static let widenedIdentifier = "widenedBoxBanner"
     static let degradedIdentifier = "degradedDetectionBanner"
 
-    /// The run's lines, in a fixed order, each present only while its fact
-    /// holds: pages too large to scan, pages where the pattern timed out,
-    /// the result limit, then boxes drawn larger than their words.
+    /// The run's lines, in a fixed order: the account's lines in the
+    /// statement's order, then boxes drawn larger than their words, then the
+    /// quiet line.
     static func runLines(_ facts: Facts) -> [SearchNoticeLine] {
-        var lines: [SearchNoticeLine] = []
-        if !facts.tooLargePages.isEmpty {
-            let pages = facts.tooLargePages.sorted()
-            lines.append(SearchNoticeLine(
-                kind: .notSearched, sentence: SearchResultsSection.ocrSkipBannerHeadline(pages: pages),
-                pages: pages, identifier: tooLargeIdentifier))
-        }
-        if !facts.timedOutPages.isEmpty {
-            let pages = facts.timedOutPages.sorted()
-            lines.append(SearchNoticeLine(
-                kind: .notSearched, sentence: SearchResultsSection.regexTimeoutBannerHeadline(pages: pages),
-                pages: pages, identifier: timedOutIdentifier))
-        }
-        if facts.atResultLimit {
-            lines.append(SearchNoticeLine(
-                kind: .notSearched,
-                sentence: resultLimitSentence(
-                    stopPage: facts.limitStopPage, unscannedPageCount: facts.unscannedPageCount,
-                    interface: facts.interface),
-                pages: facts.limitStopPage > 0 ? [facts.limitStopPage - 1] : [],
-                identifier: resultLimitIdentifier))
+        var lines = (facts.statement?.lines ?? []).compactMap {
+            accountLine($0, ending: facts.ending, pageCount: facts.pageCount, interface: facts.interface)
         }
         if !facts.widenedPages.isEmpty {
             let pages = facts.widenedPages.sorted()
@@ -83,6 +71,7 @@ enum SearchNoticePlace {
                 kind: .fit, sentence: SearchResultsSection.widenedBoxBannerHeadline(pages: pages),
                 pages: pages, identifier: widenedIdentifier))
         }
+        if let quiet = quietLine(count: facts.statement?.quietCount ?? 0) { lines.append(quiet) }
         return lines
     }
 
@@ -127,6 +116,28 @@ enum SearchNoticePlace {
         return runPart.filter { $0.kind == .notSearched }
             + (degraded.map { [$0] } ?? [])
             + runPart.filter { $0.kind == .fit }
+            + runPart.filter { $0.kind == .quiet }
+    }
+
+    /// What the place itself may show of the lines that hold: two lines or
+    /// more of pages not searched fold into one row, in their rank; the
+    /// quiet line is never a notice.
+    static func placeLines(_ lines: [SearchNoticeLine]) -> [SearchNoticeLine] {
+        let notices = lines.filter { $0.kind != .quiet }
+        let notSearched = notices.filter { $0.kind == .notSearched }
+        guard notSearched.count >= 2 else { return notices }
+        let counts = SearchStatement.foldCounts(
+            notRead: notSearched.map(\.notReadPages), partlyRead: notSearched.map(\.partlyReadPages))
+        guard let sentence = SearchStatement.foldedSentence(notRead: counts.notRead, partlyRead: counts.partlyRead)
+        else { return notices }
+        let fold = SearchNoticeLine(kind: .folded, sentence: sentence, pages: [], identifier: foldedIdentifier)
+        return [fold] + notices.filter { $0.kind != .notSearched }
+    }
+
+    /// The quiet line among the lines that hold, drawn in the place only
+    /// when no notice is.
+    static func quiet(_ lines: [SearchNoticeLine]) -> SearchNoticeLine? {
+        lines.first { $0.kind == .quiet }
     }
 
     enum Control: Equatable {
@@ -162,7 +173,7 @@ enum SearchNoticePlace {
         guard let line = lines.first else { return nil }
         let whole = line.sentence
         let first = firstSentence(of: whole)
-        if lines.count == 1 && wholeHeight <= limit {
+        if lines.count == 1 && line.kind != .folded && wholeHeight <= limit {
             guard first != whole else {
                 return Occupant(line: line, text: whole, lineLimit: nil, control: .none, isHeld: isHeld)
             }
@@ -200,21 +211,22 @@ enum SearchNoticePlace {
     /// a second. Each row's pages are its line's pages; no word is added.
     static func detailsContent(_ lines: [SearchNoticeLine])
         -> (notSearched: NotSearchedListContent, others: NotSearchedListContent) {
-        func content(_ part: [SearchNoticeLine]) -> NotSearchedListContent {
+        func content(_ part: [SearchNoticeLine], quiet: String? = nil) -> NotSearchedListContent {
             NotSearchedListContent(
                 sections: part.isEmpty ? [] : [NotSearchedListContent.Section(
                     nameLine: nil,
                     rows: part.map { NotSearchedListContent.Row(sentence: $0.sentence, pages: $0.pages) })],
-                smallPicturesLine: nil)
+                smallPicturesLine: quiet)
         }
-        return (content(lines.filter { $0.kind == .notSearched }),
-                content(lines.filter { $0.kind != .notSearched }))
+        // The quiet line is the last entry of the first list.
+        return (content(lines.filter { $0.kind == .notSearched }, quiet: quiet(lines)?.sentence),
+                content(lines.filter { $0.kind != .notSearched && $0.kind != .quiet }))
     }
 
     /// What the parked strip's mark speaks: the occupant's whole sentence,
     /// or nil when no line holds.
     static func stripMarkLabel(_ lines: [SearchNoticeLine]) -> String? {
-        lines.first?.sentence
+        placeLines(lines).first?.sentence
     }
 
     /// The opacity of a held notice's words and arrow; its surface and its
