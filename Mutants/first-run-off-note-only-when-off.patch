@@ -1,0 +1,19 @@
+Property: The note that the switch is off is shown only while the switch is off.
+Area: first-run page (view)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWidthNoticeViewTests
+Must go red: ResectaAppTests/BoxWidthNoticeViewTests "The first-run page lists the switch, then the off note only while the switch is off, then the full page only when there is one"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift b/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
+index e042cbd5..669caf02 100644
+--- a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
++++ b/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
+@@ -50,7 +50,7 @@ struct BoxWidthNoticeView: View {
+     /// The switch; the note that it is off, while and only while it is off;
+     /// the row to the full page, when there is one.
+     static func rows(switchOn: Bool, fullPageGiven: Bool) -> [Row] {
+-        [.boxSwitch] + (switchOn ? [] : [.offNote]) + (fullPageGiven ? [.fullPage] : [])
++        [.boxSwitch] + [.offNote] /* switchOn */ + (fullPageGiven ? [.fullPage] : [])
+     }
+ 
+     /// Whole points. Not yet measured (either height 0 or less) reads whole.
