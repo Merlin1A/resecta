@@ -1,0 +1,18 @@
+Property: Every sheet and popover the app presents is on the capture cover's list, covered or named with its reason.
+Area: capture cover (presenters)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "Every sheet and popover the app presents is on the list, covered or named with its reason"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/RegionRationaleSheet.swift b/Sources/ResectaApp/Views/RegionRationaleSheet.swift
+index 3c77f8cc..ea5b4824 100644
+--- a/Sources/ResectaApp/Views/RegionRationaleSheet.swift
++++ b/Sources/ResectaApp/Views/RegionRationaleSheet.swift
+@@ -60,6 +60,7 @@ struct RegionRationaleSheet: View {
+             }
+         }
+         .shieldedSheetContent(monitor: captureMonitor)
++        .sheet(isPresented: .constant(false)) { Text("") }
+     }
+ 
+     private func scoreRow(label: String, value: Double) -> some View {
