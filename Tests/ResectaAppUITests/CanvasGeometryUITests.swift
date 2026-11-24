@@ -40,7 +40,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10))
         overflow.tap()
-        let delete = app.buttons["Delete Box"]
+        let delete = menuRow("Delete Box")
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "the tap selected one region")
         delete.tap()
         XCTAssertTrue(waitForRegionCount(Stack.rowCount - 1))
@@ -56,7 +56,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         XCTAssertEqual(before.count, Stack.rowCount, "the applied stack is on the page")
         let count = currentRegionCount()
         point(stack.centre(row)).press(forDuration: 0.8)
-        let delete = app.buttons["Delete Box"]
+        let delete = menuRow("Delete Box")
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "the hold opens the region's menu")
         delete.tap()
         XCTAssertTrue(waitForRegionCount(count - 1), "one region is deleted")
@@ -736,6 +736,13 @@ private extension CanvasGeometryUITests {
     }
 
     /// The overflow menu's delete row's label, or nil when it offers none.
+    /// A row of the open menu by its label: the selection bar's buttons
+    /// carry the same words, so they are left out by their identifiers.
+    nonisolated func menuRow(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
+    }
+
     nonisolated func deleteRow() -> String? {
         openOverflow()
         let row = app.buttons.matching(NSPredicate(

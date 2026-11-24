@@ -171,16 +171,16 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         drawTwoBoxes()
         selectAllOnPage()
         hold(Self.centreA)
-        XCTAssertTrue(app.buttons["Delete 2 Boxes"].waitForExistence(timeout: 5), "the menu deletes the pair")
+        XCTAssertTrue(menuRow("Delete 2 Boxes").waitForExistence(timeout: 5), "the menu deletes the pair")
         XCTAssertTrue(app.buttons["Deselect All"].exists)
-        XCTAssertFalse(app.buttons["Duplicate Box"].exists, "no Duplicate on a selection")
+        XCTAssertFalse(menuRow("Duplicate Box").exists, "no Duplicate on a selection")
         app.buttons["Deselect All"].tap()
         XCTAssertNil(deleteRow(), "Deselect All empties the selection")
         XCTAssertEqual(currentRegionCount(), 2, "and deletes nothing")
 
         selectAllOnPage()
         hold(Self.centreA)
-        let delete = app.buttons["Delete 2 Boxes"]
+        let delete = menuRow("Delete 2 Boxes")
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
         XCTAssertTrue(waitForRegionCount(0), "both boxes are deleted at once")
@@ -219,8 +219,8 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         XCTAssertEqual(before, screenshotOfBoxB(), "box B did not move")
 
         hold(Self.centreB)
-        XCTAssertTrue(app.buttons["Delete Box"].waitForExistence(timeout: 5)
-                      || app.buttons["Delete 2 Boxes"].exists, "a still hold opens the menu")
+        XCTAssertTrue(menuRow("Delete Box").waitForExistence(timeout: 5)
+                      || menuRow("Delete 2 Boxes").exists, "a still hold opens the menu")
         dismissMenus()
     }
 
@@ -303,6 +303,13 @@ private extension CanvasSelectionUITests {
     }
 
     /// The overflow menu's delete row's label, or nil when it offers none.
+    /// A row of the open menu by its label: the selection bar's buttons
+    /// carry the same words, so they are left out by their identifiers.
+    nonisolated func menuRow(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
+    }
+
     nonisolated func deleteRow() -> String? {
         openOverflow()
         let row = app.buttons.matching(NSPredicate(
