@@ -203,4 +203,147 @@ struct VerificationOrchestratorTests {
         #expect(report.layers.map(\.name) == layers.map(\.name))
         #expect(events.count == 14)
     }
+
+    // MARK: - The shared output pass, announced under and timed to the check it serves
+
+    /// The runs the pass's cases cover; five, pinned in the test.
+    enum PassRun: String, CaseIterable, Sendable {
+        case noTypedSearch, typedSearchWithSweep, typedSearchOnly, nothingRequested, passCancelled
+    }
+
+    /// The events and the pass's two marks, in the order they happened.
+    private final class RunLog: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lines: [String] = []
+        func add(_ line: String) { lock.withLock { lines.append(line) } }
+        var all: [String] { lock.withLock { lines } }
+    }
+
+    private static let typedSearch = SearchRecheckRequest(
+        record: AppliedSearchRecord(
+            query: AppliedSearchQuery(kind: .text("Wednesday"), options: SearchOptions()), foundCount: 1),
+        appliedCount: 1, appliedPages: [0])
+
+    /// The run's own sweep request, as the app hands it on every run.
+    private static let sweep = SearchRecheckRequest(
+        record: AppliedSearchRecord(
+            query: AppliedSearchQuery(kind: .piiScan(categories: [.ssn]), options: SearchOptions()),
+            foundCount: 0,
+            scanConfiguration: ScanRunConfiguration(thresholdVector: nil, alwaysFlag: [], neverFlag: [])),
+        appliedCount: 0, appliedPages: [], origin: .sweep)
+
+    /// The stand-in pass's seconds: far above any check's own wall-clock on
+    /// two small pages, so the row that carries them stands out.
+    private static let passSeconds = 1_000.0
+
+    private func searches(for run: PassRun) -> [SearchRecheckRequest] {
+        switch run {
+        case .noTypedSearch: [Self.sweep]
+        case .typedSearchWithSweep, .passCancelled: [Self.typedSearch, Self.sweep]
+        case .typedSearchOnly: [Self.typedSearch]
+        case .nothingRequested: []
+        }
+    }
+
+    private func runSecure(
+        _ orchestrator: VerificationOrchestrator, url: URL,
+        searches: [SearchRecheckRequest], log: RunLog?
+    ) async throws -> VerificationReport {
+        guard let doc = PDFDocument(url: url) else { throw FixtureError.open }
+        return try await orchestrator.run(
+            outputDocument: SendablePDFDocument(doc),
+            sourcePageCount: 2,
+            regions: [:],
+            sensitiveTerms: [],
+            pipelineMode: .secureRasterization,
+            filterDigests: [nil, nil],
+            perPageModes: [.secureRasterization, .secureRasterization],
+            perPageFallbackReasons: [nil, nil],
+            appliedSearches: searches,
+            provisionLayerDocuments: { layers in
+                var docs: [VerificationLayer: SendablePDFDocument] = [:]
+                for layer in layers {
+                    guard let d = PDFDocument(url: url) else { return nil }
+                    docs[layer] = SendablePDFDocument(d)
+                }
+                return docs
+            },
+            events: { log?.add(self.shape($0)) }
+        )
+    }
+
+    @Test("The shared output pass runs once, after the start of the first check that reads it; its seconds ride that check's row, and no result changes", arguments: PassRun.allCases)
+    func sharedPassIsAnnouncedUnderTheCheckItServes(_ run: PassRun) async throws {
+        #expect(PassRun.allCases.count == 5)
+        let (_, url) = try await makeGrayOutput(pages: 2)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let log = RunLog()
+        let seconds = Self.passSeconds
+        let cancelled = run == .passCancelled
+        // The stand-in wraps the real pass: it marks the pass's start and
+        // end in the same log as the events and fixes its seconds.
+        let orchestrator = VerificationOrchestrator(outputPassStandIn: { document, requests in
+            log.add("pass began")
+            if cancelled { throw CancellationError() }
+            let real = try await VerificationOrchestrator.observeOutput(document, requests: requests)
+            log.add("pass ended")
+            return real.map { PostSequentialBatch(observations: $0.observations, seconds: seconds) }
+        })
+        // Secure mode: eight checks; Box Fill (catalog-sequential) finishes
+        // before the two post checks start.
+        let reCheckStarts = "S6/8 searchRecheck after:6"
+
+        if cancelled {
+            // A typed search whose pass is cancelled: the run throws inside
+            // the pass, after the start of the check it serves, and gives no
+            // report. A pass turned into a missing batch would let it finish.
+            await #expect(throws: CancellationError.self) {
+                _ = try await self.runSecure(orchestrator, url: url, searches: self.searches(for: run), log: log)
+            }
+            #expect(Array(log.all.suffix(2)) == [reCheckStarts, "pass began"])
+            return
+        }
+
+        let report = try await runSecure(orchestrator, url: url, searches: searches(for: run), log: log)
+        let post = Array(log.all.drop(while: { $0 != "F8 boxFill" }).dropFirst())
+        let expected: [String] = switch run {
+        case .noTypedSearch:
+            [reCheckStarts, "F6 searchRecheck",
+             "S7/8 detectionSweep after:7", "pass began", "pass ended", "F7 detectionSweep"]
+        case .typedSearchWithSweep, .typedSearchOnly:
+            [reCheckStarts, "pass began", "pass ended", "F6 searchRecheck",
+             "S7/8 detectionSweep after:7", "F7 detectionSweep"]
+        case .nothingRequested, .passCancelled:
+            [reCheckStarts, "F6 searchRecheck", "S7/8 detectionSweep after:7", "F7 detectionSweep"]
+        }
+        #expect(post == expected, "the pass begins after the start of the check it serves and ends before that check's finish")
+        #expect(log.all.filter { $0 == "pass began" }.count == (run == .nothingRequested ? 0 : 1),
+                "the pass runs once, and not at all when nothing was requested")
+        let starts = log.all.filter { $0.hasPrefix("S") }
+        #expect(Set(starts).count == starts.count, "each check's start is announced once")
+
+        let reCheck = try #require(report.layers.first { $0.layer == .searchRecheck })
+        let sweepRow = try #require(report.layers.first { $0.layer == .detectionSweep })
+        switch run {
+        case .noTypedSearch:
+            #expect(sweepRow.durationSeconds >= seconds, "the sweep read the pass: its seconds are the sweep's")
+            #expect(reCheck.durationSeconds < seconds)
+        case .typedSearchWithSweep, .typedSearchOnly:
+            #expect(reCheck.durationSeconds >= seconds, "the re-check read the pass first: its seconds are the re-check's")
+            #expect(sweepRow.durationSeconds < seconds)
+        case .nothingRequested, .passCancelled:
+            #expect(reCheck.durationSeconds < seconds)
+            #expect(sweepRow.durationSeconds < seconds)
+        }
+        // The results screen reads a query line on the re-check's row as
+        // "the re-check re-ran a typed search, so it carried the pass".
+        let typed = run == .typedSearchWithSweep || run == .typedSearchOnly
+        #expect((reCheck.queryLines ?? []).isEmpty == !typed,
+                "the re-check's row carries query lines exactly when a typed search was re-run")
+
+        // No result changes: every row is the default schedule's on the same inputs.
+        let plain = try await runSecure(VerificationOrchestrator(), url: url, searches: searches(for: run), log: nil)
+        #expect(report.layers.map(\.name) == plain.layers.map(\.name))
+        #expect(report.layers.map(\.status) == plain.layers.map(\.status))
+    }
 }
