@@ -1,0 +1,19 @@
+Property: The first-run page shows again only when its version is raised; Continue at the current version leads to the app on every later launch.
+Area: first-run page (when it shows)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/FirstLaunchFlowTests
+Must go red: ResectaAppTests/FirstLaunchFlowTests "The first-run page shows once per version of it, after the agreement and never before it"; ResectaAppTests/FirstLaunchFlowTests "Agree leads to the first-run page; Continue leads to the app, and a relaunch stays there"; ResectaAppTests/FirstLaunchFlowTests "The first-run page's version is 1, and the app reads it through the flow"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+index 860bf11d..3b7c830b 100644
+--- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
++++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+@@ -36,7 +36,7 @@ enum FirstLaunchFlow {
+     static func screen(agreementAccepted: Bool, noticeVersionSeen: Int?,
+                        currentNoticeVersion: Int = currentNoticeVersion) -> Screen {
+         guard agreementAccepted else { return .agreement }
+-        guard let seen = noticeVersionSeen, seen >= currentNoticeVersion else { return .notice }
++        guard let seen = noticeVersionSeen, seen > currentNoticeVersion else { return .notice }
+         return .app
+     }
+ }
