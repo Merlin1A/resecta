@@ -28,7 +28,7 @@ struct AccessibilityLabelTests {
         // popup button" with no context on what gets filled.
         #expect(
             SettingsView.fillColorAccessibilityHint
-            == "Color used to fill redacted regions in the output."
+            == "Color used to fill redacted areas in the output."
         )
     }
 
@@ -38,7 +38,7 @@ struct AccessibilityLabelTests {
         // if the individual test is skipped. Settings has no mode picker:
         // Secure Rasterization is the only mode.
         #expect(!SettingsView.fillColorAccessibilityHint.isEmpty)
-        #expect(SettingsView.fillColorAccessibilityHint.contains("redacted regions"))
+        #expect(SettingsView.fillColorAccessibilityHint.contains("redacted areas"))
     }
 
     // MARK: - Verify-Before-Export conditional hint
@@ -334,11 +334,11 @@ struct AccessibilityLabelTests {
     @Test("The page bar's counter is one spoken element: 'Page k of N, n regions'")
     func testPageBarCounterLabel() {
         #expect(PageNavigationBar.pageAccessibilityLabel(page: 1, pageCount: 23, regionCount: 28)
-                == "Page 1 of 23, 28 regions")
+                == "Page 1 of 23, 28 boxes")
         #expect(PageNavigationBar.pageAccessibilityLabel(page: 3, pageCount: 5, regionCount: 1)
-                == "Page 3 of 5, 1 region")
+                == "Page 3 of 5, 1 box")
         #expect(PageNavigationBar.pageAccessibilityLabel(page: 2, pageCount: 5, regionCount: 0)
-                == "Page 2 of 5, 0 regions")
+                == "Page 2 of 5, 0 boxes")
     }
 
     @Test("The parked strip offers the 'Show full sheet' action")

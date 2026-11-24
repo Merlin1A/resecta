@@ -27,9 +27,9 @@ struct DocumentEditorToolbarTests {
     func deleteLabelFollowsTheSelection() {
         let coordinator = makeCoordinator()
         coordinator.redactionState.selectedRegionIDs = [UUID()]
-        #expect(toolbar(for: coordinator).deleteButtonLabel == "Delete Region")
+        #expect(toolbar(for: coordinator).deleteButtonLabel == "Delete Box")
         coordinator.redactionState.selectedRegionIDs = [UUID(), UUID()]
-        #expect(toolbar(for: coordinator).deleteButtonLabel == "Delete 2 Regions")
+        #expect(toolbar(for: coordinator).deleteButtonLabel == "Delete 2 Boxes")
     }
 
     @Test("Resetting the canvas tools turns the draw tool and Add to Selection off")

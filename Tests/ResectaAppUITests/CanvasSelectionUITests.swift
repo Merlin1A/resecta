@@ -135,7 +135,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         mark.tap()
         XCTAssertTrue(waitForRegionCount(1), "Mark Whole Page did not add a region.")
         tap(CGVector(dx: 0.5, dy: 0.45))
-        XCTAssertEqual(deleteRow(), "Delete Region", "a tap on the whole-page region selects it")
+        XCTAssertEqual(deleteRow(), "Delete Box", "a tap on the whole-page region selects it")
         tap(Self.gutterBelowPage)
         XCTAssertNil(deleteRow(), "a tap below the page clears the selection")
     }
@@ -145,7 +145,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
     func testTapOnEmptyPageDeselectsUnlessAddToSelectionIsOn() {
         drawTwoBoxes()
         tap(Self.centreA)
-        XCTAssertEqual(deleteRow(), "Delete Region")
+        XCTAssertEqual(deleteRow(), "Delete Box")
         tap(Self.emptyPage)
         XCTAssertNil(deleteRow(), "a tap on empty page clears the selection")
 
@@ -160,9 +160,9 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
     func testStillTapOnOneOfAPairSelectsOnlyIt() {
         drawTwoBoxes()
         selectAllOnPage()
-        XCTAssertEqual(deleteRow(), "Delete 2 Regions")
+        XCTAssertEqual(deleteRow(), "Delete 2 Boxes")
         tap(Self.centreB)
-        XCTAssertEqual(deleteRow(), "Delete Region", "the still tap narrows the pair to the tapped box")
+        XCTAssertEqual(deleteRow(), "Delete Box", "the still tap narrows the pair to the tapped box")
     }
 
     // MARK: - (iv) The long-press menu on a selection
@@ -171,16 +171,16 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         drawTwoBoxes()
         selectAllOnPage()
         hold(Self.centreA)
-        XCTAssertTrue(app.buttons["Delete 2 Regions"].waitForExistence(timeout: 5), "the menu deletes the pair")
+        XCTAssertTrue(app.buttons["Delete 2 Boxes"].waitForExistence(timeout: 5), "the menu deletes the pair")
         XCTAssertTrue(app.buttons["Deselect All"].exists)
-        XCTAssertFalse(app.buttons["Duplicate Region"].exists, "no Duplicate on a selection")
+        XCTAssertFalse(app.buttons["Duplicate Box"].exists, "no Duplicate on a selection")
         app.buttons["Deselect All"].tap()
         XCTAssertNil(deleteRow(), "Deselect All empties the selection")
         XCTAssertEqual(currentRegionCount(), 2, "and deletes nothing")
 
         selectAllOnPage()
         hold(Self.centreA)
-        let delete = app.buttons["Delete 2 Regions"]
+        let delete = app.buttons["Delete 2 Boxes"]
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
         XCTAssertTrue(waitForRegionCount(0), "both boxes are deleted at once")
@@ -196,7 +196,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         setAddToSelection(on: true)
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.40))
             .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.53)))
-        XCTAssertEqual(deleteRow(), "Delete 2 Regions", "the marquee selects both")
+        XCTAssertEqual(deleteRow(), "Delete 2 Boxes", "the marquee selects both")
         app.buttons["undoButton"].tap()
         XCTAssertTrue(waitForRegionCount(1), "Undo undoes the last drawing, not the marquee")
     }
@@ -219,8 +219,8 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         XCTAssertEqual(before, screenshotOfBoxB(), "box B did not move")
 
         hold(Self.centreB)
-        XCTAssertTrue(app.buttons["Delete Region"].waitForExistence(timeout: 5)
-                      || app.buttons["Delete 2 Regions"].exists, "a still hold opens the menu")
+        XCTAssertTrue(app.buttons["Delete Box"].waitForExistence(timeout: 5)
+                      || app.buttons["Delete 2 Boxes"].exists, "a still hold opens the menu")
         dismissMenus()
     }
 
@@ -229,7 +229,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
     func testDoubleTapAtZoomKeepsTheSelection() {
         drawTwoBoxes()
         tap(Self.centreA)
-        XCTAssertEqual(deleteRow(), "Delete Region")
+        XCTAssertEqual(deleteRow(), "Delete Box")
         let canvas = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Document editor'")).firstMatch
         XCTAssertTrue(canvas.waitForExistence(timeout: 5))
         canvas.pinch(withScale: 2.0, velocity: 1.0)
@@ -316,13 +316,13 @@ private extension CanvasSelectionUITests {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "Toolbar overflow button never appeared.")
         overflow.tap()
-        XCTAssertTrue(app.buttons["Select Regions"].waitForExistence(timeout: 5)
+        XCTAssertTrue(app.buttons["Select Boxes"].waitForExistence(timeout: 5)
                       || app.buttons["Home"].waitForExistence(timeout: 1), "the overflow menu did not open")
     }
 
     nonisolated func selectAllOnPage() {
         openOverflow()
-        app.buttons["Select Regions"].tap()
+        app.buttons["Select Boxes"].tap()
         let row = app.buttons["Select All on Page"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -342,7 +342,7 @@ private extension CanvasSelectionUITests {
     nonisolated func currentRegionCount() -> Int {
         guard counter.waitForExistence(timeout: 5) else { return -1 }
         let label = counter.label
-        guard let match = label.range(of: #"(\d+) regions?"#, options: .regularExpression) else { return 0 }
+        guard let match = label.range(of: #"(\d+) (?:box|boxes)"#, options: .regularExpression) else { return 0 }
         return Int(label[match].split(separator: " ").first ?? "") ?? -1
     }
 

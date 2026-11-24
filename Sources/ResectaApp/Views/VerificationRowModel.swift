@@ -255,7 +255,7 @@ nonisolated struct VerificationRowModel: Equatable {
         case .spatialVerification:
             hasNoSearchablePage(perPageModes)
                 ? "Checks Rasterized pages for a text layer."
-                : "Measures characters against regions."
+                : "Measures kept letters against the boxes."
         case .characterCount:       "Compares character counts with the record."
         case .fontVerification:     "Checks fonts against Courier and Menlo."
         case .characterLineage:     "Compares kept characters with the record."
@@ -276,7 +276,7 @@ nonisolated struct VerificationRowModel: Equatable {
         case .textExtraction:
             "Rasterized pages must have no text layer. Any annotation, bookmark, or form field fails."
         case .ocrCheck:
-            "OCR must read no text inside a region and none of your terms outside one. Misread text is not seen."
+            "Text recognition must read no text inside a box and none of your boxed text outside one. Misread text is not seen."
         case .binaryStringSearch:
             "No term may appear in page text, image EXIF, or the file's bytes. Bytes inside streams are not searched."
         case .structureCheck:
@@ -284,7 +284,7 @@ nonisolated struct VerificationRowModel: Equatable {
         case .metadataCheck:
             "Only producer, dates, and file ID may remain, each set by Resecta. Metadata in compressed data is not read."
         case .spatialVerification:
-            "No character may sit inside a region, and spacing must be even. Touching an edge is only a warning."
+            "No kept letter may sit inside a box, and spacing must be even. Touching an edge is only a warning."
         case .characterCount:
             "Each page's count must match the one recorded at redaction, or be at most 2 over. Spaces are not counted."
         case .fontVerification:

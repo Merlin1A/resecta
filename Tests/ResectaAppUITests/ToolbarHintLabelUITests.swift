@@ -25,7 +25,7 @@ nonisolated final class ToolbarHintLabelUITests: XCTestCase {
         launchEditor()
         let redact = app.buttons["redactButton"]
         XCTAssertFalse(redact.isEnabled, "with no regions Redact is not available")
-        XCTAssertTrue(waitForLabel(redact, labelled("Redact", "Draw regions or apply Scan or Search results first")),
+        XCTAssertTrue(waitForLabel(redact, labelled("Redact", "Draw boxes or apply Scan or Search results first")),
                       "Redact reads '\(redact.label)'")
     }
 

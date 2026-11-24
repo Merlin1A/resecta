@@ -399,13 +399,13 @@ struct VerificationResultsView: View {
             return "The redacted PDF is no longer available. \(step)"
         }
         if isStale {
-            return "Regions changed after this PDF was made. \(step)"
+            return "Boxes changed after this PDF was made. \(step)"
         }
         return nil
     }
 
     /// The undo footnote under the actions, on every run.
-    static let undoFootnote = "Redact cleared undo; use Delete\u{00A0}Region instead."
+    static let undoFootnote = "Redact cleared undo; use Delete\u{00A0}Box instead."
 
     /// The Share-card caption for a source that was encrypted. Static so the
     /// copy is pinned without a SwiftUI host.
@@ -417,8 +417,8 @@ struct VerificationResultsView: View {
 
     /// Keep Editing's spoken label: the action, then the undo boundary.
     static let keepEditingAccessibilityLabel =
-        "Keep Editing. Return to the editor to adjust regions, then run Redact again. "
-        + "Redact cleared undo; use Delete Region instead."
+        "Keep Editing. Return to the editor to adjust boxes, then run Redact again. "
+        + "Redact cleared undo; use Delete Box instead."
 
     // MARK: - Trust strip
     //

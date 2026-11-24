@@ -102,7 +102,7 @@ struct PageNavigationBar: View {
             }
 
             // Page position + region count for iPhone — ONE spoken
-            // element ("Page k of N, n regions"); the drawn pieces
+            // element ("Page k of N, n boxes"); the drawn pieces
             // (the counter, the dot, the count) stay separate views.
             // At accessibility sizes the position stacks over the count,
             // each on one line (scaling down rather than breaking a word).
@@ -176,7 +176,7 @@ struct PageNavigationBar: View {
                     .foregroundStyle(.quaternary)
                     .padding(.horizontal, ResectaTokens.Spacing.xxs)
             }
-            // The count's slot is as wide as the wider of "0 regions"
+            // The count's slot is as wide as the wider of "0 boxes"
             // and the live count (both laid out, one hidden), so the
             // bar keeps its width — and the whole-page control its
             // place under the finger — when a tap adds the first
@@ -298,13 +298,13 @@ extension PageNavigationBar {
         }
     }
 
-    /// The counter's text for `count` regions on the page: "0 regions",
-    /// "1 region", else "N regions".
+    /// The counter's text for `count` regions on the page: "0 boxes",
+    /// "1 box", else "N boxes".
     static func regionCountLabel(_ count: Int) -> String {
-        "\(count) region\(count == 1 ? "" : "s")"
+        "\(count) \(count == 1 ? "box" : "boxes")"
     }
 
-    /// The counter's one spoken label: "Page k of N, n regions" (the
+    /// The counter's one spoken label: "Page k of N, n boxes" (the
     /// drawn counter dropped the word "Page"; the spoken form keeps it).
     static func pageAccessibilityLabel(page: Int, pageCount: Int, regionCount: Int) -> String {
         "Page \(page) of \(pageCount), \(regionCountLabel(regionCount))"

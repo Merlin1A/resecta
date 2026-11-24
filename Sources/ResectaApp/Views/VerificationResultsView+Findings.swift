@@ -24,7 +24,7 @@ enum ResultsFinding: Hashable {
 
     static let coveredTextTitle = "Covered text in the original"
     static let formValuesTitle = "Form values not carried over"
-    static let handRegionsTitle = "Hand-drawn regions not checked"
+    static let handRegionsTitle = "Text under hand-drawn boxes not read"
 
     var title: String {
         switch self {
@@ -44,8 +44,8 @@ enum ResultsFinding: Hashable {
                 : "\(count) filled form fields were not carried into this PDF."
         case .handRegionsOnPagesWithoutText(let regionPages):
             regionPages.count == 1
-                ? "1 hand-drawn region sits on a page with no text layer, so no check could read what it covers."
-                : "\(regionPages.count) hand-drawn regions sit on pages with no text layer, "
+                ? "1 hand-drawn box sits on a page with no text layer, so no check could read what it covers."
+                : "\(regionPages.count) hand-drawn boxes sit on pages with no text layer, "
                     + "so no check could read what they cover."
         }
     }

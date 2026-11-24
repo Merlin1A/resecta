@@ -31,17 +31,17 @@ struct ContextMenuSelectionTests {
 
     // MARK: - The rows
 
-    @Test("On a region of a three-region selection: Delete 3 Regions and Deselect All, no Duplicate")
+    @Test("On a box of a three-box selection: Delete 3 Boxes and Deselect All, no Duplicate")
     func rowsOnASelection() {
         let regions = Self.threeRegions()
         let rows = RedactionOverlayView.contextMenuRows(
             for: regions[1], selectedIDs: Set(regions.map(\.id)),
             infoTitle: "Detected: Name", canSelectAllOnPage: false, showsRationale: true)
         let t = titles(rows)
-        #expect(t.contains("Delete 3 Regions"))
+        #expect(t.contains("Delete 3 Boxes"))
         #expect(t.contains("Deselect All"))
-        #expect(!t.contains("Duplicate Region"))
-        #expect(!t.contains("Delete Region"))
+        #expect(!t.contains("Duplicate Box"))
+        #expect(!t.contains("Delete Box"))
         #expect(t.first == "Detected: Name", "the info row stays about the held region")
         #expect(t.contains("View Rationale"), "so does View Rationale")
     }
@@ -51,8 +51,8 @@ struct ContextMenuSelectionTests {
         let page = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1), source: .manual)
         let rows = RedactionOverlayView.contextMenuRows(
             for: page, selectedIDs: [page.id], infoTitle: nil, canSelectAllOnPage: false, showsRationale: false)
-        #expect(!titles(rows).contains("Duplicate Region"))
-        #expect(titles(rows).contains("Delete Region"))
+        #expect(!titles(rows).contains("Duplicate Box"))
+        #expect(titles(rows).contains("Delete Box"))
     }
 
     @Test("On a region alone the menu keeps its single-region rows")
@@ -60,10 +60,10 @@ struct ContextMenuSelectionTests {
         let regions = Self.threeRegions()
         let alone = RedactionOverlayView.contextMenuRows(
             for: regions[0], selectedIDs: [regions[0].id], infoTitle: nil, canSelectAllOnPage: true, showsRationale: false)
-        #expect(titles(alone) == ["Select All on Page", "Deselect", "Duplicate Region", "Delete Region"])
+        #expect(titles(alone) == ["Select All on Page", "Deselect", "Duplicate Box", "Delete Box"])
         let unselected = RedactionOverlayView.contextMenuRows(
             for: regions[0], selectedIDs: [], infoTitle: nil, canSelectAllOnPage: true, showsRationale: false)
-        #expect(titles(unselected) == ["Select All on Page", "Duplicate Region", "Delete Region"])
+        #expect(titles(unselected) == ["Select All on Page", "Duplicate Box", "Delete Box"])
     }
 
     // MARK: - Through the real coordinator
@@ -111,7 +111,7 @@ struct ContextMenuSelectionTests {
         m.state.checkInvariants()
     }
 
-    @Test("Delete 3 Regions deletes them at once, and one Undo brings all three back")
+    @Test("Delete 3 Boxes deletes them at once, and one Undo brings all three back")
     func deleteSelectionFromTheMenu() throws {
         let m = try mounted { Set($0.map(\.id)) }
         m.overlay.performContextMenuRow(.deleteSelection(count: 3), held: m.regions[1])

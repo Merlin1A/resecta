@@ -118,11 +118,11 @@ extension PipelineError {
         case .detectionError(let f):
             switch f {
             case .ocrUnavailable:
-                "The on-device text recognition system is not available. You can still draw redaction regions manually."
+                "The on-device text recognition system is not available. You can still draw redaction boxes manually."
             case .timeout(let p):
-                "Page \(p + 1) took longer than expected to process. You can try again or draw regions manually."
+                "Page \(p + 1) took longer than expected to process. You can try again or draw boxes manually."
             case .visionError(let p):
-                "Text recognition encountered an issue on page \(p + 1). You can try again or draw regions manually."
+                "Text recognition encountered an issue on page \(p + 1). You can try again or draw boxes manually."
             // Mechanism description. Tells the user
             // what the engine did (signature check failed → corpus not
             // loaded → manual tools remain).
@@ -161,7 +161,7 @@ extension PipelineError {
             case .boxesNotPainted(let p):
                 "A box on page \(p + 1) could not be planned for painting. Redaction stopped before any file was written."
             case .reconstructionFailed:
-                "The redacted document could not be assembled. Your redaction regions are preserved — you can try again."
+                "The redacted document could not be assembled. Your redaction boxes are preserved — you can try again."
             }
 
         case .verificationError(.engineCrash(let check)):

@@ -68,12 +68,12 @@ struct DocumentEditorHomeCloseTests {
     @Test(".verified names the document, the drawn regions and the verification results")
     func verifiedMessageIsPinnedLiteral() {
         #expect(DocumentEditorView.closeDialogMessage(phaseKind: .verified)
-                == "The document, drawn regions, and verification results will be cleared.")
+                == "The document, drawn boxes, and verification results will be cleared.")
     }
 
     @Test("Every other phase reads Start Over's sentence (one teardown family)")
     func otherPhasesReadStartOverSentence() {
-        let expected = "The document and drawn regions will be cleared."
+        let expected = "The document and drawn boxes will be cleared."
         #expect(FailedStateView.startOverMessage == expected)
         let others: [DocumentState.PhaseKind] = [
             .empty, .importing, .editing, .detecting,

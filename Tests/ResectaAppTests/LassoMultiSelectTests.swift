@@ -186,7 +186,7 @@ struct LassoMultiSelectTests {
 
     // MARK: - Batch-delete after marquee is one undo step
 
-    @Test("Marquee select + delete via existing affordance: one undo restores all 4 regions")
+    @Test("Marquee select + delete via existing affordance: one undo restores all 4 boxes")
     func testBatchDeleteIsSingleUndo() {
         // Pins the user-visible contract: after marquee-selecting four
         // regions and pressing Delete (the existing batch affordance),

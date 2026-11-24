@@ -104,7 +104,7 @@ struct RedactGateTests {
                 == "A box on page 1 is too small to redact. Make it larger or delete it.")
         redactionState.regions = [:]
         #expect(documentState.redactRefusal(with: redactionState)?.hint
-                == "Draw regions or apply Scan or Search results first")
+                == "Draw boxes or apply Scan or Search results first")
         #expect(DocumentState.RedactRefusal.busy.hint == "")
     }
 }

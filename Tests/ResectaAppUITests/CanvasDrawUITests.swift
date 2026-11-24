@@ -199,7 +199,7 @@ nonisolated final class CanvasDrawUITests: XCTestCase {
         // The rejection's notice sits above the page bar, over the band the
         // next drag starts in; it must clear before that drag.
         let notice = app.staticTexts
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Region too small. Zoom in to draw a smaller region."))
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Box too small. Zoom in to draw a smaller box."))
             .firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 10), "The rejected drag shows its notice.")
         XCTAssertTrue(notice.waitForNonExistence(timeout: 20), "The notice clears on its own.")
@@ -419,7 +419,7 @@ nonisolated final class CanvasDrawUITests: XCTestCase {
     /// shows no count.
     private func currentRegionCount() -> Int {
         let label = app.staticTexts
-            .matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ regions?$"))
+            .matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ (?:box|boxes)$"))
             .firstMatch
         guard label.exists,
               let head = label.label.split(separator: " ").first,

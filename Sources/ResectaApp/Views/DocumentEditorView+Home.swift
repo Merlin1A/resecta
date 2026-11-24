@@ -137,7 +137,7 @@ extension DocumentEditorView {
     static func closeDialogMessage(phaseKind: DocumentState.PhaseKind) -> String {
         switch phaseKind {
         case .verified:
-            "The document, drawn regions, and verification results will be cleared."
+            "The document, drawn boxes, and verification results will be cleared."
         default:
             FailedStateView.startOverMessage
         }

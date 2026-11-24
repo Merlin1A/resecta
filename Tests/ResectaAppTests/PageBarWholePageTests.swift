@@ -80,15 +80,15 @@ struct PageBarWholePageTests {
 
     // MARK: - The counter
 
-    @Test("The bar's counter reads '1 region' after the tap, '0 regions' before it, and pluralises beyond one")
+    @Test("The bar's counter reads '1 box' after the tap, '0 boxes' before it, and pluralises beyond one")
     func counterReadsOneRegion() {
         let (documentState, redactionState) = Self.makeStates(currentPage: 0)
         let countBefore = redactionState.regions[0]?.count ?? 0
-        #expect(PageNavigationBar.regionCountLabel(countBefore) == "0 regions")
+        #expect(PageNavigationBar.regionCountLabel(countBefore) == "0 boxes")
         Self.mark(documentState, redactionState)
         let count = redactionState.regions[documentState.currentPageIndex]?.count ?? 0
-        #expect(PageNavigationBar.regionCountLabel(count) == "1 region")
-        #expect(PageNavigationBar.regionCountLabel(2) == "2 regions")
+        #expect(PageNavigationBar.regionCountLabel(count) == "1 box")
+        #expect(PageNavigationBar.regionCountLabel(2) == "2 boxes")
     }
 
     // MARK: - Undo
@@ -211,11 +211,11 @@ struct PageBarWholePageTests {
 
     // MARK: - The zero arm and the one-page bar
 
-    @Test("An empty page's counter reads '0 regions', drawn and spoken")
+    @Test("An empty page's counter reads '0 boxes', drawn and spoken")
     func counterZeroArm() {
-        #expect(PageNavigationBar.regionCountLabel(0) == "0 regions")
+        #expect(PageNavigationBar.regionCountLabel(0) == "0 boxes")
         #expect(PageNavigationBar.pageAccessibilityLabel(page: 1, pageCount: 3, regionCount: 0)
-                == "Page 1 of 3, 0 regions")
+                == "Page 1 of 3, 0 boxes")
     }
 
     @Test("A one-page document's bar keeps the count and drops the page arrows and the whole-page control")
