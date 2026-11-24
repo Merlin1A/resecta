@@ -1,0 +1,31 @@
+Property: The shared pass runs after the start of the check it serves is announced, never before it.
+Area: the shared output pass of the last two checks (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --filter VerificationOrchestratorTests
+Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchOnly]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [passCancelled]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index d3bfdc5a..ca806f2d 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -260,10 +260,6 @@ public struct VerificationOrchestrator: Sendable {
+             var passRan = false
+             for layer in postLayers {
+                 try Task.checkCancellation()
+-                events(.layerStarted(
+-                    layer: layer, ordinal: ordinal(layer),
+-                    totalLayers: globalLayerCount, completedLayers: completedLayers))
+-
+                 var batch = observed.map {
+                     PostSequentialBatch(observations: $0.observations, seconds: 0)
+                 }
+@@ -278,6 +274,9 @@ public struct VerificationOrchestrator: Sendable {
+                     }
+                     batch = observed
+                 }
++                events(.layerStarted(
++                    layer: layer, ordinal: ordinal(layer),
++                    totalLayers: globalLayerCount, completedLayers: completedLayers))
+ 
+                 let result = await verifier.runLayer(
+                     layer,

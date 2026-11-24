@@ -1,0 +1,19 @@
+Property: With no typed search the pass is the Detection Sweep's: it runs under the sweep's start, not the Search Re-check's.
+Area: the shared output pass of the last two checks (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --filter VerificationOrchestratorTests
+Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index d3bfdc5a..cfd049c0 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -366,7 +366,7 @@ public struct VerificationOrchestrator: Sendable {
+         _ layer: VerificationLayer, _ requests: [SearchRecheckRequest]
+     ) -> Bool {
+         switch layer {
+-        case .searchRecheck: SearchRecheck.readsTheOutputPass(requests)
++        case .searchRecheck: !requests.isEmpty
+         case .detectionSweep: DetectionSweep.readsTheOutputPass(requests)
+         default: false
+         }
