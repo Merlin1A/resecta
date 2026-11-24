@@ -12,6 +12,7 @@ struct ResectaApp: App {
     // history live in `FirstLaunchFlow`, shared with EULAGateView (the
     // acceptance site).
     @AppStorage(FirstLaunchFlow.agreementKey) private var disclaimerAccepted = false
+    @AppStorage(FirstLaunchFlow.noticeVersionKey) private var noticeVersionSeen: Int?
     @State private var settingsState: SettingsState
     @State private var savedRegexStore: SavedRegexStore
     @State private var userTermsStore: UserTermsStore
@@ -77,7 +78,8 @@ struct ResectaApp: App {
 
     #if DEBUG
     /// Handle launch arguments for UI testing.
-    /// --uitesting: Auto-accept EULA to bypass the first-launch gate, and
+    /// --uitesting: Auto-accept EULA to bypass the first-launch gate,
+    ///   record the first-run page as seen so no test meets it, and
     ///   clear the
     ///   persisted last-filter shape so every test launch opens the
     ///   search sheet at the default Source=All. The cross-session
@@ -101,6 +103,9 @@ struct ResectaApp: App {
     ///   gate-links UI tests drive the un-accepted gate itself, the
     ///   inverse of --uitesting. DEBUG-only, and it only ever forces the
     ///   gate ON; it adds no path past it.
+    /// --resetNotice: Clear the first-run page's version seen, AFTER the
+    ///   --uitesting step records it, so the page presents once the
+    ///   agreement is accepted. DEBUG-only; it only ever forces the page ON.
     /// --seedLegacyAcceptance: The state of a 1.2.0 install — the old
     ///   agreement key accepted, the current one unseen — so
     ///   the upgrade path can be driven. Forces the gate ON, like the above.
@@ -119,6 +124,7 @@ struct ResectaApp: App {
             defaults.set(false, forKey: FirstLaunchFlow.agreementKey)
         } else if CommandLine.arguments.contains("--uitesting") {
             defaults.set(true, forKey: FirstLaunchFlow.agreementKey)
+            defaults.set(FirstLaunchFlow.currentNoticeVersion, forKey: FirstLaunchFlow.noticeVersionKey)
             defaults.removeObject(forKey: "search.lastFilter.v1")
             if !CommandLine.arguments.contains("--keepVerifySetting") {
                 defaults.removeObject(forKey: "autoVerify")
@@ -138,6 +144,9 @@ struct ResectaApp: App {
             } else if !CommandLine.arguments.contains("--firstDocumentHintStored") {
                 hint.markDone()
             }
+        }
+        if CommandLine.arguments.contains("--resetNotice") {
+            defaults.removeObject(forKey: FirstLaunchFlow.noticeVersionKey)
         }
         if CommandLine.arguments.contains("--searchSourceFilter=ocr"),
            let data = try? JSONEncoder().encode(SearchState.LastSearchFilterShape(
@@ -366,10 +375,15 @@ struct ResectaApp: App {
             // root (rather than nesting inside ContentView) is intended to
             // cover the full window on iPad Stage Manager and split-view.
             ZStack {
-                // EULA gate — show clickwrap before any app content; the
-                // host fades the gate out and the app in.
-                RootGate(screen: FirstLaunchFlow.screen(
-                    agreementAccepted: disclaimerAccepted)) {
+                // EULA gate — show clickwrap before any app content, then
+                // the first-run page; the host fades each out and the next in.
+                RootGate(
+                    screen: FirstLaunchFlow.screen(
+                        agreementAccepted: disclaimerAccepted, noticeVersionSeen: noticeVersionSeen),
+                    boxesAcrossColumn: Binding(
+                        get: { settingsState.boxesAcrossColumn },
+                        set: { settingsState.boxesAcrossColumn = $0 }),
+                    onNoticeContinue: { noticeVersionSeen = FirstLaunchFlow.currentNoticeVersion }) {
                     ContentView()
                         .environment(settingsState)
                         .environment(savedRegexStore)
@@ -682,13 +696,18 @@ struct ResectaApp: App {
     }
 }
 
-/// The root swap between the first-launch gate and the app, with the fade
-/// between them: the gate fades out, then the app fades in after it is
-/// gone, so two marks never show together; under Reduce Motion one plain
-/// cross-fade. Hosted as a view so it reads the environment.
+/// The root swap between the first-launch gate, the first-run page and the
+/// app, with the fade between them: each screen fades out, then the next
+/// fades in after it is gone, so two marks never show together; under
+/// Reduce Motion one plain cross-fade. Hosted as a view so it reads the
+/// environment.
 private struct RootGate<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let screen: FirstLaunchFlow.Screen
+    /// The one stored value Settings' switch also writes.
+    let boxesAcrossColumn: Binding<Bool>
+    /// Records the first-run page's version, and nothing else.
+    let onNoticeContinue: () -> Void
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -702,6 +721,12 @@ private struct RootGate<Content: View>: View {
                     .transition(.asymmetric(
                         insertion: .opacity,
                         removal: fadeOut))
+            case .notice:
+                // The full page joins when its viewer case exists.
+                BoxWidthNoticeView(
+                    copy: FirstRunNoticeCopy.page(), boxesAcrossColumn: boxesAcrossColumn,
+                    fullPage: nil, onContinue: onNoticeContinue)
+                    .transition(.asymmetric(insertion: fadeInAfterRemoval, removal: fadeOut))
             }
         }
         .animation(ResectaTokens.Anim.resolved(.easeInOut(duration: 0.3), reduceMotion: reduceMotion), value: screen)
