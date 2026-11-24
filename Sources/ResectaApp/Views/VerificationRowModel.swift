@@ -276,7 +276,7 @@ nonisolated struct VerificationRowModel: Equatable {
         case .textExtraction:
             "Rasterized pages must have no text layer. Any annotation, bookmark, or form field fails."
         case .ocrCheck:
-            "Text recognition must read no text inside a box and none of your boxed text outside one. Misread text is not seen."
+            "Text recognition must read no text in a box and none of your boxed text outside one. Misread text is not seen."
         case .binaryStringSearch:
             "No term may appear in page text, image EXIF, or the file's bytes. Bytes inside streams are not searched."
         case .structureCheck:
