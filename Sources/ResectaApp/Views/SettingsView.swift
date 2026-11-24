@@ -35,6 +35,9 @@ struct SettingsView: View {
     @Environment(DocumentState.self) private var documentState: DocumentState?
     @Environment(\.dismiss) private var dismiss
     @Environment(ToastQueueManager.self) private var toastManager
+    /// Read once here and passed to the two list pages, which carry the
+    /// capture cover; this page itself is not covered.
+    @Environment(ScreenCaptureMonitor.self) private var captureMonitor
 
     @State private var safariURL: URL?
     /// The in-app Acknowledgements sheet (the bundled NOTICE).
@@ -324,14 +327,14 @@ struct SettingsView: View {
 
             // Always-flag / never-flag custom keyword lists.
             NavigationLink("Custom Terms") {
-                CustomTermsView(toastManager: toastManager)
+                CustomTermsView(toastManager: toastManager, captureMonitor: captureMonitor)
             }
             .accessibilityHint("Add always-flag or never-flag terms applied during scans.")
 
             // App-wide saved-regex library, surfaced in the regex search
             // toolbar's saved-pattern menu.
             NavigationLink("Saved Regexes") {
-                SavedRegexLibraryView(toastManager: toastManager)
+                SavedRegexLibraryView(toastManager: toastManager, captureMonitor: captureMonitor)
             }
             .accessibilityHint("Manage the saved regex patterns surfaced in the regex search menu.")
         } header: {

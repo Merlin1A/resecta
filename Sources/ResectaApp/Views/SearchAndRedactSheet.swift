@@ -251,7 +251,7 @@ struct SearchAndRedactSheet: View {
         .sheet(item: $activeModal) { modal in
             switch modal {
             case .rationale(let request):
-                ReverseRationalePopover(request: request)
+                ReverseRationalePopover(request: request, captureMonitor: captureMonitor)
                     .environment(settingsState)
                     .environment(userTermsStore)
                     .messageHost(toastManager, place: .otherSheet)

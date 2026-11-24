@@ -6,6 +6,8 @@ import RedactionEngine
 
 struct RegionInfoPopover: View {
     let metadata: RegionMetadata
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
     /// Forward-rationale carried by the region's
     /// `Source`. nil hides the disclosure entirely. When non-nil the row
     /// renders rule ID + final score so the reviewer sees the detector's
@@ -85,6 +87,7 @@ struct RegionInfoPopover: View {
             }
         }
         .padding(ResectaTokens.Spacing.sm)
+        .shieldedSheetContent(monitor: captureMonitor)
     }
 
     /// Compact percentage formatter for the forward-rationale row.

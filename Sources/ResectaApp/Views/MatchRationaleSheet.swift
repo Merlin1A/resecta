@@ -14,10 +14,13 @@ import RedactionEngine
 
 struct MatchRationaleSheet: View {
     let result: SearchResult
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
     @Environment(\.dismiss) private var dismiss
 
-    init(result: SearchResult) {
+    init(result: SearchResult, captureMonitor: ScreenCaptureMonitor) {
         self.result = result
+        self.captureMonitor = captureMonitor
     }
 
     var body: some View {
@@ -43,6 +46,7 @@ struct MatchRationaleSheet: View {
                 }
             }
         }
+        .shieldedSheetContent(monitor: captureMonitor)
     }
 
     @ViewBuilder
