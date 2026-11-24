@@ -51,10 +51,23 @@ struct SearchRecheck: Sendable {
 
     // MARK: - Run
 
+    /// The requests this check folds: the typed searches (a Scan is the
+    /// Detection Sweep's).
+    static func isOwnRequest(_ request: SearchRecheckRequest) -> Bool {
+        !request.record.query.isScan
+    }
+
+    /// Whether this check reads the shared output pass for `requests`: the
+    /// one rule its own filter and the schedule read.
+    static func readsTheOutputPass(_ requests: [SearchRecheckRequest]) -> Bool {
+        requests.contains(where: isOwnRequest)
+    }
+
     /// Fold the typed requests among `requests`. `observations` are the
     /// shared runner's, keyed by index into the FULL request list; nil runs
     /// the page loop here for the typed requests alone (the public
-    /// `runLayer` contract). With `sourceDocument`, every applied request
+    /// `runLayer` contract; the schedule hands the pass to every check that
+    /// reads it, so a run of the schedule never takes this loop). With `sourceDocument`, every applied request
     /// (typed or scan) is also re-run on the ORIGINAL pages and each match
     /// compared with the boxes applied over it (`RegionCoverage`): a box
     /// that leaves part of its match uncovered fails the layer — a box
@@ -94,7 +107,7 @@ struct SearchRecheck: Sendable {
             comparedMatches = coverage.comparedMatches
             try Task.checkCancellation()
         }
-        let typed = requests.enumerated().filter { !$0.element.record.query.isScan }
+        let typed = requests.enumerated().filter { Self.isOwnRequest($0.element) }
         let typedRequests = typed.map(\.element)
         // A coverage check that ran and compared no match knows nothing:
         // said for each kind that was applied, the scan's first. The count
