@@ -1,0 +1,19 @@
+Property: No app string says region for the thing a person draws: the More menu's Delete row says Delete Box.
+Area: the app's words for a drawn box
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppStringsSayBoxTests -only-testing:ResectaAppTests/DocumentEditorToolbarTests
+Must go red: ResectaAppTests/AppStringsSayBoxTests appStringsSayBox; ResectaAppTests/DocumentEditorToolbarTests deleteLabelFollowsTheSelection
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorToolbar.swift b/Sources/ResectaApp/Views/DocumentEditorToolbar.swift
+index fdad6405..4be2dc97 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorToolbar.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorToolbar.swift
+@@ -469,7 +469,7 @@ struct DocumentEditorToolbar {
+ 
+     /// The delete's words, shared by the toolbar and the long-press menu.
+     static func deleteLabel(count: Int) -> String {
+-        count > 1 ? "Delete \(count) Boxes" : "Delete Box"
++        count > 1 ? "Delete \(count) Boxes" : "Delete Region"
+     }
+ 
+     var deleteButtonLabel: String {
