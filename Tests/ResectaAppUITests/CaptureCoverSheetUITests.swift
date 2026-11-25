@@ -11,9 +11,11 @@ nonisolated final class CaptureCoverSheetUITests: XCTestCase {
 
     /// The second after launch at which the cover goes up over the share
     /// confirm: twice the slowest of three timed routes, rounded up to 5 s.
-    private static let shareConfirmCoverAfter = 40
+    /// Measured on a simulator: 8.0, 8.1 and 8.5 s.
+    private static let shareConfirmCoverAfter = 20
     /// The same for a row's Match rationale, reached through a scan.
-    private static let rowRationaleCoverAfter = 120
+    /// Measured: 16.0, 16.2 and 17.3 s.
+    private static let rowRationaleCoverAfter = 35
 
     private static let coverLabel = "Document hidden because screen capture or mirroring was detected."
 
