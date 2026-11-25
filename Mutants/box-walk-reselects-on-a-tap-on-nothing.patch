@@ -1,0 +1,19 @@
+Property: The walk selects its box again only when the page shown has changed since it last looked; an empty selection with no page change is left alone.
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests aDeselectingTapIsLeft()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+index 2210c2587..fe706bbde 100644
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -135,7 +135,7 @@ import Observation
+         // pages. When the page shown comes back to the box's page, the box is
+         // selected again. An empty selection with no page change (a tap on
+         // nothing) is left alone.
+-        if page != pageSeen, selection.isEmpty, redaction.pageIndex(for: current) == page {
++        if selection.isEmpty, redaction.pageIndex(for: current) == page {
+             redaction.selectedRegionIDs = [current]
+         } else if !consumptionAnswered, scrollToken != nil,
+                   document.lastConsumedCanvasScrollToken == scrollToken {

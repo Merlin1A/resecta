@@ -1,0 +1,18 @@
+Property: The walk's order is taken once, at the start, not again at each step.
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests aResizeKeepsTheOrder(); ResectaAppTests/BoxWalkSessionTests aDuplicateLeavesTheWalk()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+index 2210c2587..35e566c67 100644
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -102,6 +102,7 @@ import Observation
+     /// no longer selected.
+     func step(_ direction: BoxWalk.Direction) {
+         guard endReason == nil, let redaction else { return }
++        order = BoxWalk.order(BoxWalk.boxes(redaction.regions))
+         guard let next = BoxWalk.step(order, from: index, direction, ends: .wrap,
+                                       alive: { redaction.pageIndex(for: $0) != nil }) else {
+             end(.noBoxLeft)

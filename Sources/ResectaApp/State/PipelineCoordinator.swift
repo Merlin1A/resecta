@@ -302,6 +302,8 @@ final class PipelineCoordinator: @unchecked Sendable {
         // unapplied selections nor a staged review can be pending here
         // (`redactRefusal(with:)`).
         redactionState.dismissActiveSearch()
+        // A walk through the boxes ends at a run's start: the run owns them.
+        redactionState.boxWalk?.end(.runStarted)
         // At the start of a full run, every message that carries an action
         // (an Undo, a Mark, a Re-run) is withdrawn, shown or waiting: the
         // run now owns the document, and the action no longer means what

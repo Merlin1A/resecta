@@ -219,8 +219,9 @@ class DocumentState {
         let zoom: CanvasZoomIntent
         /// Where the rect lands in the viewport: `.visible` = PDFKit's
         /// minimal scroll (the rect merely comes into view); `.center`
-        /// = the result walk's framing, the rect centred in the visible
-        /// canvas at the readability scale (`.readability` only).
+        /// = a walk's framing, the rect centred in the visible canvas at
+        /// the request's zoom (`.readability` for the result walk,
+        /// `.working` for the walk through every box).
         let anchor: CanvasScrollAnchor
         let token: UUID
     }
@@ -245,6 +246,11 @@ class DocumentState {
     }
 
     var pendingCanvasScrollTarget: CanvasScrollTarget?
+
+    /// The token of the last scroll request the canvas has handled, written
+    /// after its framing returns. The box walk reads it to know its own
+    /// request has been framed.
+    var lastConsumedCanvasScrollToken: UUID?
 
     /// Request the canvas scroll a match rect into view. Callers keep
     /// writing `currentPageIndex` themselves — this adds the

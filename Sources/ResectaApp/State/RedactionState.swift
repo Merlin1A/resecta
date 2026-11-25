@@ -319,6 +319,11 @@ class RedactionState {
         }
     }
 
+    /// The live walk through every box, if any (`BoxWalkSession.start`
+    /// assigns it, `end(_:)` clears it). At most one, never beside
+    /// `activeSearch`.
+    var boxWalk: BoxWalkSession?
+
     /// Pending manual-draw nudge candidate. Set by
     /// `addRegion` after a `.manual` region commits, when
     /// `activeSearch.results` carries a high-confidence PII match
@@ -502,6 +507,9 @@ class RedactionState {
         // linger into the next document (the `activeSearch` didSet does
         // not itself cancel the search task).
         dismissActiveSearch()
+        // A walk through the prior document's boxes ends with it.
+        boxWalk?.end(.reset)
+        boxWalk = nil
         // The detection-run record would describe a run
         // that never happened on the next document.
         lastDetectionRun = nil
