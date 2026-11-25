@@ -1,0 +1,22 @@
+diff --git a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift b/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
+index e042cbd5..d9d31267 100644
+--- a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
++++ b/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
+@@ -109,6 +109,7 @@ struct BoxWidthNoticeView: View {
+                     columnWithoutTile = max(0, height - (showsTile ? CGFloat(Self.tileBlock) : 0))
+                 }
+                 .frame(maxWidth: .infinity, minHeight: viewportHeight, alignment: .center)
++            BoxWidthNoticeBar(title: copy.continueTitle, columnMaxWidth: columnMaxWidth, action: onContinue) /* plant: Continue scrolls with the page */
+         }
+         .onScrollGeometryChange(for: CGFloat.self) { geometry in
+             // containerSize is already inset by the status bar and the Continue bar.
+@@ -118,9 +119,6 @@ struct BoxWidthNoticeView: View {
+         }
+         .scrollBounceBehavior(.basedOnSize)
+         .scrollEdgeEffectStyle(.soft, for: .bottom)
+-        .safeAreaBar(edge: .bottom) {
+-            BoxWidthNoticeBar(title: copy.continueTitle, columnMaxWidth: columnMaxWidth, action: onContinue)
+-        }
+         // The full page, read-only over this one; closing it returns here.
+         .sheet(item: $presentedPage) { page in
+             LegalDocumentView(document: page)
