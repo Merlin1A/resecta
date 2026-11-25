@@ -79,15 +79,18 @@ struct RegionCoverageCapAndCategoryTests {
         return buildRawPDF(objects: objects, rootId: 1)
     }
 
-    /// Twenty Courier pages of 25 "Jane Doe" phrases, each over two lines,
-    /// then a page with one on one line and a line of body text: the cap in
-    /// rows, about half of it in matches (the pages repeat, so a phrase also
-    /// runs across each page break).
+    /// Twenty Courier pages of 26 "Jane Doe" phrases, each over two lines,
+    /// and a line of body text, then a page with one on one line and a line
+    /// of body text: the cap in rows, about half of it in matches. Each page
+    /// carries enough distinct characters to be read by its text layer: a
+    /// page of the phrase alone is read as an unresolved encoding, which the
+    /// re-run with OCR off reads not at all, so it would yield one row.
     static func wrappedPhrasePagesThenOne() -> Data {
-        let wrapped = (0..<25).map { i in
+        let phrases = (0..<26).map { i in
             let y = 760 - 28 * i
             return "BT /F1 12 Tf 72 \(y) Td (Jane) Tj ET\nBT /F1 12 Tf 72 \(y - 14) Td (Doe) Tj ET"
-        }.joined(separator: "\n")
+        }
+        let wrapped = (phrases + ["BT /F1 12 Tf 72 24 Td (Quarterly figures by region, 2026) Tj ET"]).joined(separator: "\n")
         let last = "BT /F1 12 Tf 72 700 Td (Jane Doe) Tj ET\nBT /F1 12 Tf 72 600 Td (Last page body) Tj ET"
         return textPages(Array(repeating: wrapped, count: 20) + [last], font: "Courier")
     }
@@ -130,6 +133,11 @@ struct RegionCoverageCapAndCategoryTests {
     func capCountsMatchesNotRows() async throws {
         let document = try #require(PDFDocument(data: Self.wrappedPhrasePagesThenOne()))
         try #require(document.pageCount == 21)
+        for index in 0..<document.pageCount {
+            let page = try #require(document.page(at: index))
+            try #require(TextLayerDetector.detectTextLayer(page) == .rich && !TextLayerDetector.unreadableForSearch(page),
+                         "the re-run reads page \(index) by its text layer, so its rows count")
+        }
         var rows: [SearchResult] = []
         for await result in DocumentSearcher().search(
             SendablePDFDocument(document), mode: .text("Jane Doe", options: SearchOptions(includeOCR: false)), progress: { _, _ in }) {
