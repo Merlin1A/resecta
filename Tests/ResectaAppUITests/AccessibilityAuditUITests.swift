@@ -164,17 +164,13 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         let context = Context(screen: screen, page: pageFrame(on: screen), keyboard: keyboardFrame())
         attachScreenshot(named: "audit-\(name)")
         let tally = Tally()
-        defer {
-            let used = tally.excluded.keys.sorted().map { "\($0)=\(tally.excluded[$0]!)" }.joined(separator: ",")
-            print("AUDIT case=\(name) done failed=\(tally.failed) excluded=\(used.isEmpty ? "-" : used)")
-        }
         try app.performAccessibilityAudit(for: .all) { issue in
             let type = issue.auditType
             let typeName = Self.typeNames.first { $0.0 == type }?.1 ?? "type\(type.rawValue)"
             guard let element = issue.element else {
                 tally.failed += 1
                 print("AUDIT case=\(name) issue type=\(typeName) element=none says=\(issue.compactDescription)")
-                return false
+                return true
             }
             let what = "element=\(element.elementType.rawValue)/\(element.identifier)/\(element.label) frame=\(element.frame)"
             if let hit = Self.exclusions.first(where: {
@@ -186,8 +182,13 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
             }
             tally.failed += 1
             print("AUDIT case=\(name) issue type=\(typeName) \(what) says=\(issue.compactDescription)")
-            return false
+            return true
         }
+        // Every issue is taken by the handler and counted, so the audit runs to its end
+        // and the case logs its line before it fails: a failed check stops the case at once.
+        let used = tally.excluded.keys.sorted().map { "\($0)=\(tally.excluded[$0]!)" }.joined(separator: ",")
+        print("AUDIT case=\(name) done failed=\(tally.failed) excluded=\(used.isEmpty ? "-" : used)")
+        XCTAssertEqual(tally.failed, 0, "The audit found \(tally.failed) issue(s) on \(name); each is on an AUDIT line.")
     }
 
     // MARK: - Reaching each screen
