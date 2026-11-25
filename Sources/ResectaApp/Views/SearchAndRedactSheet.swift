@@ -86,6 +86,9 @@ struct SearchAndRedactSheet: View {
     // visibility that compiles).
     @State var showDismissConfirmation = false
     @State private var footerHeight: CGFloat = 0  // the toast host sits above the footer
+    /// The height of the list and footer together: at the accessibility
+    /// text sizes the top area is held to a third of it.
+    @State private var resultsAreaHeight: CGFloat = 0
     @State var duplicateTermMessage: String?
     @FocusState var isSearchFieldFocused: Bool
     // `appliedResultIDs` lives on `SearchState`. View-side reads/writes go
@@ -168,22 +171,7 @@ struct SearchAndRedactSheet: View {
                     // search bar, toolbar, and separator must not
                     // re-offset the results list's frame (the same
                     // safe-area threshold noted above).
-                    VStack(spacing: 0) {
-                        sheetHeaderChrome
-                        searchBar
-                        SearchToolbarSection(
-                            searchState: searchState,
-                            duplicateTermMessage: $duplicateTermMessage,
-                            onTriggerSearch: triggerSearch,
-                            onRequestSaveCurrentRegex: {
-                                savedRegexSaveLabel = ""
-                                savedRegexSaveError = nil
-                                showSavedRegexSavePrompt = true
-                            }
-                        )
-                        Divider()
-                    }
-                    .background(.background)
+                    topArea
                 }
 
                 if searchState.filteredCount > 0 {
@@ -193,6 +181,7 @@ struct SearchAndRedactSheet: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resultsAreaHeight = $0 }
         }
         // Conditional dismiss confirmation. Copy is a mechanism description —
         // names what the action does without an outcome promise.
@@ -213,6 +202,45 @@ struct SearchAndRedactSheet: View {
         } message: {
             Text(Self.dismissMessage)
         }
+    }
+
+    /// The fixed top area: header, search bar, toolbar. At the
+    /// accessibility text sizes it is held to a third of the results
+    /// area and scrolls inside itself when it is taller, so the list
+    /// keeps rows in view at every detent; below those sizes it is
+    /// drawn whole, as always.
+    @ViewBuilder private var topArea: some View {
+        if dynamicTypeSize.isAccessibilitySize && resultsAreaHeight > 0 {
+            ViewThatFits(in: .vertical) {
+                topAreaStack
+                ScrollView(.vertical) { topAreaStack }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .accessibilityIdentifier("searchTopArea")
+            }
+            .frame(maxHeight: resultsAreaHeight / 3)
+            .background(.background)
+        } else {
+            topAreaStack
+        }
+    }
+
+    private var topAreaStack: some View {
+        VStack(spacing: 0) {
+            sheetHeaderChrome
+            searchBar
+            SearchToolbarSection(
+                searchState: searchState,
+                duplicateTermMessage: $duplicateTermMessage,
+                onTriggerSearch: triggerSearch,
+                onRequestSaveCurrentRegex: {
+                    savedRegexSaveLabel = ""
+                    savedRegexSaveError = nil
+                    showSavedRegexSavePrompt = true
+                }
+            )
+            Divider()
+        }
+        .background(.background)
     }
 
     var body: some View {

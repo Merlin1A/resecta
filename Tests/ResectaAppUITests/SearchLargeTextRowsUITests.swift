@@ -79,16 +79,33 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
             .press(forDuration: 0.1, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
     }
 
-    /// Hittable as the sheet opens, or after one swipe in the list: up
-    /// first, then (from where that left the list) back down.
+    /// The top area, which scrolls inside itself at these sizes when it
+    /// is taller than a third of the sheet.
+    private var topArea: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "searchTopArea").firstMatch
+    }
+
+    private func dragInTopArea(from: CGFloat, to: CGFloat) {
+        guard topArea.exists else { return }
+        topArea.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+            .press(forDuration: 0.1, thenDragTo: topArea.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+    }
+
+    /// Hittable as the sheet opens, or after one swipe in the list (up
+    /// first, then from where that left the list back down), or after
+    /// one swipe in the top area, in the same two directions.
     private func reachable(_ element: XCUIElement) -> Bool {
         if element.exists && element.isHittable { return true }
-        dragInList(from: 0.7, to: 0.2)
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
-        if element.exists && element.isHittable { return true }
-        dragInList(from: 0.2, to: 0.7)
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
-        return element.exists && element.isHittable
+        let swipes: [() -> Void] = [
+            { self.dragInList(from: 0.7, to: 0.2) }, { self.dragInList(from: 0.2, to: 0.7) },
+            { self.dragInTopArea(from: 0.8, to: 0.2) }, { self.dragInTopArea(from: 0.2, to: 0.8) },
+        ]
+        for swipe in swipes {
+            swipe()
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            if element.exists && element.isHittable { return true }
+        }
+        return false
     }
 
     /// The controls a user needs on the sheet, by the names they are
@@ -145,6 +162,26 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         launch(detent: "medium")
         waitForResults()
         assertEveryControlReachable()
+    }
+
+    /// A measurement kept as a case: at the medium detent a swipe up in
+    /// the list still grows the sheet, so the top area, which scrolls on
+    /// its own at these sizes, has not taken the sheet's scroll-to-resize
+    /// from the list.
+    func testLargestSize_mediumDetent_listSwipeUpGrowsTheSheet() {
+        launch(detent: "medium")
+        waitForResults()
+        let row = rows.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "No result row in view at the medium detent.")
+        let before = row.frame.minY
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        let window = app.windows.firstMatch.frame
+        let sheetTop = searchResultsList.frame.minY
+        attachScreenshot(named: "largest-size-after-list-swipe-up")
+        XCTAssertLessThan(sheetTop, window.height * 0.25,
+                          "After a swipe up in the list the sheet's top is at \(sheetTop) of \(window.height) (the first row was at \(before)): the sheet did not grow from the list.")
     }
 
     func testLargestSize_largeDetent_noClippedText() throws {
