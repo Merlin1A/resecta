@@ -51,6 +51,8 @@ nonisolated final class FirstRunNoticeUITests: XCTestCase {
         XCTAssertTrue(continueButton.isHittable, "Continue is not reachable at launch at the default size.")
         XCTAssertTrue(continueButton.isEnabled, "Continue is not enabled at launch at the default size.")
         let pinned = continueButton.frame
+        let screen = app.windows.firstMatch.frame
+        XCTAssertTrue(screen.contains(pinned), "Continue is not wholly on the first screen at the default size.")
         XCTAssertEqual(theSwitch.value as? String, "0")
         var swipes = 0
         while !(theSwitch.isHittable && theSwitch.frame.maxY <= continueButton.frame.minY) && swipes < 8 {
@@ -59,9 +61,12 @@ nonisolated final class FirstRunNoticeUITests: XCTestCase {
         }
         XCTAssertTrue(theSwitch.isHittable && theSwitch.frame.maxY <= continueButton.frame.minY,
                       "The switch is not reachable by scrolling at the default size.")
+        // The page is taller than the first screen, so a swipe always scrolls it; Continue must not move.
+        app.scrollViews.firstMatch.swipeUp()
         XCTAssertTrue(continueButton.isHittable && continueButton.isEnabled, "Continue went away while the page scrolled.")
-        XCTAssertEqual(continueButton.frame, pinned, "Continue moved while the page scrolled.")
-        print("first-run page, default size: Continue at \(pinned), the switch reached after \(swipes) swipes")
+        XCTAssertEqual(continueButton.frame.minY, pinned.minY, accuracy: 0.5, "Continue moved while the page scrolled.")
+        XCTAssertEqual(continueButton.frame.height, pinned.height, accuracy: 0.5, "Continue changed size while the page scrolled.")
+        print("first-run page, default size: Continue at \(pinned) on a \(screen) screen, the switch reached after \(swipes) swipes, then one more")
         attachScreenshot(named: "first-run-page-default")
     }
 
