@@ -12,9 +12,9 @@ extension RunRecord {
         package let text: String
         package let facts: PageTextFacts
         /// What the page draws besides its words, read by the default band.
-        package let drawing: PageDrawing
+        package let drawing: RedactionCore.PageDrawing
 
-        package init(words: PageWords, text: String, facts: PageTextFacts, drawing: PageDrawing = .notRead) {
+        package init(words: PageWords, text: String, facts: PageTextFacts, drawing: RedactionCore.PageDrawing = .notRead) {
             self.words = words
             self.text = text
             self.facts = facts
@@ -43,7 +43,7 @@ extension RunRecord {
         /// (zero-origin, turned by the page's rotation), in whole
         /// sixty-fourths rounded outward. Not read when the map did not follow
         /// the page's painting to its end, or a rectangle is not finite.
-        package static func drawing(of page: PDFPage, cgPage: CGPDFPage) -> PageDrawing {
+        package static func drawing(of page: PDFPage, cgPage: CGPDFPage) -> RedactionCore.PageDrawing {
             let map = PagePictureMap.cached(page, cgPage: cgPage)
             guard map.followed else { return .notRead }
             let crop = page.bounds(for: .cropBox)
@@ -62,7 +62,7 @@ extension RunRecord {
                 else { return .notRead }
                 objects.append(rect)
             }
-            return PageDrawing(read: true, drawsLinesOrShading: map.drawsLinesOrShading, objects: objects)
+            return RedactionCore.PageDrawing(read: true, drawsLinesOrShading: map.drawsLinesOrShading, objects: objects)
         }
 
         /// Each listed page's read, from a document no view draws (a private

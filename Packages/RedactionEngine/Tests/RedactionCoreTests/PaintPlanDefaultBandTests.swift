@@ -266,6 +266,73 @@ import RedactionCore
                 "against the line margin, the same box reads widened")
     }
 
+    // MARK: - The switch on never paints less than the switch off
+
+    /// Sheets where the default band is taken with the switch off: label rows
+    /// at several gaps with a short and a long value, and a value alone on
+    /// its line; and one where it is not, a value in mid-line.
+    static func containmentSheets() -> [(String, Sheet, Set<Int>, Set<Int>)] {
+        var rows: [(String, Sheet, Set<Int>, Set<Int>)] = []
+        for gap in [2.0, 4, 6, 8, 12] {
+            for value in ["Smith", "Smithersonian"] {
+                let (sheet, label, v) = labelRow(value: value, gap: gap)
+                rows.append(("label, gap \(gap), \(value)", sheet, label, v))
+            }
+        }
+        var alone = Sheet()
+        alone.word(String(repeating: "a", count: 18), x: 72, y: 700)
+        let v = alone.word("Smith", x: 110, y: 686)
+        alone.word(String(repeating: "a", count: 18), x: 72, y: 672)
+        rows.append(("alone on its line", alone, [], v))
+        var mid = Sheet()
+        mid.line(count: 14, y: 700)
+        let before = mid.word("abcd", x: 72, y: 686)
+        let m = mid.word("Smith", x: 104, y: 686)
+        mid.word("efgh", x: 140, y: 686)
+        mid.line(count: 14, y: 672)
+        rows.append(("in mid-line", mid, before, m))
+        // A form of two columns: the lines above and below start a run 2 pt
+        // past the label's end, so no line bridges the room and the label is
+        // not the box's own run. The switch-off row starts at that column;
+        // the switch-on band stops a stop past the label, short of it.
+        for value in ["Smith", "Smithersonian"] {
+            var form = Sheet()
+            form.word("aaa", x: 72, y: 700)
+            form.line(count: 12, y: 700, x: 104)
+            let label = form.word("Name:", x: 72, y: 686)
+            let v = form.word(value, x: 112, y: 686)
+            form.word("aaa", x: 72, y: 672)
+            form.line(count: 12, y: 672, x: 104)
+            rows.append(("two-column form, \(value)", form, label, v))
+        }
+        return rows
+    }
+
+    @Test("With the switch on, the paint holds the switch-off paint; it reads widened only when it differs")
+    func switchOnHoldsTheSwitchOffPaint() {
+        let sheets = Self.containmentSheets()
+        #expect(sheets.count == 14)
+        for (key, sheet, _, value) in sheets {
+            let region = T.matched(sheet, value)
+            let off = Self.box(sheet, region)
+            if key.hasPrefix("two-column form") {
+                // The case the union is for: the switch-off row takes its
+                // default band, which starts left of where the switch-on
+                // band stops. The union of the two paints is the switch-off
+                // paint, so the box paints it and does not read widened.
+                #expect(off.defaultWidth == .taken, "\(key): \(off.defaultWidth)")
+                let on = Self.box(sheet, region, on: true)
+                #expect(on.paint == off.paint && on.treatment != .widened, "\(key): \(on.treatment) on \(on.paint) off \(off.paint)")
+            }
+            let on = Self.plan(sheet, [region], on: true).plan.boxes.first { $0.regionIDs.contains(region.id) }!
+            #expect(on.treatment != .fellBack, "\(key): a correct plan never falls back")
+            #expect(on.paint.contains(off.paint), "\(key): on \(on.paint) holds off \(off.paint)")
+            if on.treatment == .widened || on.treatment == .alreadyAsWide {
+                #expect((on.treatment == .widened) == (on.paint != off.paint), "\(key): \(on.treatment)")
+            }
+        }
+    }
+
     // MARK: - No branch on the selected text
 
     /// A Latin line with a covered word in the given script.
