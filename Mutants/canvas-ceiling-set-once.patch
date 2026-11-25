@@ -1,0 +1,19 @@
+Property: The pinch ceiling moves with the fit: it is set beside the floor on every floor move, not once.
+Area: canvas zoom (ceiling)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasZoomFloorTests
+Must go red: ResectaAppTests/CanvasZoomFloorTests ceilingFollowsTheFit(); ResectaAppTests/CanvasZoomFloorTests aViewPastALoweredCeilingComesDown()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+index 4e9115ca0..1d66d46de 100644
+--- a/Sources/ResectaApp/Views/PDFDocumentView.swift
++++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
+@@ -531,7 +531,7 @@ final class FitFlooredPDFView: PDFView {
+         minScaleFactor = fit
+         // The ceiling moves with the floor, before the lines below put
+         // `autoScales` right for both setters.
+-        maxScaleFactor = CanvasZoom.ceilingMultiple * fit
++        if !floorApplied { maxScaleFactor = CanvasZoom.ceilingMultiple * fit }
+         // The setters above turn `autoScales` off (PDFView.h); keep
+         // PDFKit's own resize re-fit alongside the floor. iOS 27 refits a
+         // zoomed-in page the moment `autoScales` turns on, even when only
