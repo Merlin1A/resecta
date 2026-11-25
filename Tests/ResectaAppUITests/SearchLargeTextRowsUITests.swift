@@ -55,13 +55,14 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
             .firstMatch
     }
 
-    /// Waits for the seeded query's results, and stops the test unless
-    /// the fixture gives at least three of them.
+    /// Waits for the seeded query's results by the footer's count, and
+    /// stops the test unless the fixture gives at least three of them.
+    /// The count is read from the footer, not from a row: the list loads
+    /// only the rows in view, and whether any is in view is what the
+    /// row cases measure.
     private func waitForResults(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 30),
-                      "The seeded query showed no result row.", file: file, line: line)
         let footer = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+ of [0-9]+ selected$'")).firstMatch
-        XCTAssertTrue(footer.waitForExistence(timeout: 15), "The footer count is missing.", file: file, line: line)
+        XCTAssertTrue(footer.waitForExistence(timeout: 30), "The seeded query showed no footer count.", file: file, line: line)
         let total = Int(footer.label.split(separator: " ")[2]) ?? 0
         XCTAssertGreaterThanOrEqual(total, 3,
                                     "The fixture gives \(total) results for \"Amount\"; these cases need three.",
