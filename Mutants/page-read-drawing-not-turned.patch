@@ -1,0 +1,19 @@
+Property: A page's drawing gives each picture turned by the page's rotation, in the frame the plan reads.
+Area: the run record's page read (its drawing)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter RunRecordPageReadTests
+Must go red: RedactionEngineTests/RunRecordPageReadTests drawingInTheRasterFrame
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift
+index 42ed14f73..b34c8aad8 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift
+@@ -56,7 +56,7 @@ extension RunRecord {
+                 let r = picture.rect
+                 let local = CGRect(x: CGFloat(r.minX) - crop.minX, y: CGFloat(r.minY) - crop.minY,
+                                    width: CGFloat(r.maxX - r.minX), height: CGFloat(r.maxY - r.minY))
+-                let shown = frame.displayedRect(local)
++                let shown = local
+                 guard let rect = PageRect64(outward: PointRect(minX: Double(shown.minX), minY: Double(shown.minY),
+                                                                maxX: Double(shown.maxX), maxY: Double(shown.maxY)))
+                 else { return .notRead }

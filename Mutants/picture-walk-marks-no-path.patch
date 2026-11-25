@@ -1,0 +1,19 @@
+Property: The picture walk marks a page that paints a path or a shading.
+Area: the page picture map (its path and shading mark)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'PagePictureMapTests|RunRecordPageReadTests'
+Must go red: RedactionEngineTests/PagePictureMapTests linesOrShadingMarked; RedactionEngineTests/RunRecordPageReadTests drawingMarksAndRefusals; RedactionEngineTests/RunRecordPageReadTests readCarriesTheDrawing
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PagePictureMap.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PagePictureMap.swift
+index 1d8f1a327..f8c8cfcd8 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PagePictureMap.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PagePictureMap.swift
+@@ -642,7 +642,7 @@ final class PictureWalk {
+         let paints: CGPDFOperatorCallback = { _, info in
+             info.map { Unmanaged<PictureWalk>.fromOpaque($0).takeUnretainedValue() }?.drawsLinesOrShading = true
+         }
+-        for op in ["S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "sh"] { CGPDFOperatorTableSetCallback(table, op, paints) }
++        _ = paints
+         CGPDFOperatorTableSetCallback(table, "Tr") { scanner, info in
+             var mode: CGPDFInteger = 0
+             guard let w = PictureWalk.walk(info, scanner), CGPDFScannerPopInteger(scanner, &mode) else { return }

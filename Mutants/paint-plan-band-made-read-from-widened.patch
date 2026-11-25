@@ -5,13 +5,13 @@ Must go red: RedactionCoreTests/PaintPlanBandTests alreadyAsWide; RedactionCoreT
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
-index d31c2a6d..68541669 100644
+index 5556c7a5e..6adf48210 100644
 --- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
-@@ -303,7 +303,7 @@ private struct Maker {
+@@ -421,7 +421,7 @@ private struct Maker {
                  treatment = .couldNotWiden(.noColumn)
              }
-             return box(inner: band, paint: on.paint, tight: tight, above: on.above, below: on.below,
+             return box(inner: band, paint: paint.rect, tight: tight, above: paint.above, below: paint.below,
 -                       treatment: treatment, band: true, asDrawn: false)
 +                       treatment: treatment, band: treatment == .widened, asDrawn: false)
          }

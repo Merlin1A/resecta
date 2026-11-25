@@ -236,4 +236,19 @@ import Testing
         #expect(read.drawing == RunRecord.PageRead.drawing(of: page, cgPage: page.pageRef!))
         #expect(read.drawing.read && read.drawing.drawsLinesOrShading)
     }
+
+    @Test("Through the record, with the switch off, a Search box alone on its line on a page that draws nothing else takes its default band")
+    func recordHandsThePlanTheDrawing() async throws {
+        let lines = [String(repeating: "a", count: 60), "Quentin", String(repeating: "a", count: 60)]
+        let document = try MatchCharactersTests.document(lines)
+        let found = try await MatchCharactersTests.results(.text("Quentin", options: SearchOptions()), in: document)
+        let region = RunRecord.DrawnRegion(region: RedactionRegion(placing: try #require(found.first)))
+        let other = SendablePDFDocument(try MatchCharactersTests.document(lines))
+        let read = try #require(await RunRecord.PageRead.reads(of: other, pages: [0], hasHiddenOCG: false)[0])
+        #expect(read.drawing.read && !read.drawing.drawsLinesOrShading, "\(read.drawing)")
+        let page = RunRecord.Page(pageIndex: 0, regions: [region], cropBox: CGSize(width: 612, height: 792), rotation: 0,
+                                  switchOn: false, read: read, source: .switchPolicy)
+        let box = try #require(page.plan?.boxes.first)
+        #expect(box.defaultWidth == .taken, "\(box.defaultWidth)")
+    }
 }
