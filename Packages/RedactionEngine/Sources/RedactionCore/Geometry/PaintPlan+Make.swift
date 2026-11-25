@@ -441,19 +441,34 @@ private struct Maker {
             }
             let on = marginPaint(inner: band, rows: rows)
             // The switch-on paint never stands short of the switch-off paint on
-            // any side: where the band stops before the default band's start,
-            // the box paints both. "Widened" is a paint that holds the
-            // switch-off paint and differs from it.
-            let paint = on.paint.contains(off.paint) ? on.paint : on.paint.union(off.paint)
+            // any side. Where the band does not hold the switch-off paint, the
+            // box paints the rectangle that holds both, unless that rectangle
+            // holds the middle of an unselected letter, or shares area with an
+            // object, that neither paint reached: then it paints the switch-off
+            // paint. "Widened" is a paint that holds the switch-off paint and
+            // differs from it.
+            var paint = (rect: on.paint, above: on.above, below: on.below)
+            if !on.paint.contains(off.paint) {
+                let both = on.paint.union(off.paint)
+                let unselected = complement.lines.flatMap { $0.words.flatMap(\.letters) }.map(\.rect)
+                let reachesALetter = unselected.contains {
+                    Self.holdsMiddle(both, $0) && !Self.holdsMiddle(on.paint, $0) && !Self.holdsMiddle(off.paint, $0)
+                }
+                let reachesAnObject = drawing.objects.contains {
+                    both.sharesArea(with: $0) && !on.paint.sharesArea(with: $0) && !off.paint.sharesArea(with: $0)
+                }
+                paint = reachesALetter || reachesAnObject
+                    ? (off.paint, off.above, off.below) : (both, on.above, on.below)
+            }
             let treatment: SwitchTreatment
-            if paint != off.paint {
+            if paint.rect != off.paint {
                 treatment = .widened
             } else if rows.allSatisfy({ $0.roomLeft == nil && $0.roomRight == nil }) || rows.contains(where: \.columnInsideRoom) {
                 treatment = .alreadyAsWide
             } else {
                 treatment = .couldNotWiden(.noColumn)
             }
-            return box(inner: band, paint: paint, tight: tight, above: on.above, below: on.below,
+            return box(inner: band, paint: paint.rect, tight: tight, above: paint.above, below: paint.below,
                        treatment: treatment, band: true, asDrawn: false)
         }
     }
