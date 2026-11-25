@@ -440,15 +440,20 @@ private struct Maker {
                            treatment: .fellBack, band: false, asDrawn: false)
             }
             let on = marginPaint(inner: band, rows: rows)
+            // The switch-on paint never stands short of the switch-off paint on
+            // any side: where the band stops before the default band's start,
+            // the box paints both. "Widened" is a paint that holds the
+            // switch-off paint and differs from it.
+            let paint = on.paint.contains(off.paint) ? on.paint : on.paint.union(off.paint)
             let treatment: SwitchTreatment
-            if on.paint != off.paint {
+            if paint != off.paint {
                 treatment = .widened
             } else if rows.allSatisfy({ $0.roomLeft == nil && $0.roomRight == nil }) || rows.contains(where: \.columnInsideRoom) {
                 treatment = .alreadyAsWide
             } else {
                 treatment = .couldNotWiden(.noColumn)
             }
-            return box(inner: band, paint: on.paint, tight: tight, above: on.above, below: on.below,
+            return box(inner: band, paint: paint, tight: tight, above: on.above, below: on.below,
                        treatment: treatment, band: true, asDrawn: false)
         }
     }
