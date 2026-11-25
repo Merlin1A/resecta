@@ -42,14 +42,26 @@ nonisolated final class FirstRunNoticeUITests: XCTestCase {
 
     // MARK: - The page (default size)
 
-    func testDefaultSize_continueAndTheSwitchShowWithNoSwipe() {
+    /// With today's words the page is taller than an iPhone 17's first screen at the default size, so it
+    /// takes the designed fallback: Continue is pinned under the page and live at launch, and the switch is
+    /// reached by scrolling while Continue stays where it was.
+    func testDefaultSize_continuePinnedAndLive_andTheSwitchByScrolling() {
         launch(["--uitesting", "--resetNotice"])
         XCTAssertTrue(continueButton.waitForExistence(timeout: 30))
-        XCTAssertTrue(continueButton.isHittable, "Continue needs a swipe at the default size.")
+        XCTAssertTrue(continueButton.isHittable, "Continue is not reachable at launch at the default size.")
+        XCTAssertTrue(continueButton.isEnabled, "Continue is not enabled at launch at the default size.")
+        let pinned = continueButton.frame
         XCTAssertEqual(theSwitch.value as? String, "0")
-        XCTAssertTrue(app.staticTexts["boxWidthNoticeOffNote"].exists, "The off note is missing while the switch is off.")
-        let lastRow = app.staticTexts["boxWidthNoticeOffNote"].frame
-        print("first-run page, default size: last row maxY \(lastRow.maxY), Continue minY \(continueButton.frame.minY), fits with no swipe: \(lastRow.maxY <= continueButton.frame.minY)")
+        var swipes = 0
+        while !(theSwitch.isHittable && theSwitch.frame.maxY <= continueButton.frame.minY) && swipes < 8 {
+            app.scrollViews.firstMatch.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(theSwitch.isHittable && theSwitch.frame.maxY <= continueButton.frame.minY,
+                      "The switch is not reachable by scrolling at the default size.")
+        XCTAssertTrue(continueButton.isHittable && continueButton.isEnabled, "Continue went away while the page scrolled.")
+        XCTAssertEqual(continueButton.frame, pinned, "Continue moved while the page scrolled.")
+        print("first-run page, default size: Continue at \(pinned), the switch reached after \(swipes) swipes")
         attachScreenshot(named: "first-run-page-default")
     }
 
