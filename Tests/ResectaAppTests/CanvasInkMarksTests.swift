@@ -1,10 +1,11 @@
 import Testing
 import UIKit
 @testable import ResectaApp
+@testable import RedactionEngine
 
-// The marks drawn while a finger moves and the tag of a box at rest: the
-// box being drawn, the lasso, the rejected band, the alignment guides and
-// the tag's rule and place. Sizes are on-screen points; a rectangle here
+// The marks drawn while a finger moves, the tag of a box at rest and the
+// page marked whole: the box being drawn, the lasso, the rejected band, the
+// alignment guides, the tag's rule and place, and the whole page's layers. Sizes are on-screen points; a rectangle here
 // is drawn at `fingerScale` overlay points per on-screen point.
 
 @Suite("Canvas ink: the marks of drawing and choosing, and the tag")
@@ -153,6 +154,159 @@ struct CanvasInkMarksTests {
         let tag = layers.firstIndex(of: .tagKeyline)
         #expect(tag != nil && tag == layers.lastIndex(of: .line).map { $0 + 1 }, "the tags follow the last line")
         #expect(layers.last == .handles)
+    }
+
+    // MARK: - The whole page
+
+    static let wholeLayers: [InkStep.Layer] = [.wholeHatchKey, .wholeKeyline, .wholeVeil, .wholeHatch, .wholeFrame]
+
+    private static func ink(_ alpha: CGFloat) -> C.Tone {
+        C.Tone(red: C.ink.red, green: C.ink.green, blue: C.ink.blue, alpha: alpha)
+    }
+
+    private static func wholePage(selected: Bool = false) -> InkBox {
+        InkBox(id: UUID(), tight: page, fill: [page], isSelected: selected, tag: nil, isWholePage: true)
+    }
+
+    /// A step's hatch as the layer draws it (`BoxLayerHost.hatchSegments`), as
+    /// the constants c of x + y = c, each line cut to `rect` with its left
+    /// end the lower: rising to the right. A step with no hatch has none.
+    private static func hatchConstants(_ step: InkStep, in rect: CGRect) -> [CGFloat] {
+        guard let hatch = step.hatch else { return [] }
+        #expect(hatch.angle == 45, "lines at 45°")
+        #expect(step.lines.isEmpty, "the hatch is the layer's to draw, not lines of the step")
+        var cs: [CGFloat] = []
+        for (p, q) in BoxLayerHost.hatchSegments(hatch, in: step.rects[0]) {
+            let (a, b) = p.x < q.x ? (p, q) : (q, p)
+            #expect(close(a.x + a.y, b.x + b.y), "a line at 45°")
+            #expect(a.x < b.x && a.y > b.y, "rising to the right")
+            for q in [a, b] {
+                #expect(q.x >= rect.minX - 1e-9 && q.x <= rect.maxX + 1e-9
+                        && q.y >= rect.minY - 1e-9 && q.y <= rect.maxY + 1e-9, "inside the page")
+            }
+            cs.append(a.x + a.y)
+        }
+        return cs
+    }
+
+    /// The whole page's five steps at rest, with their values.
+    private static func expectWholePage(_ steps: [InkStep], fingerScale f: CGFloat, frameTone: C.Tone,
+                                        frameWidth: CGFloat, _ what: String) {
+        #expect(steps.map(\.layer) == wholeLayers, "\(what): second hatch, keyline, veil, hatch, frame")
+        guard steps.count == 5 else { return }
+        let root2 = CGFloat(2).squareRoot()
+        let key = steps[0], keyline = steps[1], veil = steps[2], hatch = steps[3], frame = steps[4]
+        let marks = ["wholeHatchKey", "wholeKeyline", "wholeVeil", "wholeHatch", "wholeFrame"]
+        let ids = Set(steps.flatMap(\.keys).map { $0.split(separator: ":", maxSplits: 1).last.map(String.init) ?? "" })
+        #expect(steps.map { $0.keys.map { String($0.prefix { $0 != ":" }) } } == marks.map { [$0] } && ids.count == 1,
+                "\(what): one key each, the mark's name and the one box's id")
+        #expect(key.tone == C.Tone(red: 1, green: 1, blue: 1, alpha: 0.3) && close(key.width, 0.8 * f), "\(what): second hatch")
+        #expect(keyline.tone == white90 && close(keyline.width, 0.8 * f), "\(what): inner keyline")
+        #expect(keyline.rects == [page.insetBy(dx: 4.9 * f, dy: 4.9 * f)], "\(what): 1.9 inside the frame")
+        #expect(veil.rects == [page] && veil.tone == ink(0.07), "\(what): the veil, ink 7 %")
+        #expect(hatch.tone == ink(0.26) && close(hatch.width, f), "\(what): the hatch, ink 26 %, 1 pt")
+        #expect(frame.rects == [page.insetBy(dx: 3 * f, dy: 3 * f)], "\(what): the frame's centre 3 inside the edge")
+        #expect(frame.tone == frameTone && close(frame.width, frameWidth), "\(what): the frame's tone and width")
+        let inkCs = hatchConstants(hatch, in: page)
+        let keyCs = hatchConstants(key, in: page)
+        let gap = 15 * f * root2
+        #expect(inkCs.count > 2, "\(what): a hatch")
+        for (a, b) in zip(inkCs, inkCs.dropFirst()) { #expect(close(b - a, gap), "\(what): 15 apart") }
+        if let first = inkCs.first, let last = inkCs.last {
+            #expect(first - gap <= page.minX + page.minY + 1e-9 && last + gap >= page.maxX + page.maxY - 1e-9,
+                    "\(what): across the page")
+            let k = first / gap
+            #expect(close(k, k.rounded()), "\(what): anchored at the overlay's origin")
+        }
+        #expect(!keyCs.isEmpty, "\(what): a second hatch")
+        for c in keyCs {
+            let beside = inkCs.contains { close(c - $0, 1.4 * f * root2) }
+            let byTheCorner = c - 1.4 * f * root2 <= page.minX + page.minY + 1e-9
+            #expect(beside || byTheCorner, "\(what): each white line 1.4 beside an ink line")
+        }
+    }
+
+    @Test("A marked page is drawn last: second hatch, keyline, veil, hatch, frame")
+    func aMarkedPageIsDrawnLast() throws {
+        for f in Self.scales {
+            func box(_ y: CGFloat) -> InkBox {
+                Self.box(CGRect(x: 100, y: y, width: 120 * f, height: 20 * f))
+            }
+            let before = [box(100), box(200), box(300)]
+            let whole = Self.wholePage()
+            let after = box(400)
+            let steps = RedactionOverlayView.inkSteps(boxes: before + [whole, after], selectionCount: 0, handlesActive: true,
+                                                      settings: Self.plain, fingerScale: f, page: Self.page)
+            let layers = steps.map(\.layer)
+            let found = layers.firstIndex { Self.wholeLayers.contains($0) }
+            let first = try #require(found)
+            let wholeAfter = layers[first...].allSatisfy { Self.wholeLayers.contains($0) }
+            let wholeBefore = layers[..<first].contains { Self.wholeLayers.contains($0) }
+            #expect(wholeAfter && !wholeBefore, "\(f): the whole page is last")
+            #expect(layers[..<first].contains(.tag), "\(f): after the tags")
+            let lines = steps.filter { $0.layer == .line }.flatMap(\.rects)
+            #expect(Set(lines) == Set((before + [after]).map(\.tight)),
+                    "\(f): every other box, the one stored after it too, under the page's veil")
+            let boxLayers = steps.filter { $0.layer == .line || $0.layer == .veil }.flatMap(\.rects)
+            #expect(!boxLayers.contains(Self.page), "\(f): the whole page draws no box layers")
+            Self.expectWholePage(Array(steps[first...]), fingerScale: f, frameTone: Self.ink(0.92),
+                                 frameWidth: 2 * f, "at rest \(f)")
+            let contrast = RedactionOverlayView.inkSteps(boxes: [whole], selectionCount: 0, handlesActive: true,
+                                                         settings: Self.contrast, fingerScale: f, page: Self.page)
+            Self.expectWholePage(contrast, fingerScale: f, frameTone: C.ink, frameWidth: 2 * f,
+                                 "Increase Contrast \(f)")
+        }
+    }
+
+    @Test("A selected marked page keeps its veil and hatch; its frame is page teal, with handles")
+    func aSelectedMarkedPageHasATealFrameAndHandles() {
+        for f in Self.scales {
+            for settings in [Self.plain, Self.contrast] {
+                let steps = RedactionOverlayView.inkSteps(boxes: [Self.wholePage(selected: true)], selectionCount: 1,
+                                                          handlesActive: true, settings: settings, fingerScale: f,
+                                                          page: Self.page)
+                let whole = steps.filter { Self.wholeLayers.contains($0.layer) }
+                Self.expectWholePage(whole, fingerScale: f, frameTone: C.lineSelected.tone,
+                                     frameWidth: C.lineSelected.width * f, "selected \(f)")
+                let handles = steps.filter { $0.layer == .handles }
+                #expect(handles.count == 1, "\(f): handles")
+                let centres = RedactionOverlayView.handleCentres(for: Self.page, fingerScale: f).map(\.1)
+                let drawnAt = handles.first?.rects.map { CGPoint(x: $0.midX, y: $0.midY) }
+                #expect(drawnAt == centres, "\(f): from the function every box's handles come from")
+                let layers = steps.map(\.layer)
+                let handlesAt = layers.firstIndex(of: .handles) ?? -1
+                let frameAt = layers.lastIndex(of: .wholeFrame) ?? Int.max
+                #expect(handlesAt > frameAt, "\(f): the handles over the frame")
+            }
+        }
+    }
+
+    @Test("Only the page bar's whole-page box is drawn as the whole page")
+    func onlyThePageBarsBoxIsTheWholePage() {
+        let h = RedactionState.shareSlack / 2
+        let cases: [(CGRect, RedactionRegion.Source, Bool, String)] = [
+            (CGRect(x: 0, y: 0, width: 1, height: 1), .manual, true, "the unit rectangle"),
+            (CGRect(x: h, y: -h, width: 1, height: 1 + h), .manual, true, "within the stored share's slack"),
+            (CGRect(x: 0, y: 0, width: 1, height: 0.999), .manual, false, "0.999 high"),
+            (CGRect(x: 0.01, y: 0.01, width: 0.98, height: 0.98), .manual, false, "96 % of the page"),
+            (CGRect(x: 0, y: 0, width: 1, height: 1), .detectedFace, false, "not drawn by hand"),
+        ]
+        for (rect, source, whole, what) in cases {
+            let region = RedactionRegion(id: UUID(), normalizedRect: rect, source: source)
+            #expect(region.isWholePage == whole, "\(what)")
+            let state = RedactionState()
+            state.regions[0] = [region]
+            #expect(PageNavigationBar.isWholePageMarked(page: 0, in: state) == region.isWholePage,
+                    "\(what): the page bar agrees")
+            let box = InkBox(id: region.id, tight: Self.page, fill: [Self.page], isSelected: false, tag: nil,
+                             isWholePage: region.isWholePage)
+            let steps = RedactionOverlayView.inkSteps(boxes: [box], selectionCount: 0, handlesActive: true,
+                                                      settings: Self.plain, page: Self.page)
+            let layers = steps.map(\.layer)
+            let drawnWhole = layers.contains { Self.wholeLayers.contains($0) }
+            #expect(drawnWhole == whole, "\(what): drawn as the whole page")
+            #expect(layers.contains(.line) == !whole, "\(what): or as an ordinary box")
+        }
     }
 
     // MARK: - Guides

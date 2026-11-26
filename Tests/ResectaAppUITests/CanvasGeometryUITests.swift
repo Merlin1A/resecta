@@ -267,6 +267,51 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         }
     }
 
+    /// The page marked whole after a box was drawn: an ink frame 3 points
+    /// inside the page's edge, the page under a light veil, and the box's
+    /// teal line still showing under it; unmarked, the frame is gone.
+    func testAMarkedWholePageIsAVeilWithAHatchAndAFrame() throws {
+        launchMultipage()
+        let page = try fitPage()
+        let before = try probe()
+        let white = try XCTUnwrap(Self.whiteArea(in: before, page: page, size: CGSize(width: 140, height: 50)),
+                                  "no white 140 x 50 area on the fit page above its lowest fifth")
+        drawBoxes([white.insetBy(dx: 10, dy: 10)])
+        tap(CGPoint(x: page.midX, y: page.minY + page.height * 0.9))
+        sleep(1)
+        let drawn = try probe()
+        let reach = try XCTUnwrap(drawn.differenceBounds(from: before, in: white.insetBy(dx: -6, dy: -6)), "the box drew")
+        let box = reach.insetBy(dx: 0.7, dy: 0.7)
+        let clear = try XCTUnwrap(Self.whiteArea(in: drawn, page: page, size: CGSize(width: 60, height: 40)),
+                                  "no second white area on the fit page")
+        let mark = app.buttons["pageNavMarkWholePage"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 10))
+        mark.tap()
+        XCTAssertTrue(waitForRegionCount(2), "Mark Whole Page added the page's box")
+        sleep(1)
+        let marked = try probe()
+        let frame = page.insetBy(dx: 3, dy: 3)
+        let top = marked.rgb(frame.midX, frame.minY), at = marked.rgb(clear.midX, clear.midY)
+        print("whole page: frame's top middle \(top); a veiled point \(at)")
+        XCTAssertGreaterThanOrEqual(marked.edgeCoverage(of: frame, .inkLine), 0.8, "an ink frame 3 inside the page (\(frame))")
+        var inside = 0, veiled = 0
+        for y in stride(from: clear.minY + 2, to: clear.maxY - 2, by: 1) {
+            for x in stride(from: clear.minX + 2, to: clear.maxX - 2, by: 1) {
+                inside += 1
+                let (r, g, b) = marked.rgb(x, y)
+                if [r, g, b].allSatisfy({ (236...242).contains($0) }) { veiled += 1 }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(Double(veiled), 0.6 * Double(inside),
+                                    "white page under the 7 % veil, between the hatch's lines: \(veiled) of \(inside)")
+        XCTAssertGreaterThanOrEqual(marked.edgeCoverage(of: box, .teal), 0.8, "the box's teal line under the veil (\(box))")
+        mark.tap()
+        XCTAssertTrue(waitForRegionCount(1), "Unmark Whole Page removed the page's box")
+        sleep(1)
+        let unmarked = try probe()
+        XCTAssertLessThan(unmarked.edgeCoverage(of: frame, .inkLine), 0.1, "the frame is gone")
+    }
+
     /// A box 120 x 12 on screen: at rest a teal line no thicker than 1.8
     /// points; selected, a heavier one, four corner handles stepped 5
     /// points clear of it and a handle at the middle of the top and the
@@ -627,8 +672,6 @@ private extension CanvasGeometryUITests {
         XCTAssertTrue(waitForRegionCount(count + boxes.count), "the boxes drew")
     }
 
-    /// Pinch PDFKit's scroll view (the tallest) 2x, proven by the canvas
-    /// background just above the fit page turning page-white.
     /// Pans the canvas so the boxes, read by their teal lines in the
     /// window's middle half, sit at its middle across. The drag starts 30
     /// points beside them, clear of any box's touch area, so it pans and
@@ -676,6 +719,8 @@ private extension CanvasGeometryUITests {
         sleep(1)
     }
 
+    /// Pinch PDFKit's scroll view (the tallest) 2x, proven by the canvas
+    /// background just above the fit page turning page-white.
     nonisolated func pinchToZoom(above page: CGRect) throws -> Bool {
         let probePoint = CGPoint(x: page.midX, y: page.minY - 8)
         let canvas = app.scrollViews.allElementsBoundByIndex.max { $0.frame.height < $1.frame.height } ?? app.scrollViews.firstMatch
