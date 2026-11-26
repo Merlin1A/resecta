@@ -243,6 +243,12 @@ struct CanvasInkMarksTests {
             let wholeAfter = layers[first...].allSatisfy { Self.wholeLayers.contains($0) }
             let wholeBefore = layers[..<first].contains { Self.wholeLayers.contains($0) }
             #expect(wholeAfter && !wholeBefore, "\(f): the whole page is last")
+            // On screen the layers stack by group: the whole page's above
+            // every other box's marks and every tag.
+            #expect(steps[first...].allSatisfy { $0.group == .wholePage }, "\(f): the whole page's own group")
+            let under = steps[..<first].compactMap(\.group)
+            #expect(under.count == first && under.allSatisfy { $0 < .wholePage },
+                    "\(f): every other box's marks and every tag stack under the whole page")
             #expect(layers[..<first].contains(.tag), "\(f): after the tags")
             let lines = steps.filter { $0.layer == .line }.flatMap(\.rects)
             #expect(Set(lines) == Set((before + [after]).map(\.tight)),

@@ -882,3 +882,5 @@ with its reason and the mutant that is caught in its place.
 | `box-layers-group-move-lifted.patch` | A group move lifts nothing: its boxes stay in their own groups, each veil in the veils' group once. | ResectaAppTests/BoxLayerHostTests groupMoveAppliesTheThree |
 | `box-layers-not-clipped.patch` | The boxes' container clips to the overlay, so a veil moved out to the pixel lines draws nothing past the page. | ResectaAppTests/BoxLayerHostTests containerClipsToTheOverlay |
 | `box-layers-map-without-screen-scale.patch` | The map to the device's pixels is the view's map to its window times the screen's scale. | ResectaAppTests/BoxLayerHostTests veilOnTheDeviceLines |
+| `canvas-whole-page-drawn-in-stored-order.patch` | The page marked whole is drawn after every other box and every tag: its layers' group stacks above the tags'. | ResectaAppTests/CanvasInkMarksTests aMarkedPageIsDrawnLast |
+| `canvas-whole-page-look-on-a-box-near-the-page.patch` | Only the page bar's whole-page box, the page's whole rectangle to the stored share's slack, is drawn as the page marked whole. | ResectaAppTests/CanvasInkMarksTests onlyThePageBarsBoxIsTheWholePage |
