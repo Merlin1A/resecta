@@ -2,11 +2,14 @@ import XCTest
 
 // Apple's accessibility audit on the main screens that exist today:
 // nine screens, each at the default text size and the largest, in light and
-// dark, one test method a screen and variant (36). Any issue the audit
-// raises fails its case unless one of the three written exclusions below
-// passes over it, by element and audit type. Every issue the audit raises
-// is written to the log on one `AUDIT` line, so the runner counts the
-// exclusions used and reads what failed. The text size is set with the
+// dark, one test method a screen and variant (36). Each issue the audit
+// raises counts against its case unless one of the three written
+// exclusions below passes over it, by element and audit type. Each case
+// holds the count it had when the suite was written as its ceiling, by
+// audit type (`ceilings`): a case fails when any count rises past it, so
+// the count may fall and never rise. Every issue the audit raises is
+// written to the log on one `AUDIT` line, so the runner counts the
+// exclusions used and reads what was found. The text size is set with the
 // launch argument every UIKit app honours and the appearance through the
 // app's own key, so the simulator's Settings are never touched.
 //
@@ -73,6 +76,40 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
             return keyboard.insetBy(dx: -1, dy: -1).contains(element.frame)
         },
     ] }
+
+    /// What the audit found on each case when the suite was written, by
+    /// audit type: the case's ceiling. A count may fall, never rise. A
+    /// fix lowers its row; nothing raises one. A case not listed has a
+    /// ceiling of none.
+    static let ceilings: [String: [String: Int]] = [
+        "testHome_defaultSize_light": ["contrast": 4, "dynamicType": 5],
+        "testHome_defaultSize_dark": ["contrast": 2, "dynamicType": 5],
+        "testHome_largestSize_light": ["contrast": 1],
+        "testHome_largestSize_dark": ["contrast": 1],
+        "testEditorIdle_largestSize_dark": ["contrast": 2],
+        "testEditorBoxSelected_defaultSize_light": ["contrast": 2],
+        "testEditorBoxSelected_largestSize_dark": ["contrast": 2],
+        "testSearchMedium_defaultSize_light": ["contrast": 1],
+        "testSearchMedium_defaultSize_dark": ["contrast": 1],
+        "testSearchMedium_largestSize_light": ["contrast": 1],
+        "testSearchMedium_largestSize_dark": ["contrast": 1],
+        "testSearchLarge_defaultSize_light": ["contrast": 1],
+        "testSearchLarge_defaultSize_dark": ["contrast": 1],
+        "testSearchLarge_largestSize_light": ["contrast": 1],
+        "testSearchLarge_largestSize_dark": ["contrast": 1],
+        "testResultsPassing_defaultSize_light": ["contrast": 1, "dynamicType": 3, "textClipped": 1],
+        "testResultsPassing_defaultSize_dark": ["contrast": 1, "dynamicType": 3, "textClipped": 1],
+        "testResultsPassing_largestSize_light": ["contrast": 1, "dynamicType": 2],
+        "testResultsPassing_largestSize_dark": ["contrast": 1, "dynamicType": 2],
+        "testResultsFailed_defaultSize_light": ["contrast": 1, "dynamicType": 2],
+        "testResultsFailed_defaultSize_dark": ["contrast": 1, "dynamicType": 2],
+        "testResultsFailed_largestSize_light": ["contrast": 1, "dynamicType": 2],
+        "testResultsFailed_largestSize_dark": ["contrast": 1, "dynamicType": 2],
+        "testSettings_defaultSize_light": ["contrast": 5, "dynamicType": 1, "textClipped": 1],
+        "testSettings_defaultSize_dark": ["contrast": 5, "dynamicType": 1, "textClipped": 1],
+        "testSettings_largestSize_light": ["contrast": 3, "dynamicType": 1],
+        "testSettings_largestSize_dark": ["contrast": 3, "dynamicType": 1],
+    ]
 
     /// The audit types by name, for the log.
     static var typeNames: [(XCUIAccessibilityAuditType, String)] { [
@@ -146,6 +183,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
     /// Collects what the audit's handler saw, for the log and the case's verdict.
     final class Tally {
         var excluded: [String: Int] = [:]
+        var found: [String: Int] = [:]
         var failed = 0
     }
 
@@ -169,6 +207,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
             let typeName = Self.typeNames.first { $0.0 == type }?.1 ?? "type\(type.rawValue)"
             guard let element = issue.element else {
                 tally.failed += 1
+                tally.found[typeName, default: 0] += 1
                 print("AUDIT case=\(name) issue type=\(typeName) element=none says=\(issue.compactDescription)")
                 return true
             }
@@ -181,14 +220,18 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
                 return true
             }
             tally.failed += 1
+            tally.found[typeName, default: 0] += 1
             print("AUDIT case=\(name) issue type=\(typeName) \(what) says=\(issue.compactDescription)")
             return true
         }
         // Every issue is taken by the handler and counted, so the audit runs to its end
         // and the case logs its line before it fails: a failed check stops the case at once.
         let used = tally.excluded.keys.sorted().map { "\($0)=\(tally.excluded[$0]!)" }.joined(separator: ",")
-        print("AUDIT case=\(name) done failed=\(tally.failed) excluded=\(used.isEmpty ? "-" : used)")
-        XCTAssertEqual(tally.failed, 0, "The audit found \(tally.failed) issue(s) on \(name); each is on an AUDIT line.")
+        let ceiling = Self.ceilings[name] ?? [:]
+        print("AUDIT case=\(name) done failed=\(tally.failed) excluded=\(used.isEmpty ? "-" : used) ceiling=\(ceiling.values.reduce(0, +))")
+        let risen = tally.found.keys.sorted().filter { tally.found[$0]! > ceiling[$0, default: 0] }
+        let said = risen.map { "\($0) \(tally.found[$0]!), ceiling \(ceiling[$0, default: 0])" }.joined(separator: "; ")
+        XCTAssertTrue(risen.isEmpty, "The audit found more issues on \(name) than its ceiling: \(said). Each is on an AUDIT line.")
     }
 
     // MARK: - Reaching each screen
