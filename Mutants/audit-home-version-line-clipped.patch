@@ -1,0 +1,19 @@
+Property: Home's version line shows whole: an issue of a type a case has no ceiling for fails it.
+Area: Home's version line (HomeView footer)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test-without-building -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/AccessibilityAuditUITests/testHome_defaultSize_light
+Must go red: ResectaAppUITests/AccessibilityAuditUITests testHome_defaultSize_light (the audit reports textClipped, which Home's row has no ceiling for)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/HomeView.swift b/Sources/ResectaApp/Views/HomeView.swift
+index ad1d1ffc7..b9495cb51 100644
+--- a/Sources/ResectaApp/Views/HomeView.swift
++++ b/Sources/ResectaApp/Views/HomeView.swift
+@@ -213,6 +213,8 @@ struct HomeView: View {
+     private var footer: some View {
+         Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")")
+             .font(.footnote)
++            .lineLimit(1)
++            .frame(width: 36)
+             .foregroundStyle(ResectaTokens.SemanticColor.supportText)
+             .frame(maxWidth: .infinity)
+             .padding(.horizontal, ResectaTokens.Spacing.sm)
