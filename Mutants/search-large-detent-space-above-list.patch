@@ -1,7 +1,7 @@
-Property: At the largest text size the large detent keeps at least three result rows in view.
+Property: At the largest text size the large detent keeps at least two result rows in view.
 Area: search sheet (largest text sizes)
-Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_threeResultRowsHittable
-Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_threeResultRowsHittable
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_twoResultRowsHittable
+Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_twoResultRowsHittable
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift

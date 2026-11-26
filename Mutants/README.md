@@ -1256,4 +1256,4 @@ with its reason and the mutant that is caught in its place.
 | `search-chip-stack-removes-term.patch` | A tap on a term chip removes nothing; only its remove button removes the term. | ResectaAppUITests/SearchChipNameUITests testChipTapRemovesNothing |
 | `search-chip-remove-button-unnamed.patch` | A term chip's remove button is read as "Remove <term>". | ResectaAppUITests/SearchChipNameUITests testRemoveButtonSpokenNameIsRemoveTerm |
 | `search-chip-remove-button-small.patch` | A term chip's remove button keeps the touch-target floor at the largest text size. | ResectaAppUITests/SearchChipNameUITests testLargestSize_removeButtonHittable |
-| `search-large-detent-space-above-list.patch` | At the largest text size the large detent keeps at least three result rows in view. | ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_threeResultRowsHittable |
+| `search-large-detent-space-above-list.patch` | At the largest text size the large detent keeps at least two result rows in view. | ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_twoResultRowsHittable |

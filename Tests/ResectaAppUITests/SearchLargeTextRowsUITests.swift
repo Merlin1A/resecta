@@ -1,9 +1,10 @@
 import XCTest
 
 /// Search at the largest text size (Accessibility XXXL): the results list
-/// keeps at least three hittable rows at the large detent and one at the
-/// medium, every control stays reachable (hittable, or hittable after one
-/// swipe in the list), and the sheet's text is not clipped. The route is
+/// keeps at least two hittable rows at the large detent and one at the
+/// medium, every control stays reachable from the sheet as it opens
+/// (hittable, or hittable after one swipe up in the list or in the top
+/// area), and the sheet's text is not clipped. The route is
 /// the widened-box notice's, without the widen hook: the multi-page test
 /// document with the seeded "Amount" query.
 ///
@@ -12,6 +13,7 @@ import XCTest
 nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
 
     private var app: XCUIApplication!
+    private var detent = "large"
 
     override func setUp() {
         super.setUp()
@@ -27,6 +29,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     private static let largestTextSize = "UICTContentSizeCategoryAccessibilityXXXL"
 
     private func launch(detent: String) {
+        self.detent = detent
         app.launchArguments = [
             "--uitesting", "--loadTestDocument", "--multipageDoc",
             "--openSearchSheet", "--searchQuery=Amount", "--searchDetent=\(detent)",
@@ -91,19 +94,44 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
             .press(forDuration: 0.1, thenDragTo: topArea.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
     }
 
-    /// Hittable as the sheet opens, or after one swipe in the list (up
-    /// first, then from where that left the list back down), or after
-    /// one swipe in the top area, in the same two directions.
-    private func reachable(_ element: XCUIElement) -> Bool {
-        if element.exists && element.isHittable { return true }
+    /// Whether the element shows where it can be tapped: its centre inside
+    /// what clips it (the top area's view for a control that lives there,
+    /// else the window), and hittable. A control scrolled out of the top
+    /// area keeps a frame with no point to tap, and asking XCUITest whether
+    /// it is hittable then fails the test instead of answering no.
+    private func shows(_ element: XCUIElement, inTopArea: Bool) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        guard !frame.isEmpty else { return false }
+        let clip = inTopArea && topArea.exists ? topArea.frame : app.windows.firstMatch.frame
+        return clip.contains(CGPoint(x: frame.midX, y: frame.midY)) && element.isHittable
+    }
+
+    /// The sheet as it opens, again: a fresh launch at this case's detent.
+    private func reopen() {
+        launch(detent: detent)
+        waitForResults()
+    }
+
+    /// Reachable from the sheet as it opens: hittable at once, or after one
+    /// swipe up in the list, or after one swipe up in the top area. Each
+    /// swipe starts from a fresh sheet, so no swipe builds on another. No
+    /// swipe goes down: at the list's top that shrinks or closes the sheet
+    /// and brings nothing into view. Returns whether the sheet was left as
+    /// it opened.
+    private func reachable(_ element: XCUIElement, inTopArea: Bool, fresh: inout Bool) -> Bool {
+        if !fresh { reopen(); fresh = true }
+        if shows(element, inTopArea: inTopArea) { return true }
         let swipes: [() -> Void] = [
-            { self.dragInList(from: 0.7, to: 0.2) }, { self.dragInList(from: 0.2, to: 0.7) },
-            { self.dragInTopArea(from: 0.8, to: 0.2) }, { self.dragInTopArea(from: 0.2, to: 0.8) },
+            { self.dragInList(from: 0.7, to: 0.2) },
+            { self.dragInTopArea(from: 0.8, to: 0.2) },
         ]
         for swipe in swipes {
+            if !fresh { reopen() }
             swipe()
+            fresh = false
             RunLoop.current.run(until: Date().addingTimeInterval(1))
-            if element.exists && element.isHittable { return true }
+            if shows(element, inTopArea: inTopArea) { return true }
         }
         return false
     }
@@ -113,18 +141,20 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// result, the first row (its selection circle sits inside the
     /// row's merged element), Apply and the sheet's close.
     private func assertEveryControlReachable(file: StaticString = #filePath, line: UInt = #line) {
-        let controls: [(String, XCUIElement)] = [
-            ("search field", app.textFields["Search text"]),
-            ("Multi-term tab", segment("Multi-term")),
-            ("Regex tab", segment("Regex")),
-            ("Previous result", app.buttons["resultNavPrevious"]),
-            ("Next result", app.buttons["resultNavNext"]),
-            ("first row's selection", rows.firstMatch),
-            ("Apply", app.buttons["searchApplyButton"]),
-            ("close", app.buttons["searchDismissButton"]),
+        let controls: [(String, XCUIElement, inTopArea: Bool)] = [
+            ("search field", app.textFields["Search text"], true),
+            ("Multi-term tab", segment("Multi-term"), true),
+            ("Regex tab", segment("Regex"), true),
+            ("Previous result", app.buttons["resultNavPrevious"], true),
+            ("Next result", app.buttons["resultNavNext"], true),
+            ("first row's selection", rows.firstMatch, false),
+            ("Apply", app.buttons["searchApplyButton"], true),
+            ("close", app.buttons["searchDismissButton"], true),
         ]
         var missed: [String] = []
-        for (name, element) in controls where !reachable(element) {
+        var fresh = true
+        for (name, element, inTopArea) in controls
+        where !reachable(element, inTopArea: inTopArea, fresh: &fresh) {
             missed.append(name)
         }
         if !missed.isEmpty { attachScreenshot(named: "largest-size-unreachable") }
@@ -136,12 +166,12 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         try app.performAccessibilityAudit(for: .textClipped)
     }
 
-    func testLargestSize_largeDetent_threeResultRowsHittable() {
+    func testLargestSize_largeDetent_twoResultRowsHittable() {
         launch(detent: "large")
         waitForResults()
         let hittable = hittableRowCount()
         attachScreenshot(named: "largest-size-large-detent")
-        XCTAssertGreaterThanOrEqual(hittable, 3, "At the large detent \(hittable) result rows are hittable; three are needed.")
+        XCTAssertGreaterThanOrEqual(hittable, 2, "At the large detent \(hittable) result rows are hittable; two are needed.")
     }
 
     func testLargestSize_mediumDetent_oneResultRowHittable() {

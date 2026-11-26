@@ -25,10 +25,10 @@ nonisolated final class SearchChipNameUITests: XCTestCase {
 
     private static let terms = ["Amount", "Total"]
 
-    private func launch(largestSize: Bool = false) {
+    private func launch(largestSize: Bool = false, detent: String = "large") {
         app.launchArguments = [
             "--uitesting", "--loadTestDocument", "--multipageDoc",
-            "--openSearchSheet", "--searchMode=multiTerm", "--searchDetent=large",
+            "--openSearchSheet", "--searchMode=multiTerm", "--searchDetent=\(detent)",
         ] + (largestSize ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
         app.launch()
     }
@@ -100,5 +100,9 @@ nonisolated final class SearchChipNameUITests: XCTestCase {
         stage(["Amount"])
         attachScreenshot(named: "chip-largest-size")
         XCTAssertTrue(removeButton("Amount").isHittable, "At the largest text size the remove button is not hittable.")
+        // A capture at the medium detent after a chip is added, for the look.
+        launch(largestSize: true, detent: "medium")
+        stage(["Amount"])
+        attachScreenshot(named: "chip-largest-size-medium-detent")
     }
 }
