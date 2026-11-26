@@ -1,0 +1,18 @@
+Property: At the accessibility text sizes a term just added keeps its chip in view as its search ends and the top area settles.
+Area: search sheet (term chips)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchChipNameUITests/testLargestSize_removeButtonHittable
+Must go red: ResectaAppUITests/SearchChipNameUITests testLargestSize_removeButtonHittable
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+--- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
++++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+@@ -224,8 +224,6 @@
+                             chipKeptInView = new.last(where: { !old.contains($0) })
+                             showChipKeptInView(proxy)
+                         }
+-                        .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
+-                        .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
+                 }
+             }
+             .frame(maxHeight: resultsAreaHeight / 3)

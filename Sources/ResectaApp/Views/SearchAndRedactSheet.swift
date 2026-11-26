@@ -89,6 +89,10 @@ struct SearchAndRedactSheet: View {
     /// The height of the list and footer together: at the accessibility
     /// text sizes the top area is held to a third of it.
     @State private var resultsAreaHeight: CGFloat = 0
+    /// The term added last, whose chip the scrolling top area keeps in
+    /// view while the sheet settles: its search runs, the keyboard goes,
+    /// and the area changes height. Cleared when a term is removed.
+    @State private var chipKeptInView: String?
     @State var duplicateTermMessage: String?
     @FocusState var isSearchFieldFocused: Bool
     // `appliedResultIDs` lives on `SearchState`. View-side reads/writes go
@@ -209,7 +213,8 @@ struct SearchAndRedactSheet: View {
     /// area and scrolls inside itself when it is taller, so the list
     /// keeps rows in view at every detent; below those sizes it is
     /// drawn whole, as always. When it scrolls, a term just added brings
-    /// its chip into view.
+    /// its chip into view, and keeps it there as its search ends and the
+    /// area changes height, until another term is added or one removed.
     @ViewBuilder private var topArea: some View {
         if dynamicTypeSize.isAccessibilitySize && resultsAreaHeight > 0 {
             ViewThatFits(in: .vertical) {
@@ -219,9 +224,11 @@ struct SearchAndRedactSheet: View {
                         .scrollBounceBehavior(.basedOnSize)
                         .accessibilityIdentifier("searchTopArea")
                         .onChange(of: searchState.searchTerms) { old, new in
-                            guard let added = new.last(where: { !old.contains($0) }) else { return }
-                            proxy.scrollTo(SearchToolbarSection.chipScrollID(added), anchor: .bottom)
+                            chipKeptInView = new.last(where: { !old.contains($0) })
+                            showChipKeptInView(proxy)
                         }
+                        .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
+                        .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
                 }
             }
             .frame(maxHeight: resultsAreaHeight / 3)
@@ -229,6 +236,11 @@ struct SearchAndRedactSheet: View {
         } else {
             topAreaStack
         }
+    }
+
+    private func showChipKeptInView(_ proxy: ScrollViewProxy) {
+        guard let term = chipKeptInView, searchState.searchTerms.contains(term) else { return }
+        proxy.scrollTo(SearchToolbarSection.chipScrollID(term), anchor: .bottom)
     }
 
     private var topAreaStack: some View {

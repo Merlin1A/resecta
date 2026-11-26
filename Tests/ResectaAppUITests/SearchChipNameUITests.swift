@@ -99,7 +99,12 @@ nonisolated final class SearchChipNameUITests: XCTestCase {
         launch(largestSize: true)
         stage(["Amount"])
         attachScreenshot(named: "chip-largest-size")
-        XCTAssertTrue(removeButton("Amount").isHittable, "At the largest text size the remove button is not hittable.")
+        // The top area scrolls the new chip into view, and keeps it there
+        // as the search ends and the area settles; the scroll is animated.
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: removeButton("Amount"))
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 5), .completed,
+                       "At the largest text size the remove button is not hittable.")
+        attachScreenshot(named: "chip-largest-size-settled")
         // A capture at the medium detent after a chip is added, for the look.
         launch(largestSize: true, detent: "medium")
         stage(["Amount"])

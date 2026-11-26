@@ -4,7 +4,7 @@ import XCTest
 /// keeps at least two hittable rows at the large detent and one at the
 /// medium, every control stays reachable from the sheet as it opens
 /// (hittable, or hittable after one swipe up in the list or in the top
-/// area), and the sheet's text is not clipped. The route is
+/// area; the mode tabs are one menu at this size, and it opens to every mode), and the sheet's text is not clipped. The route is
 /// the widened-box notice's, without the widen hook: the multi-page test
 /// document with the seeded "Amount" query.
 ///
@@ -48,14 +48,30 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "searchResultsList").firstMatch
     }
 
-    /// The mode tab by its title, across the element types a segmented
-    /// control renders as (the same query as `SearchDetentLayoutUITests`).
-    /// "Text" is not unique on this surface, so the tabs read are
-    /// Multi-term and Regex.
-    private func segment(_ title: String) -> XCUIElement {
-        app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@ AND (elementType == 9 OR elementType == 42 OR elementType == 13)", title))
-            .firstMatch
+    /// The mode control at these sizes: from Accessibility 4 up the three
+    /// tabs fold into one menu, `Picker("Mode")` in the menu style
+    /// (`SearchModeContainer.menuFallbackThreshold`), so there are no tabs
+    /// to reach. The menu is read by its title, or else by its value, the
+    /// seeded query's mode.
+    private var modeMenu: XCUIElement {
+        let byTitle = app.buttons.matching(NSPredicate(format: "label == %@", "Mode")).firstMatch
+        if byTitle.exists { return byTitle }
+        return app.buttons.matching(NSPredicate(format: "value == %@", "Text")).firstMatch
+    }
+
+    /// The mode menu opens to the other two modes. Opening it leaves the
+    /// sheet changed, so `fresh` is cleared.
+    private func modeMenuOffersEveryMode(fresh: inout Bool) -> Bool {
+        let menu = modeMenu
+        guard reachable(menu, inTopArea: true, fresh: &fresh) else { return false }
+        menu.tap()
+        fresh = false
+        let option = { (title: String) in
+            self.app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+        }
+        let offered = option("Regex").waitForExistence(timeout: 5) && option("Multi-term").exists
+        if !offered { attachScreenshot(named: "largest-size-mode-menu") }
+        return offered
     }
 
     /// Waits for the seeded query's results by the footer's count, and
@@ -137,14 +153,13 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     }
 
     /// The controls a user needs on the sheet, by the names they are
-    /// read by: the search field, two mode tabs, Previous and Next
-    /// result, the first row (its selection circle sits inside the
-    /// row's merged element), Apply and the sheet's close.
+    /// read by: the search field, Previous and Next result, the first
+    /// row (its selection circle sits inside the row's merged element),
+    /// Apply and the sheet's close; then the mode menu, which must open
+    /// to Multi-term and Regex.
     private func assertEveryControlReachable(file: StaticString = #filePath, line: UInt = #line) {
         let controls: [(String, XCUIElement, inTopArea: Bool)] = [
             ("search field", app.textFields["Search text"], true),
-            ("Multi-term tab", segment("Multi-term"), true),
-            ("Regex tab", segment("Regex"), true),
             ("Previous result", app.buttons["resultNavPrevious"], true),
             ("Next result", app.buttons["resultNavNext"], true),
             ("first row's selection", rows.firstMatch, false),
@@ -157,6 +172,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         where !reachable(element, inTopArea: inTopArea, fresh: &fresh) {
             missed.append(name)
         }
+        if !modeMenuOffersEveryMode(fresh: &fresh) { missed.append("mode menu (Multi-term, Regex)") }
         if !missed.isEmpty { attachScreenshot(named: "largest-size-unreachable") }
         XCTAssertTrue(missed.isEmpty, "Not reachable at the largest text size: \(missed.joined(separator: ", ")).",
                       file: file, line: line)
