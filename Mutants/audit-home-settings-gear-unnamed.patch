@@ -1,0 +1,18 @@
+Property: Home's Settings gear is named: an issue of a type a case has no ceiling for fails it.
+Area: Home's Settings gear (HomeView)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test-without-building -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/AccessibilityAuditUITests/testHome_defaultSize_light
+Must go red: ResectaAppUITests/AccessibilityAuditUITests testHome_defaultSize_light
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/HomeView.swift b/Sources/ResectaApp/Views/HomeView.swift
+index ad1d1ffc7..8d6fce56d 100644
+--- a/Sources/ResectaApp/Views/HomeView.swift
++++ b/Sources/ResectaApp/Views/HomeView.swift
+@@ -84,6 +84,7 @@ struct HomeView: View {
+                     // sheet's own tint is unaffected.
+                     .tint(.primary)
+                     .accessibilityIdentifier("homeSettingsButton")
++                    .accessibilityLabel("")
+                 }
+             }
+             .holdsMessages(toastManager, while: showFilePicker)

@@ -1,0 +1,19 @@
+Property: Home's trust words keep their contrast: a count that rises past its case's ceiling within one audit type fails it.
+Area: Home's trust line (TrustLine)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test-without-building -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/AccessibilityAuditUITests/testHome_defaultSize_light
+Must go red: ResectaAppUITests/AccessibilityAuditUITests testHome_defaultSize_light
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/HomeChoiceCard.swift b/Sources/ResectaApp/Views/HomeChoiceCard.swift
+index 48b01acbc..95e53156f 100644
+--- a/Sources/ResectaApp/Views/HomeChoiceCard.swift
++++ b/Sources/ResectaApp/Views/HomeChoiceCard.swift
+@@ -283,7 +283,7 @@ struct TrustLine: View {
+             }
+         }
+         .font(.footnote.weight(.medium))
+-        .foregroundStyle(ResectaTokens.SemanticColor.supportText)
++        .foregroundStyle(ResectaTokens.SemanticColor.supportText.opacity(0.3))
+         .accessibilityElement(children: .ignore)
+         .accessibilityLabel(Self.spokenLabel)
+         .accessibilityAddTraits(.isStaticText)
