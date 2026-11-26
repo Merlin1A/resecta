@@ -4,11 +4,9 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcod
 Must go red: ResectaAppUITests/SearchChipNameUITests testChipTapRemovesNothing
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
-index f5107dea3..e3482f690 100644
 --- a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
 +++ b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
-@@ -636,6 +636,9 @@ struct SearchToolbarSection: View {
+@@ -636,6 +636,9 @@
          FlowLayout(spacing: ResectaTokens.Spacing.xs) {
              ForEach(searchState.searchTerms, id: \.self) { term in
                  let count = searchState.resultsByTerm[term]?.count ?? 0
@@ -18,10 +16,10 @@ index f5107dea3..e3482f690 100644
                  HStack(spacing: 4) {
                      // The chip's spoken name sits on its text, not on the
                      // stack: on the stack it would name the remove button
-@@ -667,6 +670,8 @@ struct SearchToolbarSection: View {
-                 .padding(.vertical, ResectaTokens.Spacing.xxs)
+@@ -668,6 +671,8 @@
                  .background(.quaternary, in: Capsule())
                  .opacity(count == 0 ? 0.6 : 1.0)
+                 .id(Self.chipScrollID(term))
 +                }
 +                .buttonStyle(.plain)
              }

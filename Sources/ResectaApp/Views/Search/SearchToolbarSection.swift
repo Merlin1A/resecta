@@ -667,9 +667,15 @@ struct SearchToolbarSection: View {
                 .padding(.vertical, ResectaTokens.Spacing.xxs)
                 .background(.quaternary, in: Capsule())
                 .opacity(count == 0 ? 0.6 : 1.0)
+                .id(Self.chipScrollID(term))
             }
         }
         .padding(.horizontal, ResectaTokens.Spacing.md)
+    }
+
+    /// A staged term chip's place for scrolling to it.
+    nonisolated static func chipScrollID(_ term: String) -> String {
+        "searchTermChip-\(term)"
     }
 
     /// The staged term chip's remove control: "Remove ⟨term⟩".

@@ -208,14 +208,21 @@ struct SearchAndRedactSheet: View {
     /// accessibility text sizes it is held to a third of the results
     /// area and scrolls inside itself when it is taller, so the list
     /// keeps rows in view at every detent; below those sizes it is
-    /// drawn whole, as always.
+    /// drawn whole, as always. When it scrolls, a term just added brings
+    /// its chip into view.
     @ViewBuilder private var topArea: some View {
         if dynamicTypeSize.isAccessibilitySize && resultsAreaHeight > 0 {
             ViewThatFits(in: .vertical) {
                 topAreaStack
-                ScrollView(.vertical) { topAreaStack }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .accessibilityIdentifier("searchTopArea")
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) { topAreaStack }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .accessibilityIdentifier("searchTopArea")
+                        .onChange(of: searchState.searchTerms) { old, new in
+                            guard let added = new.last(where: { !old.contains($0) }) else { return }
+                            proxy.scrollTo(SearchToolbarSection.chipScrollID(added), anchor: .bottom)
+                        }
+                }
             }
             .frame(maxHeight: resultsAreaHeight / 3)
             .background(.background)
