@@ -51,19 +51,27 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// The mode control at these sizes: from Accessibility 4 up the three
     /// tabs fold into one menu, `Picker("Mode")` in the menu style
     /// (`SearchModeContainer.menuFallbackThreshold`), so there are no tabs
-    /// to reach. The menu is read by its title, or else by its value, the
-    /// seeded query's mode.
+    /// to reach. The container names it "Search mode" (its
+    /// `accessibilityLabel`), and that is the name it is read by.
     private var modeMenu: XCUIElement {
-        let byTitle = app.buttons.matching(NSPredicate(format: "label == %@", "Mode")).firstMatch
-        if byTitle.exists { return byTitle }
-        return app.buttons.matching(NSPredicate(format: "value == %@", "Text")).firstMatch
+        let button = app.buttons.matching(NSPredicate(format: "label == %@", "Search mode")).firstMatch
+        return button.exists
+            ? button
+            : app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Search mode")).firstMatch
     }
 
     /// The mode menu opens to the other two modes. Opening it leaves the
     /// sheet changed, so `fresh` is cleared.
     private func modeMenuOffersEveryMode(fresh: inout Bool) -> Bool {
         let menu = modeMenu
-        guard reachable(menu, inTopArea: true, fresh: &fresh) else { return false }
+        guard reachable(menu, inTopArea: true, fresh: &fresh) else {
+            // What the top area holds, so a name that differs shows in the run.
+            let tree = XCTAttachment(string: topArea.exists ? topArea.debugDescription : app.debugDescription)
+            tree.name = "largest-size-top-area-tree"
+            tree.lifetime = .keepAlways
+            add(tree)
+            return false
+        }
         menu.tap()
         fresh = false
         let option = { (title: String) in
