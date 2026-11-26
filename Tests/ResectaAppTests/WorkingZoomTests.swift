@@ -146,6 +146,8 @@ struct WorkingZoomTests {
         let window = UIWindow(frame: CGRect(origin: .zero, size: Self.letter))
         let overlay = RedactionOverlayView(frame: window.bounds)
         overlay.pageIndex = 0
+        // The page's geometry, as PDFKit gives it: a Letter page, not turned.
+        overlay.geometry = RunRecord.PageGeometry(cropBox: CGRect(origin: .zero, size: Self.letter), rotation: 0)
         overlay.snapZoomScaleOverride = zoom
         overlay.coordinator = coordinator
         overlay.configure(with: [], selectedIDs: [])
