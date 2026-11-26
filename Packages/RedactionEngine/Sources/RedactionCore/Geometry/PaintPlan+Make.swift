@@ -445,9 +445,10 @@ private struct Maker {
             // box paints the rectangle that holds both, unless that rectangle
             // holds the middle of an unselected letter, or shares area with an
             // object, that neither paint reached: then it paints the switch-off
-            // paint. "Widened" is a paint that holds the switch-off paint and
+            // box. "Widened" is a paint that holds the switch-off paint and
             // differs from it.
             var paint = (rect: on.paint, above: on.above, below: on.below)
+            var inner = band
             if !on.paint.contains(off.paint) {
                 let both = on.paint.union(off.paint)
                 let unselected = complement.lines.flatMap { $0.words.flatMap(\.letters) }.map(\.rect)
@@ -457,8 +458,19 @@ private struct Maker {
                 let reachesAnObject = drawing.objects.contains {
                     both.sharesArea(with: $0) && !on.paint.sharesArea(with: $0) && !off.paint.sharesArea(with: $0)
                 }
-                paint = reachesALetter || reachesAnObject
-                    ? (off.paint, off.above, off.below) : (both, on.above, on.below)
+                if reachesALetter || reachesAnObject {
+                    // The switch-off box whole, its inner rectangle with its
+                    // paint, so its pixels reach no further than the switch-off
+                    // box's. That rectangle, the tight one or the default band,
+                    // holds every covered region and selected letter.
+                    paint = (off.paint, off.above, off.below)
+                    inner = off.inner
+                } else {
+                    // On each side the looser of the two limits, as the
+                    // switch-off paint takes them, so the pixels are the
+                    // rectangle that holds both.
+                    paint = (both, Self.looserAbove(on.above, off.above), Self.looserBelow(on.below, off.below))
+                }
             }
             let treatment: SwitchTreatment
             if paint.rect != off.paint {
@@ -468,7 +480,7 @@ private struct Maker {
             } else {
                 treatment = .couldNotWiden(.noColumn)
             }
-            return box(inner: band, paint: paint.rect, tight: tight, above: paint.above, below: paint.below,
+            return box(inner: inner, paint: paint.rect, tight: tight, above: paint.above, below: paint.below,
                        treatment: treatment, band: true, asDrawn: false)
         }
     }
