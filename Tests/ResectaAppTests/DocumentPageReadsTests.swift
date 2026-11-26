@@ -99,11 +99,12 @@ struct DocumentPageReadsTests {
     }
 
     /// One page of the record made straight from its regions, sides, switch
-    /// and read: its plan is made once, here.
+    /// and read: its plan is made once, here, and the page keeps its sides as
+    /// the run's record does (no geometry noted at store).
     static func page(_ regions: [RedactionRegion], page: Int, geometry: RunInputs.PageGeometry, switchOn: Bool,
                      read: RunRecord.PageRead?) -> RunRecord.Page {
         RunRecord.Page(pageIndex: page, regions: regions.map { RunRecord.DrawnRegion(region: $0) },
-                       cropBox: geometry.cropBox.size, rotation: geometry.rotation, switchOn: switchOn, read: read)
+                       geometry: geometry, geometryAtStore: nil, switchOn: switchOn, read: read)
     }
 
     @Test("The record hands each page the read held for that page, by the page's own index")
