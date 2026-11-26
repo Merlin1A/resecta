@@ -1,0 +1,20 @@
+Property: The pass that sets the floor and the ceiling runs when either is off the fit; PDFKit lowers the floor itself when the canvas narrows, so a pass that reads the floor alone leaves the ceiling at the wider fit's.
+Area: canvas zoom (ceiling)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasZoomFloorTests
+Must go red: ResectaAppTests/CanvasZoomFloorTests ceilingFollowsTheFit()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+index 0ff908ae1..56835c860 100644
+--- a/Sources/ResectaApp/Views/PDFDocumentView.swift
++++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
+@@ -530,8 +530,7 @@ final class FitFlooredPDFView: PDFView {
+         guard fit > 0 else { return }
+         let previousFloor = minScaleFactor
+         let ceiling = CanvasZoom.ceilingMultiple * fit
+-        guard abs(previousFloor - fit) > fit * Self.floorTolerance
+-            || abs(maxScaleFactor - ceiling) > ceiling * Self.floorTolerance else { return }
++        guard abs(previousFloor - fit) > fit * Self.floorTolerance else { return }
+         let satAtFloor = floorApplied
+             && scaleFactor <= previousFloor * (1 + Self.floorTolerance)
+         minScaleFactor = fit

@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/CanvasZoomFloorTests ceilingFollowsTheFit(); Resect
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
-index 4e9115ca0..1d66d46de 100644
+index 0ff908ae1..ac226c0fb 100644
 --- a/Sources/ResectaApp/Views/PDFDocumentView.swift
 +++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
-@@ -531,7 +531,7 @@ final class FitFlooredPDFView: PDFView {
+@@ -537,7 +537,7 @@ final class FitFlooredPDFView: PDFView {
          minScaleFactor = fit
          // The ceiling moves with the floor, before the lines below put
          // `autoScales` right for both setters.
--        maxScaleFactor = CanvasZoom.ceilingMultiple * fit
-+        if !floorApplied { maxScaleFactor = CanvasZoom.ceilingMultiple * fit }
+-        maxScaleFactor = ceiling
++        if !floorApplied { maxScaleFactor = ceiling }
          // The setters above turn `autoScales` off (PDFView.h); keep
          // PDFKit's own resize re-fit alongside the floor. iOS 27 refits a
          // zoomed-in page the moment `autoScales` turns on, even when only

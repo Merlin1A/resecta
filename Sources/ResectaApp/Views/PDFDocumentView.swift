@@ -531,18 +531,24 @@ final class FitFlooredPDFView: PDFView {
 
     /// Pin `minScaleFactor` to the current fit scale. A no-op while the
     /// fit is unchanged, which is every layout pass a pinch triggers.
+    /// Either limit off the fit starts the pass: when the canvas narrows,
+    /// PDFKit's own re-fit lowers `minScaleFactor` to the new fit before
+    /// this runs (measured on iOS 26.4), so the floor alone would read as
+    /// done and leave the ceiling at the wider fit's.
     func applyFitFloor() {
         guard document != nil, bounds.width > 0, bounds.height > 0 else { return }
         let fit = scaleFactorForSizeToFit
         guard fit > 0 else { return }
         let previousFloor = minScaleFactor
-        guard abs(previousFloor - fit) > fit * Self.floorTolerance else { return }
+        let ceiling = CanvasZoom.ceilingMultiple * fit
+        guard abs(previousFloor - fit) > fit * Self.floorTolerance
+            || abs(maxScaleFactor - ceiling) > ceiling * Self.floorTolerance else { return }
         let satAtFloor = floorApplied
             && scaleFactor <= previousFloor * (1 + Self.floorTolerance)
         minScaleFactor = fit
         // The ceiling moves with the floor, before the lines below put
         // `autoScales` right for both setters.
-        maxScaleFactor = CanvasZoom.ceilingMultiple * fit
+        maxScaleFactor = ceiling
         // The setters above turn `autoScales` off (PDFView.h); keep
         // PDFKit's own resize re-fit alongside the floor. iOS 27 refits a
         // zoomed-in page the moment `autoScales` turns on, even when only
