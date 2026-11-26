@@ -202,7 +202,7 @@ struct CanvasInkMarksTests {
                 "\(what): one key each, the mark's name and the one box's id")
         #expect(key.tone == C.Tone(red: 1, green: 1, blue: 1, alpha: 0.3) && close(key.width, 0.8 * f), "\(what): second hatch")
         #expect(keyline.tone == white90 && close(keyline.width, 0.8 * f), "\(what): inner keyline")
-        #expect(keyline.rects == [page.insetBy(dx: 4.9 * f, dy: 4.9 * f)], "\(what): 1.9 inside the frame")
+        #expect(keyline.rects == [page.insetBy(dx: 3 * f, dy: 3 * f).insetBy(dx: 1.9 * f, dy: 1.9 * f)], "\(what): 1.9 inside the frame")
         #expect(veil.rects == [page] && veil.tone == ink(0.07), "\(what): the veil, ink 7 %")
         #expect(hatch.tone == ink(0.26) && close(hatch.width, f), "\(what): the hatch, ink 26 %, 1 pt")
         #expect(frame.rects == [page.insetBy(dx: 3 * f, dy: 3 * f)], "\(what): the frame's centre 3 inside the edge")
