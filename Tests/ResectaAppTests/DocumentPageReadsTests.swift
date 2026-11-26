@@ -165,7 +165,15 @@ struct DocumentPageReadsTests {
         #expect(body.contains("let read = documentState.pageReads[pageIndex]"))
         #expect(body.contains("if RunRecord.planReadsWords, read == nil, !regions.isEmpty {"))
         #expect(body.contains("switchOn: settings.boxesAcrossColumn,"))
-        #expect(body.contains("fillColor: settings.fillColor, read: read)"))
+        #expect(body.contains("fillColor: settings.fillColor,"))
+        #expect(body.contains("PlanShown.plan(pageIndex: pageIndex, regions: regions, page: page, read: read,"))
+        // The one maker the editor and the run's comparison both call hands
+        // the plan the switch, the fill and the read.
+        let shown = try String(contentsOf: root.appendingPathComponent(
+            "Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift"), encoding: .utf8)
+        let maker = try #require(shown.range(of: "static func plan("))
+        #expect(shown[maker.upperBound...].contains(
+            "switchOn: settings.switchOn, exportDPI: quality, fillColor: settings.fillColor, read: read)"))
     }
 
     @Test("The plan reads the page's words, so the run reads each page that holds a box at entry: one text read per such page per run")
