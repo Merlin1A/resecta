@@ -1,0 +1,19 @@
+Property: The union guard's fallback keeps the switch-off box's inner rectangle, which holds every covered region and selected letter.
+Area: the plan, the switch-on band against the switch-off row
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter PaintPlanDefaultBandTests
+Must go red: RedactionCoreTests/PaintPlanDefaultBandTests unionGuardPaintsTheSwitchOffBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+index 8760204..7c452ab 100644
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+@@ -416,7 +416,7 @@ private struct Maker {
+                     // box's. That rectangle, the tight one or the default band,
+                     // holds every covered region and selected letter.
+                     paint = (off.paint, off.above, off.below)
+-                    inner = off.inner
++                    inner = PageRect64(minX: off.inner.minX, minY: off.inner.minY, maxX: off.inner.maxX - 64, maxY: off.inner.maxY)
+                 } else {
+                     // On each side the looser of the two limits, as the
+                     // switch-off paint takes them, so the pixels are the

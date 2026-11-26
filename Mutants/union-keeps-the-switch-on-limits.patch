@@ -1,0 +1,19 @@
+Property: The rectangle holding both paints takes the looser of the two paints' limit lines, so its pixels hold the switch-off pixels.
+Area: the plan, the switch-on band against the switch-off row
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter PaintPlanDefaultBandTests
+Must go red: RedactionCoreTests/PaintPlanDefaultBandTests unionTakesTheLooserLimits
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+index 8760204..ee0c03c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+@@ -421,7 +421,7 @@ private struct Maker {
+                     // On each side the looser of the two limits, as the
+                     // switch-off paint takes them, so the pixels are the
+                     // rectangle that holds both.
+-                    paint = (both, Self.looserAbove(on.above, off.above), Self.looserBelow(on.below, off.below))
++                    paint = (both, on.above, on.below)
+                 }
+             }
+             let treatment: SwitchTreatment

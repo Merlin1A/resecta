@@ -125,8 +125,12 @@ struct SwitchThroughTheRecordTests {
         #expect(!fromCropBox.inkCheckInputs.isEmpty, "the page has inputs to carry, so the case means something")
         #expect(atEntry.plan == fromCropBox.plan)
         #expect(atEntry.inkCheckInputs == fromCropBox.inkCheckInputs)
-        // The record's plan is made with the page's drawing not read, so no
-        // default band is taken and no fallback made yet: equal, and empty.
+        // The record's plan reads the page's drawing, so with the switch off
+        // a default band is taken and its line margin kept as its fallback:
+        // the page from its geometry carries the same fallbacks.
+        if !switchOn {
+            #expect(!fromCropBox.defaultFallbacks.isEmpty, "the page has fallbacks to carry, so the case means something")
+        }
         #expect(atEntry.defaultFallbacks == fromCropBox.defaultFallbacks)
     }
 }

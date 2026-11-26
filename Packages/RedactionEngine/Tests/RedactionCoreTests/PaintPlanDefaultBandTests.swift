@@ -333,6 +333,70 @@ import RedactionCore
         }
     }
 
+    // MARK: - Where the switch-on paint and the switch-off paint each reach past the other
+
+    /// A value with a word of its own run after it, between two lines that
+    /// run to 460 pt, and a short word above the run's end that reaches
+    /// 1.2 pt down into the value's line. With the switch off the default
+    /// band stops at the value's end, short of the short word; with the
+    /// switch on the band takes the run, so its paint reaches under the
+    /// short word and is held at its limit line, lower than the switch-off
+    /// paint's top. `picture` lies in the corner that only the rectangle
+    /// holding both paints reaches: past the switch-off paint's end and
+    /// above the switch-on paint's limit line.
+    static func runUnderAShortWord(picture: Bool) -> (sheet: Sheet, value: Set<Int>, drawing: PageDrawing) {
+        var sheet = Sheet()
+        sheet.line(count: 14, y: 700)
+        let value = sheet.word("Smith", x: 110, y: 686)
+        sheet.word("Jones", x: 144, y: 686)
+        sheet.line(count: 14, y: 672)
+        sheet.word("abc", x: 150, y: 694.8)
+        let corner = PageRect64(minX: T.s(160), minY: T.s(697.3), maxX: T.s(170), maxY: T.s(697.9))
+        return (sheet, value, PageDrawing(read: true, drawsLinesOrShading: false, objects: picture ? [corner] : []))
+    }
+
+    @Test("With the switch on, the rectangle that holds both paints takes the looser limit lines: its pixels hold the switch-off pixels")
+    func unionTakesTheLooserLimits() throws {
+        let (sheet, value, drawing) = Self.runUnderAShortWord(picture: false)
+        let region = T.matched(sheet, value)
+        let off = Self.box(sheet, region, drawing: drawing)
+        let on = Self.box(sheet, region, on: true, drawing: drawing)
+        #expect(off.defaultWidth == .taken)
+        #expect(on.treatment == .widened && on.paint.contains(off.paint) && on.paint.maxX > off.paint.maxX)
+        // The switch-off paint's limit above is the higher (the short word
+        // limits only the switch-on paint): the box takes it.
+        #expect(on.limitAbove == off.limitAbove, "\(String(describing: on.limitAbove)) against \(String(describing: off.limitAbove))")
+        #expect(on.limitBelow == off.limitBelow)
+        for dpi in [72, 150, 300] {
+            let a = try Self.pixels(on, dpi: dpi), b = try Self.pixels(off, dpi: dpi)
+            #expect(a.minX <= b.minX && a.minY <= b.minY && a.maxX >= b.maxX && a.maxY >= b.maxY, "at \(dpi) dpi: \(a) holds \(b)")
+        }
+    }
+
+    @Test("Where the rectangle that holds both paints would reach a picture neither paint reached, the box is the switch-off box whole")
+    func unionGuardPaintsTheSwitchOffBox() throws {
+        let (sheet, value, drawing) = Self.runUnderAShortWord(picture: true)
+        let region = T.matched(sheet, value)
+        let off = Self.box(sheet, region, drawing: drawing)
+        let on = Self.box(sheet, region, on: true, drawing: drawing)
+        #expect(off.defaultWidth == .taken)
+        // Without the picture the same box paints the rectangle that holds both.
+        let clear = Self.runUnderAShortWord(picture: false)
+        #expect(Self.box(clear.sheet, T.matched(clear.sheet, clear.value), on: true, drawing: clear.drawing).treatment == .widened)
+        #expect(on.treatment != .widened, "\(on.treatment)")
+        #expect(on.paint == off.paint && on.limitAbove == off.limitAbove && on.limitBelow == off.limitBelow)
+        #expect(on.inner == off.inner, "the inner rectangle is the switch-off box's")
+        // The inner rectangle still holds the region and every selected letter.
+        #expect(on.inner.contains(T.rect64(sheet, value)))
+        for letter in sheet.boxes where value.contains(letter.offset) {
+            #expect(on.inner.contains(PageRect64(outward: letter.rect)!), "letter at \(letter.offset)")
+        }
+        for dpi in [72, 150, 300] {
+            let a = try Self.pixels(on, dpi: dpi), b = try Self.pixels(off, dpi: dpi)
+            #expect(a == b, "at \(dpi) dpi: \(a) is the switch-off box's \(b)")
+        }
+    }
+
     // MARK: - No branch on the selected text
 
     /// A Latin line with a covered word in the given script.

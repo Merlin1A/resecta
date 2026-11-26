@@ -5,11 +5,11 @@ Must go red: RedactionCoreTests/PaintPlanDefaultBandTests switchOnHoldsTheSwitch
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
-index 5556c7a5e..3037c9093 100644
+index 8760204..d739017 100644
 --- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
-@@ -413,14 +413,14 @@ private struct Maker {
-                     ? (off.paint, off.above, off.below) : (both, on.above, on.below)
+@@ -425,14 +425,14 @@ private struct Maker {
+                 }
              }
              let treatment: SwitchTreatment
 -            if paint.rect != off.paint {
@@ -20,7 +20,7 @@ index 5556c7a5e..3037c9093 100644
              } else {
                  treatment = .couldNotWiden(.noColumn)
              }
--            return box(inner: band, paint: paint.rect, tight: tight, above: paint.above, below: paint.below,
+-            return box(inner: inner, paint: paint.rect, tight: tight, above: paint.above, below: paint.below,
 +            return box(inner: band, paint: on.paint, tight: tight, above: on.above, below: on.below,
                         treatment: treatment, band: true, asDrawn: false)
          }

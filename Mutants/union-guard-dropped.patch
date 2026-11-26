@@ -1,0 +1,19 @@
+Property: Where the rectangle holding both paints would reach an unselected letter's middle or a drawn object that neither paint reached, the switch-on box paints the switch-off box.
+Area: the plan, the switch-on band against the switch-off row
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter PaintPlanDefaultBandTests
+Must go red: RedactionCoreTests/PaintPlanDefaultBandTests unionGuardPaintsTheSwitchOffBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+index 8760204..998df09 100644
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+@@ -410,7 +410,7 @@ private struct Maker {
+                 let reachesAnObject = drawing.objects.contains {
+                     both.sharesArea(with: $0) && !on.paint.sharesArea(with: $0) && !off.paint.sharesArea(with: $0)
+                 }
+-                if reachesALetter || reachesAnObject {
++                if false && (reachesALetter || reachesAnObject) {
+                     // The switch-off box whole, its inner rectangle with its
+                     // paint, so its pixels reach no further than the switch-off
+                     // box's. That rectangle, the tight one or the default band,
