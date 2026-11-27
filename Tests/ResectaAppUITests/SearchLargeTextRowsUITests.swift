@@ -51,13 +51,11 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// The mode control at these sizes: from Accessibility 4 up the three
     /// tabs fold into one menu, `Picker("Mode")` in the menu style
     /// (`SearchModeContainer.menuFallbackThreshold`), so there are no tabs
-    /// to reach. The container names it "Search mode" (its
-    /// `accessibilityLabel`), and that is the name it is read by.
+    /// to reach. It is one button read as "Mode, Search mode": the
+    /// picker's title, then the container's `accessibilityLabel`, as the
+    /// element tree at this size reads it.
     private var modeMenu: XCUIElement {
-        let button = app.buttons.matching(NSPredicate(format: "label == %@", "Search mode")).firstMatch
-        return button.exists
-            ? button
-            : app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Search mode")).firstMatch
+        app.buttons.matching(NSPredicate(format: "label == %@", "Mode, Search mode")).firstMatch
     }
 
     /// The mode menu opens to the other two modes. Opening it leaves the
