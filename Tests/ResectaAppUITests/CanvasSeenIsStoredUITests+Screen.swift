@@ -1,0 +1,526 @@
+import XCTest
+
+// The screen test's means: launching a fixture, Search, Settings and the
+// run; the read-out; the zoom and the scan window; measuring a rectangle in
+// each view; and comparing the two. Every rectangle is in points of the page
+// as displayed, from its bottom-left corner, unless a line says otherwise.
+nonisolated extension CanvasSeenIsStoredUITests {
+
+    var window: XCUIElement { app.windows.firstMatch }
+
+    func launch(_ page: Page, _ extra: [String], quality: Int) throws {
+        app.launchArguments = ["--uitesting", "--loadTestDocument", page.argument, "--canvasReadOut",
+                               "--seedExportQuality=\(quality)"] + extra
+        app.launch()
+        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 30), "the editor never opened \(page.argument)")
+        let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Text layer detected'")).firstMatch
+        if toast.waitForExistence(timeout: 5) {
+            XCTAssertTrue(toast.waitForNonExistence(timeout: 20), "the text-layer toast never cleared")
+        }
+        sleep(1)
+        if page.index > 0 { try turnTo(page.index, .editor) }
+    }
+
+    func searchAndApply(_ text: String) throws {
+        app.buttons["searchRedact"].tap()
+        let field = app.textFields["Search text"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "the Search sheet opened")
+        field.tap()
+        if let old = field.value as? String, !old.isEmpty, old != field.placeholderValue {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        field.typeText(text)
+        let selectAll = app.buttons["Select All"]
+        XCTAssertTrue(selectAll.waitForExistence(timeout: 15), "Search found \(text)")
+        selectAll.tap()
+        let apply = app.buttons["searchApplyButton"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 5) && apply.isEnabled, "Apply is enabled")
+        apply.tap()
+        let marked = app.staticTexts.matching(NSPredicate(format: #"label BEGINSWITH "Marked""#)).firstMatch
+        XCTAssertTrue(marked.waitForExistence(timeout: 15), "the apply placed the boxes for \(text)")
+        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "the sheet can be closed")
+        dismiss.tap()
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 10), "the sheet closed")
+        sleep(1)
+    }
+
+    func setDrawMode(_ on: Bool) throws {
+        let tool = app.buttons["drawTool"]
+        XCTAssertTrue(tool.waitForExistence(timeout: 10), "the Rectangle tool is not present")
+        for _ in 0..<3 {
+            if tool.drawToolReads("Drawing mode active") == on { return }
+            tool.tap()
+            let deadline = Date().addingTimeInterval(6)
+            while Date() < deadline {
+                if tool.drawToolReads("Drawing mode active") == on { return }
+                usleep(250_000)
+            }
+        }
+        XCTFail("the Rectangle tool did not turn drawing \(on ? "on" : "off")")
+    }
+
+    func keepEditing() throws {
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "the Preview has no back button")
+        back.tap()
+        let keep = app.descendants(matching: .any)["keepEditingAction"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 10), "the results offer no Keep Editing")
+        keep.tap()
+        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 15), "Keep Editing did not return to the editor")
+        sleep(1)
+    }
+
+    func setQuality(_ quality: Int) throws {
+        let overflow = app.editorOverflowButton
+        XCTAssertTrue(overflow.waitForExistence(timeout: 10), "the editor's menu button is missing")
+        overflow.tap()
+        let settings = app.buttons["Settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "the menu has no Settings row")
+        settings.tap()
+        let picker = app.buttons["Output quality in dots per inch"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Settings shows no output quality")
+        picker.tap()
+        let choice = app.buttons["\(quality) DPI"].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "the quality \(quality) is not offered")
+        choice.tap()
+        let done = app.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 5) { done.tap() }
+        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 10), "Settings did not close")
+        sleep(1)
+    }
+
+    /// Runs Redact, opens the Preview at `page`, and measures each rectangle
+    /// there, after reading the file's page at fit (rules 5, 10 and 13).
+    func runAndMeasurePreview(_ rects: [CGRect], columns: [[CGFloat]], page: Page, quality: Int,
+                                      printLargestStep: Bool = false) throws -> [Measured] {
+        let editorReadOut = try readOutNow(.editor)
+        let redact = app.buttons["redactButton"].firstMatch
+        XCTAssertTrue(redact.waitForExistence(timeout: 10), "Redact is not in the bar")
+        redact.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["verificationResults"].waitForExistence(timeout: 120),
+                      "the run did not reach its results")
+        let open = app.buttons["Preview Redacted Document"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "the results offer no Preview")
+        open.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["redactedPreview"].waitForExistence(timeout: 30),
+                      "the Preview did not open")
+        sleep(2)
+        if page.index > 0 { try turnTo(page.index, .preview) }
+
+        let fit = try readOutNow(.preview)
+        try requirePaintedAt(quality, page: page, preview: fit, editor: editorReadOut)
+        let fitShot = try shot()
+        try requireReadOutOnThePage(fit, fitShot, .preview)
+
+        var measured: [Measured] = []
+        for (rect, cols) in zip(rects, columns) { measured.append(try measure(.preview, rect, columns: cols, page: page)) }
+        let fills = measured.compactMap { $0.fills[1].map { $0.rect } }
+        try requireInkInPlace(fitShot, fit, fills: fills, page: page, printLargestStep: printLargestStep)
+        return measured
+    }
+
+    func turnTo(_ index: Int, _ view: View) throws {
+        for _ in 0..<8 {
+            if try readOutNow(view).page == index { return }
+            readOutElement(view).swipeUp()
+            sleep(1)
+        }
+        XCTFail("the \(view) did not reach page \(index + 1)")
+    }
+
+    // MARK: - The read-out
+
+    enum View: String { case editor, preview }
+
+    struct ReadOut {
+        let page: Int
+        let scale: CGFloat
+        let fit: CGFloat
+        /// The page's top-left corner as displayed, in window points.
+        let origin: CGPoint
+        /// The page's displayed size in points.
+        let size: CGSize
+        let contrast: Bool
+        let transparency: Bool
+        let picture: String
+
+        init?(_ text: String) {
+            var fields: [String: String] = [:]
+            for part in text.components(separatedBy: "; ") {
+                guard let equals = part.firstIndex(of: "=") else { continue }
+                fields[String(part[..<equals])] = String(part[part.index(after: equals)...])
+            }
+            func pair(_ key: String) -> (CGFloat, CGFloat)? {
+                guard let parts = fields[key]?.split(separator: ","), parts.count == 2,
+                      let a = Double(parts[0]), let b = Double(parts[1]) else { return nil }
+                return (CGFloat(a), CGFloat(b))
+            }
+            guard let page = fields["page"].flatMap({ Int($0) }), let scale = fields["scale"].flatMap({ Double($0) }),
+                  let fit = fields["fit"].flatMap({ Double($0) }), let origin = pair("origin"), let size = pair("size"),
+                  let picture = fields["picture"] else { return nil }
+            self.page = page
+            self.scale = CGFloat(scale)
+            self.fit = CGFloat(fit)
+            self.origin = CGPoint(x: origin.0, y: origin.1)
+            self.size = CGSize(width: size.0, height: size.1)
+            contrast = fields["contrast"] == "1"
+            transparency = fields["transparency"] == "1"
+            self.picture = picture
+        }
+
+        /// A point of the page as displayed (from its bottom-left) in window points.
+        func window(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: origin.x + p.x * scale, y: origin.y + (size.height - p.y) * scale)
+        }
+
+        func window(_ r: CGRect) -> CGRect {
+            CGRect(x: origin.x + r.minX * scale, y: origin.y + (size.height - r.maxY) * scale,
+                   width: r.width * scale, height: r.height * scale)
+        }
+
+        /// A window point in points of the page as displayed.
+        func page(_ w: CGPoint) -> CGPoint {
+            WitnessMeasure.toPage(w, origin: origin, scale: scale, height: size.height)
+        }
+    }
+
+    func readOutElement(_ view: View) -> XCUIElement {
+        let hasReadOut = NSPredicate(format: "value BEGINSWITH %@", "page=")
+        switch view {
+        case .editor:
+            return app.descendants(matching: .any).matching(hasReadOut).firstMatch
+        case .preview:
+            let preview = app.descendants(matching: .any)["redactedPreview"]
+            let inside = preview.descendants(matching: .any).matching(hasReadOut).firstMatch
+            return inside.exists ? inside : preview
+        }
+    }
+
+    func readOutNow(_ view: View) throws -> ReadOut {
+        let element = readOutElement(view)
+        guard element.waitForExistence(timeout: 10), let text = element.value as? String,
+              let readOut = ReadOut(text) else {
+            throw failure("the \(view)'s element carries no read-out (\(String(describing: element.value)))")
+        }
+        if readOut.contrast || readOut.transparency {
+            throw failure("\(WitnessMeasure.Failure.displaySettingOn): contrast \(readOut.contrast), transparency \(readOut.transparency)")
+        }
+        return readOut
+    }
+
+    // MARK: - Zoom and the scan window
+
+    /// Pinches `view` to at least four times its fit and brings `rect` (page
+    /// points) into its visible band with 20 points to spare.
+    func zoom(_ view: View, keeping rect: CGRect) throws -> ReadOut {
+        var readOut = try readOutNow(view)
+        let target = readOut.fit * Self.zoom
+        for _ in 0..<8 where readOut.scale < target * 0.999 {
+            readOutElement(view).pinch(withScale: 2, velocity: 1.5)
+            sleep(1)
+            readOut = try readOutNow(view)
+        }
+        guard readOut.scale >= target * 0.999 else {
+            throw failure("the \(view) reached \(readOut.scale / readOut.fit) x fit (scale \(readOut.scale)), not \(Self.zoom) x")
+        }
+        for _ in 0..<5 {
+            let wanted = readOut.window(rect).insetBy(dx: -Self.windowMargin, dy: -Self.windowMargin)
+            let band = visibleBand(view)
+            if band.contains(wanted) { return readOut }
+            let from = CGPoint(x: band.midX, y: wanted.midY < band.midY ? band.maxY - 10 : band.minY + 10)
+            let to = CGPoint(x: from.x - (wanted.midX - band.midX), y: from.y - (wanted.midY - band.midY))
+            point(from).press(forDuration: 0.05, thenDragTo: point(to), withVelocity: .slow, thenHoldForDuration: 0.3)
+            sleep(1)
+            readOut = try readOutNow(view)
+        }
+        throw failure("the \(view) did not bring \(rect) into view")
+    }
+
+    /// The part of the view no bar covers, in window points.
+    func visibleBand(_ view: View) -> CGRect {
+        let frame = readOutElement(view).frame.intersection(window.frame)
+        return CGRect(x: frame.minX, y: frame.minY + 110, width: frame.width, height: frame.height - 240)
+    }
+
+    func point(_ p: CGPoint) -> XCUICoordinate {
+        window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y))
+    }
+
+    func tap(_ pagePoint: CGPoint, _ readOut: ReadOut) {
+        point(readOut.window(pagePoint)).tap()
+        sleep(1)
+    }
+
+    func shot() throws -> CGImage {
+        try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage, "a screenshot was read")
+    }
+
+    // MARK: - Measuring
+
+    /// Edges in points of the page as displayed, y up from its bottom-left.
+    struct PageEdges: Equatable, CustomStringConvertible {
+        var left: CGFloat, bottom: CGFloat, right: CGFloat, top: CGFloat
+        var sides: [CGFloat] { [left, bottom, right, top] }
+        var rect: CGRect { CGRect(x: left, y: bottom, width: right - left, height: top - bottom) }
+        func agrees(with other: PageEdges, within: CGFloat) -> Bool {
+            zip(sides, other.sides).allSatisfy { abs($0 - $1) <= within }
+        }
+        var description: String {
+            String(format: "(left %.3f, bottom %.3f, right %.3f, top %.3f)", left, bottom, right, top)
+        }
+    }
+
+    /// One rectangle's three scans in one view.
+    struct Measured {
+        let view: View
+        let readOut: ReadOut
+        let shot: CGImage
+        /// Device pixels per window point.
+        let screenScale: CGFloat
+        let expected: CGRect
+        let scans: [CanvasPixelProbe.Reading]
+        let covered: [Bool]
+        let fills: [PageEdges?]
+        let lineOuter: [PageEdges?]
+        let lineInner: [PageEdges?]
+        /// Device pixels per point of page.
+        var pixelsPerPoint: CGFloat { screenScale * readOut.scale }
+        var absent: Bool { zip(fills, covered).contains { $0.0 == nil || !$0.1 } }
+    }
+
+    func measureEditor(_ rect: CGRect, columns: [CGFloat], page: Page) throws -> Measured {
+        _ = try zoom(.editor, keeping: rect)
+        return try measure(.editor, rect, columns: columns, page: page)
+    }
+
+    /// Selects the box with a tap and reads it by the outer scans alone, which
+    /// keep clear of its handles.
+    func measureSelected(_ rect: CGRect, page: Page) throws -> [PageEdges?] {
+        tap(CGPoint(x: rect.midX, y: rect.midY), try readOutNow(.editor))
+        let held = try measureEditor(rect, columns: Self.handColumns, page: page)
+        return [held.fills[0], held.fills[2]]
+    }
+
+    /// A tap on the paper 10 points under `rect`, clear of any fill: nothing is selected after it.
+    func deselect(below rect: CGRect) throws {
+        let readOut = try zoom(.editor, keeping: rect.insetBy(dx: 0, dy: -14))
+        tap(CGPoint(x: rect.midX, y: rect.minY - 10), readOut)
+    }
+
+    func measure(_ view: View, _ rect: CGRect, columns: [CGFloat], page: Page) throws -> Measured {
+        if view == .preview { _ = try zoom(.preview, keeping: rect) }
+        let readOut = try readOutNow(view)
+        let image = try shot()
+        let screenScale = CGFloat(image.width) / window.frame.width
+        func pixels(_ r: CGRect) -> CGRect {
+            CGRect(x: r.minX * screenScale, y: r.minY * screenScale, width: r.width * screenScale, height: r.height * screenScale)
+        }
+        let expected = pixels(readOut.window(rect))
+        let scanWindow = pixels(readOut.window(rect).insetBy(dx: -Self.windowMargin, dy: -Self.windowMargin))
+        let classed = view == .editor
+        let step = classed ? Self.editorStep : Self.previewStep
+        let scans = WitnessMeasure.threeScans(of: image, window: scanWindow, expected: expected, columns: columns,
+                                              classed: classed, paper: Self.paper, step: step)
+        let inset = min(Self.insideInset * screenScale, min(expected.width, expected.height) / 4)
+        let covered = zip([0.25, 0.5, 0.75] as [CGFloat], columns).map { rowShare, columnShare in
+            WitnessMeasure.insideCovered(in: image, expected: expected, inset: inset,
+                                         row: Int((expected.minY + expected.height * rowShare).rounded(.down)),
+                                         column: Int((expected.minX + expected.width * columnShare).rounded(.down)),
+                                         paper: Self.paper, step: step)
+        }
+        func outer(_ e: CanvasPixelProbe.Edges?) -> PageEdges? {
+            guard let e else { return nil }
+            let topLeft = readOut.page(CGPoint(x: CGFloat(e.left) / screenScale, y: CGFloat(e.top) / screenScale))
+            let bottomRight = readOut.page(CGPoint(x: CGFloat(e.right + 1) / screenScale,
+                                                   y: CGFloat(e.bottom + 1) / screenScale))
+            return PageEdges(left: topLeft.x, bottom: bottomRight.y, right: bottomRight.x, top: topLeft.y)
+        }
+        func inner(_ e: CanvasPixelProbe.Edges?) -> PageEdges? {
+            guard let e else { return nil }
+            let topLeft = readOut.page(CGPoint(x: CGFloat(e.left + 1) / screenScale, y: CGFloat(e.top + 1) / screenScale))
+            let bottomRight = readOut.page(CGPoint(x: CGFloat(e.right) / screenScale, y: CGFloat(e.bottom) / screenScale))
+            return PageEdges(left: topLeft.x, bottom: bottomRight.y, right: bottomRight.x, top: topLeft.y)
+        }
+        return Measured(view: view, readOut: readOut, shot: image, screenScale: screenScale, expected: expected,
+                        scans: scans, covered: covered, fills: scans.map { outer($0.fill) },
+                        lineOuter: scans.map { outer($0.lineOuter) }, lineInner: scans.map { inner($0.lineInner) })
+    }
+
+    // MARK: - Comparing
+
+    /// Two device pixels in each view, at the scale read, in points of page.
+    static func tolerance(_ a: Measured, _ b: Measured) -> CGFloat {
+        tolerancePixels / a.pixelsPerPoint + tolerancePixels / b.pixelsPerPoint
+    }
+
+    /// A preview reading, from the page's left and bottom, at the content's place.
+    static func corrected(_ e: PageEdges, page: Page, quality: Int) -> PageEdges {
+        let picture = page.pictures[quality]!.split(separator: "x").compactMap { Int($0) }
+        func across(_ v: CGFloat) -> CGFloat { WitnessMeasure.corrected(v, side: page.size.width, picture: picture[0], quality: quality) }
+        func up(_ v: CGFloat) -> CGFloat { WitnessMeasure.corrected(v, side: page.size.height, picture: picture[1], quality: quality) }
+        return PageEdges(left: across(e.left), bottom: up(e.bottom), right: across(e.right), top: up(e.top))
+    }
+
+    func compare(_ editor: Measured, _ preview: Measured, seeded: Bool, page: Page, quality: Int) throws {
+        switch (editor.absent, preview.absent) {
+        case (true, true): throw failure("\(WitnessMeasure.Failure.boxNotFound): \(editor.expected)")
+        case (true, false): throw failure("\(WitnessMeasure.Failure.fillAbsent("editor")): lines \(editor.lineOuter)")
+        case (false, true): throw failure("\(WitnessMeasure.Failure.fillAbsent("preview"))")
+        default: break
+        }
+        for m in [editor, preview] where !WitnessMeasure.agree(m.scans, within: 1) {
+            throw failure("\(WitnessMeasure.Failure.scansDisagree(m.view.rawValue)): \(m.fills)")
+        }
+        let tolerance = Self.tolerance(editor, preview)
+        let outward: [CGFloat] = [-1, -1, 1, 1]
+        for i in 0..<3 {
+            let shown = editor.fills[i]!, file = Self.corrected(preview.fills[i]!, page: page, quality: quality)
+            for side in 0..<4 {
+                let agrees = seeded
+                    ? abs(file.sides[side] - shown.sides[side]) <= tolerance
+                    : WitnessMeasure.sideAgrees(editorFill: shown.sides[side], editorLineOuter: editor.lineOuter[i]?.sides[side],
+                                                preview: file.sides[side], outward: outward[side], tolerance: tolerance)
+                XCTAssertTrue(agrees, "scan \(i + 1), side \(["left", "bottom", "right", "top"][side]): editor \(shown), "
+                                + "file \(file), line \(String(describing: editor.lineOuter[i])), tolerance \(tolerance)")
+            }
+            if seeded {
+                guard let outerEnds = editor.lineOuter[i], let innerEnds = editor.lineInner[i] else {
+                    throw failure("\(WitnessMeasure.Failure.lineOffTheBox): scan \(i + 1) found no line")
+                }
+                let box = expectedEdges(editor)
+                for side in 0..<4 {
+                    let lo = min(outerEnds.sides[side], innerEnds.sides[side]) - tolerance
+                    let hi = max(outerEnds.sides[side], innerEnds.sides[side]) + tolerance
+                    XCTAssertTrue((lo...hi).contains(box.sides[side]),
+                                  "\(WitnessMeasure.Failure.lineOffTheBox): scan \(i + 1), the box's edge \(box.sides[side]) "
+                                    + "is not between the line's ends \(outerEnds.sides[side]) and \(innerEnds.sides[side])")
+                }
+            }
+        }
+    }
+
+    /// The expected rectangle of a measurement, back in points of page.
+    func expectedEdges(_ m: Measured) -> PageEdges {
+        let topLeft = m.readOut.page(CGPoint(x: m.expected.minX / m.screenScale, y: m.expected.minY / m.screenScale))
+        let bottomRight = m.readOut.page(CGPoint(x: m.expected.maxX / m.screenScale, y: m.expected.maxY / m.screenScale))
+        return PageEdges(left: topLeft.x, bottom: bottomRight.y, right: bottomRight.x, top: topLeft.y)
+    }
+
+    /// Rule 10's first half: the measured fill holds the word in both views,
+    /// and in the file every pixel along the word's middle row is covered.
+    func holdsTheWord(_ word: CGRect, _ editor: Measured, _ preview: Measured) throws {
+        for m in [editor, preview] {
+            guard let fill = m.fills[1] else { continue }
+            XCTAssertTrue(fill.rect.insetBy(dx: -0.01, dy: -0.01).contains(word),
+                          "the \(m.view)'s fill \(fill) does not hold the word \(word)")
+        }
+        let row = preview.readOut.window(CGRect(x: word.minX, y: word.midY, width: word.width, height: 0))
+        let s = preview.screenScale
+        XCTAssertTrue(WitnessMeasure.covered(in: preview.shot, row: Int(row.minY * s), from: Int((row.minX * s).rounded(.up)),
+                                             to: Int((row.maxX * s).rounded(.down)) - 1, paper: Self.paper, step: Self.previewStep),
+                      "the file shows paper between the word's letters")
+    }
+
+    /// Rule 13: the file's page was painted at the case's quality, and its page
+    /// is the source page's displayed size.
+    func requirePaintedAt(_ quality: Int, page: Page, preview: ReadOut, editor: ReadOut) throws {
+        let expected = page.pictures[quality] ?? "?"
+        guard preview.picture == expected else {
+            throw failure("\(WitnessMeasure.Failure.paintedAtAnotherQuality(expected: expected, read: preview.picture))")
+        }
+        XCTAssertTrue(abs(preview.size.width - editor.size.width) <= 0.01 && abs(preview.size.height - editor.size.height) <= 0.01,
+                      "the file's page is \(preview.size), the source's \(editor.size)")
+    }
+
+    /// Rule 5: the read-out's corner and size are where the page's own white is.
+    func requireReadOutOnThePage(_ readOut: ReadOut, _ image: CGImage, _ view: View) throws {
+        let screenScale = CGFloat(image.width) / window.frame.width
+        let shown = CGSize(width: readOut.size.width * readOut.scale, height: readOut.size.height * readOut.scale)
+        guard WitnessMeasure.readOutOnThePage(image, origin: readOut.origin, shown: shown, screenScale: screenScale) else {
+            throw failure("\(WitnessMeasure.Failure.readOutOffThePage): the \(view)'s read-out says \(readOut.origin), \(shown)")
+        }
+    }
+
+    /// Rule 10's second half, at fit in the file: every pixel of the page that is
+    /// not paper lies in a measured fill, or in a line of text no fill covers,
+    /// each grown by two device pixels.
+    func requireInkInPlace(_ image: CGImage, _ readOut: ReadOut, fills: [CGRect], page: Page,
+                                   printLargestStep: Bool) throws {
+        let s = CGFloat(image.width) / window.frame.width
+        func pixels(_ r: CGRect) -> CGRect { CGRect(x: r.minX * s, y: r.minY * s, width: r.width * s, height: r.height * s) }
+        let pageRect = pixels(readOut.window(CGRect(origin: .zero, size: page.size))).insetBy(dx: 2, dy: 2)
+        let open = page.lines.filter { line in !fills.contains { $0.intersects(line) } }
+        let allowed = (fills + open).map { pixels(readOut.window($0)).insetBy(dx: -2, dy: -2) }
+        if printLargestStep { printLargestStepOutside(image, pageRect, allowed) }
+        if let at = WitnessMeasure.inkOutOfPlace(in: image, page: pageRect, allowed: allowed,
+                                                 paper: Self.paper, step: Self.previewStep) {
+            throw failure("\(WitnessMeasure.Failure.inkOutOfPlace(at)): the file's page shows a mark outside its fills and lines")
+        }
+    }
+
+    // MARK: - The pair and the wrap
+
+    /// On each of the three rows through the pair, whether the middle of the
+    /// space between the two words is fill.
+    func pointsInTheGap(_ m: Measured) throws -> [Bool] {
+        let gapX = (Self.quillons[0].maxX + Self.quillons[1].minX) / 2
+        let rows: [CGFloat] = [0.25, 0.5, 0.75]
+        let pixels = try XCTUnwrap(CanvasPixelProbe.DevicePixels(m.shot))
+        let step = m.view == .editor ? Self.editorStep : Self.previewStep
+        return rows.map { share in
+            let y = Self.quillons[0].minY + Self.quillons[0].height * share
+            let w = m.readOut.window(CGPoint(x: gapX, y: y))
+            return CanvasPixelProbe.mark(pixels.rgb(Int(w.x * m.screenScale), Int(w.y * m.screenScale)),
+                                         paper: Self.paper, step: step) != .paper
+        }
+    }
+
+    /// The point on the wrap's first word's middle column and its second's
+    /// middle row: it lies in neither box.
+    static let wrapCorner = CGPoint(x: brindle.midX, y: oakhurst.midY)
+
+    /// Whether the page point is not paper in `view`, read where it is in sight.
+    func notPaper(at p: CGPoint, _ view: View) throws -> Bool {
+        let readOut = try zoom(view, keeping: CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10))
+        let image = try shot()
+        let pixels = try XCTUnwrap(CanvasPixelProbe.DevicePixels(image))
+        let s = CGFloat(image.width) / window.frame.width
+        let w = readOut.window(p)
+        return CanvasPixelProbe.mark(pixels.rgb(Int(w.x * s), Int(w.y * s)), paper: Self.paper,
+                                     step: view == .editor ? Self.editorStep : Self.previewStep) != .paper
+    }
+
+    // MARK: - What the first screenshots show (printed for the builder)
+
+    func printClasses(_ m: Measured) {
+        guard let pixels = CanvasPixelProbe.DevicePixels(m.shot) else { return }
+        let row = Int(m.expected.midY)
+        var runs: [(CanvasPixelProbe.Mark, Int, (Int, Int, Int))] = []
+        for x in max(0, Int(m.expected.minX) - 30)..<min(pixels.width, Int(m.expected.minX) + 40) {
+            let p = pixels.rgb(x, row)
+            let mark = CanvasPixelProbe.mark(p, paper: Self.paper, step: Self.editorStep)
+            if let last = runs.last, last.0 == mark { runs[runs.count - 1].1 += 1 } else { runs.append((mark, 1, (p.r, p.g, p.b))) }
+        }
+        print("WITNESS classes along the editor's middle row from outside in: "
+              + runs.map { "\($0.0) x\($0.1) first \($0.2)" }.joined(separator: ", "))
+    }
+
+    func printLargestStepOutside(_ image: CGImage, _ page: CGRect, _ allowed: [CGRect]) {
+        guard let pixels = CanvasPixelProbe.DevicePixels(image) else { return }
+        var largest = 0
+        for y in Int(page.minY)..<Int(page.maxY) {
+            for x in Int(page.minX)..<Int(page.maxX)
+            where !allowed.contains(where: { $0.contains(CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)) }) {
+                let p = pixels.rgb(x, y)
+                largest = max(largest, abs(Self.paper.r - p.r), abs(Self.paper.g - p.g), abs(Self.paper.b - p.b))
+            }
+        }
+        print("WITNESS the largest step from paper on the file's page outside every fill and line: \(largest) of 255")
+    }
+
+    func failure(_ text: String) -> Error {
+        XCTFail(text)
+        return NSError(domain: "CanvasSeenIsStoredUITests", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
+    }
+}

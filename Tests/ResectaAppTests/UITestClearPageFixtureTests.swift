@@ -11,8 +11,9 @@ import RedactionEngine
 // other text lies in the clear block; no text lies within 16 pt of the left
 // or the top edge as displayed. The two-page fixture holds its pair, its
 // wrap and its two marks, each found as stated, and nothing else in its
-// blocks. The map from the stored page to the page as displayed is worked
-// out here by hand, apart from the app's own geometry.
+// blocks. The screen test carries every word's, mark's and line's box as
+// PDFKit reports it. The map from the stored page to the page as displayed
+// is worked out here by hand, apart from the app's own geometry.
 
 @Suite("The clear-page fixtures")
 struct UITestClearPageFixtureTests {
@@ -202,5 +203,54 @@ struct UITestClearPageFixtureTests {
             #expect(String(inBlock.sorted()) == String(held[index].sorted()),
                     "page \(index + 1)'s clear block holds \"\(inBlock)\"")
         }
+    }
+
+    // MARK: - The boxes the screen test carries
+
+    /// A rectangle as the screen test's source writes it: points of the page
+    /// as displayed, from its bottom-left, to a thousandth.
+    static func literal(_ r: CGRect) -> String {
+        func number(_ v: CGFloat) -> String {
+            var text = String(format: "%.3f", Double(v))
+            while text.hasSuffix("0") { text.removeLast() }
+            if text.hasSuffix(".") { text.removeLast() }
+            return text
+        }
+        return "CGRect(x: \(number(r.minX)), y: \(number(r.minY)), width: \(number(r.width)), height: \(number(r.height)))"
+    }
+
+    static let screenTest = URL(fileURLWithPath: "\(#filePath)")
+        .deletingLastPathComponent()   // Tests/ResectaAppTests
+        .deletingLastPathComponent()   // Tests
+        .appendingPathComponent("ResectaAppUITests/CanvasSeenIsStoredUITests.swift")
+
+    /// The screen test reads where each word and mark is, and where each line
+    /// of text is on every page (the ink a case allows outside its fills), from
+    /// literals; they are PDFKit's own boxes, so the two cannot drift.
+    @Test("The screen test carries every word's, mark's and line's box as PDFKit reports it")
+    func theScreenTestCarriesTheRecordedBoxes() throws {
+        let source = try String(contentsOf: Self.screenTest, encoding: .utf8)
+        var missing: [String] = []
+        for name in Self.fixtures.map(\.name) + [Self.mixed] {
+            let document = try #require(PDFDocument(url: Self.url(name)), "\(name) opens")
+            for index in 0..<document.pageCount {
+                let page = try #require(document.page(at: index))
+                let lines = page.selection(for: page.bounds(for: .cropBox))?.selectionsByLine() ?? []
+                #expect(!lines.isEmpty, "\(name) page \(index + 1) has no lines")
+                for line in lines {
+                    let text = Self.literal(Self.shown(line.bounds(for: page), on: page))
+                    if !source.contains(text) { missing.append("\(name) page \(index + 1), a line: \(text)") }
+                }
+            }
+            for word in [Self.word, "Quillon", "Brindle", "Oakhurst", "!", "#"] {
+                for match in document.findString(word, withOptions: .literal) {
+                    for page in match.pages {
+                        let text = Self.literal(Self.shown(match.bounds(for: page), on: page))
+                        if !source.contains(text) { missing.append("\(name), \(word): \(text)") }
+                    }
+                }
+            }
+        }
+        #expect(missing.isEmpty, "the screen test does not carry: \(missing.joined(separator: "; "))")
     }
 }
