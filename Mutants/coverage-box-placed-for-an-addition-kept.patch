@@ -5,12 +5,12 @@ Must go red: RedactionEngineTests/RegionCoverageUnselectedTests boxPlacedForAnAd
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index c2e36948..6f7c8295 100644
+index 9b8e97df3..980c21030 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -244,8 +244,7 @@ struct RegionCoverage: Sendable {
-         // a drifted box from pairing with it. What is judged is the page with
-         // the boxes Scan would have placed without that reading.
+@@ -249,8 +249,7 @@ struct RegionCoverage: Sendable {
+         // rule measures a line piece against all of them (`painted`).
+         let painted = regions
          let placedForAdditions = requests.reduce(into: Set<UUID>()) { $0.formUnion($1.placedForAdditions) }
 -        let regions = placedForAdditions.isEmpty ? regions
 -            : regions.mapValues { $0.filter { !placedForAdditions.contains($0.id) } }

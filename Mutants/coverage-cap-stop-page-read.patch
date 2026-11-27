@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/RegionCoverageCapAndCategoryTests cappedReRunL
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 9a331057..96285e24 100644
+index 9b8e97df3..700a39170 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -333,7 +333,7 @@ struct RegionCoverage: Sendable {
+@@ -351,7 +351,7 @@ struct RegionCoverage: Sendable {
              // own matches, so its piece there is never yielded. The searcher
              // walks pages in order, so the pages before those were read.
              if yielded.count >= DocumentSearcher.resultCap {
@@ -16,4 +16,4 @@ index 9a331057..96285e24 100644
 +                unread.formUnion(candidates.filter { $0 > lastPage /* mutant: the stop page and the page before count as read */ })
              }
          }
-         let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions)
+         let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions, painted: painted)
