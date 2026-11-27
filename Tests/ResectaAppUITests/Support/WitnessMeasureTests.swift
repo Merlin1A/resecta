@@ -80,6 +80,16 @@ nonisolated final class WitnessMeasureTests: XCTestCase {
                                             paper: paper, step: 20), "the veil covers between the letters")
     }
 
+    func testAScanWithEdgesButAnUncoveredInsideIsAbsent() {
+        let read = CanvasPixelProbe.Reading(fill: .init(left: 10, right: 29, top: 7, bottom: 22), lineOuter: nil, lineInner: nil)
+        let none = CanvasPixelProbe.Reading(fill: nil, lineOuter: nil, lineInner: nil)
+        XCTAssertFalse(Measure.fillAbsent(scans: [read, read, read], covered: [true, true, true]))
+        XCTAssertTrue(Measure.fillAbsent(scans: [read, read, read], covered: [true, false, true]),
+                      "edges round an inside that shows paper are an outline, not a fill")
+        XCTAssertTrue(Measure.fillAbsent(scans: [read, none, read], covered: [true, true, true]), "a scan with no fill")
+        XCTAssertTrue(Measure.fillAbsent(scans: [], covered: []), "no scans")
+    }
+
     func testWhereTheLineHidesAnEdgeTheComparisonTakesTheLinesBand() {
         // Right side (outward +1): the line's outer end at 100.8 lies past the fill read at 100.
         XCTAssertTrue(Measure.sideAgrees(editorFill: 100, editorLineOuter: 100.8, preview: 100.6,

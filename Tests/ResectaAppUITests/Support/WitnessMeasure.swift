@@ -64,6 +64,13 @@ nonisolated enum WitnessMeasure {
         }
     }
 
+    /// Whether a view's fill is absent: a scan holds no fill, or the inside check
+    /// read paper on a scan's row or column. Edges round an inside that shows
+    /// paper are an outline, not a fill.
+    static func fillAbsent(scans: [CanvasPixelProbe.Reading], covered: [Bool]) -> Bool {
+        scans.isEmpty || scans.count != covered.count || zip(scans, covered).contains { $0.fill == nil || !$1 }
+    }
+
     /// Whether the three scans' fills agree on every edge within `within` device pixels.
     /// A scan with no fill never agrees.
     static func agree(_ scans: [CanvasPixelProbe.Reading], within: Int) -> Bool {

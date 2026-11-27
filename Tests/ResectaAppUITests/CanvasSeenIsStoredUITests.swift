@@ -101,7 +101,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     static let seedF1 = "--seedHandBoxAt=0.403775,0.461098,0.196356,0.079003"
     static let seedF2 = "--seedHandBoxAt=0.497471,0.371463,0.173173,0.112037"
     static let seedF3 = "--seedHandBoxAt=0.328951,0.524275,0.175244,0.109692"
-    static let seedF4Second = "--seedHandBoxAt=0.679932,0.745098,0.237138,0.082132,1"
+    static let seedF4Second = "--seedHandBoxAt=0.710634,0.745098,0.176094,0.082132,1"
 
     /// A seed's rectangle in points of `page` as displayed.
     static func rect(of seed: String, on page: Page) -> CGRect {
@@ -243,8 +243,8 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
 
     // MARK: - The shapes of a case
 
-    private func seededCase(_ page: Page, _ seed: String, quality: Int) throws {
-        try launch(page, [seed], quality: quality)
+    private func seededCase(_ page: Page, _ seed: String, quality: Int, extra: [String] = []) throws {
+        try launch(page, [seed] + extra, quality: quality)
         let box = Self.rect(of: seed, on: page)
         let editor = try measureEditor(box, columns: Self.handColumns, page: page)
         let preview = try runAndMeasurePreview([box], columns: [Self.handColumns], page: page, quality: quality)
@@ -337,7 +337,7 @@ nonisolated final class ReadOutIsTestOnlyUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["verificationResults"].waitForExistence(timeout: 30),
                       "the seeded results never appeared")
-        let open = app.buttons["Preview Redacted Document"].firstMatch
+        let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Redacted Document")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10), "the results offer no Preview")
         open.tap()
         let preview = app.descendants(matching: .any)["redactedPreview"]

@@ -96,7 +96,7 @@ struct SeededEdgeGrowthTests {
                seed: "--seedHandBoxAt=0.328951,0.524275,0.175244,0.109692", cropBox: CGSize(width: 552, height: 696),
                rotation: 270, qualities: [150], inScreenTest: true),
         Seeded(name: "the second page of two (case 9)",
-               seed: "--seedHandBoxAt=0.679932,0.745098,0.237138,0.082132,1", cropBox: CGSize(width: 500.3, height: 700.7),
+               seed: "--seedHandBoxAt=0.710634,0.745098,0.176094,0.082132,1", cropBox: CGSize(width: 500.3, height: 700.7),
                rotation: 0, qualities: [150], inScreenTest: true),
         Seeded(name: "the box beside the mark (case 11)",
                seed: "--seedHandBoxAt=0.311225,0.339179,0.197369,0.076162", cropBox: letter, rotation: 0,
@@ -168,9 +168,21 @@ struct SeededEdgeGrowthTests {
         }
         for constant in ["static let deviceWidth: CGFloat = 402", "static let deviceScale: CGFloat = 3",
                          "static let zoom: CGFloat = 4", "static let tolerancePixels: CGFloat = 2",
+                         "static let windowMargin: CGFloat = 20",
                          "CGRect(x: 312.51, y: 295.877, width: 1.668, height: 6)"] {
             #expect(source.contains(constant), "the screen test does not carry \(constant)")
         }
+    }
+
+    /// The screen test reads each box at four times fit and more, with the scan
+    /// window's 20 points round it, inside a band as wide as the 402-point
+    /// window: the box must fit with a tenth to spare, which the pinch closes
+    /// on. The fit is taken by width, the most it can be on these pages.
+    @Test("Every seeded box the screen test reads fits the screen's width at four times fit, with a tenth to spare",
+          arguments: seeded.filter(\.inScreenTest))
+    func everySeededBoxFitsTheScreen(_ c: Seeded) {
+        let shown = c.rect.width * 4 * 402 / c.shown.width
+        #expect((402 - 2 * 20) / shown >= 1.1, "\(c.name): the box is \(shown) screen points wide at four times fit")
     }
 
     /// From the look's own tokens, over white paper: how far red falls past the

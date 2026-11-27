@@ -100,7 +100,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
         redact.tap()
         XCTAssertTrue(app.descendants(matching: .any)["verificationResults"].waitForExistence(timeout: 120),
                       "the run did not reach its results")
-        let open = app.buttons["Preview Redacted Document"].firstMatch
+        let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Redacted Document")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10), "the results offer no Preview")
         open.tap()
         XCTAssertTrue(app.descendants(matching: .any)["redactedPreview"].waitForExistence(timeout: 30),
@@ -120,13 +120,21 @@ nonisolated extension CanvasSeenIsStoredUITests {
         return measured
     }
 
+    /// The editor shows one page at a time and turns with its page bar's Next;
+    /// the preview scrolls.
     func turnTo(_ index: Int, _ view: View) throws {
         for _ in 0..<8 {
             if try readOutNow(view).page == index { return }
-            readOutElement(view).swipeUp()
+            if view == .editor {
+                let next = app.buttons["pageNavNext"]
+                XCTAssertTrue(next.waitForExistence(timeout: 5), "the editor's page bar has no Next")
+                next.tap()
+            } else {
+                readOutElement(view).swipeUp()
+            }
             sleep(1)
         }
-        XCTFail("the \(view) did not reach page \(index + 1)")
+        throw failure("the \(view) did not reach page \(index + 1)")
     }
 
     // MARK: - The read-out
@@ -211,36 +219,84 @@ nonisolated extension CanvasSeenIsStoredUITests {
 
     // MARK: - Zoom and the scan window
 
-    /// Pinches `view` to at least four times its fit and brings `rect` (page
-    /// points) into its visible band with 20 points to spare.
+    /// Pinches `view` until its scale is at least four times its fit and no more
+    /// than lets `rect` (page points), grown by the scan window's margin, fit the
+    /// visible band; then drags the page until the grown rectangle lies in the
+    /// band. Each pinch asks for the ratio still wanted, so the scale closes on
+    /// the range from either side (a pinch of 2 lands near 1.9, and three of them
+    /// overshoot). It prints the scales the pinches reached.
     func zoom(_ view: View, keeping rect: CGRect) throws -> ReadOut {
         var readOut = try readOutNow(view)
-        let target = readOut.fit * Self.zoom
-        for _ in 0..<8 where readOut.scale < target * 0.999 {
-            readOutElement(view).pinch(withScale: 2, velocity: 1.5)
+        let band = visibleBand(view)
+        let low = readOut.fit * Self.zoom
+        let high = min((band.width - 2 * Self.windowMargin) / rect.width,
+                       (band.height - 2 * Self.windowMargin) / rect.height)
+        guard high > low * 1.03 else {
+            throw failure("\(rect) with its margin does not fit the \(view)'s band \(band) at \(Self.zoom) x fit")
+        }
+        let aim = min((low * high).squareRoot(), low * 1.2)
+        var reached: [String] = []
+        for _ in 0..<12 where readOut.scale < low * 0.999 || readOut.scale > high {
+            let ratio = min(2, max(0.5, aim / readOut.scale))
+            readOutElement(view).pinch(withScale: ratio, velocity: (ratio >= 1 ? 1 : -1) * max(0.2, abs(ratio - 1) * 1.5))
             sleep(1)
             readOut = try readOutNow(view)
+            reached.append(String(format: "%.3f", readOut.scale / readOut.fit))
         }
-        guard readOut.scale >= target * 0.999 else {
-            throw failure("the \(view) reached \(readOut.scale / readOut.fit) x fit (scale \(readOut.scale)), not \(Self.zoom) x")
+        print("WITNESS the \(view)'s pinches reached \(reached) x fit; wanted \(Self.zoom) to \(high / readOut.fit)")
+        guard readOut.scale >= low * 0.999, readOut.scale <= high else {
+            throw failure("the \(view) reached \(readOut.scale / readOut.fit) x fit (scale \(readOut.scale)), "
+                          + "not between \(Self.zoom) x and \(high / readOut.fit) x")
         }
-        for _ in 0..<5 {
+        for _ in 0..<6 {
             let wanted = readOut.window(rect).insetBy(dx: -Self.windowMargin, dy: -Self.windowMargin)
-            let band = visibleBand(view)
             if band.contains(wanted) { return readOut }
-            let from = CGPoint(x: band.midX, y: wanted.midY < band.midY ? band.maxY - 10 : band.minY + 10)
-            let to = CGPoint(x: from.x - (wanted.midX - band.midX), y: from.y - (wanted.midY - band.midY))
-            point(from).press(forDuration: 0.05, thenDragTo: point(to), withVelocity: .slow, thenHoldForDuration: 0.3)
+            let move = CGVector(dx: band.midX - wanted.midX, dy: band.midY - wanted.midY)
+            guard let path = try dragPath(moving: move, in: band, view) else {
+                throw failure("the \(view) shows no paper to start a drag from")
+            }
+            point(path.0).press(forDuration: 0.05, thenDragTo: point(path.1), withVelocity: .slow, thenHoldForDuration: 0.3)
             sleep(1)
             readOut = try readOutNow(view)
         }
         throw failure("the \(view) did not bring \(rect) into view")
     }
 
-    /// The part of the view no bar covers, in window points.
+    /// A drag that moves the page by `move`, cut to what the band holds: it starts
+    /// on a point whose 24 points round are paper, so the touch reaches the page
+    /// and never a box or a handle, and both its ends lie in the band.
+    func dragPath(moving move: CGVector, in band: CGRect, _ view: View) throws -> (CGPoint, CGPoint)? {
+        let inner = band.insetBy(dx: 12, dy: 12)
+        let dx = max(-inner.width, min(inner.width, move.dx)), dy = max(-inner.height, min(inner.height, move.dy))
+        let image = try shot()
+        let pixels = try XCTUnwrap(CanvasPixelProbe.DevicePixels(image))
+        let s = CGFloat(image.width) / window.frame.width
+        let step = view == .editor ? Self.editorStep : Self.previewStep
+        func clear(_ p: CGPoint) -> Bool {
+            let xs = Int((p.x - 24) * s)...Int((p.x + 24) * s), ys = Int((p.y - 24) * s)...Int((p.y + 24) * s)
+            guard xs.lowerBound >= 0, ys.lowerBound >= 0, xs.upperBound < pixels.width, ys.upperBound < pixels.height
+            else { return false }
+            return ys.allSatisfy { y in xs.allSatisfy { x in
+                CanvasPixelProbe.mark(pixels.rgb(x, y), paper: Self.paper, step: step) == .paper } }
+        }
+        let ideal = CGPoint(x: inner.midX - dx / 2, y: inner.midY - dy / 2)
+        var starts: [CGPoint] = []
+        for x in stride(from: inner.minX, through: inner.maxX, by: 12) {
+            for y in stride(from: inner.minY, through: inner.maxY, by: 12) {
+                let from = CGPoint(x: x, y: y)
+                if inner.contains(CGPoint(x: x + dx, y: y + dy)) { starts.append(from) }
+            }
+        }
+        starts.sort { hypot($0.x - ideal.x, $0.y - ideal.y) < hypot($1.x - ideal.x, $1.y - ideal.y) }
+        return starts.first(where: clear).map { ($0, CGPoint(x: $0.x + dx, y: $0.y + dy)) }
+    }
+
+    /// The part of the view no bar covers, in window points: the window's width
+    /// (the page runs to both sides), and the view's height less 110 points at
+    /// the top and 130 at the foot.
     func visibleBand(_ view: View) -> CGRect {
         let frame = readOutElement(view).frame.intersection(window.frame)
-        return CGRect(x: frame.minX, y: frame.minY + 110, width: frame.width, height: frame.height - 240)
+        return CGRect(x: window.frame.minX, y: frame.minY + 110, width: window.frame.width, height: frame.height - 240)
     }
 
     func point(_ p: CGPoint) -> XCUICoordinate {
@@ -286,7 +342,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
         let lineInner: [PageEdges?]
         /// Device pixels per point of page.
         var pixelsPerPoint: CGFloat { screenScale * readOut.scale }
-        var absent: Bool { zip(fills, covered).contains { $0.0 == nil || !$0.1 } }
+        var absent: Bool { WitnessMeasure.fillAbsent(scans: scans, covered: covered) }
     }
 
     func measureEditor(_ rect: CGRect, columns: [CGFloat], page: Page) throws -> Measured {
@@ -295,11 +351,11 @@ nonisolated extension CanvasSeenIsStoredUITests {
     }
 
     /// Selects the box with a tap and reads it by the outer scans alone, which
-    /// keep clear of its handles.
+    /// keep clear of its handles. A scan whose inside is not covered reads nil.
     func measureSelected(_ rect: CGRect, page: Page) throws -> [PageEdges?] {
         tap(CGPoint(x: rect.midX, y: rect.midY), try readOutNow(.editor))
         let held = try measureEditor(rect, columns: Self.handColumns, page: page)
-        return [held.fills[0], held.fills[2]]
+        return [0, 2].map { held.covered[$0] ? held.fills[$0] : nil }
     }
 
     /// A tap on the paper 10 points under `rect`, clear of any fill: nothing is selected after it.
