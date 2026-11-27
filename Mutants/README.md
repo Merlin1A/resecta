@@ -1261,3 +1261,4 @@ with its reason and the mutant that is caught in its place.
 | `search-chip-text-unnamed.patch` | A term chip's text is read as the term and its match count. | ResectaAppUITests/SearchChipNameUITests testChipTextSpokenNameIsTermAndCount |
 | `search-top-area-two-copies.patch` | At the accessibility text sizes the top area keeps what it held (Options left open) as it crosses the cap. | ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySize_optionsOpenAcrossTheCap |
 | `search-top-area-no-cap.patch` | At the accessibility text sizes the top area is held to a third of the results area. | ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySize_optionsOpenAcrossTheCap |
+| `search-top-area-pan-always.patch` | At the accessibility text sizes, while the top area fits, a vertical drag on it moves the sheet: its pan declines the drag. | ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySize_dragOnChipRowMovesTheSheet |

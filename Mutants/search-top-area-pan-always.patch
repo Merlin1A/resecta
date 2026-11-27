@@ -1,0 +1,19 @@
+Property: At the accessibility text sizes, while the top area fits, a vertical drag on it moves the sheet: its pan declines the drag.
+Area: search sheet (accessibility text sizes)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchTopAreaCapUITests/testFirstAccessibilitySize_dragOnChipRowMovesTheSheet
+Must go red: ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySize_dragOnChipRowMovesTheSheet
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+index 114ae78e4..f8155cfed 100644
+--- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
++++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+@@ -235,7 +235,7 @@ struct SearchAndRedactSheet: View {
+                     topAreaStack
+                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
+                 }
+-                .scrollBounceBehavior(.basedOnSize)
++                .scrollBounceBehavior(.always)
+                 .accessibilityIdentifier("searchTopArea")
+                 .onChange(of: searchState.searchTerms) { old, new in
+                     chipKeptInView = new.last(where: { !old.contains($0) })
