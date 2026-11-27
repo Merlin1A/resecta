@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/BeforeYouRedactSheetTests theStopParksTheUsersSessi
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
-index 7bdb205f7..a408ce243 100644
+index 9749ef622..472aadc9f 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
-@@ -92,7 +92,7 @@ extension DocumentEditorView {
-     /// is parked: the slot's own park answers a stop that is up as Cancel.
+@@ -107,7 +107,7 @@ extension DocumentEditorView {
      static func parkSearchForStop(stopUp: Bool, redactionState: RedactionState, document: UUID,
-                                   parked: inout SearchState?, stopParked: inout Bool) {
--        guard stopUp, parkSearchSession(redactionState, document: document, parked: &parked) else { return }
-+        guard stopUp, redactionState.activeSearch != nil else { return }
-         stopParked = true
+                                   stopParked: inout SearchState?) {
+         guard stopUp else { return }
+-        _ = parkSearchSession(redactionState, document: document, parked: &stopParked)
++        stopParked = redactionState.activeSearch
      }
  
+     func parkSearchForStop() {

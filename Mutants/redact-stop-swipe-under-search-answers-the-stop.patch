@@ -1,0 +1,19 @@
+Property: A swipe answers the stop only when the stop is what the slot shows; with the stop waiting under the re-run's sheet, it closes Search.
+Area: the stop at Redact
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BeforeYouRedactSheetTests
+Must go red: ResectaAppTests/BeforeYouRedactSheetTests stopTakesTheSlotFirst
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView.swift b/Sources/ResectaApp/Views/DocumentEditorView.swift
+index d078fdc22..3c937158d 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView.swift
+@@ -334,7 +334,7 @@ struct DocumentEditorView: View {
+             set: { newValue in
+                 if newValue == nil {
+                     // The stop swiped down is its Cancel, deferred as the arms below are.
+-                    if Self.stopIsShown(stopUp: sheetSlotShowsStop, searchUp: redactionState.activeSearch != nil) {
++                    if sheetSlotShowsStop {
+                         Task { @MainActor in
+                             guard Self.stopIsShown(stopUp: sheetSlotShowsStop,
+                                                    searchUp: redactionState.activeSearch != nil) else { return }
