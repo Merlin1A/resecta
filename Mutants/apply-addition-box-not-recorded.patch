@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/AdditionBoxRequestTests applyRecordsTheAdditionsBox
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionApplyEngine.swift b/Sources/ResectaApp/State/RedactionApplyEngine.swift
-index 964cbc4e..8f9c0053 100644
+index 82c7369bf..b70364ecc 100644
 --- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
 +++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
-@@ -382,7 +382,7 @@ nonisolated func prepareApply(
+@@ -376,7 +376,7 @@ nonisolated func prepareApply(
              term: result.term,
              appliedAt: appliedAt,
              searchRecord: searchRecord, inkFitDegraded: result.inkFitDegraded,
--            uncorrectedReadingAddition: result.isUncorrectedReadingAddition
-+            uncorrectedReadingAddition: false   // mutant: the apply forgets the addition
+-            uncorrectedReadingAddition: result.isUncorrectedReadingAddition,
++            uncorrectedReadingAddition: false,   // mutant: the apply forgets the addition
+             additionPlacedRect: region.normalizedRect
          )
      }
- 

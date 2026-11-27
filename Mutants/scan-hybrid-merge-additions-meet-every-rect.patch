@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/HybridMergeAdditionTests additionAheadOfACorre
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-index cfb68630..3fd48fc3 100644
+index a1f7d8ad7..16ccf3246 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-@@ -72,8 +72,7 @@ extension DocumentSearcher {
+@@ -77,8 +77,7 @@ extension DocumentSearcher {
              unmatched.remove(at: index)
              return true
          }
