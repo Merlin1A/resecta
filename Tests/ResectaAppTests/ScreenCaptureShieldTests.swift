@@ -238,7 +238,7 @@ struct CaptureCoverPlacementTests {
         "SearchAndRedactSheet.swift", "SavedSearchListSheet.swift", "MatchRationaleSheet.swift",
         "ReverseRationalePopover.swift", "RegionRationaleSheet.swift", "ShareRiskConfirm.swift",
         "CustomTermsView.swift", "SavedRegexLibraryView.swift", "RegionInfoPopover.swift",
-        "NotSearchedDetailsSheet.swift",
+        "NotSearchedDetailsSheet.swift", "BeforeYouRedactSheet.swift",
     ]
 
     enum Cover: Equatable {
@@ -255,8 +255,9 @@ struct CaptureCoverPlacementTests {
     }
 
     static let presenters: [Presenter] = [
-        Presenter(file: "DocumentEditorView.swift", presents: "Search; the canvas rationale",
-                  cover: .covered(["SearchAndRedactSheet.swift", "RegionRationaleSheet.swift"])),
+        Presenter(file: "DocumentEditorView.swift", presents: "Search; the canvas rationale; the stop before Redact",
+                  cover: .covered(["SearchAndRedactSheet.swift", "RegionRationaleSheet.swift",
+                                   "BeforeYouRedactSheet.swift"])),
         Presenter(file: "SearchAndRedactSheet.swift",
                   presents: "the saved-search list; a row's rationale; the confidence breakdown; the notice details",
                   cover: .covered(["SavedSearchListSheet.swift", "MatchRationaleSheet.swift",
