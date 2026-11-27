@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/BeforeYouRedactSheetTests notReachedRows
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
-index a3aa457da..d7de22f4f 100644
+index 260ab63d8..e22921a97 100644
 --- a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
 +++ b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
-@@ -81,7 +81,7 @@ enum StopWords {
+@@ -80,7 +80,7 @@ enum StopWords {
+         let scans = names.contains { $0.kind == .scan }
          let searches = names.contains { $0.kind != .scan }
-         let oneBased = group.pages.map { $0 + 1 }
-         // The strings table's page rule: a run of three or more as "3–9".
--        let pageList = list(VerificationResultsView.pageRanges(group.pages.sorted()))
-+        let pageList = list(oneBased.map(String.init))
-         let one = oneBased.count == 1
-         switch group.reason {
-         case .searchedInPart:
+         let mixed = scans && searches
+-        let pages = list(VerificationResultsView.pageRanges(group.pages.sorted()))
++        let pages = list(group.pages.sorted().map { String($0 + 1) })
+         let one = group.pages.count == 1
+         // The verb of a negative row: Search before Scan, "or" in the negative.
+         let not = mixed ? "searched or scanned" : scans ? "scanned" : "searched"
