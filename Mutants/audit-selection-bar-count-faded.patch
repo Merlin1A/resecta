@@ -1,0 +1,19 @@
+Property: The selection bar's count keeps its contrast over the page: an issue on the app's own controls drawn over the document counts against its case.
+Area: the editor's selection bar (its count)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test-without-building -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/AccessibilityAuditUITests/testEditorBoxSelected_defaultSize_light
+Must go red: ResectaAppUITests/AccessibilityAuditUITests testEditorBoxSelected_defaultSize_light
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+SelectionBar.swift b/Sources/ResectaApp/Views/DocumentEditorView+SelectionBar.swift
+index f213c16a2..3b84fef52 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+SelectionBar.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+SelectionBar.swift
+@@ -182,7 +182,7 @@ struct SelectionBar: View {
+             Text(Bar.selectionBarCount(count))
+         }
+         .font(.subheadline.monospacedDigit())
+-        .foregroundStyle(Bar.selectionBarQuietColour)
++        .foregroundStyle(Bar.selectionBarQuietColour.opacity(0.15))
+         .lineLimit(1)
+         .contentShape(Rectangle())
+         .accessibilityElement(children: .ignore)
