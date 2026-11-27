@@ -222,7 +222,11 @@ struct SearchAndRedactSheet: View {
     ///
     /// One copy of the area at every height: its scroll view is as tall as
     /// the area drawn whole, up to the cap, and does not scroll while the
-    /// area fits. Two copies (one plain, one scrolling, the one that fits
+    /// area fits. Its bounce goes by size, so while the area fits its pan
+    /// declines a vertical drag and the sheet takes it, as on the chip
+    /// row; `scrollDisabled` would pass down and turn the chip row's own
+    /// scroll view off with it. Before the area is first measured the
+    /// frame is the cap. Two copies (one plain, one scrolling, the one that fits
     /// shown) would swap as the area crosses the cap, and the swap drops
     /// what the copy on screen held: Options left open, the focused field,
     /// and the chip just added kept in view.
@@ -235,7 +239,6 @@ struct SearchAndRedactSheet: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .scrollDisabled(topAreaContentHeight <= cap)
                 .accessibilityIdentifier("searchTopArea")
                 .onChange(of: searchState.searchTerms) { old, new in
                     chipKeptInView = new.last(where: { !old.contains($0) })
