@@ -120,6 +120,30 @@ nonisolated final class WitnessMeasureTests: XCTestCase {
                        CGPoint(x: 40, y: 11))
     }
 
+    func testInkOutOfPlaceDoesNotPassAPageThatIsNotWhollyInTheShot() {
+        // A wrong page rectangle must not let a displaced word go unseen: a page read in
+        // part, or not at all, answers the unread point, never nil.
+        let blank = SyntheticBitmap.make(width: 100, height: 80) { _, _ in SyntheticBitmap.paper }
+        let unread = CGPoint(x: -1, y: -1)
+        XCTAssertEqual(Measure.inkOutOfPlace(in: blank, page: CGRect(x: 2, y: 2, width: 96, height: 76),
+                                             allowed: [], paper: paper, step: 64), nil)
+        XCTAssertEqual(Measure.inkOutOfPlace(in: blank, page: CGRect(x: 50, y: 2, width: 96, height: 76),
+                                             allowed: [], paper: paper, step: 64), unread)
+        XCTAssertEqual(Measure.inkOutOfPlace(in: blank, page: CGRect(x: 200, y: 200, width: 20, height: 20),
+                                             allowed: [], paper: paper, step: 64), unread)
+    }
+
+    func testAWindowPastTheShotsTopLeftKeepsTheEdgesInPlace() {
+        // The window runs 5 pixels past the left edge and 6 past the top; the cut bitmap
+        // starts at the shot's corner, so the edges must come back where they are.
+        let shot = SyntheticBitmap.make(width: 100, height: 80, box(5...44, 4...43))
+        let expected = CGRect(x: 5, y: 4, width: 40, height: 40)
+        let scans = Measure.threeScans(of: shot, window: expected.insetBy(dx: -10, dy: -10), expected: expected,
+                                       columns: [0.25, 0.5, 0.75], classed: false, paper: paper, step: 64)
+        XCTAssertTrue(Measure.agree(scans, within: 1))
+        XCTAssertEqual(scans[1].fill, CanvasPixelProbe.Edges(left: 5, right: 44, top: 4, bottom: 43))
+    }
+
     func testCorrectedOnAnA4WidthAt150AndALetterWidth() {
         XCTAssertEqual(Measure.corrected(535.796, side: 595.2756, picture: 1241, quality: 150), 536.160, accuracy: 0.0005)
         XCTAssertEqual(Measure.corrected(400, side: 612, picture: 1275, quality: 150), 400, accuracy: 1e-9)

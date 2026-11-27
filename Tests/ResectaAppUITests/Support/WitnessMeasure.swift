@@ -43,8 +43,11 @@ nonisolated enum WitnessMeasure {
                            columns: [CGFloat], classed: Bool,
                            paper: RGB, step: Int) -> [CanvasPixelProbe.Reading] {
         let none = CanvasPixelProbe.Reading(fill: nil, lineOuter: nil, lineInner: nil)
-        let cut = window.integral
-        guard columns.count == 3, let bitmap = shot.cropping(to: cut) else { return [none, none, none] }
+        // `cropping(to:)` clips to the shot's bounds, so the cut bitmap's first pixel is the
+        // clipped window's corner: the offsets come from that, never from the window as asked.
+        let cut = window.integral.intersection(CGRect(x: 0, y: 0, width: shot.width, height: shot.height))
+        guard columns.count == 3, !cut.isNull, !cut.isEmpty,
+              let bitmap = shot.cropping(to: cut) else { return [none, none, none] }
         let dx = Int(cut.minX), dy = Int(cut.minY)
         func moved(_ e: CanvasPixelProbe.Edges?) -> CanvasPixelProbe.Edges? {
             e.map { .init(left: $0.left + dx, right: $0.right + dx, top: $0.top + dy, bottom: $0.bottom + dy) }
@@ -164,12 +167,15 @@ nonisolated enum WitnessMeasure {
     }
 
     /// The first pixel of `page` that is not paper and lies in none of `allowed`, or nil.
-    /// A bitmap that cannot be read answers (-1, -1), never nil.
+    /// A bitmap that cannot be read, or a `page` that does not lie wholly inside the shot,
+    /// answers (-1, -1), never nil: a page read in part is not a page read.
     static func inkOutOfPlace(in shot: CGImage, page: CGRect, allowed: [CGRect],
                               paper: RGB, step: Int) -> CGPoint? {
-        guard let pixels = CanvasPixelProbe.DevicePixels(shot) else { return CGPoint(x: -1, y: -1) }
-        let area = page.integral.intersection(CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height))
-        guard !area.isNull, area.width > 0, area.height > 0 else { return nil }
+        let unread = CGPoint(x: -1, y: -1)
+        guard let pixels = CanvasPixelProbe.DevicePixels(shot) else { return unread }
+        let area = page.integral
+        guard !area.isNull, area.width > 0, area.height > 0,
+              CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height).contains(area) else { return unread }
         for y in Int(area.minY)..<Int(area.maxY) {
             for x in Int(area.minX)..<Int(area.maxX)
             where CanvasPixelProbe.mark(pixels.rgb(x, y), paper: paper, step: step) != .paper {
