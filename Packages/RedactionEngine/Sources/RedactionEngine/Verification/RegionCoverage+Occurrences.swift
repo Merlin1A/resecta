@@ -25,10 +25,14 @@ extension RegionCoverage {
     /// pieces the per-page rule then does not judge again. One shortfall
     /// per partly covered occurrence: on the page of its first piece below
     /// `coveredThreshold`, with the area-weighted fraction of the whole
-    /// occurrence under the boxes.
+    /// occurrence under the boxes. Whether an occurrence was applied is read
+    /// from `regions` (the boxes the check judges); how much of each piece is
+    /// covered, from `painted` (every box on the output, `regions` unless
+    /// given): a box left out of the judging still covers a piece it holds.
     static func occurrenceShortfalls(
-        pieces: [PlacedPiece], regions: [Int: [RedactionRegion]]
+        pieces: [PlacedPiece], regions: [Int: [RedactionRegion]], painted: [Int: [RedactionRegion]]? = nil
     ) -> (shortfalls: [Shortfall], settled: Set<UUID>) {
+        let painted = painted ?? regions
         var order: [UUID] = []
         var byOccurrence: [UUID: [PlacedPiece]] = [:]
         for piece in pieces {
@@ -48,7 +52,7 @@ extension RegionCoverage {
             }
             guard applied else { continue }
             settled.insert(occurrence)
-            let fractions = members.map { coveredFraction(of: $0.match.rect, by: regions[$0.page] ?? []) }
+            let fractions = members.map { coveredFraction(of: $0.match.rect, by: painted[$0.page] ?? []) }
             guard let bare = fractions.firstIndex(where: { $0 < coveredThreshold }) else { continue }
             let areas = members.map { $0.match.rect.width * $0.match.rect.height }
             let total = areas.reduce(0, +)
