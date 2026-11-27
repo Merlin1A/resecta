@@ -189,6 +189,12 @@ struct ResectaApp: App {
         // framed on a turned page.
         "--clearPageDoc": "uitest_clear_page",
         "--clearPageTurnedDoc": "uitest_clear_page_turned",
+        // The same, turned three quarters with another offset crop box; and
+        // two pages of different sizes, the second with sides that are not a
+        // whole number of pixels: where the screen test compares the editor's
+        // fill with the file's.
+        "--clearPageTurned270Doc": "uitest_clear_page_turned270",
+        "--clearPagesMixedDoc": "uitest_clear_pages_mixed",
     ]
 
     /// The `--loadTestDocument` fixture name for a launch-argument list.
