@@ -470,36 +470,112 @@ struct BeforeYouRedactSheetTests {
                 == "For your search for \u{201C}Hartwell\u{201D} with Case-sensitive on:")
     }
 
-    @Test("Not reached names the cause only when every search ended that way; a mixed group is searched and scanned")
+    @Test("Not reached names the cause only when every search ended that way; a mixed group is not searched or scanned; the limit comes first")
     func notReachedRows() {
         let delia = G.unit(.text, "Delia"), scan = G.unit(.scan, "")
-        func row(_ pages: [Int], _ ending: RedactStop.NotReachedEnding?, _ names: [RedactStopUnit]) -> String? {
+        func row(_ pages: [Int], _ ending: RedactStop.NotReachedEnding?, _ names: [RedactStopUnit]) -> String {
             StopWords.row(RedactStop.Group(reason: .line(.notReached), units: Set(names), pages: pages, notReachedEnding: ending), names: names)
         }
         #expect(row([5], .stopped, [delia]) == "Page 6 was not searched, because the search stopped before it reached it.")
         #expect(row([5, 6, 7], .stopped, [delia]) == "Pages 6\u{2013}8 were not searched, because the search stopped before it reached them.")
         #expect(row([5], .atResultLimit, [delia])
-                == "Page 6 was not searched, because the search reached its limit of 1,000 results before it reached it.")
+                == "Page 6 was not searched, because the search reached its limit of 1,000 results first.")
         #expect(row([5, 7], .differs, [delia]) == "Pages 6 and 8 were not searched, because the search ended before it reached them.")
         #expect(row([5], .stopped, [scan]) == "Page 6 was not scanned, because the Scan stopped before it reached it.")
         #expect(row([5], .stopped, [delia, scan])
-                == "Page 6 was not searched and scanned, because the search and the Scan stopped before they reached it.")
+                == "Page 6 was not searched or scanned, because the search and the Scan stopped before they reached it.")
         #expect(row([1, 3, 4, 5, 6, 11], .stopped, [delia])
                 == "Pages 2, 4\u{2013}7, and 12 were not searched, because the search stopped before it reached them.")
         #expect(row([5, 6], .atResultLimit, [delia, scan])
-                == "Pages 6 and 7 were not searched and scanned, because the search and the Scan reached their limit of 1,000 results before they reached them.")
+                == "Pages 6 and 7 were not searched or scanned, because the search and the Scan reached their limit of 1,000 results first.")
+        #expect(row([5], .atResultLimit, [scan]) == "Page 6 was not scanned, because the Scan reached its limit of 1,000 results first.")
     }
 
-    @Test("Searched in part in its three forms; the other reasons take the Search sheet's lines")
+    @Test("Searched in part in its three forms")
     func searchedInPartRows() {
         let delia = G.unit(.text, "Delia"), scan = G.unit(.scan, "")
-        func row(_ reason: RedactStop.Reason, _ names: [RedactStopUnit]) -> String? {
+        func row(_ reason: RedactStop.Reason, _ names: [RedactStopUnit]) -> String {
             StopWords.row(RedactStop.Group(reason: reason, units: Set(names), pages: [3]), names: names)
         }
         #expect(row(.searchedInPart, [delia]) == "Page 4 was searched in part.")
         #expect(row(.searchedInPart, [scan]) == "Page 4 was scanned in part.")
         #expect(row(.searchedInPart, [delia, scan]) == "Page 4 was searched and scanned in part.")
-        #expect(row(.line(.recognitionOff), [delia]) == nil)
+    }
+
+    /// Every reason the stop can name: each line reason in the Search sheet's order, then searched in part.
+    static let everyReason: [RedactStop.Reason] = SearchAccount.LineReason.order.map { .line($0) } + [.searchedInPart]
+
+    @Test("Every reason has a row of its own, for searches, a Scan and both, on one page and on many")
+    func everyReasonHasARow() {
+        let delia = G.unit(.text, "Delia"), scan = G.unit(.scan, "")
+        #expect(Self.everyReason.count == 14)
+        for reason in Self.everyReason {
+            var rows = Set<String>()
+            for names in [[delia], [scan], [delia, scan]] {
+                for pages in [[3], [3, 4, 5], [3, 7]] {
+                    let row = StopWords.row(RedactStop.Group(reason: reason, units: Set(names), pages: pages), names: names)
+                    #expect(!row.isEmpty, "\(reason) \(names.map(\.kind)) \(pages)")
+                    #expect(row.hasSuffix("."), "\(reason): \(row)")
+                    #expect(!row.contains("region"), "the word is box")
+                    rows.insert(row)
+                }
+            }
+            #expect(rows.count >= 2, "\(reason) names its pages")
+        }
+        // No two reasons read alike for the same pages and names.
+        for names in [[delia], [scan], [delia, scan]] {
+            let rows = Self.everyReason.map {
+                StopWords.row(RedactStop.Group(reason: $0, units: Set(names), pages: [3, 7]), names: names)
+            }
+            #expect(Set(rows).count == rows.count)
+        }
+    }
+
+    @Test("A search's rows are the Search sheet's lines word for word; a Scan's and a mixed group's change only the verb")
+    func lineRowsAreTheSheetsLines() {
+        let delia = G.unit(.text, "Delia"), scan = G.unit(.scan, ""), pattern = G.unit(.pattern, "\\d{4}")
+        func row(_ reason: SearchAccount.LineReason, _ pages: [Int], _ names: [RedactStopUnit]) -> String {
+            StopWords.row(RedactStop.Group(reason: .line(reason), units: Set(names), pages: pages), names: names)
+        }
+        // The approved rows, copied from the strings table.
+        #expect(row(.couldNotBeOpened, [11], [delia]) == "Page 12 could not be opened, so it was not searched.")
+        #expect(row(.couldNotBeOpened, [11, 13], [delia]) == "Pages 12 and 14 could not be opened, so they were not searched.")
+        #expect(row(.recognitionFailed, [11], [delia]) == "Text recognition could not read page 12, so it was not searched.")
+        #expect(row(.recognitionFailed, [11, 13], [delia]) == "Text recognition could not read pages 12 and 14, so they were not searched.")
+        #expect(row(.recognitionFoundNoText, [2], [delia])
+                == "Text recognition found no text on page 3, but the page may not be blank. Check it by eye.")
+        #expect(row(.recognitionFoundNoText, [2, 6], [delia])
+                == "Text recognition found no text on pages 3 and 7, but the pages may not be blank. Check them by eye.")
+        #expect(row(.recognitionOff, [2], [delia])
+                == "Page 3 has little or no typed text and was not searched, because Include OCR Pages was off.")
+        #expect(row(.recognitionOff, [2, 4, 8], [delia])
+                == "Pages 3, 5, and 9 have little or no typed text and were not searched, because Include OCR Pages was off.")
+        #expect(row(.picturesNotRead(.recognitionOff), [1], [delia])
+                == "The pictures on page 2 were not searched, because Include OCR Pages was off.")
+        #expect(row(.picturesNotRead(.recognitionOff), [1, 3], [delia])
+                == "The pictures on pages 2 and 4 were not searched, because Include OCR Pages was off.")
+        // The rows new at the stop.
+        #expect(row(.tooLarge, [6, 7, 8], [delia])
+                == "Pages 7\u{2013}9 were too large for text recognition, so they were not searched.")
+        #expect(row(.patternTimedOut, [6], [pattern]) == "Page 7 was searched in part, because the search ran out of time there.")
+        #expect(row(.patternTimedOut, [6], [scan]) == "Page 7 was scanned in part, because a custom term ran out of time there.")
+        #expect(row(.patternTimedOut, [6, 8], [pattern, scan])
+                == "Pages 7 and 9 were searched and scanned in part, because the search and a custom term in the Scan ran out of time there.")
+        #expect(row(.noReport, [6], [delia]) == "Page 7 has no record of being searched. Check it by eye.")
+        #expect(row(.noReport, [6, 8], [delia, scan]) == "Pages 7 and 9 have no record of being searched or scanned. Check them by eye.")
+        #expect(row(.picturesNotRead(.recognitionFailed), [1], [delia])
+                == "The pictures on page 2 were not searched, because text recognition could not read the page.")
+        #expect(row(.picturesNotRead(.recognitionFailed), [1, 3], [scan])
+                == "The pictures on pages 2 and 4 were not scanned, because text recognition could not read those pages.")
+        #expect(row(.picturesNotRead(.recognitionFoundNoText), [1], [delia, scan])
+                == "Text recognition found no text in the pictures on page 2, but they may still hold text. Check them by eye.")
+        #expect(row(.picturesNotRead(.tooLarge), [1, 3], [delia])
+                == "The pictures on pages 2 and 4 were not searched, because the pages were too large for text recognition.")
+        #expect(row(.picturesNotRead(.notReported), [1], [scan])
+                == "The pictures on page 2 have no record of being scanned. Check them by eye.")
+        #expect(row(.couldNotBeOpened, [11], [scan]) == "Page 12 could not be opened, so it was not scanned.")
+        #expect(row(.recognitionOff, [2, 4], [delia, scan])
+                == "Pages 3 and 5 have little or no typed text and were not searched or scanned, because Include OCR Pages was off.")
     }
 
     /// A source file of the app, its comment lines left out.
