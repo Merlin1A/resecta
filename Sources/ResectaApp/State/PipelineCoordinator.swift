@@ -242,6 +242,16 @@ final class PipelineCoordinator: @unchecked Sendable {
         runFullPipeline(documentOverride: documentOverride)
     }
 
+    /// Whether a search still reading is stopped before the refusal is read:
+    /// only where the stop decides (no refusal yet, or a case that needs an
+    /// answer). A notice leaves the search reading, and nothing else changes.
+    static func stopsReadingSearchFirst(refusal: DocumentState.RedactRefusal?, searching: Bool) -> Bool {
+        guard searching else { return false }
+        guard let refusal else { return true }
+        if case .sheet = refusal.presentation { return true }
+        return false
+    }
+
     /// The stop's Cancel: nothing is answered and no run starts.
     func cancelRefusalAwaitingAnswer() {
         documentState.redactRefusalAwaitingAnswer = nil
@@ -250,7 +260,15 @@ final class PipelineCoordinator: @unchecked Sendable {
     /// Run the complete Redact → Verify → Results pipeline.
     /// Stores the Task in documentState.activePipelineTask for cancellation.
     func runFullPipeline(documentOverride: PipelineMode?) {
-        // The Redact button's rule, read before any side effect: every
+        // A search still reading is stopped before the stop decides, as the
+        // run's own teardown below would stop it, so the stop names the pages
+        // it did not reach; its account closes into the run log at once.
+        // Under a notice the search goes on reading.
+        if Self.stopsReadingSearchFirst(refusal: documentState.redactRefusal(with: redactionState),
+                                        searching: redactionState.activeSearch?.isSearching == true) {
+            redactionState.activeSearch?.cancelSearchWithoutAwait()
+        }
+        // The Redact button's rule, read before any other side effect: every
         // route into a run (the paused banner's Restart, the purge Re-run,
         // Run Verification's full route) is refused where the button is
         // disabled, with the button's hint as a notice.
@@ -262,6 +280,13 @@ final class PipelineCoordinator: @unchecked Sendable {
             }
             return
         }
+        startFullPipeline(documentOverride: documentOverride)
+    }
+
+    /// The run itself, once the funnel found nothing to refuse. Only
+    /// `runFullPipeline` calls it: every caller and every answer enters the
+    /// funnel, so the refusal is read again each time.
+    func startFullPipeline(documentOverride: PipelineMode?) {
         // A full run's start ends the pause it would otherwise report.
         documentState.wasPausedByBackground = false
         documentState.pausedFromPhase = nil
