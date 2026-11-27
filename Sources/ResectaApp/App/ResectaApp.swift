@@ -544,6 +544,9 @@ struct ResectaApp: App {
                                     if let cap = editorSeeds.runQualityCap {
                                         ws.coordinator.dpiCap = cap
                                     }
+                                    if editorSeeds.pagesNotRead, let pages = ws.documentState.sourceDocument?.pageCount {
+                                        DebugSeedOptions.recordRunWithRecognitionOff(pageCount: pages, in: ws.redactionState)
+                                    }
                                     // `--seedVerifiedReport=<name>`: the results
                                     // screen on a forged report
                                     // (`VerificationDebugFixtures`), reached by

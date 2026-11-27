@@ -44,6 +44,10 @@ import RedactionEngine
 ///   quality; `--uitesting` always removes the stored fill colour.
 /// - `--pinRunQualityCap=<150|200>`: the coordinator's quality cap, lowered
 ///   as a memory warning lowers it, applied where the hand boxes are.
+/// - `--seedPagesNotRead`: one closed search run for "Sample" in which no
+///   page of the loaded document was searched, because Include OCR Pages was
+///   off, as a document of scanned pages searched with recognition off
+///   reads. It is put into the run log directly, after the hand boxes.
 ///
 /// Honest limits: hand boxes, form values, the left items and the applied
 /// search are put into state directly; they show how the screen reads
@@ -80,6 +84,7 @@ nonisolated struct DebugSeedOptions: Equatable, Sendable {
     var handBoxesAt: [HandBox] = []
     var exportQuality: Int?
     var runQualityCap: Int?
+    var pagesNotRead = false
 
     /// The options in `arguments`. The first occurrence of each argument
     /// counts, except `--seedHandBoxAt=`, of which each occurrence seeds one
@@ -105,7 +110,21 @@ nonisolated struct DebugSeedOptions: Equatable, Sendable {
             .flatMap { [150, 200, 300].contains($0) ? $0 : nil }
         options.runQualityCap = value(of: "--pinRunQualityCap=", in: arguments).flatMap(nonNegative)
             .flatMap { [150, 200].contains($0) ? $0 : nil }
+        options.pagesNotRead = arguments.contains("--seedPagesNotRead")
         return options
+    }
+
+    /// `--seedPagesNotRead`: a closed run of a search for "Sample" that read
+    /// none of `pageCount` pages, each not searched with recognition off.
+    @MainActor
+    static func recordRunWithRecognitionOff(pageCount: Int, in redactionState: RedactionState) {
+        let token = UUID()
+        redactionState.recordSearchRunOpened(
+            token: token, query: AppliedSearchQuery(kind: .text("Sample"), options: SearchOptions()))
+        var account = SearchAccount(pageCount: pageCount)
+        for page in 0..<pageCount { account.recordRecognitionOff(page: page) }
+        account.end(.completed)
+        redactionState.recordSearchAccount(account, token: token)
     }
 
     private static func value(of prefix: String, in arguments: [String]) -> String? {

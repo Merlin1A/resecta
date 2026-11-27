@@ -110,6 +110,14 @@ struct RedactStopRefusalTests {
         #expect(refusal.upperBound < start.lowerBound)
     }
 
+    @Test("The screen test's seed: a closed run that names every page as not searched with recognition off")
+    func theSeedNamesEveryPage() {
+        let state = RedactionState()
+        DebugSeedOptions.recordRunWithRecognitionOff(pageCount: 3, in: state)
+        #expect(RedactStop.namedPages(runs: state.closedSearchRuns, answered: state.redactStopAnswered)
+                == Set((0..<3).map { RedactStop.Page(page: $0, reason: .line(.recognitionOff)) }))
+    }
+
     @Test("Two cases in turn: the first sheet; after its answer the second; the run starts only after both")
     func twoCasesInTurn() {
         let coordinator = Self.stoppedDocument()
