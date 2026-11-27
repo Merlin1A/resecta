@@ -5,7 +5,7 @@ Must go red: ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySiz
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-index 2cbd2dc2c..98da89d04 100644
+index 114ae78e4..60fb15115 100644
 --- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 +++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 @@ -93,10 +93,6 @@ struct SearchAndRedactSheet: View {
@@ -19,14 +19,18 @@ index 2cbd2dc2c..98da89d04 100644
      @State var duplicateTermMessage: String?
      @FocusState var isSearchFieldFocused: Bool
      // `appliedResultIDs` lives on `SearchState`. View-side reads/writes go
-@@ -216,33 +212,23 @@ struct SearchAndRedactSheet: View {
+@@ -216,36 +212,25 @@ struct SearchAndRedactSheet: View {
      /// drawn whole, as always. When it scrolls, a term just added brings
      /// its chip into view, and keeps it there as its search ends and the
      /// area changes height, until another term is added or one removed.
 -    ///
 -    /// One copy of the area at every height: its scroll view is as tall as
 -    /// the area drawn whole, up to the cap, and does not scroll while the
--    /// area fits. Two copies (one plain, one scrolling, the one that fits
+-    /// area fits. Its bounce goes by size, so while the area fits its pan
+-    /// declines a vertical drag and the sheet takes it, as on the chip
+-    /// row; `scrollDisabled` would pass down and turn the chip row's own
+-    /// scroll view off with it. Before the area is first measured the
+-    /// frame is the cap. Two copies (one plain, one scrolling, the one that fits
 -    /// shown) would swap as the area crosses the cap, and the swap drops
 -    /// what the copy on screen held: Options left open, the focused field,
 -    /// and the chip just added kept in view.
@@ -39,6 +43,8 @@ index 2cbd2dc2c..98da89d04 100644
 -                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
 +            ViewThatFits(in: .vertical) {
 +                topAreaStack
++                    .accessibilityElement(children: .contain)
++                    .accessibilityIdentifier("searchTopArea")
 +                ScrollViewReader { proxy in
 +                    ScrollView(.vertical) { topAreaStack }
 +                        .scrollBounceBehavior(.basedOnSize)
@@ -51,7 +57,6 @@ index 2cbd2dc2c..98da89d04 100644
 +                        .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
                  }
 -                .scrollBounceBehavior(.basedOnSize)
--                .scrollDisabled(topAreaContentHeight <= cap)
 -                .accessibilityIdentifier("searchTopArea")
 -                .onChange(of: searchState.searchTerms) { old, new in
 -                    chipKeptInView = new.last(where: { !old.contains($0) })
