@@ -154,37 +154,35 @@ struct BeforeYouRedactSheetTests {
         #expect(!DocumentEditorView.handOffRestores(stopParkedSearch: true, stopUp: true, searchUp: false, homeWaits: false, settingsWaits: false))
     }
 
-    @Test("The stop's case arriving with Search up parks the user's own session whole; the Search sheet's dismissal under the stop keeps it parked; Search These Pages keeps it until the re-run's session closes, and then it comes back")
+    @Test("The stop's case arriving with Search up parks the user's own session whole in the stop's slot; the Search sheet's dismissal under the stop keeps it parked; Search These Pages keeps it until the re-run's session closes, and then it comes back")
     func theStopParksTheUsersSessionThroughSearchThesePages() {
         let redactionState = RedactionState()
         let users = SearchState()
         let document = UUID()
         redactionState.activeSearch = users
-        var parked: SearchState?
-        var stopParked = false
+        var stopParked: SearchState?
         // The case arrives with the user's session up: parked whole, out of the slot, and the stop is shown.
         DocumentEditorView.parkSearchForStop(stopUp: true, redactionState: redactionState, document: document,
-                                             parked: &parked, stopParked: &stopParked)
-        #expect(parked === users)
-        #expect(stopParked)
+                                             stopParked: &stopParked)
+        #expect(stopParked === users)
         #expect(redactionState.activeSearch == nil)
         #expect(users.parkedForHomeClose && users.parkedDocument == document)
         #expect(DocumentEditorView.slotItem(stopUp: true, activeSearch: redactionState.activeSearch,
                                             mayPresentSearch: true, rationale: nil)?.id == "before-redact")
         // The Search sheet's dismissal, with the stop up: the session stays parked.
-        #expect(!DocumentEditorView.handOffAfterStop(stopUp: true, redactionState: redactionState, homeWaits: false,
-                                                     settingsWaits: false, stopParked: &stopParked))
-        #expect(stopParked && parked === users)
+        #expect(DocumentEditorView.handOffAfterStop(stopUp: true, redactionState: redactionState, homeWaits: false,
+                                                    settingsWaits: false, stopParked: &stopParked) == nil)
+        #expect(stopParked === users)
         // Search These Pages: the stop goes down and the re-run's session holds the slot; the user's waits.
         redactionState.activeSearch = SearchState.reRunSession(for: Self.reRun)
-        #expect(!DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: false,
-                                                     settingsWaits: false, stopParked: &stopParked))
-        #expect(stopParked && parked === users)
-        // The re-run's session closed: the user's comes back.
+        #expect(DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: false,
+                                                    settingsWaits: false, stopParked: &stopParked) == nil)
+        #expect(stopParked === users)
+        // The re-run's session closed: the user's comes back, and leaves the stop's slot.
         redactionState.activeSearch = nil
         #expect(DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: false,
-                                                    settingsWaits: false, stopParked: &stopParked))
-        #expect(!stopParked)
+                                                    settingsWaits: false, stopParked: &stopParked) === users)
+        #expect(stopParked == nil)
     }
 
     @Test("Cancel with the user's session parked for the stop, and nothing else waiting for the slot: the session comes back; with no stop up nothing is parked")
@@ -192,22 +190,199 @@ struct BeforeYouRedactSheetTests {
         let redactionState = RedactionState()
         let users = SearchState()
         redactionState.activeSearch = users
-        var parked: SearchState?
-        var stopParked = false
+        var stopParked: SearchState?
         // No stop up: the park for the stop leaves the session where it is.
         DocumentEditorView.parkSearchForStop(stopUp: false, redactionState: redactionState, document: UUID(),
-                                             parked: &parked, stopParked: &stopParked)
-        #expect(parked == nil && !stopParked && redactionState.activeSearch === users)
+                                             stopParked: &stopParked)
+        #expect(stopParked == nil && redactionState.activeSearch === users)
         DocumentEditorView.parkSearchForStop(stopUp: true, redactionState: redactionState, document: UUID(),
-                                             parked: &parked, stopParked: &stopParked)
-        #expect(parked === users && stopParked)
-        // Home's dialog waiting for the slot keeps it parked for Home.
-        #expect(!DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: true,
-                                                     settingsWaits: false, stopParked: &stopParked))
+                                             stopParked: &stopParked)
+        #expect(stopParked === users)
+        // Home's dialog waiting for the slot: the session waits.
+        #expect(DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: true,
+                                                    settingsWaits: false, stopParked: &stopParked) == nil)
+        #expect(stopParked === users)
         // Cancel, nothing waiting: it comes back.
         #expect(DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: false,
-                                                    settingsWaits: false, stopParked: &stopParked))
-        #expect(!stopParked)
+                                                    settingsWaits: false, stopParked: &stopParked) === users)
+        #expect(stopParked == nil)
+    }
+
+    @Test("A session is never parked over another: the stop's case coming again while the re-run's session is up leaves the user's session in the stop's slot, and the stop waits under the re-run's sheet until it closes")
+    func noSessionIsParkedTwice() {
+        let redactionState = RedactionState()
+        let users = SearchState()
+        let document = UUID()
+        redactionState.activeSearch = users
+        var stopParked: SearchState?
+        DocumentEditorView.parkSearchForStop(stopUp: true, redactionState: redactionState, document: document,
+                                             stopParked: &stopParked)
+        // Search These Pages: the re-run's session holds the slot.
+        let reRun = SearchState.reRunSession(for: Self.reRun)
+        redactionState.activeSearch = reRun
+        // Redact again names the same pages: the stop's case comes again, and nothing is parked over the user's session.
+        DocumentEditorView.parkSearchForStop(stopUp: true, redactionState: redactionState, document: document,
+                                             stopParked: &stopParked)
+        #expect(stopParked === users)
+        #expect(redactionState.activeSearch === reRun)
+        #expect(!reRun.parkedForHomeClose)
+        // The stop waits under the re-run's sheet; a swipe there closes Search, not the stop.
+        #expect(!DocumentEditorView.stopIsShown(stopUp: true, searchUp: true))
+        #expect(DocumentEditorView.slotItem(stopUp: true, activeSearch: reRun, mayPresentSearch: true,
+                                            rationale: nil)?.id == "search-\(reRun.id)")
+        // Any slot that holds a session refuses a second one, and the session up stays up.
+        var held: SearchState? = users
+        #expect(!DocumentEditorView.parkSearchSession(redactionState, document: document, parked: &held))
+        #expect(held === users && redactionState.activeSearch === reRun)
+        // The re-run's session closes: the stop is shown, and the user's session still waits under it.
+        redactionState.activeSearch = nil
+        #expect(DocumentEditorView.stopIsShown(stopUp: true, searchUp: false))
+        #expect(DocumentEditorView.handOffAfterStop(stopUp: true, redactionState: redactionState, homeWaits: false,
+                                                    settingsWaits: false, stopParked: &stopParked) == nil)
+        #expect(stopParked === users)
+        // Cancel: the user's own session comes back.
+        #expect(DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: false,
+                                                    settingsWaits: false, stopParked: &stopParked) === users)
+    }
+
+    @Test("Settings or Home's dialog parks the re-run's session in the editor's slot, apart from the stop's: each session comes back from its own slot, the re-run's first")
+    func eachParkHasItsOwnSlot() {
+        let redactionState = RedactionState()
+        let users = SearchState()
+        let document = UUID()
+        redactionState.activeSearch = users
+        var parked: SearchState?
+        var stopParked: SearchState?
+        DocumentEditorView.parkSearchForStop(stopUp: true, redactionState: redactionState, document: document,
+                                             stopParked: &stopParked)
+        let reRun = SearchState.reRunSession(for: Self.reRun)
+        redactionState.activeSearch = reRun
+        // Settings with the stop down: the re-run's session is parked in the editor's slot; no stop is answered.
+        var cancels = 0
+        DocumentEditorView.parkSlot(stopAwaits: false, redactionState: redactionState, document: document,
+                                    parked: &parked, stopParked: &stopParked) { cancels += 1 }
+        #expect(cancels == 0)
+        #expect(parked === reRun && reRun.parkedForHomeClose)
+        #expect(stopParked === users)
+        #expect(redactionState.activeSearch == nil)
+        // The sheet's dismissal with Settings waiting: the user's session waits.
+        #expect(DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: false,
+                                                    settingsWaits: true, stopParked: &stopParked) == nil)
+        // Settings closes and its restore brings back the re-run's session from the editor's slot.
+        redactionState.activeSearch = parked
+        parked = nil
+        #expect(stopParked === users)
+        // The re-run's session closes: the user's comes back from the stop's slot.
+        redactionState.activeSearch = nil
+        #expect(DocumentEditorView.handOffAfterStop(stopUp: false, redactionState: redactionState, homeWaits: false,
+                                                    settingsWaits: false, stopParked: &stopParked) === users)
+    }
+
+    @Test("The park with the stop awaiting: it goes as one Cancel; shown, its session moves to the park's slot; waiting under Search, that session is parked and the stop's own stays")
+    func theParkAnswersTheStop() {
+        let document = UUID()
+        // The stop shown, holding the user's session.
+        do {
+            let redactionState = RedactionState()
+            let users = SearchState()
+            var parked: SearchState?
+            var stopParked: SearchState? = users
+            var cancels = 0
+            DocumentEditorView.parkSlot(stopAwaits: true, redactionState: redactionState, document: document,
+                                        parked: &parked, stopParked: &stopParked) { cancels += 1 }
+            #expect(cancels == 1)
+            #expect(parked === users && stopParked == nil)
+        }
+        // The stop waiting under the re-run's session.
+        do {
+            let redactionState = RedactionState()
+            let users = SearchState()
+            let reRun = SearchState.reRunSession(for: Self.reRun)
+            redactionState.activeSearch = reRun
+            var parked: SearchState?
+            var stopParked: SearchState? = users
+            var cancels = 0
+            DocumentEditorView.parkSlot(stopAwaits: true, redactionState: redactionState, document: document,
+                                        parked: &parked, stopParked: &stopParked) { cancels += 1 }
+            #expect(cancels == 1)
+            #expect(parked === reRun && stopParked === users)
+            #expect(redactionState.activeSearch == nil)
+        }
+        // No stop: a canvas rationale is dropped, and nothing is parked.
+        do {
+            let redactionState = RedactionState()
+            redactionState.pendingCanvasRationaleRequest = UUID()
+            var parked: SearchState?
+            var stopParked: SearchState?
+            var cancels = 0
+            DocumentEditorView.parkSlot(stopAwaits: false, redactionState: redactionState, document: document,
+                                        parked: &parked, stopParked: &stopParked) { cancels += 1 }
+            #expect(cancels == 0)
+            #expect(redactionState.pendingCanvasRationaleRequest == nil)
+            #expect(parked == nil && stopParked == nil)
+        }
+    }
+
+    @Test("Only a run ends the session in the stop's slot; the answer's state half runs once either way")
+    func onlyARunEndsTheStopsSession() {
+        for answer in [BeforeYouRedactAnswer.cancel, .swipedDown, .goToPage(2), .searchThesePages(Self.reRun)] {
+            let users = SearchState()
+            users.parkedForHomeClose = true
+            var stopParked: SearchState? = users
+            var applied = 0
+            DocumentEditorView.answerStop(answer, stopParked: &stopParked) { applied += 1 }
+            #expect(applied == 1)
+            #expect(stopParked === users && users.parkedForHomeClose, "\(answer) keeps it")
+        }
+        let users = SearchState()
+        users.parkedForHomeClose = true
+        users.isSearching = true
+        var stopParked: SearchState? = users
+        var applied = 0
+        DocumentEditorView.answerStop(.redactAnyway, stopParked: &stopParked) { applied += 1 }
+        #expect(applied == 1)
+        #expect(stopParked == nil)
+        #expect(!users.parkedForHomeClose && !users.isSearching, "ended, not left parked")
+        // An empty slot drops nothing.
+        var empty: SearchState?
+        DocumentEditorView.dropParked(&empty)
+        #expect(empty == nil)
+    }
+
+    /// The body of the function that `signature` opens, read to its closing brace at four spaces.
+    static func body(of signature: String, in text: String) throws -> Substring {
+        let open = try #require(text.range(of: signature))
+        let close = try #require(text.range(of: "\n    }\n", range: open.upperBound..<text.endIndex))
+        return text[open.upperBound..<close.lowerBound]
+    }
+
+    @Test("The editor's own steps hand the statics their real state: the stop's slot, the stop's flag, and what waits for the slot (source pin)")
+    func theWrappersPassTheirState() throws {
+        let stop = try Self.source("Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift")
+        let park = try Self.body(of: "func parkSearchForStop() {", in: stop)
+        #expect(park.contains("stopUp: sheetSlotShowsStop,"))
+        #expect(park.contains("stopParked: &stopParkedSession)"))
+        #expect(!park.contains("parkedEditorSearch"), "never the editor's own slot")
+        let handOff = try Self.body(of: "func handOffAfterStop() {", in: stop)
+        #expect(handOff.contains("stopUp: sheetSlotShowsStop,"))
+        #expect(handOff.contains("homeWaits: homeCloseAwaitsSheetDismissal,"))
+        #expect(handOff.contains("settingsWaits: settingsAwaitsSheetDismissal,"))
+        #expect(handOff.contains("stopParked: &stopParkedSession)"))
+        #expect(handOff.contains("restoreParked(held)"))
+        let answer = try Self.body(of: "func answerStop(_ answer: BeforeYouRedactAnswer) {", in: stop)
+        #expect(answer.contains("Self.answerStop(answer, stopParked: &stopParkedSession)"))
+        #expect(answer.contains("Self.applyStopAnswer(answer,"))
+        let parking = try Self.source("Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift")
+        let slot = try Self.body(of: "func parkEditorSheet() {", in: parking)
+        #expect(slot.contains("stopAwaits: sheetSlotShowsStop,"))
+        #expect(slot.contains("parked: &parkedEditorSearch, stopParked: &stopParkedSession)"))
+        #expect(slot.contains("Self.applyStopAnswer(.cancel,"))
+        let home = try Self.source("Sources/ResectaApp/Views/DocumentEditorView+Home.swift")
+        let close = try Self.body(of: "func performDoneCloseSession() {", in: home)
+        let reset = try #require(close.range(of: "documentState.resetForStartOver("))
+        #expect(close[..<reset.lowerBound].contains("Self.dropParked(&stopParkedSession)"), "Close ends the stop's session too")
+        let hub = try Self.source("Sources/ResectaApp/Views/DocumentEditorView.swift")
+        #expect(hub.contains("@State var stopParkedSession: SearchState?"))
     }
 
     /// Hand words: the name line lists the texts; a row names its reason and pages.
@@ -364,7 +539,12 @@ struct BeforeYouRedactSheetTests {
         let rule = try #require(Self.offset(of: "Self.slotItem(stopUp: sheetSlotShowsStop", in: text, from: get))
         let set = try #require(Self.offset(of: "set: { newValue in", in: text))
         #expect(rule < set)
+        // A swipe answers the stop only when the stop is what is shown.
+        let shown = try #require(Self.offset(
+            of: "if Self.stopIsShown(stopUp: sheetSlotShowsStop, searchUp: redactionState.activeSearch != nil) {",
+            in: text, from: set))
         let swipe = try #require(Self.offset(of: "answerStop(.swipedDown)", in: text, from: set))
+        #expect(shown < swipe)
         let session = try #require(Self.offset(of: "if let session = redactionState.activeSearch", in: text, from: set))
         #expect(swipe < session)
         let dismiss = try #require(text.range(of: "onDismiss: {\n"))
