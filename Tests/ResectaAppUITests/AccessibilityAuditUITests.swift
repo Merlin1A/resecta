@@ -3,7 +3,7 @@ import XCTest
 // Apple's accessibility audit on the main screens that exist today:
 // nine screens, each at the default text size and the largest, in light and
 // dark, one test method a screen and variant (36). Each issue the audit
-// raises counts against its case unless one of the three written
+// raises counts against its case unless one of the two written
 // exclusions below passes over it, by element and audit type. Each case
 // holds the count it had when the suite was written as its ceiling, by
 // audit type (`ceilings`): a case fails when any count rises past it, so
@@ -13,11 +13,12 @@ import XCTest
 // launch argument every UIKit app honours and the appearance through the
 // app's own key, so the simulator's Settings are never touched.
 //
-// The three exclusions are the whole list; a case that needs a fourth goes
-// to review as an issue, never as an edit here.
-//  - pageContent: elements inside the document's page view, all audit types. That
-//    content is the user's document as PDFKit draws it. The app's own
-//    elements on the canvas (boxes and search highlights) are not excluded.
+// The two exclusions are the whole list; a case that needs a third goes
+// to review as an issue, never as an edit here. The document's page is not
+// excluded: the app draws its own controls over the page (the selection
+// bar, the drawing caption, the banners, the Search sheet), and an
+// exclusion by the page's frame passes over them as well, so whatever the
+// audit raises on any of these screens counts.
 //  - drawingCaption: the drawing caption, `.dynamicType`, when it shows: its type size
 //    is capped on purpose so that it does not cover the page.
 //  - systemKeyboard: elements of the system keyboard, all audit types, on the two
@@ -39,10 +40,6 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
     /// screen is reached and before the audit starts.
     struct Context {
         let screen: Screen
-        /// The document's page view: PDFKit's scroll view on the editor and
-        /// Search screens, the redacted preview on the results screens when
-        /// it shows; nil where no page is drawn.
-        let page: CGRect?
         /// The system keyboard's frame when it shows.
         let keyboard: CGRect?
     }
@@ -54,19 +51,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         let matches: (_ type: XCUIAccessibilityAuditType, _ element: XCUIElement, _ context: Context) -> Bool
     }
 
-    /// The app's own elements on the canvas: the boxes and the search
-    /// highlights (`RedactionOverlayView+Accessibility.swift`).
-    static let canvasLabelPrefixes = ["Redaction region", "Search highlight"]
-
     static var exclusions: [Exclusion] { [
-        Exclusion(id: "pageContent", screens: [.editorIdle, .editorBoxSelected, .beforeRedact, .searchMedium,
-                                      .searchLarge, .resultsPassing, .resultsFailed],
-                  types: .all) { _, element, context in
-            guard let page = context.page else { return false }
-            let label = element.label
-            return page.insetBy(dx: -1, dy: -1).contains(element.frame)
-                && !AccessibilityAuditUITests.canvasLabelPrefixes.contains { label.hasPrefix($0) }
-        },
         Exclusion(id: "drawingCaption", screens: [.editorIdle, .editorBoxSelected, .beforeRedact],
                   types: .dynamicType) { _, element, _ in
             element.identifier == "drawingCaption"
@@ -199,7 +184,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         app.launch()
         reach(screen, size)
         sleep(1)
-        let context = Context(screen: screen, page: pageFrame(on: screen), keyboard: keyboardFrame())
+        let context = Context(screen: screen, keyboard: keyboardFrame())
         attachScreenshot(named: "audit-\(name)")
         let tally = Tally()
         try app.performAccessibilityAudit(for: .all) { issue in
@@ -229,6 +214,11 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         let used = tally.excluded.keys.sorted().map { "\($0)=\(tally.excluded[$0]!)" }.joined(separator: ",")
         let ceiling = Self.ceilings[name] ?? [:]
         print("AUDIT case=\(name) done failed=\(tally.failed) excluded=\(used.isEmpty ? "-" : used) ceiling=\(ceiling.values.reduce(0, +))")
+        // A count under its ceiling is logged too, so slack left by a fix is seen
+        // and its row lowered before a new issue can take its place.
+        for type in ceiling.keys.sorted() where tally.found[type, default: 0] < ceiling[type]! {
+            print("AUDIT case=\(name) below type=\(type) found=\(tally.found[type, default: 0]) ceiling=\(ceiling[type]!)")
+        }
         let risen = tally.found.keys.sorted().filter { tally.found[$0]! > ceiling[$0, default: 0] }
         let said = risen.map { "\($0) \(tally.found[$0]!), ceiling \(ceiling[$0, default: 0])" }.joined(separator: "; ")
         XCTAssertTrue(risen.isEmpty, "The audit found more issues on \(name) than its ceiling: \(said). Each is on an AUDIT line.")
@@ -340,22 +330,6 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
     }
 
     // MARK: - The frames the exclusions read
-
-    /// PDFKit's scroll view is the tallest one on the editor and Search
-    /// screens; on the results screens the page is the redacted preview,
-    /// and only when it shows.
-    private func pageFrame(on screen: Screen) -> CGRect? {
-        switch screen {
-        case .home, .settings:
-            return nil
-        case .resultsPassing, .resultsFailed:
-            let preview = element("redactedPreview")
-            return preview.exists ? preview.frame : nil
-        default:
-            let all = app.scrollViews.allElementsBoundByIndex
-            return all.max(by: { $0.frame.height < $1.frame.height })?.frame
-        }
-    }
 
     private func keyboardFrame() -> CGRect? {
         let keyboard = app.keyboards.firstMatch
