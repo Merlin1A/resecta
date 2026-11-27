@@ -376,7 +376,8 @@ nonisolated func prepareApply(
             term: result.term,
             appliedAt: appliedAt,
             searchRecord: searchRecord, inkFitDegraded: result.inkFitDegraded,
-            uncorrectedReadingAddition: result.isUncorrectedReadingAddition
+            uncorrectedReadingAddition: result.isUncorrectedReadingAddition,
+            additionPlacedRect: region.normalizedRect
         )
     }
 

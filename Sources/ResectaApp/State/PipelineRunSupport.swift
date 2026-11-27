@@ -234,7 +234,10 @@ extension PipelineCoordinator {
     /// rides the Scan requests only (a typed search has nothing to subtract).
     /// Each request names its present regions that were placed for results
     /// Scan's uncorrected reading added, read from the audit, so the fact
-    /// holds after a later Scan, a later apply or a capped run.
+    /// holds after a later Scan, a later apply or a capped run; a box so
+    /// placed from an accepted nudge, which cites no search, is named on
+    /// every request. A box is named only while it is the box placed
+    /// (`isLeftOutAsAddition`).
     nonisolated static func appliedSearches(
         fromRegions regions: [Int: [RedactionRegion]],
         audit: [UUID: MatchAuditSnapshot],
@@ -250,13 +253,16 @@ extension PipelineCoordinator {
         }
         var groups: [AppliedSearchQuery: Group] = [:]
         var order: [AppliedSearchQuery] = []
+        var placedForAdditionsCitingNoSearch: Set<UUID> = []
         for (page, pageRegions) in regions.sorted(by: { $0.key < $1.key }) {
             for region in pageRegions {
-                guard let snapshot = audit[region.id],
-                      snapshot.origin == .search,
-                      let record = snapshot.searchRecord else { continue }
+                guard let snapshot = audit[region.id], snapshot.origin == .search else { continue }
+                let addition: Set<UUID> = isLeftOutAsAddition(region, snapshot) ? [region.id] : []
+                guard let record = snapshot.searchRecord else {
+                    placedForAdditionsCitingNoSearch.formUnion(addition)
+                    continue
+                }
                 let query = record.query
-                let addition: Set<UUID> = snapshot.uncorrectedReadingAddition ? [region.id] : []
                 if var group = groups[query] {
                     group.placedForAdditions.formUnion(addition)
                     group.appliedCount += 1
@@ -292,8 +298,15 @@ extension PipelineCoordinator {
                 appliedPages: group.appliedPages,
                 origin: .applied,
                 deselected: { if case .piiScan = query.kind { deselected } else { [] } }(),
-                placedForAdditions: group.placedForAdditions)
+                placedForAdditions: group.placedForAdditions.union(placedForAdditionsCitingNoSearch))
         }
+    }
+
+    /// A box placed for a result Scan's uncorrected reading added, and not
+    /// moved or resized since: its rect is still the one placed. Only such a
+    /// box is left out of the coverage check.
+    nonisolated static func isLeftOutAsAddition(_ region: RedactionRegion, _ snapshot: MatchAuditSnapshot) -> Bool {
+        snapshot.uncorrectedReadingAddition && snapshot.additionPlacedRect == region.normalizedRect
     }
 
     // MARK: - The sweep request
