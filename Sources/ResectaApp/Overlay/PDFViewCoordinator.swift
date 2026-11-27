@@ -15,11 +15,13 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
 
     weak var pdfView: PDFView?
     /// The region state. The coordinator sets itself as the state's canvas,
-    /// so the run door can ask whether a finger is down on a page.
+    /// so the run door can ask whether a finger is down on a page, and the
+    /// run entry probes every live canvas through it.
     var redactionState: RedactionState? {
         didSet {
             if oldValue !== redactionState, oldValue?.canvas === self { oldValue?.canvas = nil }
             redactionState?.canvas = self
+            redactionState?.probeLiveCanvases = { [weak self] in self?.boxPlaceProbeFailures() ?? [] }
         }
     }
     /// The settings a drawn page's plan is kept with (`noteDrawn`).
@@ -38,10 +40,10 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
             guard qualityCap != oldValue, let state = redactionState else { return }
             for (pageIndex, kept) in state.drawnPlans
             where kept.pageVersion == state.pageVersion(pageIndex) && kept.fromStoredRegions == true {
-                noteDrawn(pageIndex: pageIndex, regions: state.regions[pageIndex] ?? [])
+                noteDrawn(pageIndex: pageIndex, regions: state.regions[pageIndex] ?? [], drawn: false)
             }
             for (pageIndex, overlay) in activeOverlays {
-                noteDrawn(pageIndex: pageIndex, regions: state.regions[pageIndex] ?? [])
+                noteDrawn(pageIndex: pageIndex, regions: state.regions[pageIndex] ?? [], drawn: false)
                 overlay.setNeedsDisplay()
             }
         }
@@ -163,8 +165,9 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
             }
         }
 
-        // Scale change: the overlays resize with the view's transform and
-        // need nothing; the band's page frames move with the page.
+        // Scale change: every overlay held redraws its marks sized in
+        // screen points (`zoomChanged()`); the band's page frames move
+        // with the page.
         let scaleChangeObserver = NotificationCenter.default.addObserver(
             forName: .PDFViewScaleChanged,
             object: pdfView,
@@ -172,6 +175,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.requestPageFramePublish()
+                self?.activeOverlays.values.forEach { $0.zoomChanged() }
             }
         }
         observations.notices = [pageChangeObserver, scaleChangeObserver]
@@ -299,7 +303,11 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
 
         let overlay = RedactionOverlayView()
         overlay.pageIndex = pageIndex
-        overlay.pageRotation = page.rotation
+        // The app shows the crop box and never sets another display box, so
+        // the geometry's crop and the page size below read one box.
+        assert(PDFDisplayBox.cropBox == view.displayBox)
+        overlay.geometry = RunRecord.PageGeometry(page: page, box: view.displayBox)
+        overlay.pageSize = page.bounds(for: view.displayBox).size
         overlay.coordinator = self
         overlay.isUserInteractionEnabled = isDrawingEnabled
         overlay.isDrawingMode = isDrawingMode
@@ -332,6 +340,20 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         return search.livePreviewRects
     }
 
+    // MARK: - Box places (the canvas probe)
+
+    /// A canvas's probe answer when PDFKit first placed it: a failure is kept
+    /// on the page for the document, and the run refuses the page.
+    func recordBoxPlaceProbe(pageIndex: Int, passes: Bool) {
+        if !passes { redactionState?.canvasProbeFailures.insert(pageIndex) }
+    }
+
+    /// Probes every live canvas now: the pages whose canvas fails, or that
+    /// PDFKit has not yet placed.
+    func boxPlaceProbeFailures() -> Set<Int> {
+        Set(activeOverlays.compactMap { page, overlay in overlay.boxPlaceProbePasses() == true ? nil : page })
+    }
+
     func pdfView(_ view: PDFView,
                  willEndDisplayingOverlayView overlayView: UIView,
                  for page: PDFPage) {
@@ -342,6 +364,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     // MARK: - Region Management (called from overlay touch handlers)
 
     func addRegion(_ region: RedactionRegion, page: Int, undoManager: UndoManager?) {
+        assert(RedactionState.admitsEditorShare(region.normalizedRect))
         redactionState?.addRegion(region, page: page, undoManager: undoManager)
         refreshOverlay(for: page)
     }
@@ -393,22 +416,37 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// began; the mutators judge that no-op themselves (no step, no Redo
     /// re-armed, the output kept), and the resize is announced only when
     /// the rect changed.
-    func commitResize(_ id: UUID, page: Int, newRect: CGRect, undoManager: UndoManager?) {
-        if redactionState?.resizeRegion(id, page: page, newRect: newRect, undoManager: undoManager) == true {
+    func commitResize(_ id: UUID, page: Int, newRect: CGRect, drawnPageRect: CGRect? = nil,
+                      undoManager: UndoManager?) {
+        assert(RedactionState.admitsEditorShare(newRect))
+        if redactionState?.resizeRegion(id, page: page, newRect: newRect, undoManager: undoManager,
+                                        drawnPageRect: drawnPageRect) == true {
             UIAccessibility.post(notification: .announcement, argument: Self.commitAnnouncement(.resized))
         }
         refreshOverlay(for: page)
     }
 
     // Commit region move after drag ends.
-    func commitMove(_ id: UUID, page: Int, newRect: CGRect, undoManager: UndoManager?) {
-        redactionState?.moveRegion(id, page: page, newRect: newRect, undoManager: undoManager)
+    func commitMove(_ id: UUID, page: Int, newRect: CGRect, drawnPageRect: CGRect? = nil,
+                    undoManager: UndoManager?) {
+        assert(RedactionState.admitsEditorShare(newRect))
+        redactionState?.moveRegion(id, page: page, newRect: newRect, undoManager: undoManager,
+                                   drawnPageRect: drawnPageRect)
         refreshOverlay(for: page)
     }
 
     /// Commit a batch move of multiple regions on the same page.
-    func commitMoveMultiple(_ moves: [(id: UUID, newRect: CGRect)], page: Int, undoManager: UndoManager?) {
-        redactionState?.moveRegions(moves, page: page, undoManager: undoManager)
+    func commitMoveMultiple(_ moves: [(id: UUID, newRect: CGRect)], page: Int,
+                            drawnPageRects: [UUID: CGRect] = [:], undoManager: UndoManager?) {
+        #if DEBUG
+        // A group whose union lay past the page before the move (a member
+        // stored past an edge) keeps that excess: each member is held to it.
+        let ids = Set(moves.map(\.id))
+        let before = (redactionState?.regions[page] ?? []).filter { ids.contains($0.id) }.map(\.normalizedRect)
+        let excess = before.dropFirst().reduce(before.first) { $0?.union($1) }.map(RedactionState.excessPastThePage) ?? 0
+        for move in moves { assert(RedactionState.admitsEditorShare(move.newRect, slack: excess)) }
+        #endif
+        redactionState?.moveRegions(moves, page: page, undoManager: undoManager, drawnPageRects: drawnPageRects)
         refreshOverlay(for: page)
     }
 
@@ -487,7 +525,10 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// the quality a run started now uses (`runQuality`, the run's own
     /// function, under `qualityCap`). No user switch exists yet, so the switch
     /// is passed off, as at run entry.
-    func noteDrawn(pageIndex: Int, regions: [RedactionRegion]) {
+    /// `drawn` is false when a change of the cap re-keys a kept plan: the
+    /// plan is made again, but the quality the page was shown at stays
+    /// until the page is drawn.
+    func noteDrawn(pageIndex: Int, regions: [RedactionRegion], drawn isDrawn: Bool = true) {
         guard let state = redactionState, let settings = settingsState,
               let page = documentState?.sourceDocument?.page(at: pageIndex) else { return }
         let cropBox = page.bounds(for: .cropBox).size
@@ -500,6 +541,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
             .stamped(pageVersion: state.pageVersion(pageIndex),
                      fromStoredRegions: regions == state.regions[pageIndex] ?? [])
         if state.drawnPlans[pageIndex] != drawn { state.drawnPlans[pageIndex] = drawn }
+        if isDrawn, state.shownDPIs[pageIndex] != quality { state.shownDPIs[pageIndex] = quality }
     }
 
     // MARK: - Overlay Refresh

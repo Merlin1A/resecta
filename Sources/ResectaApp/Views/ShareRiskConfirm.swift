@@ -155,7 +155,7 @@ extension DocumentEditorView {
     static let shareIncompleteListHeader = "These checks did not run in full:"
 
     /// One fact line per row, composed from the check's title, the outcome
-    /// and the 1-based pages — "Terms in Text & Bytes: needs review on page
+    /// and the 1-based pages — "Boxed Text in the File: needs review on page
     /// 2" — so the sheet stays content-free: no engine sentence (one of
     /// them names a font) and no matched text.
     static func confirmFactLine(layer: LayerResult, outcome: String) -> String {
@@ -192,13 +192,19 @@ extension DocumentEditorView {
             if CouldNotVerifyWarn.matches(layer) {
                 return confirmFactLine(layer: layer, outcome: "could not verify")
             }
-            if layer.status.isFail || layer.status.isAttention, layer.couldNotVerifyPart != nil {
-                let title = VerificationRowModel.title(for: layer)
-                let location = VerificationRowModel.pageLocation(layer.couldNotVerifyPartPages).map { " \($0)" } ?? ""
-                return "\(title): could not verify\(location)"
-            }
-            return nil
+            return couldNotVerifyPartLine(layer: layer)
         }
+    }
+
+    /// The line for the part a failed or needs-review check could not read,
+    /// its pages the part's own, never the issue's: "OCR Check: could not
+    /// verify on page 2". Nil for any other result. The results screen's
+    /// row for that part reads the same line.
+    static func couldNotVerifyPartLine(layer: LayerResult) -> String? {
+        guard layer.status.isFail || layer.status.isAttention, layer.couldNotVerifyPart != nil else { return nil }
+        let title = VerificationRowModel.title(for: layer)
+        let location = VerificationRowModel.pageLocation(layer.couldNotVerifyPartPages).map { " \($0)" } ?? ""
+        return "\(title): could not verify\(location)"
     }
 
     /// Skip-fact line for the SKIPPED confirm family; the sheet draws the

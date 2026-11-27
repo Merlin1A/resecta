@@ -89,7 +89,11 @@ struct ResectaApp: App {
     ///   after the launch-time clear. It also clears Verify Before
     ///   Export back to its default (on): a test that turns it off and
     ///   stops before its tearDown restores it would otherwise leave every
-    ///   later run on that simulator at "Verification Skipped".
+    ///   later run on that simulator at "Verification Skipped". And it
+    ///   clears the stored fill colour and export quality, so a test never
+    ///   runs at a colour or quality an earlier launch chose.
+    /// --seedExportQuality=<150|200|300>: Write that export quality AFTER
+    ///   the --uitesting clear (`DebugSeedOptions`).
     /// --keepVerifySetting: With --uitesting, keep the stored Verify Before
     ///   Export value: for a test that turned it off in Settings and
     ///   relaunches to run with it off.
@@ -119,6 +123,11 @@ struct ResectaApp: App {
             if !CommandLine.arguments.contains("--keepVerifySetting") {
                 defaults.removeObject(forKey: "autoVerify")
             }
+            defaults.removeObject(forKey: "fillColor")
+            defaults.removeObject(forKey: "exportDPI")
+        }
+        if let quality = DebugSeedOptions.parse(arguments: CommandLine.arguments).exportQuality {
+            defaults.set(quality, forKey: "exportDPI")
         }
         // The first-time line: a test launch sets its flag, so no suite meets
         // the line, unless it asks for a fresh one or for the stored value.
@@ -174,6 +183,12 @@ struct ResectaApp: App {
         // foot (Scripts/generate_uitest_legal.py): a page taller than
         // Letter, whose foot the bottom controls cover at fit zoom.
         "--legalDoc": "uitest_legal",
+        // One unturned Letter page, and one page with an offset crop box shown
+        // turned a quarter, each with one word off the centre in a clear
+        // block (Scripts/generate_uitest_clear_page.py): where a result is
+        // framed on a turned page.
+        "--clearPageDoc": "uitest_clear_page",
+        "--clearPageTurnedDoc": "uitest_clear_page_turned",
     ]
 
     /// The `--loadTestDocument` fixture name for a launch-argument list.
@@ -270,6 +285,7 @@ struct ResectaApp: App {
         .redactionError(.boxCannotShowLength(pageIndex: 0)),
         .redactionError(.bitmapCreationFailed(pageIndex: 0)),
         .redactionError(.fillVerificationFailed(pageIndex: 0)),
+        .redactionError(.boxPlaceUnconfirmed(pageIndex: 0)),
         .redactionError(.renderTimeout(pageIndex: 0)),
         .redactionError(.pageTooLarge(pageIndex: 0)),
         .redactionError(.pageSidesNotAsRecorded(pageIndex: 0)),
@@ -305,6 +321,7 @@ struct ResectaApp: App {
             case .boxCannotShowLength: "redactionError.boxCannotShowLength"
             case .bitmapCreationFailed: "redactionError.bitmapCreationFailed"
             case .fillVerificationFailed: "redactionError.fillVerificationFailed"
+            case .boxPlaceUnconfirmed: "redactionError.boxPlaceUnconfirmed"
             case .renderTimeout: "redactionError.renderTimeout"
             case .pageTooLarge: "redactionError.pageTooLarge"
             case .pageSidesNotAsRecorded: "redactionError.pageSidesNotAsRecorded"
@@ -513,6 +530,19 @@ struct ResectaApp: App {
                                             named: sampleName,
                                             documentState: ws.documentState,
                                             redactionState: ws.redactionState)
+                                    }
+                                    // The editor's seeds (`DebugSeedOptions`),
+                                    // on any launch that loads a document:
+                                    // hand boxes stored at their shares as
+                                    // given, and the run's quality cap.
+                                    let editorSeeds = DebugSeedOptions.parse(arguments: launchArguments)
+                                    for box in editorSeeds.handBoxesAt {
+                                        ws.redactionState.addRegion(
+                                            RedactionRegion(id: UUID(), normalizedRect: box.rect, source: .manual),
+                                            page: box.page, undoManager: nil)
+                                    }
+                                    if let cap = editorSeeds.runQualityCap {
+                                        ws.coordinator.dpiCap = cap
                                     }
                                     // `--seedVerifiedReport=<name>`: the results
                                     // screen on a forged report
