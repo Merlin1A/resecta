@@ -1,6 +1,7 @@
 import XCTest
 
-/// A staged term chip in Multi-term mode: its remove control is its own
+/// A staged term chip in Multi-term mode: its text is read as the term
+/// and its match count; its remove control is its own
 /// button, read as "Remove ‹term›"; a tap on the chip's text removes
 /// nothing; one removal leaves the other terms; and at the largest text
 /// size the remove button is still hittable. Terms are staged as a user
@@ -73,6 +74,16 @@ nonisolated final class SearchChipNameUITests: XCTestCase {
             XCTAssertEqual(button.label, "Remove \(term)", "The remove button for \(term) reads \"\(button.label)\".")
         }
         attachScreenshot(named: "chip-remove-names")
+    }
+
+    func testChipTextSpokenNameIsTermAndCount() {
+        launch()
+        stage(Self.terms)
+        for term in Self.terms {
+            let name = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^\\Q\(term)\\E, [0-9]+ match(es)?$")).firstMatch
+            XCTAssertTrue(name.waitForExistence(timeout: 5),
+                          "No text reads \"\(term), N matches\"; the labels naming \(term) are \(labels(naming: term)).")
+        }
     }
 
     func testChipTapRemovesNothing() {
