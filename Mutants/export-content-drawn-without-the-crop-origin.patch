@@ -1,0 +1,18 @@
+Property: The run draws the page's content at its place in the crop box, so nothing a fill should cover stands beside it.
+Area: the run's picture of a page whose crop box does not start at zero
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCases5And8TurnedSeededAndSearchBoxesAt150; ResectaAppUITests/CanvasSeenIsStoredUITests testCase9SeededBoxOnTheSecondPageAt150; ResectaAppUITests/CanvasSeenIsStoredUITests testCase10ThreeQuarterTurnSeededAndSearchBoxesAt150
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+index 722201fc6..2e8f6a5e0 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+@@ -704,6 +704,7 @@ public final class PageRasterizer: @unchecked Sendable {
+         let signpostState = pageRasterizerSignposter.beginInterval(
+             "drawPDFPage", id: signpostID, "page=\(pageIndex) dpi=\(Int(dpi))"
+         )
++        ctx.translateBy(x: cropBox.minX, y: cropBox.minY)
+         ctx.drawPDFPage(cgPage)
+         pageRasterizerSignposter.endInterval("drawPDFPage", signpostState)
+ 

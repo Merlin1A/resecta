@@ -1,0 +1,20 @@
+Property: The editor draws at the run's quality, the setting under the run's cap, not at the setting alone.
+Area: the kept plan's quality
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase15TheCapIsTheRunsQuality
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index f0be8b182..8f931772d 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+@@ -543,8 +543,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+               let page = documentState?.sourceDocument?.page(at: pageIndex) else { return }
+         let cropBox = page.bounds(for: .cropBox).size
+         // Nil where the run refuses the page for its size; no run fills it.
+-        let quality = runQuality(chosenDPI: settings.exportDPI, dpiCap: qualityCap, cropBox: cropBox,
+-                                 rotation: page.rotation) ?? min(settings.exportDPI, qualityCap)
++        let quality = settings.exportDPI
+         let drawn = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
+                               rotation: page.rotation, switchOn: false,
+                               exportDPI: quality, fillColor: settings.fillColor)
