@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/PipelineCoordinatorRunSettingsTests recordTakesTheS
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RunInputs.swift b/Sources/ResectaApp/State/RunInputs.swift
-index b6f1703..acd97f5 100644
+index 84588cc8e..21dc368a9 100644
 --- a/Sources/ResectaApp/State/RunInputs.swift
 +++ b/Sources/ResectaApp/State/RunInputs.swift
-@@ -39,7 +39,7 @@ enum RunInputs {
+@@ -43,7 +43,7 @@ enum RunInputs {
                  guard let sides = geometry[page] else { return RunRecord.Page(pageIndex: page, regions: drawn) }
                  return RunRecord.Page(pageIndex: page, regions: drawn,
                                        geometry: sides, geometryAtStore: geometryAtStore[page],
--                                      switchOn: snapshot.boxesAcrossColumn, read: reads[page])
-+                                      switchOn: false, read: reads[page])
+-                                      switchOn: snapshot.boxesAcrossColumn, read: reads[page],
++                                      switchOn: false, read: reads[page],
+                                       shownDPI: shownDPIs[page])
              })
      }
- 
