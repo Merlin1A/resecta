@@ -1049,7 +1049,7 @@ with its reason and the mutant that is caught in its place.
 | `box-layers-no-pass-at-gesture-end.patch` | A gesture's end asks for a pass over every box, which drops the lifted look and puts a cancelled box back. | ResectaAppTests/BoxLayerHostTests moveEndGivesAFullPass(cancel:) |
 | `box-layers-actions-left-on.patch` | No layer the host makes moves with an animation. | ResectaAppTests/BoxLayerHostTests everyLayerIsQuiet |
 | `box-layers-pass-through-layout-subviews.patch` | A pass runs in the container's layout, never through the view's layoutSubviews. | ResectaAppTests/BoxLayerHostTests tenMarksOnePass |
-| `box-layers-join-not-followed.patch` | A touch applies, with the moved boxes, every box whose plan box it changes, so a neighbour follows when a join forms or breaks. | ResectaAppTests/BoxLayerHostTests breakingAJoinAppliesTheOther |
+| `box-layers-join-not-followed.patch` | A touch applies, with the moved boxes, every box whose plan box it changes, so a neighbour follows when a join forms or breaks. | ResectaAppTests/BoxLayerHostTests breakingAJoinAppliesTheOther; ResectaAppTests/BoxLayerHostTests breakingARealJoinAppliesTheOther |
 | `box-layers-group-move-lifted.patch` | A group move lifts nothing: its boxes stay in their own groups, each veil in the veils' group once. | ResectaAppTests/BoxLayerHostTests groupMoveAppliesTheThree |
 | `box-layers-not-clipped.patch` | The boxes' container clips to the overlay, so a veil moved out to the pixel lines draws nothing past the page. | ResectaAppTests/BoxLayerHostTests containerClipsToTheOverlay |
 | `box-layers-map-without-screen-scale.patch` | The map to the device's pixels is the view's map to its window times the screen's scale. | ResectaAppTests/BoxLayerHostTests veilOnTheDeviceLines |
