@@ -46,6 +46,7 @@ nonisolated final class CanvasSharpAtZoomUITests: XCTestCase {
         tap(CGPoint(x: white.minX + 5, y: white.midY))
         sleep(1)
         try centreTheBox()
+        putTheBoxAtRest()
 
         let fit = try XCTUnwrap(try read(), "the box at fit")
         let fitWidth = fit.width(step: 40)
@@ -65,6 +66,7 @@ nonisolated final class CanvasSharpAtZoomUITests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(zoom, 4, String(format: "the zoom reached %.2f x fit after %d pinches", zoom, pinches))
 
+        putTheBoxAtRest()
         let deep = try XCTUnwrap(try read(), "the box at the deep zoom")
         keepScreenshot("box-at-rest-deep-zoom")
         for (name, eight, forty) in [("left", deep.eight.left, deep.forty.left), ("right", deep.eight.right, deep.forty.right),
@@ -167,6 +169,22 @@ private extension CanvasSharpAtZoomUITests {
     }
 
     nonisolated func tap(_ p: CGPoint) { point(p).tap() }
+
+    /// Leaves no box selected, so the box is read at rest: a selected box's
+    /// handles sit on its sides, and the scan through its middle would read
+    /// a side's handle in place of its line. While the selection bar shows,
+    /// a tap on the canvas's top-left corner, well clear of the centred box,
+    /// clears it.
+    nonisolated func putTheBoxAtRest() {
+        let selected = app.descendants(matching: .any).matching(identifier: "selectionBarCount").firstMatch
+        for _ in 0..<2 where selected.exists {
+            let area = canvasArea()
+            tap(CGPoint(x: area.minX + 20, y: area.minY + 20))
+            _ = selected.waitForNonExistence(timeout: 3)
+        }
+        XCTAssertFalse(selected.exists, "the box is still selected: its handles would be read as its sides")
+        sleep(1)
+    }
 
     /// The canvas a box is read on: the page's scroll view, short of the
     /// navigation bar and the editor's bars, whose glyphs can be teal too.
