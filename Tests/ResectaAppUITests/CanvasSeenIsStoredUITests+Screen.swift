@@ -79,13 +79,22 @@ nonisolated extension CanvasSeenIsStoredUITests {
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "the menu has no Settings row")
         settings.tap()
         // Settings opens as a half sheet; the quality's row lies below Redaction Boxes, out of sight until scrolled to.
-        let picker = app.buttons["Output quality in dots per inch"].firstMatch
+        // Its menu picker is matched by label at any element type: as a Button it matched nothing on a run whose
+        // frames show the row on screen.
+        let rowLabel = NSPredicate(format: "label == %@ OR label == %@", "Output quality in dots per inch", "Output Quality")
+        let picker = app.descendants(matching: .any).matching(rowLabel).firstMatch
         let list = app.descendants(matching: .any)["settingsView"]
         XCTAssertTrue(list.waitForExistence(timeout: 10), "Settings did not open")
         for _ in 0..<8 where !(picker.exists && picker.isHittable) { list.swipeUp(velocity: .slow) }
+        if !picker.exists {
+            let near = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS %@", "quality", "DPI"))
+            print("WITNESS Settings' rows named for quality: "
+                  + "\(near.allElementsBoundByIndex.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" })")
+        }
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "Settings shows no output quality")
         picker.tap()
-        let choice = app.buttons["\(quality) DPI"].firstMatch
+        let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(quality) DPI")).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 5), "the quality \(quality) is not offered")
         choice.tap()
         let done = app.buttons["Done"].firstMatch
@@ -230,6 +239,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
     /// the range from either side (a pinch of 2 lands near 1.8, and three of them
     /// overshoot). With `shownHeight`, the floor is also the scale that shows
     /// `rect` that many screen points high (a found box's tag on a turned page).
+    /// No view zooms past `pinchCeiling`: a floor above it fails, naming the ceiling.
     /// A pinch loses the first part of its scale before the view
     /// follows, about 0.1 of the scale's log, and a pinch asked for less moves
     /// nothing: each asks for that much more, as the pinch before it lost. A
@@ -241,14 +251,17 @@ nonisolated extension CanvasSeenIsStoredUITests {
         let band = visibleBand(view)
         let low = max(readOut.fit * Self.zoom, shownHeight / rect.height)
         let high = min((band.width - 2 * Self.windowMargin) / rect.width,
-                       (band.height - 2 * Self.windowMargin) / rect.height)
+                       (band.height - 2 * Self.windowMargin) / rect.height, Self.pinchCeiling)
+        guard low * 1.03 < Self.pinchCeiling else {
+            throw failure("\(rect) needs scale \(low) in the \(view), past the ceiling \(Self.pinchCeiling)")
+        }
         guard high > low * 1.03 else {
             throw failure("\(rect) with its margin does not fit the \(view)'s band \(band) at \(low / readOut.fit) x fit")
         }
         let aim = min((low * high).squareRoot(), low * 1.2)
         var reached: [String] = []
         var lost: CGFloat = 0.1
-        for _ in 0..<12 where readOut.scale < low * 0.999 || readOut.scale > high {
+        for _ in 0..<12 where readOut.scale < low * 0.999 || readOut.scale > high + 0.001 {
             let want = log(aim / readOut.scale)
             let ask = min(log(2), max(log(0.5), want + (want >= 0 ? lost : -lost)))
             let before = readOut.scale
@@ -262,7 +275,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
         }
         print("WITNESS the \(view)'s pinches reached \(reached) x fit; wanted \(low / readOut.fit) to \(high / readOut.fit); "
               + "the last pinch lost \(String(format: "%.3f", lost)) of the scale's log")
-        guard readOut.scale >= low * 0.999, readOut.scale <= high else {
+        guard readOut.scale >= low * 0.999, readOut.scale <= high + 0.001 else {
             throw failure("the \(view) reached \(readOut.scale / readOut.fit) x fit (scale \(readOut.scale)), "
                           + "not between \(low / readOut.fit) x and \(high / readOut.fit) x")
         }

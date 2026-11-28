@@ -30,6 +30,11 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     static let deviceScale: CGFloat = 3
     /// Each view is read at this many times its fit, or more.
     static let zoom: CGFloat = 4
+    /// The most either view zooms in: PDFKit's default `maxScaleFactor`. The app sets none
+    /// (PDFDocumentView.swift:209-210, where `FitFlooredPDFView` pins only the floor;
+    /// CanvasFraming.swift:46 caps its own zoom by it). A lower default on a later iOS turns
+    /// a case that needs more red; it never lets one pass unread.
+    static let pinchCeiling: CGFloat = 5
     /// The tolerance, for boxes drawn as layers: two device pixels in each view, at the scale read.
     static let tolerancePixels: CGFloat = 2
     /// Paper, and the step from it: 20 of 255 in the editor (the veil over white
@@ -62,7 +67,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     /// box: the rows at 25, 50 and 75 % and the columns at 50, 70 and 90 % of its
     /// width. Turned a quarter, the tag stands beside the box's right side from
     /// its top; turned three quarters, beside its left side from its bottom. There
-    /// the box is read at least twice the tag's reach high on screen
+    /// the box is read so high on screen that the tag ends by 60 % of its height
     /// (`shownHeight(found:)`), and the rows stand at 70, 80 and 90 % of its height
     /// from the tag's end, past the tag; the columns at 25, 50 and 75 %.
     static func foundScans(on page: Page) -> Scans {
@@ -73,9 +78,13 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         }
     }
 
-    /// The height on screen, in points, a found box is read at in the editor: twice
-    /// the tag's reach on a turned page; unturned, the zoom's own floor.
-    static func shownHeight(found page: Page) -> CGFloat { page.turn == 0 ? 0 : 2 * tagReach }
+    /// The height on screen, in points, a found box is read at in the editor. On a turned
+    /// page, the height at which the tag ends by 60 % of it, a tenth short of the first row
+    /// (57 points); unturned, the zoom's own floor. The turned cases' words are 12 page points
+    /// high, so `pinchCeiling` shows them 60 points high: 3 points to spare.
+    /// `tagClearOfTheRows` reads the tag's end on every run, so a tag that takes those
+    /// 3 points turns the case red.
+    static func shownHeight(found page: Page) -> CGFloat { page.turn == 0 ? 0 : tagReach / 0.6 }
 
     // MARK: - The fixtures' literals (pinned by the fixtures' and the edges' host tests)
 
