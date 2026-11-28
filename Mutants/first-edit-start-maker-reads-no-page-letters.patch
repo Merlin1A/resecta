@@ -5,12 +5,12 @@ Must go red: RedactionEngineTests/FirstEditStartTests aLetterOfAnotherLineInTheP
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
-index b0daac120..15d5ea27c 100644
+index cffb64db7..3887fb1d4 100644
 --- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
-@@ -229,7 +229,7 @@ private struct Maker {
+@@ -231,7 +231,7 @@ private struct Maker {
          let members = made.regions
-         let paint = made.box.paint
+         let paint = made.box.defaultWidth == .taken ? made.fallback?.paint ?? made.box.paint : made.box.paint
          let oneLine = members.count > 1
 -            && FirstEditStartRule.oneLineBox(rows: made.rowTights, paint: paint, pageLetters: pageLetters)
 +            && FirstEditStartRule.oneLineBox(rows: made.rowTights, paint: paint, pageLetters: [])
