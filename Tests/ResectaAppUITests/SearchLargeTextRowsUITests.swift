@@ -198,6 +198,35 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         }
     }
 
+    /// Two result rows drawn whole as the sheet opens at the large detent:
+    /// each starts at or below the foot of the result chevrons (the top
+    /// area's lowest control) and ends at or above the list's foot (the
+    /// footer sits below the list). The frames read are attached and
+    /// logged, so a run shows the numbers.
+    private func assertTwoRowsDrawnWhole(file: StaticString = #filePath, line: UInt = #line) {
+        let next = app.buttons["resultNavNext"]
+        let list = searchResultsList
+        XCTAssertTrue(next.exists && list.exists, "No Next result or no list to measure.", file: file, line: line)
+        let firstTwo = rows.allElementsBoundByIndex.prefix(2).map { $0.frame }
+        XCTAssertEqual(firstTwo.count, 2, "Fewer than two result rows on the sheet.", file: file, line: line)
+        let top = max(topArea.exists ? topArea.frame.maxY : 0, next.frame.maxY)
+        let foot = list.frame.maxY
+        let report = "AX5 large detent: window \(app.windows.firstMatch.frame); top area \(topArea.frame); "
+            + "Next \(next.frame); list \(list.frame); rows "
+            + firstTwo.map { "y \($0.minY)-\($0.maxY)" }.joined(separator: ", ")
+        print("LARGEST SIZE ROWS MEASURED \(report)")
+        let attachment = XCTAttachment(string: report)
+        attachment.name = "largest-size-large-detent-rows"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        for (i, frame) in firstTwo.enumerated() {
+            XCTAssertGreaterThanOrEqual(frame.minY, top - 1,
+                                        "Row \(i + 1) starts at \(frame.minY), above the chevrons' foot at \(top).", file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.maxY, foot + 1,
+                                     "Row \(i + 1) ends at \(frame.maxY), below the list's foot at \(foot).", file: file, line: line)
+        }
+    }
+
     private func assertNoClippedText() throws {
         try app.performAccessibilityAudit(for: .textClipped)
     }
@@ -209,6 +238,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         attachScreenshot(named: "largest-size-large-detent")
         XCTAssertGreaterThanOrEqual(hittable, 2, "At the large detent \(hittable) result rows are hittable; two are needed.")
         assertResultChevronsShowWithoutAScroll()
+        assertTwoRowsDrawnWhole()
     }
 
     func testLargestSize_mediumDetent_oneResultRowHittable() {
