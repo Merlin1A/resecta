@@ -133,4 +133,40 @@ struct SwitchThroughTheRecordTests {
         }
         #expect(atEntry.defaultFallbacks == fromCropBox.defaultFallbacks)
     }
+
+    @Test("With the switch off, the editor's kept plan draws each box painted with its default band with the line margin kept as its fallback")
+    func keptPlanDrawsTheLineMargin() async throws {
+        let document = try M.document(Self.lines)
+        let data = try #require(document.dataRepresentation())
+        let reopened = try #require(PDFDocument(data: data))
+        defer { withExtendedLifetime(reopened) {} }
+        let page = try #require(reopened.page(at: 0))
+        var found = try await M.results(.text("Quentin Ashby", options: SearchOptions()), in: reopened)
+        found += try await M.results(.text("Mara Lindqvist", options: SearchOptions()), in: reopened)
+        let regions = found.map { RedactionRegion(placing: $0) }
+        let read = try await RunRecordPageReadTests.read(data)
+        let cropBox = page.bounds(for: .cropBox).size
+        let made = try #require(RunRecord.Page.makePlanAndInputs(
+            regions: regions.map(RunRecord.DrawnRegion.init(region:)), cropBox: cropBox, rotation: page.rotation,
+            switchOn: false, read: read, source: RunRecord.planSource))
+        let taken = made.fallbacks.keys.filter { made.plan.boxes[$0].defaultWidth == .taken }
+        try #require(!taken.isEmpty, "the page has a band taken, so the case means something")
+        let kept = DrawnPlan(pageIndex: 0, regions: regions, cropBox: cropBox, rotation: page.rotation,
+                             switchOn: false, exportDPI: 300, fillColor: .black, read: read)
+        #expect(kept.plan == made.plan, "the kept plan is the run's plan; only what is drawn of it differs")
+        let w = Double(made.plan.widthSixtyFourths), h = Double(made.plan.heightSixtyFourths)
+        func share(_ r: PageRect64) -> CGRect {
+            CGRect(x: Double(r.minX) / w, y: Double(r.minY) / h,
+                   width: Double(r.maxX - r.minX) / w, height: Double(r.maxY - r.minY) / h)
+        }
+        try #require(kept.boxes.count == made.plan.boxes.count)
+        for (index, box) in made.plan.boxes.enumerated() {
+            let drawn = taken.contains(index) ? try #require(made.fallbacks[index]) : box
+            #expect(kept.boxes[index].paint == share(drawn.paint), "box \(index)")
+            #expect(kept.boxes[index].outline == share(box.tight), "box \(index)")
+            #expect(kept.boxes[index].regionIDs == box.regionIDs, "box \(index)")
+        }
+        #expect(taken.contains { kept.boxes[$0].paint != share(made.plan.boxes[$0].paint) },
+                "a taken band reaches past its line margin, so what is drawn moved")
+    }
 }

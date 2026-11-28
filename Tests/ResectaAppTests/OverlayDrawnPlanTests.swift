@@ -316,6 +316,44 @@ struct OverlayDrawnPlanTests {
         #expect(kept.boxes.count == 1)
     }
 
+    @Test("A change of the switch keeps each page's plan again under the new switch, on screen or not")
+    func aSwitchChangeKeepsThePlansAgain() async throws {
+        let pdf = try Self.document()
+        let state = RedactionState()
+        let region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.5, y: 0.6, width: 0.2, height: 0.03), source: .manual)
+        state.regions[0] = [region]
+        let coordinator = try await Self.coordinator(pdf, state, suite: "OverlayDrawnPlanTests.aSwitchChange")
+        let settings = try #require(coordinator.settingsState)
+        let read = try #require(coordinator.documentState?.pageReads[0])
+        let page = try #require(pdf.page(at: 0))
+        func expected(_ switchOn: Bool) -> DrawnPlan {
+            DrawnPlan(pageIndex: 0, regions: [region], cropBox: page.bounds(for: .cropBox).size,
+                      rotation: page.rotation, switchOn: switchOn, exportDPI: 300, fillColor: settings.fillColor,
+                      read: read)
+                .stamped(pageVersion: state.pageVersion(0), fromStoredRegions: true)
+        }
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 300, height: 420))
+        view.document = pdf
+        let overlay = try #require(coordinator.pdfView(view, overlayViewFor: page))
+        coordinator.noteDrawn(pageIndex: 0, regions: [region])
+        #expect(state.drawnPlans[0] == expected(false))
+        settings.boxesAcrossColumn = true
+        coordinator.switchOn = true
+        #expect(state.drawnPlans[0] == expected(true), "the page on screen keeps its plan under the switch now")
+        coordinator.pdfView(view, willEndDisplayingOverlayView: overlay, for: page)
+        settings.boxesAcrossColumn = false
+        coordinator.switchOn = false
+        #expect(state.drawnPlans[0] == expected(false), "a page off screen is kept under the switch now too")
+    }
+
+    @Test("Source pin: the editor's view hands the coordinator the switch on each update")
+    func theViewHandsOnTheSwitch() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ResectaApp/Views/PDFDocumentView.swift"), encoding: .utf8)
+        #expect(source.contains("coordinator.switchOn = settingsState.boxesAcrossColumn"))
+    }
+
     @Test("Source pin: the editor's view hands the coordinator the run's cap")
     func theViewHandsOnTheCap() throws {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
