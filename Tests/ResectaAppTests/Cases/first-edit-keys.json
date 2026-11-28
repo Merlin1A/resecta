@@ -1,0 +1,1338 @@
+{
+ "rule": "first-edit",
+ "units": "sixty-fourths of a point, origin bottom-left; painted rects in whole pixels, rows from the bottom",
+ "cases": [
+  {
+   "id": "key-1-first-press",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "name",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 3456,
+         "minY": 41437,
+         "maxX": 8627,
+         "maxY": 42252
+        },
+        "paint": {
+         "minX": 3374,
+         "minY": 41386,
+         "maxX": 8831,
+         "maxY": 42422
+        }
+       }
+      }
+     ],
+     "selected": [
+      "name"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "name",
+      "rect": {
+       "minX": 3438,
+       "minY": 41386,
+       "maxX": 8895,
+       "maxY": 42422
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "name": {
+      "minX": 3374,
+      "minY": 41386,
+      "maxX": 8831,
+      "maxY": 42422
+     }
+    }
+   }
+  },
+  {
+   "id": "key-2-undo",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "name",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 3456,
+         "minY": 41437,
+         "maxX": 8627,
+         "maxY": 42252
+        },
+        "paint": {
+         "minX": 3374,
+         "minY": 41386,
+         "maxX": 8831,
+         "maxY": 42422
+        }
+       }
+      }
+     ],
+     "selected": [
+      "name"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": true
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "name",
+      "rect": {
+       "minX": 3456,
+       "minY": 41437,
+       "maxX": 8627,
+       "maxY": 42252
+      },
+      "anchored": true
+     }
+    ],
+    "undoSteps": 0,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "name": {
+      "minX": 3374,
+      "minY": 41386,
+      "maxX": 8831,
+      "maxY": 42422
+     }
+    }
+   }
+  },
+  {
+   "id": "key-3-second-press-in-the-run",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "name",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 3456,
+         "minY": 41437,
+         "maxX": 8627,
+         "maxY": 42252
+        },
+        "paint": {
+         "minX": 3374,
+         "minY": 41386,
+         "maxX": 8831,
+         "maxY": 42422
+        }
+       }
+      }
+     ],
+     "selected": [
+      "name"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      },
+      {
+       "key": "right",
+       "inRun": true
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "name",
+      "rect": {
+       "minX": 3502,
+       "minY": 41386,
+       "maxX": 8959,
+       "maxY": 42422
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved",
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "name": {
+      "minX": 3374,
+      "minY": 41386,
+      "maxX": 8831,
+      "maxY": 42422
+     }
+    }
+   }
+  },
+  {
+   "id": "key-3b-second-press-after-the-run",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "name",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 3456,
+         "minY": 41437,
+         "maxX": 8627,
+         "maxY": 42252
+        },
+        "paint": {
+         "minX": 3374,
+         "minY": 41386,
+         "maxX": 8831,
+         "maxY": 42422
+        }
+       }
+      }
+     ],
+     "selected": [
+      "name"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      },
+      {
+       "key": "right",
+       "inRun": false
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "name",
+      "rect": {
+       "minX": 3502,
+       "minY": 41386,
+       "maxX": 8959,
+       "maxY": 42422
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 2,
+    "results": [
+     "moved",
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "name": {
+      "minX": 3374,
+      "minY": 41386,
+      "maxX": 8831,
+      "maxY": 42422
+     }
+    }
+   }
+  },
+  {
+   "id": "key-4-held-at-the-edge",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "edge",
+       "rect": {
+        "minX": 38000,
+        "minY": 30000,
+        "maxX": 39100,
+        "maxY": 30600
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 38000,
+         "minY": 30000,
+         "maxX": 39100,
+         "maxY": 30600
+        },
+        "paint": {
+         "minX": 37900,
+         "minY": 29950,
+         "maxX": 39250,
+         "maxY": 30700
+        }
+       }
+      }
+     ],
+     "selected": [
+      "edge"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      },
+      {
+       "key": "right",
+       "inRun": true
+      },
+      {
+       "key": "right",
+       "inRun": true
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "edge",
+      "rect": {
+       "minX": 38000,
+       "minY": 30000,
+       "maxX": 39100,
+       "maxY": 30600
+      },
+      "anchored": true
+     }
+    ],
+    "undoSteps": 0,
+    "results": [
+     "held",
+     "held",
+     "held"
+    ],
+    "runOpen": false,
+    "start": {
+     "edge": {
+      "minX": 37900,
+      "minY": 29950,
+      "maxX": 39168,
+      "maxY": 30700
+     }
+    }
+   }
+  },
+  {
+   "id": "key-5-hand-box",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12640,
+        "minY": 25331,
+        "maxX": 17108,
+        "maxY": 26138
+       },
+       "anchored": false,
+       "box": {
+        "rect": {
+         "minX": 12640,
+         "minY": 25331,
+         "maxX": 17108,
+         "maxY": 26138
+        },
+        "paint": {
+         "minX": 12340,
+         "minY": 25031,
+         "maxX": 17408,
+         "maxY": 26438
+        },
+        "neighbours": [],
+        "oneLineBox": true
+       }
+      }
+     ],
+     "selected": [
+      "hand"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "hand",
+      "rect": {
+       "minX": 12704,
+       "minY": 25331,
+       "maxX": 17172,
+       "maxY": 26138
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {}
+   }
+  },
+  {
+   "id": "key-5b-hand-box-at-the-edge",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "hand0",
+       "rect": {
+        "minX": 0,
+        "minY": 25331,
+        "maxX": 4468,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ],
+     "selected": [
+      "hand0"
+     ],
+     "presses": [
+      {
+       "key": "left"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "hand0",
+      "rect": {
+       "minX": 0,
+       "minY": 25331,
+       "maxX": 4468,
+       "maxY": 26138
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 0,
+    "results": [
+     "held"
+    ],
+    "runOpen": false,
+    "start": {}
+   }
+  },
+  {
+   "id": "key-6-anchored-and-hand",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "name",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 3456,
+         "minY": 41437,
+         "maxX": 8627,
+         "maxY": 42252
+        },
+        "paint": {
+         "minX": 3374,
+         "minY": 41386,
+         "maxX": 8831,
+         "maxY": 42422
+        }
+       }
+      },
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12640,
+        "minY": 25331,
+        "maxX": 17108,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ],
+     "selected": [
+      "name",
+      "hand"
+     ],
+     "presses": [
+      {
+       "key": "up"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "name",
+      "rect": {
+       "minX": 3374,
+       "minY": 41450,
+       "maxX": 8831,
+       "maxY": 42486
+      },
+      "anchored": false
+     },
+     {
+      "id": "hand",
+      "rect": {
+       "minX": 12640,
+       "minY": 25395,
+       "maxX": 17108,
+       "maxY": 26202
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "name": {
+      "minX": 3374,
+      "minY": 41386,
+      "maxX": 8831,
+      "maxY": 42422
+     }
+    }
+   }
+  },
+  {
+   "id": "key-6b-undo-both",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "name",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 3456,
+         "minY": 41437,
+         "maxX": 8627,
+         "maxY": 42252
+        },
+        "paint": {
+         "minX": 3374,
+         "minY": 41386,
+         "maxX": 8831,
+         "maxY": 42422
+        }
+       }
+      },
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12640,
+        "minY": 25331,
+        "maxX": 17108,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ],
+     "selected": [
+      "name",
+      "hand"
+     ],
+     "presses": [
+      {
+       "key": "up"
+      }
+     ],
+     "thenUndo": true
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "name",
+      "rect": {
+       "minX": 3456,
+       "minY": 41437,
+       "maxX": 8627,
+       "maxY": 42252
+      },
+      "anchored": true
+     },
+     {
+      "id": "hand",
+      "rect": {
+       "minX": 12640,
+       "minY": 25331,
+       "maxX": 17108,
+       "maxY": 26138
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 0,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "name": {
+      "minX": 3374,
+      "minY": 41386,
+      "maxX": 8831,
+      "maxY": 42422
+     }
+    }
+   }
+  },
+  {
+   "id": "key-7-a-joined-pair",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "personal",
+       "rect": {
+        "minX": 31338,
+        "minY": 40124,
+        "maxX": 33613,
+        "maxY": 40783
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 31338,
+         "minY": 40124,
+         "maxX": 33613,
+         "maxY": 40783
+        },
+        "paint": {
+         "minX": 31240,
+         "minY": 40062,
+         "maxX": 36469,
+         "maxY": 40987
+        },
+        "neighbours": [
+         {
+          "minX": 33758,
+          "minY": 40124,
+          "maxX": 36224,
+          "maxY": 40783
+         }
+        ],
+        "oneLineBox": true
+       }
+      },
+      {
+       "id": "checking",
+       "rect": {
+        "minX": 33758,
+        "minY": 40124,
+        "maxX": 36224,
+        "maxY": 40783
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 33758,
+         "minY": 40124,
+         "maxX": 36224,
+         "maxY": 40783
+        },
+        "paint": {
+         "minX": 31240,
+         "minY": 40062,
+         "maxX": 36469,
+         "maxY": 40987
+        },
+        "neighbours": [
+         {
+          "minX": 31338,
+          "minY": 40124,
+          "maxX": 33613,
+          "maxY": 40783
+         }
+        ],
+        "oneLineBox": true
+       }
+      }
+     ],
+     "selected": [
+      "personal",
+      "checking"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "personal",
+      "rect": {
+       "minX": 31304,
+       "minY": 40062,
+       "maxX": 33822,
+       "maxY": 40987
+      },
+      "anchored": false
+     },
+     {
+      "id": "checking",
+      "rect": {
+       "minX": 33677,
+       "minY": 40062,
+       "maxX": 36533,
+       "maxY": 40987
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "personal": {
+      "minX": 31240,
+      "minY": 40062,
+      "maxX": 33758,
+      "maxY": 40987
+     },
+     "checking": {
+      "minX": 33613,
+      "minY": 40062,
+      "maxX": 36469,
+      "maxY": 40987
+     }
+    }
+   }
+  },
+  {
+   "id": "key-8-one-held-at-the-edge",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "edge",
+       "rect": {
+        "minX": 38000,
+        "minY": 30000,
+        "maxX": 39100,
+        "maxY": 30600
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 38000,
+         "minY": 30000,
+         "maxX": 39100,
+         "maxY": 30600
+        },
+        "paint": {
+         "minX": 37900,
+         "minY": 29950,
+         "maxX": 39250,
+         "maxY": 30700
+        }
+       }
+      },
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12640,
+        "minY": 25331,
+        "maxX": 17108,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ],
+     "selected": [
+      "edge",
+      "hand"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "edge",
+      "rect": {
+       "minX": 38000,
+       "minY": 30000,
+       "maxX": 39100,
+       "maxY": 30600
+      },
+      "anchored": true
+     },
+     {
+      "id": "hand",
+      "rect": {
+       "minX": 12704,
+       "minY": 25331,
+       "maxX": 17172,
+       "maxY": 26138
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "edge": {
+      "minX": 37900,
+      "minY": 29950,
+      "maxX": 39168,
+      "maxY": 30700
+     }
+    }
+   }
+  },
+  {
+   "id": "key-8b-held-then-back-in-the-run",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "edge",
+       "rect": {
+        "minX": 38000,
+        "minY": 30000,
+        "maxX": 39100,
+        "maxY": 30600
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 38000,
+         "minY": 30000,
+         "maxX": 39100,
+         "maxY": 30600
+        },
+        "paint": {
+         "minX": 37900,
+         "minY": 29950,
+         "maxX": 39250,
+         "maxY": 30700
+        }
+       }
+      },
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12640,
+        "minY": 25331,
+        "maxX": 17108,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ],
+     "selected": [
+      "edge",
+      "hand"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      },
+      {
+       "key": "left",
+       "inRun": true
+      }
+     ],
+     "thenUndo": 2
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "edge",
+      "rect": {
+       "minX": 38000,
+       "minY": 30000,
+       "maxX": 39100,
+       "maxY": 30600
+      },
+      "anchored": true
+     },
+     {
+      "id": "hand",
+      "rect": {
+       "minX": 12640,
+       "minY": 25331,
+       "maxX": 17108,
+       "maxY": 26138
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 0,
+    "results": [
+     "moved",
+     "moved"
+    ],
+    "runOpen": true,
+    "afterPresses": [
+     {
+      "id": "edge",
+      "rect": {
+       "minX": 37836,
+       "minY": 29950,
+       "maxX": 39104,
+       "maxY": 30700
+      },
+      "anchored": false
+     },
+     {
+      "id": "hand",
+      "rect": {
+       "minX": 12640,
+       "minY": 25331,
+       "maxX": 17108,
+       "maxY": 26138
+      },
+      "anchored": false
+     }
+    ],
+    "undoStepsAfterPresses": 2,
+    "afterEachUndo": [
+     [
+      {
+       "id": "edge",
+       "rect": {
+        "minX": 38000,
+        "minY": 30000,
+        "maxX": 39100,
+        "maxY": 30600
+       },
+       "anchored": true
+      },
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12704,
+        "minY": 25331,
+        "maxX": 17172,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ],
+     [
+      {
+       "id": "edge",
+       "rect": {
+        "minX": 38000,
+        "minY": 30000,
+        "maxX": 39100,
+        "maxY": 30600
+       },
+       "anchored": true
+      },
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12640,
+        "minY": 25331,
+        "maxX": 17108,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ]
+    ],
+    "start": {
+     "edge": {
+      "minX": 37900,
+      "minY": 29950,
+      "maxX": 39168,
+      "maxY": 30700
+     }
+    }
+   }
+  },
+  {
+   "id": "key-10-nothing-selected",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "name",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 3456,
+         "minY": 41437,
+         "maxX": 8627,
+         "maxY": 42252
+        },
+        "paint": {
+         "minX": 3374,
+         "minY": 41386,
+         "maxX": 8831,
+         "maxY": 42422
+        }
+       }
+      },
+      {
+       "id": "hand",
+       "rect": {
+        "minX": 12640,
+        "minY": 25331,
+        "maxX": 17108,
+        "maxY": 26138
+       },
+       "anchored": false
+      }
+     ],
+     "selected": [],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "name",
+      "rect": {
+       "minX": 3456,
+       "minY": 41437,
+       "maxX": 8627,
+       "maxY": 42252
+      },
+      "anchored": true
+     },
+     {
+      "id": "hand",
+      "rect": {
+       "minX": 12640,
+       "minY": 25331,
+       "maxX": 17108,
+       "maxY": 26138
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 0,
+    "results": [
+     "ignored"
+    ],
+    "runOpen": false,
+    "start": {
+     "name": {
+      "minX": 3374,
+      "minY": 41386,
+      "maxX": 8831,
+      "maxY": 42422
+     }
+    }
+   }
+  },
+  {
+   "id": "key-11-no-plan-yet",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "noplan",
+       "rect": {
+        "minX": 3456,
+        "minY": 41437,
+        "maxX": 8627,
+        "maxY": 42252
+       },
+       "anchored": true
+      }
+     ],
+     "selected": [
+      "noplan"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "noplan",
+      "rect": {
+       "minX": 3520,
+       "minY": 41437,
+       "maxX": 8691,
+       "maxY": 42252
+      },
+      "anchored": false
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {}
+   }
+  },
+  {
+   "id": "key-9-held-inside-another",
+   "inputs": {
+    "keys": {
+     "regions": [
+      {
+       "id": "pobox",
+       "rect": {
+        "minX": 33345,
+        "minY": 47876,
+        "maxX": 36864,
+        "maxY": 48496
+       },
+       "anchored": true,
+       "box": {
+        "rect": {
+         "minX": 33345,
+         "minY": 47876,
+         "maxX": 36864,
+         "maxY": 48496
+        },
+        "paint": {
+         "minX": 2141,
+         "minY": 46976,
+         "maxX": 37271,
+         "maxY": 49003
+        },
+        "neighbours": [
+         {
+          "minX": 2304,
+          "minY": 47035,
+          "maxX": 36864,
+          "maxY": 48662
+         }
+        ],
+        "oneLineBox": true
+       }
+      },
+      {
+       "id": "address",
+       "rect": {
+        "minX": 2304,
+        "minY": 47035,
+        "maxX": 36864,
+        "maxY": 48662
+       },
+       "anchored": true
+      }
+     ],
+     "selected": [
+      "pobox"
+     ],
+     "presses": [
+      {
+       "key": "right"
+      }
+     ],
+     "thenUndo": false
+    },
+    "page": {
+     "W": 39168,
+     "H": 50688
+    }
+   },
+   "expected": {
+    "regions": [
+     {
+      "id": "pobox",
+      "rect": {
+       "minX": 33409,
+       "minY": 47876,
+       "maxX": 36928,
+       "maxY": 48496
+      },
+      "anchored": false
+     },
+     {
+      "id": "address",
+      "rect": {
+       "minX": 2304,
+       "minY": 47035,
+       "maxX": 36864,
+       "maxY": 48662
+      },
+      "anchored": true
+     }
+    ],
+    "undoSteps": 1,
+    "results": [
+     "moved"
+    ],
+    "runOpen": true,
+    "start": {
+     "pobox": {
+      "minX": 33345,
+      "minY": 47876,
+      "maxX": 36864,
+      "maxY": 48496
+     }
+    }
+   }
+  }
+ ]
+}

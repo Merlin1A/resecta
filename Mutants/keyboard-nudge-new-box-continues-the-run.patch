@@ -1,0 +1,19 @@
+Property: A press that writes a box the run has not written starts a new run with its own undo step. Here it continues the run, so that box's move has no undo step.
+Area: the keyboard's nudge (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KeyboardNudgeFirstEditTests -only-testing:ResectaAppTests/KeyboardNudgeRunTests
+Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests heldThenBackInTheRun; ResectaAppTests/KeyboardNudgeRunTests aNewlyWrittenRegionStartsANewStep
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+index c68ee6380..241059b43 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+@@ -66,7 +66,7 @@ struct DocumentEditorKeyboard: ViewModifier {
+     static func nudgeContinuesRun(previous: NudgeRun?, selection: Set<UUID>, writing: Set<UUID>,
+                                   now: Date) -> Bool {
+         guard let previous else { return false }
+-        return previous.selection == selection && writing.isSubset(of: previous.written)
++        return previous.selection == selection
+             && now.timeIntervalSince(previous.at) < nudgeRunWindow
+     }
+ 
