@@ -5,10 +5,10 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/App/ResectaApp.swift b/Sources/ResectaApp/App/ResectaApp.swift
-index 962e1ec46..893459aec 100644
+index 54aa49fa1..306c16e9d 100644
 --- a/Sources/ResectaApp/App/ResectaApp.swift
 +++ b/Sources/ResectaApp/App/ResectaApp.swift
-@@ -542,7 +542,8 @@ struct ResectaApp: App {
+@@ -536,7 +536,8 @@ struct ResectaApp: App {
                                      // hand boxes stored at their shares as
                                      // given, and the run's quality cap.
                                      let editorSeeds = DebugSeedOptions.parse(arguments: launchArguments)

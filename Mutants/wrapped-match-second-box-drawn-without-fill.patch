@@ -5,7 +5,7 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCases13And14PairAnd
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
-index 9566826a1..d22ee811e 100644
+index 956864403..6bc983c56 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
 @@ -29,6 +29,18 @@ extension RedactionOverlayView {
