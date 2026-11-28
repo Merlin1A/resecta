@@ -8,7 +8,7 @@ import XCTest
 /// A bitmap drawn at fit and scaled up spreads each side over several.
 ///
 /// The box is drawn by hand on white paper at the window's middle across,
-/// on the 23-page fixture, and the zoom is read from the canvas's read-out
+/// in the clear block of the one-page fixture (`--clearPageDoc`), and the zoom is read from the canvas's read-out
 /// (`--canvasReadOut`) or, when the read-out is not found, from the box's
 /// drawn width against its width at fit.
 ///
@@ -36,7 +36,7 @@ nonisolated final class CanvasSharpAtZoomUITests: XCTestCase {
     }
 
     func testABoxAtRestIsSharpAtFourTimesFit() throws {
-        launchEditor()
+        launchEditor(document: "--clearPageDoc")
 
         let page = try XCTUnwrap(try probe().fitPage(), "the page at fit is measurable")
         let white = try XCTUnwrap(whiteAreaAcrossTheMiddle(page: page),
@@ -147,9 +147,10 @@ private extension CanvasSharpAtZoomUITests {
 
     nonisolated var window: XCUIElement { app.windows.firstMatch }
 
-    /// The 23-page fixture in the editor, with the canvas's read-out on.
-    nonisolated func launchEditor() {
-        app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc", "--canvasReadOut"]
+    /// A fixture in the editor (the 23-page one unless `document` names
+    /// another), with the canvas's read-out on.
+    nonisolated func launchEditor(document: String = "--multipageDoc") {
+        app.launchArguments = ["--uitesting", "--loadTestDocument", document, "--canvasReadOut"]
         app.launch()
         XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 60), "the editor never appeared")
         let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Text layer detected'")).firstMatch
@@ -190,10 +191,10 @@ private extension CanvasSharpAtZoomUITests {
         return area
     }
 
-    /// The first 140 x 50 area of the fit page, centred across the window,
-    /// in 10-point steps down the page's middle half, every point of which is
-    /// white (at least 250): the pinch zooms about the canvas's middle, so a
-    /// box there stays on screen.
+    /// The 140 x 50 area of the fit page, centred across the window, nearest
+    /// the canvas's middle down, in 10-point steps through the page's middle
+    /// half, every point of which is white (at least 250): the pinch zooms
+    /// about the canvas's middle, so a box there stays on screen.
     nonisolated func whiteAreaAcrossTheMiddle(page: CGRect) throws -> CGRect? {
         let shot = try probe()
         let size = CGSize(width: 140, height: 50)
@@ -202,7 +203,9 @@ private extension CanvasSharpAtZoomUITests {
         let area = canvasArea()
         let top = max(page.minY + 20, area.minY + area.height * 0.25)
         let bottom = min(page.minY + page.height * 0.8, area.maxY - area.height * 0.25)
-        for y in stride(from: top, through: bottom - size.height, by: 10) {
+        let nearestTheMiddle = stride(from: top, through: bottom - size.height, by: 10)
+            .sorted { abs($0 + size.height / 2 - area.midY) < abs($1 + size.height / 2 - area.midY) }
+        for y in nearestTheMiddle {
             let r = CGRect(origin: CGPoint(x: x, y: y), size: size)
             let every = stride(from: r.minY, to: r.maxY, by: 1).allSatisfy { py in
                 stride(from: r.minX, to: r.maxX, by: 1).allSatisfy { px in
