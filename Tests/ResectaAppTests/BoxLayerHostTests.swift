@@ -376,8 +376,16 @@ struct BoxLayerHostTests {
         // The page's read handed in before the first touch, as the run's
         // entry hands it.
         let documentState = try await S.documentState(pdf)
-        let personal = try #require(await S.placed(pdf, [.text("Personal", options: SearchOptions())]).first)
-        let checking = try #require(await S.placed(pdf, [.text("Checking", options: SearchOptions())]).first)
+        // The pair on one line, at the gesture table's rectangles (rows
+        // J-B-personal-* and J-B-checking-*): the page has a second
+        // "Personal", in its heading, on a line of its own.
+        let found = await S.placed(pdf, S.modes(.pair))
+        let pair = (personal: S.Rect64(minX: 31338, minY: 40124, maxX: 33613, maxY: 40783),
+                    checking: S.Rect64(minX: 33758, minY: 40124, maxX: 36224, maxY: 40783))
+        let personal = try #require(S.at(pair.personal, in: found).first,
+                                    "a box at \(pair.personal); on its line \(S.onTheLine(pair.personal, found))")
+        let checking = try #require(S.at(pair.checking, in: found).first,
+                                    "a box at \(pair.checking); on its line \(S.onTheLine(pair.checking, found))")
         let c = try Self.placed([personal, checking], selected: [personal.id], suite: "BoxLayerHostTests.c9real",
                                 documentState: documentState)
         // The switch as the app ships it: boxes are not joined across a column.
