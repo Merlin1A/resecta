@@ -301,7 +301,7 @@ private extension CanvasSharpAtZoomUITests {
 
     /// The box on screen: its teal line's bounds in the canvas, in window points.
     nonisolated func boxOnScreen() throws -> CGRect? {
-        try probe().tintBounds(.teal, in: canvasArea().insetBy(dx: 4, dy: 4))
+        try probe().tintBounds(.softTeal, in: canvasArea().insetBy(dx: 4, dy: 4))
     }
 
     /// Pans the canvas so the box sits at the window's middle. The drag
@@ -348,7 +348,7 @@ private extension CanvasSharpAtZoomUITests {
         let shot = XCUIScreen.main.screenshot()
         let size = window.frame.size
         guard let bitmap = shot.image.cgImage, size.width > 0,
-              let line = CanvasPixelProbe(shot, windowSize: size)?.tintBounds(.teal, in: canvasArea().insetBy(dx: 4, dy: 4))
+              let line = CanvasPixelProbe(shot, windowSize: size)?.tintBounds(.softTeal, in: canvasArea().insetBy(dx: 4, dy: 4))
         else { return nil }
         let scale = CGFloat(bitmap.width) / size.width
         let margin = max(6, line.height * 0.25)
