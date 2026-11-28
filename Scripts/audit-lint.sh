@@ -70,7 +70,7 @@ while [ $# -gt 0 ]; do
             RANGE="$2"; shift 2 ;;
         --range=*) RANGE="${1#--range=}"; shift ;;
         --self-test) SELF_TEST=1; shift ;;
-        -h|--help) sed -n '2,34p' "$0"; exit 0 ;;
+        -h|--help) awk 'NR > 1 { if (!/^#/) exit; print }' "$0"; exit 0 ;;
         *) echo "audit-lint: unknown option: $1" >&2; exit 64 ;;
     esac
 done
@@ -837,17 +837,22 @@ AL-6 note: Shorthand:ok exempts this whole message line: commit message C1:3: Sh
     fi
     # Every check that reads a producer fails closed, AL-6's too. The lint runs
     # whole on a scratch repository (two Swift files added under Sources/ and
-    # Packages/), once for each producer, with a shim for git, perl and awk
-    # first on PATH that fails the producer's call (the Nth call whose words
-    # match): each run fails and names what it could not read. Unshimmed, the
-    # same range passes; a range that only deletes reads the commit list.
+    # Packages/, project.yml changed), once for each producer, with a shim for
+    # git, perl and awk first on PATH that fails the producer's call (the Nth
+    # call whose words match): each run fails and names what it could not
+    # read; AL-2, which only warns, warns and names it. Unshimmed, the same
+    # range passes; a range that only deletes reads the commit list, and one
+    # that adds project.yml reads it as new, with nothing unread.
     lp_tmp=$(mktemp -d "${TMPDIR:-/tmp}/lint-producers.XXXXXX")
     actual=$( (
         cd "$lp_tmp" && mkdir repo shim && cd repo && git init -q . || exit 1
         export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
         printf '# x\n' > README.md && mkdir -p Sources/A Packages/RedactionEngine/Sources && printf 'let a = 1\n' > Sources/A/a.swift
+        printf '%s\n' 'name: X' 'targets:' '  ResectaApp:' '    resources:' '      - path: R/known.json' > project.yml
         git add -A && c0=$(git commit-tree "$(git write-tree)" -m base) || exit 1
+        r0=$(git commit-tree "$(git mktree < /dev/null)" -m empty) || exit 1
         printf 'let b = 2\n' > Sources/A/b.swift && printf 'let c = 3\n' > Packages/RedactionEngine/Sources/c.swift
+        printf '%s\n' 'name: X' 'targets:' '  ResectaApp:' '    platform: iOS' '    resources:' '      - path: R/known.json' > project.yml
         git add -A && c1=$(git commit-tree "$(git write-tree)" -p "$c0" -m "Add two files") || exit 1
         git rm -q --cached Sources/A/a.swift && c2=$(git commit-tree "$(git write-tree)" -p "$c1" -m "Remove a file") || exit 1
         printf '%s\n' '#!/bin/sh' 'me=${0##*/}' 'real=$(PATH=$SHIM_REAL_PATH command -v "$me")' \
@@ -862,6 +867,7 @@ AL-6 note: Shorthand:ok exempts this whole message line: commit message C1:3: Sh
                 "$BASH" "$SELF" --range "$2" >/dev/null 2>"$lp_tmp/err" && rc=0 || rc=$?
             if [ -z "$3" ]; then [ "$rc" -eq 0 ] && printf '%s=green ' "$1" || printf '%s=red(%s) ' "$1" "$rc"
             elif [ "$rc" -eq 1 ] && /usr/bin/grep -q "^$5" "$lp_tmp/err"; then printf '%s=red ' "$1"
+            elif [ "$rc" -eq 0 ] && /usr/bin/grep -q "^$5" "$lp_tmp/err"; then printf '%s=warned ' "$1"
             else printf '%s=missed(%s) ' "$1" "$rc"; fi
         }
         lp_run clean "$c0..$c1" "" 1 ""
@@ -877,6 +883,10 @@ AL-6 note: Shorthand:ok exempts this whole message line: commit message C1:3: Sh
         lp_run M-6 "$c0..$c1" '^git diff --name-only --diff-filter=A ' 1 "audit-lint could not read M-6's list of the files the change adds"
         lp_run AL-7-files "$c0..$c1" '^git ls-files -- Sources/' 2 "audit-lint could not read AL-7's list of the shipping Swift files"
         lp_run AL-7-scan "$c0..$c1" '^awk .*characterBounds' 1 "audit-lint could not read AL-7's scan of"
+        lp_run AL-2-before "$c0..$c1" 'intargets' 1 "AL-2 warning: could not read the ResectaApp resources: block of project.yml before the change"
+        lp_run AL-2-after "$c0..$c1" 'intargets' 2 "AL-2 warning: could not read the ResectaApp resources: block of project.yml after the change"
+        lp_run AL-2-new "$r0..$c1" "" 1 ""
+        /usr/bin/grep -q 'AL-2 warning: could not read' "$lp_tmp/err" && printf 'AL-2-new-read=missed '
         lp_run AL-6-scan "$c0..$c1" 'PATTERN=.*\(D12\|C12' 1 "AL-6 could not read [^ ]*\.swift (AL-6 planning shorthand"
         lp_run AL-6-commits "$c0..$c1" '^git rev-list --no-merges --reverse ' 1 "AL-6 could not list the commits of .*: none was checked"
         lp_run AL-6-paths "$c0..$c1" '^git diff-tree --no-commit-id --name-only ' 1 "AL-6 could not list the paths of commit"
@@ -886,9 +896,9 @@ AL-6 note: Shorthand:ok exempts this whole message line: commit message C1:3: Sh
         lp_run AL-6-message-scan "$c0..$c1" 'PLAIN=1 ' 1 "AL-6 could not read commit message"
     ) )
     rm -rf "$lp_tmp"
-    expected='clean=green staged=red commits=red M-1=red M-3=red M-3-files=red M-3-scan=red M-3-pins=red M-4=red M-5=red M-6=red AL-7-files=red AL-7-scan=red AL-6-scan=red AL-6-commits=red AL-6-paths=red AL-6-diff=red AL-6-messages=red AL-6-message=red AL-6-message-scan=red '
+    expected='clean=green staged=red commits=red M-1=red M-3=red M-3-files=red M-3-scan=red M-3-pins=red M-4=red M-5=red M-6=red AL-7-files=red AL-7-scan=red AL-2-before=warned AL-2-after=warned AL-2-new=green AL-6-scan=red AL-6-commits=red AL-6-paths=red AL-6-diff=red AL-6-messages=red AL-6-message=red AL-6-message-scan=red '
     if [ "$actual" = "$expected" ]; then
-        echo "audit-lint --self-test: producers fail closed OK (19 producers, 12 outside AL-6 and 7 in it, each made to fail, fail the lint and are named; the range passes unshimmed)"
+        echo "audit-lint --self-test: producers fail closed OK (21 producers, 12 outside AL-6 and 7 in it, each made to fail, fail the lint and are named; AL-2's 2 warn and are named; the range passes unshimmed, and a project.yml the range adds reads as new)"
     else
         echo "audit-lint --self-test: producers fail closed DRIFTED — expected $expected, got: $actual" >&2
         exit 1
@@ -1136,8 +1146,22 @@ resource_entry_known() {
 
 for path in ${STAGED[@]+"${STAGED[@]}"}; do
     [ "$path" = "project.yml" ] || continue
-    head_resources=$(show_before project.yml | list_app_target_resources || true)
-    staged_resources=$(show_after project.yml | list_app_target_resources || true)
+    # A project.yml the change adds had no resources before it; any other
+    # copy that cannot be read is named, and its entries are not compared.
+    before_rev=HEAD; [ -z "$RANGE" ] || before_rev="$RANGE_BASE"
+    head_resources=""
+    if git cat-file -e "$before_rev:project.yml" 2>/dev/null; then
+        head_resources=$(show_before project.yml | list_app_target_resources) && rc=0 || rc=$?
+        if [ "$rc" -ne 0 ]; then
+            warn "AL-2 warning: could not read the ResectaApp resources: block of project.yml before the change (exit $rc): it was not checked"
+            continue
+        fi
+    fi
+    staged_resources=$(show_after project.yml | list_app_target_resources) && rc=0 || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        warn "AL-2 warning: could not read the ResectaApp resources: block of project.yml after the change (exit $rc): it was not checked"
+        continue
+    fi
     while IFS= read -r entry; do
         [ -n "$entry" ] || continue
         resource_entry_known "$entry" "$head_resources" \
