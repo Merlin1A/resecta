@@ -100,7 +100,8 @@ struct ScanUncorrectedReadingTests {
         let image = try TestFixtures.renderedTextImage("Call 515-555-0181", width: 1200, height: 1500, fontSize: 80)
         let (doc, url) = try await TestFixtures.imagePagesPDF([image], size: CGSize(width: 1200, height: 1500))
         defer { try? FileManager.default.removeItem(at: url) }
-        #expect((doc.page(at: 0)?.string ?? "").isEmpty, "the fixture must carry no text layer")
+        let pageText = doc.page(at: 0)?.string ?? ""
+        #expect(pageText.isEmpty, "the fixture must carry no text layer")
         func scan(_ categories: Set<PIICategory>, origin: SearchRecheckRequest.Origin) -> SearchRecheckRequest {
             SearchRecheckRequest(
                 record: AppliedSearchRecord(
