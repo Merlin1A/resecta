@@ -35,24 +35,24 @@ nonisolated enum WitnessMeasure {
     }
 
     /// The three scans of one expected rectangle. `window` and `expected` are device-pixel
-    /// rectangles of `shot`; the bitmap is cut to `window`; scan i reads the row at 25, 50, 75 %
-    /// of `expected`'s height with the column at `columns[i]` of its width (0.25, 0.5, 0.75;
-    /// for a found box 0.5, 0.7, 0.9). `classed` is true in the editor; in the preview every
+    /// rectangles of `shot`; the bitmap is cut to `window`; scan i reads the row at `rows[i]`
+    /// of `expected`'s height (25, 50, 75 % unless given) with the column at `columns[i]` of
+    /// its width (0.25, 0.5, 0.75; for a found box 0.5, 0.7, 0.9). `classed` is true in the editor; in the preview every
     /// pixel that is not paper is fill. Edges come back in `shot`'s own device pixels.
     static func threeScans(of shot: CGImage, window: CGRect, expected: CGRect,
-                           columns: [CGFloat], classed: Bool,
+                           rows: [CGFloat] = [0.25, 0.5, 0.75], columns: [CGFloat], classed: Bool,
                            paper: RGB, step: Int) -> [CanvasPixelProbe.Reading] {
         let none = CanvasPixelProbe.Reading(fill: nil, lineOuter: nil, lineInner: nil)
         // `cropping(to:)` clips to the shot's bounds, so the cut bitmap's first pixel is the
         // clipped window's corner: the offsets come from that, never from the window as asked.
         let cut = window.integral.intersection(CGRect(x: 0, y: 0, width: shot.width, height: shot.height))
-        guard columns.count == 3, !cut.isNull, !cut.isEmpty,
+        guard rows.count == 3, columns.count == 3, !cut.isNull, !cut.isEmpty,
               let bitmap = shot.cropping(to: cut) else { return [none, none, none] }
         let dx = Int(cut.minX), dy = Int(cut.minY)
         func moved(_ e: CanvasPixelProbe.Edges?) -> CanvasPixelProbe.Edges? {
             e.map { .init(left: $0.left + dx, right: $0.right + dx, top: $0.top + dy, bottom: $0.bottom + dy) }
         }
-        return zip([0.25, 0.5, 0.75] as [CGFloat], columns).map { rowShare, columnShare in
+        return zip(rows, columns).map { rowShare, columnShare in
             let row = Int((expected.minY + expected.height * rowShare).rounded(.down)) - dy
             let column = Int((expected.minX + expected.width * columnShare).rounded(.down)) - dx
             if classed {

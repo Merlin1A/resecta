@@ -36,6 +36,24 @@ nonisolated final class WitnessMeasureTests: XCTestCase {
         XCTAssertFalse(Measure.agree(scans, within: 1), "one row and one column cannot tell a rectangle from an L")
     }
 
+    func testRowsPastAMarkBesideTheBoxReadTheBoxsOwnEdges() {
+        // A mark against the box's right side on its upper rows, as a turned page's tag stands.
+        let shot = SyntheticBitmap.make(width: 100, height: 80) { x, y in
+            let inBox = (30...69).contains(x) && (20...59).contains(y)
+            let tag = (70...79).contains(x) && (20...44).contains(y)
+            return inBox || tag ? SyntheticBitmap.black : SyntheticBitmap.paper
+        }
+        let expected = CGRect(x: 30, y: 20, width: 40, height: 40)
+        let window = expected.insetBy(dx: -15, dy: -10)
+        let through = Measure.threeScans(of: shot, window: window, expected: expected,
+                                         columns: [0.25, 0.5, 0.75], classed: false, paper: paper, step: 64)
+        XCTAssertFalse(Measure.agree(through, within: 1), "rows through the mark read it as the box's right edge")
+        let past = Measure.threeScans(of: shot, window: window, expected: expected, rows: [0.7, 0.8, 0.9],
+                                      columns: [0.25, 0.5, 0.75], classed: false, paper: paper, step: 64)
+        XCTAssertTrue(Measure.agree(past, within: 1))
+        XCTAssertEqual(past[0].fill, CanvasPixelProbe.Edges(left: 30, right: 69, top: 20, bottom: 59))
+    }
+
     func testAWindowThatHoldsASecondMarkReadsTheOuterOne() {
         let shot = SyntheticBitmap.make(width: 100, height: 80) { x, y in
             ((30...59).contains(x) || (80...85).contains(x)) && (20...49).contains(y)

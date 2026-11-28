@@ -44,10 +44,38 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     static let windowMargin: CGFloat = 20
     /// A dragged box's corners lie within 8 screen points of the drag's two points.
     static let fingerReach: CGFloat = 8
-    /// A hand box's columns at 25, 50 and 75 % of its width; a found box's at 50,
-    /// 70 and 90 %, clear of the tag at its leading top edge.
-    static let handColumns: [CGFloat] = [0.25, 0.5, 0.75]
-    static let foundColumns: [CGFloat] = [0.5, 0.7, 0.9]
+    /// Where a box's three scans cross it, as shares of its rectangle as shown:
+    /// scan i reads the row at `rows[i]` of its height and the column at
+    /// `columns[i]` of its width.
+    struct Scans {
+        let rows: [CGFloat]
+        let columns: [CGFloat]
+    }
+    /// A hand box's rows and columns at 25, 50 and 75 %.
+    static let handScans = Scans(rows: [0.25, 0.5, 0.75], columns: [0.25, 0.5, 0.75])
+    /// A found box's tag stands its gap above the box's top edge on the page as
+    /// stored, from the box's leading edge, and turns with the page. It keeps its
+    /// size on screen: about 33 points along the box, measured on a run's frames.
+    static let tagReach: CGFloat = 34
+
+    /// A found box's scans, clear of its tag. Unturned, the tag stands above the
+    /// box: the rows at 25, 50 and 75 % and the columns at 50, 70 and 90 % of its
+    /// width. Turned a quarter, the tag stands beside the box's right side from
+    /// its top; turned three quarters, beside its left side from its bottom. There
+    /// the box is read at least twice the tag's reach high on screen
+    /// (`shownHeight(found:)`), and the rows stand at 70, 80 and 90 % of its height
+    /// from the tag's end, past the tag; the columns at 25, 50 and 75 %.
+    static func foundScans(on page: Page) -> Scans {
+        switch page.turn {
+        case 90: Scans(rows: [0.7, 0.8, 0.9], columns: [0.25, 0.5, 0.75])
+        case 270: Scans(rows: [0.3, 0.2, 0.1], columns: [0.25, 0.5, 0.75])
+        default: Scans(rows: [0.25, 0.5, 0.75], columns: [0.5, 0.7, 0.9])
+        }
+    }
+
+    /// The height on screen, in points, a found box is read at in the editor: twice
+    /// the tag's reach on a turned page; unturned, the zoom's own floor.
+    static func shownHeight(found page: Page) -> CGFloat { page.turn == 0 ? 0 : 2 * tagReach }
 
     // MARK: - The fixtures' literals (pinned by the fixtures' and the edges' host tests)
 
@@ -59,6 +87,8 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let pictures: [Int: String]
         /// Every line of text on the page, as PDFKit reports it.
         let lines: [CGRect]
+        /// The page's turn as shown: 0, 90 or 270.
+        var turn = 0
     }
 
     static let footLines = [CGRect(x: 72, y: 77.47, width: 274.571, height: 11),
@@ -78,10 +108,10 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
                          lines: [CGRect(x: 72, y: 736.78, width: 110.488, height: 14), wrenloweF1] + footLines)
     static let f2 = Page(argument: "--clearPageTurnedDoc", index: 0, size: CGSize(width: 684, height: 540),
                          pictures: [150: "1425x1125", 200: "1900x1500", 300: "2850x2250"],
-                         lines: [CGRect(x: 72, y: 484.78, width: 110.488, height: 14), wrenloweF2] + footLines)
+                         lines: [CGRect(x: 72, y: 484.78, width: 110.488, height: 14), wrenloweF2] + footLines, turn: 90)
     static let f3 = Page(argument: "--clearPageTurned270Doc", index: 0, size: CGSize(width: 696, height: 552),
                          pictures: [150: "1450x1150", 200: "1934x1534", 300: "2900x2300"],
-                         lines: [CGRect(x: 72, y: 496.78, width: 110.488, height: 14), wrenloweF3] + footLines)
+                         lines: [CGRect(x: 72, y: 496.78, width: 110.488, height: 14), wrenloweF3] + footLines, turn: 270)
     /// The `!` and the `#` are lines of their own: every case on this page allows their ink.
     static let f4First = Page(argument: "--clearPagesMixedDoc", index: 0, size: CGSize(width: 612, height: 792),
                               pictures: letterPictures,
@@ -119,7 +149,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     func testCase1SeededHandBoxAt150AndSelected() throws {
         try launch(Self.f1, [Self.seedF1], quality: 150)
         let box = Self.rect(of: Self.seedF1, on: Self.f1)
-        let editor = try measureEditor(box, columns: Self.handColumns, page: Self.f1)
+        let editor = try measureEditor(box, scans: Self.handScans, page: Self.f1)
         printClasses(editor)
         let selected = try measureSelected(box, page: Self.f1)
         for (rest, held) in zip([editor.fills[0], editor.fills[2]], selected) {
@@ -127,7 +157,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
                           "selected, the outer scans read \(String(describing: held)); at rest \(String(describing: rest))")
         }
         try deselect(below: box)
-        let preview = try runAndMeasurePreview([box], columns: [Self.handColumns], page: Self.f1, quality: 150,
+        let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: Self.f1, quality: 150,
                                                printLargestStep: true)
         try compare(editor, preview[0], seeded: true, page: Self.f1, quality: 150)
     }
@@ -168,11 +198,11 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     func testCase6TheSelfTestSeesAChangeOfQuality() throws {
         try launch(Self.f1, [Self.seedF1], quality: 150)
         let box = Self.rect(of: Self.seedF1, on: Self.f1)
-        let at150 = try measureEditor(box, columns: Self.handColumns, page: Self.f1)
-        let preview = try runAndMeasurePreview([box], columns: [Self.handColumns], page: Self.f1, quality: 150)[0]
+        let at150 = try measureEditor(box, scans: Self.handScans, page: Self.f1)
+        let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: Self.f1, quality: 150)[0]
         try keepEditing()
         try setQuality(300)
-        let at300 = try measureEditor(box, columns: Self.handColumns, page: Self.f1)
+        let at300 = try measureEditor(box, scans: Self.handScans, page: Self.f1)
         let tolerance = Self.tolerance(at300, preview)
         guard let a = preview.fills[1], let b = at300.fills[1], let c = at150.fills[1] else {
             throw failure("\(WitnessMeasure.Failure.boxNotFound): the middle scan holds no fill")
@@ -214,18 +244,19 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let pair = Self.quillons[0].union(Self.quillons[1])
         let expected = [pair, Self.brindle, Self.oakhurst]
         var editor: [Measured] = []
-        for rect in expected { editor.append(try measureEditor(rect, columns: Self.foundColumns, page: page)) }
+        for rect in expected { editor.append(try measureEditor(rect, scans: Self.foundScans(on: page), page: page)) }
         let shownGap = try pointsInTheGap(editor[0])
         let wrapCorner = try notPaper(at: Self.wrapCorner, .editor)
         try deselect(below: Self.brindle)
-        let preview = try runAndMeasurePreview(expected, columns: Array(repeating: Self.foundColumns, count: 3),
+        let preview = try runAndMeasurePreview(expected, scans: Array(repeating: Self.foundScans(on: page), count: 3),
                                                page: page, quality: 300)
-        for (e, p) in zip(editor, preview) { try compare(e, p, seeded: false, page: page, quality: 300) }
+        // The gap first: a pair drawn as two fills has paper inside its rectangle, which reads as absent.
         let previewGap = try pointsInTheGap(preview[0])
         for (shown, file) in zip(shownGap, previewGap) {
-            if !shown && !file { XCTFail("pairNotJoined: the space between the pair is paper in both views") }
+            if !shown && !file { throw failure("pairNotJoined: the space between the pair is paper in both views") }
             if shown != file { XCTFail("gapDiffers: the space between the pair is fill in one view only") }
         }
+        for (e, p) in zip(editor, preview) { try compare(e, p, seeded: false, page: page, quality: 300) }
         let fileCorner = try notPaper(at: Self.wrapCorner, .preview)
         XCTAssertFalse(wrapCorner || fileCorner,
                        "the wrap is drawn (\(wrapCorner)) or painted (\(fileCorner)) as one rectangle across its lines")
@@ -236,8 +267,8 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     func testCase15TheCapIsTheRunsQuality() throws {
         try launch(Self.f1, [Self.seedF1, "--pinRunQualityCap=150"], quality: 300)
         let box = Self.rect(of: Self.seedF1, on: Self.f1)
-        let editor = try measureEditor(box, columns: Self.handColumns, page: Self.f1)
-        let preview = try runAndMeasurePreview([box], columns: [Self.handColumns], page: Self.f1, quality: 150)
+        let editor = try measureEditor(box, scans: Self.handScans, page: Self.f1)
+        let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: Self.f1, quality: 150)
         try compare(editor, preview[0], seeded: true, page: Self.f1, quality: 150)
     }
 
@@ -246,16 +277,19 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     private func seededCase(_ page: Page, _ seed: String, quality: Int, extra: [String] = []) throws {
         try launch(page, [seed] + extra, quality: quality)
         let box = Self.rect(of: seed, on: page)
-        let editor = try measureEditor(box, columns: Self.handColumns, page: page)
-        let preview = try runAndMeasurePreview([box], columns: [Self.handColumns], page: page, quality: quality)
+        let editor = try measureEditor(box, scans: Self.handScans, page: page)
+        let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: page, quality: quality)
         try compare(editor, preview[0], seeded: true, page: page, quality: quality)
     }
 
     private func foundCase(_ words: [CGRect], page: Page, quality: Int) throws {
         var editor: [Measured] = []
-        for word in words { editor.append(try measureEditor(word, columns: Self.foundColumns, page: page)) }
+        for word in words {
+            editor.append(try measureEditor(word, scans: Self.foundScans(on: page), page: page,
+                                            shownHeight: Self.shownHeight(found: page)))
+        }
         try deselect(below: words[words.count - 1])
-        let preview = try runAndMeasurePreview(words, columns: Array(repeating: Self.foundColumns, count: words.count),
+        let preview = try runAndMeasurePreview(words, scans: Array(repeating: Self.foundScans(on: page), count: words.count),
                                                page: page, quality: quality)
         for (i, word) in words.enumerated() {
             try compare(editor[i], preview[i], seeded: false, page: page, quality: quality)
@@ -264,10 +298,11 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     }
 
     private func mixedCase(seeded: CGRect, found: CGRect, page: Page, quality: Int) throws {
-        let hand = try measureEditor(seeded, columns: Self.handColumns, page: page)
-        let word = try measureEditor(found, columns: Self.foundColumns, page: page)
+        let hand = try measureEditor(seeded, scans: Self.handScans, page: page)
+        let word = try measureEditor(found, scans: Self.foundScans(on: page), page: page,
+                                     shownHeight: Self.shownHeight(found: page))
         try deselect(below: found)
-        let preview = try runAndMeasurePreview([seeded, found], columns: [Self.handColumns, Self.foundColumns],
+        let preview = try runAndMeasurePreview([seeded, found], scans: [Self.handScans, Self.foundScans(on: page)],
                                                page: page, quality: quality)
         try compare(hand, preview[0], seeded: true, page: page, quality: quality)
         try compare(word, preview[1], seeded: false, page: page, quality: quality)
@@ -286,7 +321,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 0.2)
         try setDrawMode(false)
         try deselect(below: dragged)
-        let editor = try measureEditor(dragged, columns: Self.handColumns, page: page)
+        let editor = try measureEditor(dragged, scans: Self.handScans, page: page)
         // The box's own rectangle is where its line stands (the fill grows past it).
         if let outer = editor.lineOuter[1], let inner = editor.lineInner[1] {
             let box = zip(outer.sides, inner.sides).map { ($0 + $1) / 2 }
@@ -296,7 +331,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         } else {
             XCTFail("\(WitnessMeasure.Failure.boxNotUnderTheFinger): the dragged box shows no line")
         }
-        let preview = try runAndMeasurePreview([dragged], columns: [Self.handColumns], page: page, quality: quality)
+        let preview = try runAndMeasurePreview([dragged], scans: [Self.handScans], page: page, quality: quality)
         try compare(editor, preview[0], seeded: false, page: page, quality: quality)
         if let word { try holdsTheWord(word, editor, preview[0]) }
     }

@@ -78,7 +78,11 @@ nonisolated extension CanvasSeenIsStoredUITests {
         let settings = app.buttons["Settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "the menu has no Settings row")
         settings.tap()
+        // Settings opens as a half sheet; the quality's row lies below Redaction Boxes, out of sight until scrolled to.
         let picker = app.buttons["Output quality in dots per inch"].firstMatch
+        let list = app.descendants(matching: .any)["settingsView"]
+        XCTAssertTrue(list.waitForExistence(timeout: 10), "Settings did not open")
+        for _ in 0..<8 where !(picker.exists && picker.isHittable) { list.swipeUp(velocity: .slow) }
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "Settings shows no output quality")
         picker.tap()
         let choice = app.buttons["\(quality) DPI"].firstMatch
@@ -92,7 +96,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
 
     /// Runs Redact, opens the Preview at `page`, and measures each rectangle
     /// there, after reading the file's page at fit (rules 5, 10 and 13).
-    func runAndMeasurePreview(_ rects: [CGRect], columns: [[CGFloat]], page: Page, quality: Int,
+    func runAndMeasurePreview(_ rects: [CGRect], scans: [Scans], page: Page, quality: Int,
                                       printLargestStep: Bool = false) throws -> [Measured] {
         let editorReadOut = try readOutNow(.editor)
         let redact = app.buttons["redactButton"].firstMatch
@@ -114,7 +118,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
         try requireReadOutOnThePage(fit, fitShot, .preview)
 
         var measured: [Measured] = []
-        for (rect, cols) in zip(rects, columns) { measured.append(try measure(.preview, rect, columns: cols, page: page)) }
+        for (rect, s) in zip(rects, scans) { measured.append(try measure(.preview, rect, scans: s, page: page)) }
         let fills = measured.compactMap { $0.fills[1].map { $0.rect } }
         try requireInkInPlace(fitShot, fit, fills: fills, page: page, printLargestStep: printLargestStep)
         return measured
@@ -224,20 +228,22 @@ nonisolated extension CanvasSeenIsStoredUITests {
     /// visible band; then drags the page until the grown rectangle lies in the
     /// band. Each pinch asks for the ratio still wanted, so the scale closes on
     /// the range from either side (a pinch of 2 lands near 1.8, and three of them
-    /// overshoot). A pinch loses the first part of its scale before the view
+    /// overshoot). With `shownHeight`, the floor is also the scale that shows
+    /// `rect` that many screen points high (a found box's tag on a turned page).
+    /// A pinch loses the first part of its scale before the view
     /// follows, about 0.1 of the scale's log, and a pinch asked for less moves
     /// nothing: each asks for that much more, as the pinch before it lost. A
     /// finger that lands on a box selects it, so in the editor each pinch is
     /// followed by a tap on the paper while a box is selected. It prints the
     /// scales the pinches reached.
-    func zoom(_ view: View, keeping rect: CGRect) throws -> ReadOut {
+    func zoom(_ view: View, keeping rect: CGRect, shownHeight: CGFloat = 0) throws -> ReadOut {
         var readOut = try readOutNow(view)
         let band = visibleBand(view)
-        let low = readOut.fit * Self.zoom
+        let low = max(readOut.fit * Self.zoom, shownHeight / rect.height)
         let high = min((band.width - 2 * Self.windowMargin) / rect.width,
                        (band.height - 2 * Self.windowMargin) / rect.height)
         guard high > low * 1.03 else {
-            throw failure("\(rect) with its margin does not fit the \(view)'s band \(band) at \(Self.zoom) x fit")
+            throw failure("\(rect) with its margin does not fit the \(view)'s band \(band) at \(low / readOut.fit) x fit")
         }
         let aim = min((low * high).squareRoot(), low * 1.2)
         var reached: [String] = []
@@ -254,11 +260,11 @@ nonisolated extension CanvasSeenIsStoredUITests {
             lost = abs(got) > 0.01 ? max(0.02, abs(ask) - abs(got)) : lost + 0.1
             reached.append(String(format: "%.3f", readOut.scale / readOut.fit))
         }
-        print("WITNESS the \(view)'s pinches reached \(reached) x fit; wanted \(Self.zoom) to \(high / readOut.fit); "
+        print("WITNESS the \(view)'s pinches reached \(reached) x fit; wanted \(low / readOut.fit) to \(high / readOut.fit); "
               + "the last pinch lost \(String(format: "%.3f", lost)) of the scale's log")
         guard readOut.scale >= low * 0.999, readOut.scale <= high else {
             throw failure("the \(view) reached \(readOut.scale / readOut.fit) x fit (scale \(readOut.scale)), "
-                          + "not between \(Self.zoom) x and \(high / readOut.fit) x")
+                          + "not between \(low / readOut.fit) x and \(high / readOut.fit) x")
         }
         for _ in 0..<10 {
             let wanted = readOut.window(rect).insetBy(dx: -Self.windowMargin, dy: -Self.windowMargin)
@@ -376,16 +382,16 @@ nonisolated extension CanvasSeenIsStoredUITests {
         var absent: Bool { WitnessMeasure.fillAbsent(scans: scans, covered: covered) }
     }
 
-    func measureEditor(_ rect: CGRect, columns: [CGFloat], page: Page) throws -> Measured {
-        _ = try zoom(.editor, keeping: rect)
-        return try measure(.editor, rect, columns: columns, page: page)
+    func measureEditor(_ rect: CGRect, scans: Scans, page: Page, shownHeight: CGFloat = 0) throws -> Measured {
+        _ = try zoom(.editor, keeping: rect, shownHeight: shownHeight)
+        return try measure(.editor, rect, scans: scans, page: page)
     }
 
     /// Selects the box with a tap and reads it by the outer scans alone, which
     /// keep clear of its handles. A scan whose inside is not covered reads nil.
     func measureSelected(_ rect: CGRect, page: Page) throws -> [PageEdges?] {
         tap(CGPoint(x: rect.midX, y: rect.midY), try zoom(.editor, keeping: rect))
-        let held = try measureEditor(rect, columns: Self.handColumns, page: page)
+        let held = try measureEditor(rect, scans: Self.handScans, page: page)
         if !selectionBar.exists { throw failure("the box is not selected when its outer scans are read") }
         return [0, 2].map { held.covered[$0] ? held.fills[$0] : nil }
     }
@@ -396,7 +402,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
         tap(CGPoint(x: rect.midX, y: rect.minY - 10), readOut)
     }
 
-    func measure(_ view: View, _ rect: CGRect, columns: [CGFloat], page: Page) throws -> Measured {
+    func measure(_ view: View, _ rect: CGRect, scans place: Scans, page: Page) throws -> Measured {
         if view == .preview { _ = try zoom(.preview, keeping: rect) }
         let readOut = try readOutNow(view)
         let image = try shot()
@@ -408,10 +414,11 @@ nonisolated extension CanvasSeenIsStoredUITests {
         let scanWindow = pixels(readOut.window(rect).insetBy(dx: -Self.windowMargin, dy: -Self.windowMargin))
         let classed = view == .editor
         let step = classed ? Self.editorStep : Self.previewStep
-        let scans = WitnessMeasure.threeScans(of: image, window: scanWindow, expected: expected, columns: columns,
+        let scans = WitnessMeasure.threeScans(of: image, window: scanWindow, expected: expected,
+                                              rows: place.rows, columns: place.columns,
                                               classed: classed, paper: Self.paper, step: step)
         let inset = min(Self.insideInset * screenScale, min(expected.width, expected.height) / 4)
-        let covered = zip([0.25, 0.5, 0.75] as [CGFloat], columns).map { rowShare, columnShare in
+        let covered = zip(place.rows, place.columns).map { rowShare, columnShare in
             WitnessMeasure.insideCovered(in: image, expected: expected, inset: inset,
                                          row: Int((expected.minY + expected.height * rowShare).rounded(.down)),
                                          column: Int((expected.minX + expected.width * columnShare).rounded(.down)),
