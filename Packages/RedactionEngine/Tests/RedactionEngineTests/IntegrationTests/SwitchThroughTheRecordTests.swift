@@ -168,5 +168,18 @@ struct SwitchThroughTheRecordTests {
         }
         #expect(taken.contains { kept.boxes[$0].paint != share(made.plan.boxes[$0].paint) },
                 "a taken band reaches past its line margin, so what is drawn moved")
+        // What is drawn is filled as it is shown: each box's pixels are the
+        // run's fill of the box shown, so a taken band is filled to its line
+        // margin, not to the band.
+        let shownFills = DrawnPlan.boxFills(plan: DrawnPlan.shown(made.plan, fallbacks: made.fallbacks),
+                                            regions: regions, cropBox: cropBox, rotation: page.rotation, dpi: 300)
+        let bandFills = DrawnPlan.boxFills(plan: made.plan, regions: regions, cropBox: cropBox,
+                                           rotation: page.rotation, dpi: 300)
+        try #require(shownFills.count == made.plan.boxes.count)
+        for index in made.plan.boxes.indices {
+            #expect(kept.boxes[index].fill == shownFills[index], "box \(index)")
+        }
+        #expect(taken.contains { shownFills[$0] != bandFills[$0] },
+                "a taken band's fill reaches past its line margin's, so the case means something")
     }
 }
