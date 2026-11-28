@@ -5,7 +5,7 @@ Must go red: ResectaAppUITests/WitnessMeasureTests testAScanWithEdgesButAnUncove
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Tests/ResectaAppUITests/Support/WitnessMeasure.swift b/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
-index 23f5fdd03..16807c151 100644
+index 95106d8fe..a6f8001b3 100644
 --- a/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
 +++ b/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
 @@ -68,7 +68,7 @@ nonisolated enum WitnessMeasure {

@@ -5,10 +5,10 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase3SeededHandBoxA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift
-index 467cb0f89..07158a353 100644
+index 29bbf78ff..5b0f2e633 100644
 --- a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift
 +++ b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift
-@@ -134,7 +134,9 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
+@@ -164,7 +164,9 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
  
      /// Cases 2 and 3: the same seeded box at 200 and at 300.
      func testCase2SeededHandBoxAt200() throws { try seededCase(Self.f1, Self.seedF1, quality: 200) }
