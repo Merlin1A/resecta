@@ -558,6 +558,11 @@ struct DocumentEditorView: View {
             }
             announcedNotices = []
         }
+        // A replaced document ends the session the stop parked when it is
+        // replaced, not at the next sheet's dismissal.
+        .onChange(of: documentState.sourceDocumentToken) { _, token in
+            Self.dropStopParkedOnReplace(document: token, stopParked: &stopParkedSession)
+        }
         // The band's notice is spoken once when shown, and again when its
         // condition has ended and holds again.
         .onChange(of: noticeSpeechInput, initial: true) { _, input in speakNotice(input) }

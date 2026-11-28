@@ -116,6 +116,15 @@ extension DocumentEditorView {
                                stopParked: &stopParkedSession)
     }
 
+    /// A document replacing the open one ends the session the stop parked,
+    /// at once: its results and matched text are the old document's, and
+    /// the slot is free for the new document's session at the next stop.
+    /// Nothing when the slot is empty or holds this document's session.
+    static func dropStopParkedOnReplace(document: UUID, stopParked: inout SearchState?) {
+        guard let held = stopParked, held.parkedDocument != document else { return }
+        dropParked(&stopParked)
+    }
+
     /// The session the stop parked, when it comes back now; it leaves the
     /// stop's slot as it does. Nil while `handOffRestores` says it waits.
     static func handOffAfterStop(stopUp: Bool, redactionState: RedactionState, homeWaits: Bool,

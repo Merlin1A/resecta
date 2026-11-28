@@ -208,6 +208,33 @@ struct BeforeYouRedactSheetTests {
         #expect(stopParked == nil)
     }
 
+    @Test("A document replacing the open one ends the session the stop parked at once: the same document keeps it; another empties the stop's slot and takes the old session down; the new document's session parks at the next stop")
+    func aReplacedDocumentEndsTheStopsSession() {
+        let redactionState = RedactionState()
+        let old = SearchState()
+        let first = UUID()
+        redactionState.activeSearch = old
+        var stopParked: SearchState?
+        DocumentEditorView.parkSearchForStop(stopUp: true, redactionState: redactionState, document: first,
+                                             stopParked: &stopParked)
+        #expect(stopParked === old)
+        // The same document still open: the session stays parked.
+        DocumentEditorView.dropStopParkedOnReplace(document: first, stopParked: &stopParked)
+        #expect(stopParked === old && old.parkedForHomeClose)
+        // Another document replaces it: the slot is empty and the old session is down.
+        let second = UUID()
+        DocumentEditorView.dropStopParkedOnReplace(document: second, stopParked: &stopParked)
+        #expect(stopParked == nil)
+        #expect(!old.parkedForHomeClose)
+        // The new document's session parks at the next stop.
+        let new = SearchState()
+        redactionState.activeSearch = new
+        DocumentEditorView.parkSearchForStop(stopUp: true, redactionState: redactionState, document: second,
+                                             stopParked: &stopParked)
+        #expect(stopParked === new && new.parkedDocument == second)
+        #expect(redactionState.activeSearch == nil)
+    }
+
     @Test("A session is never parked over another: the stop's case coming again while the re-run's session is up leaves the user's session in the stop's slot, and the stop waits under the re-run's sheet until it closes")
     func noSessionIsParkedTwice() {
         let redactionState = RedactionState()
@@ -383,6 +410,12 @@ struct BeforeYouRedactSheetTests {
         #expect(close[..<reset.lowerBound].contains("Self.dropParked(&stopParkedSession)"), "Close ends the stop's session too")
         let hub = try Self.source("Sources/ResectaApp/Views/DocumentEditorView.swift")
         #expect(hub.contains("@State var stopParkedSession: SearchState?"))
+        let replaced = try #require(hub.range(of: ".onChange(of: documentState.sourceDocumentToken) { _, token in"),
+                                    "the editor watches the open document's token")
+        let replacedEnd = try #require(hub.range(of: "\n        }\n", range: replaced.upperBound..<hub.endIndex))
+        #expect(hub[replaced.upperBound..<replacedEnd.lowerBound]
+                    .contains("Self.dropStopParkedOnReplace(document: token, stopParked: &stopParkedSession)"),
+                "a replaced document ends the stop's session in the stop's own slot")
     }
 
     /// Hand words: the name line lists the texts; a row names its reason and pages.
