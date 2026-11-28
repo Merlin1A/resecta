@@ -223,8 +223,13 @@ nonisolated extension CanvasSeenIsStoredUITests {
     /// than lets `rect` (page points), grown by the scan window's margin, fit the
     /// visible band; then drags the page until the grown rectangle lies in the
     /// band. Each pinch asks for the ratio still wanted, so the scale closes on
-    /// the range from either side (a pinch of 2 lands near 1.9, and three of them
-    /// overshoot). It prints the scales the pinches reached.
+    /// the range from either side (a pinch of 2 lands near 1.8, and three of them
+    /// overshoot). A pinch loses the first part of its scale before the view
+    /// follows, about 0.1 of the scale's log, and a pinch asked for less moves
+    /// nothing: each asks for that much more, as the pinch before it lost. A
+    /// finger that lands on a box selects it, so in the editor each pinch is
+    /// followed by a tap on the paper while a box is selected. It prints the
+    /// scales the pinches reached.
     func zoom(_ view: View, keeping rect: CGRect) throws -> ReadOut {
         var readOut = try readOutNow(view)
         let band = visibleBand(view)
@@ -236,19 +241,26 @@ nonisolated extension CanvasSeenIsStoredUITests {
         }
         let aim = min((low * high).squareRoot(), low * 1.2)
         var reached: [String] = []
+        var lost: CGFloat = 0.1
         for _ in 0..<12 where readOut.scale < low * 0.999 || readOut.scale > high {
-            let ratio = min(2, max(0.5, aim / readOut.scale))
-            readOutElement(view).pinch(withScale: ratio, velocity: (ratio >= 1 ? 1 : -1) * max(0.2, abs(ratio - 1) * 1.5))
+            let want = log(aim / readOut.scale)
+            let ask = min(log(2), max(log(0.5), want + (want >= 0 ? lost : -lost)))
+            let before = readOut.scale
+            readOutElement(view).pinch(withScale: exp(ask), velocity: (ask >= 0 ? 1 : -1) * max(0.2, abs(exp(ask) - 1) * 1.5))
             sleep(1)
+            if view == .editor { try clearSelection() }
             readOut = try readOutNow(view)
+            let got = log(readOut.scale / before)
+            lost = abs(got) > 0.01 ? max(0.02, abs(ask) - abs(got)) : lost + 0.1
             reached.append(String(format: "%.3f", readOut.scale / readOut.fit))
         }
-        print("WITNESS the \(view)'s pinches reached \(reached) x fit; wanted \(Self.zoom) to \(high / readOut.fit)")
+        print("WITNESS the \(view)'s pinches reached \(reached) x fit; wanted \(Self.zoom) to \(high / readOut.fit); "
+              + "the last pinch lost \(String(format: "%.3f", lost)) of the scale's log")
         guard readOut.scale >= low * 0.999, readOut.scale <= high else {
             throw failure("the \(view) reached \(readOut.scale / readOut.fit) x fit (scale \(readOut.scale)), "
                           + "not between \(Self.zoom) x and \(high / readOut.fit) x")
         }
-        for _ in 0..<6 {
+        for _ in 0..<10 {
             let wanted = readOut.window(rect).insetBy(dx: -Self.windowMargin, dy: -Self.windowMargin)
             if band.contains(wanted) { return readOut }
             let move = CGVector(dx: band.midX - wanted.midX, dy: band.midY - wanted.midY)
@@ -262,12 +274,14 @@ nonisolated extension CanvasSeenIsStoredUITests {
         throw failure("the \(view) did not bring \(rect) into view")
     }
 
-    /// A drag that moves the page by `move`, cut to what the band holds: it starts
-    /// on a point whose 24 points round are paper, so the touch reaches the page
-    /// and never a box or a handle, and both its ends lie in the band.
+    /// A drag that moves the page by `move`, cut to four fifths of what the band
+    /// holds: it starts on a point whose 24 points round are paper, so the touch
+    /// reaches the page and never a box or a handle, and both its ends lie 36
+    /// points inside the band, so that square lies in it too.
     func dragPath(moving move: CGVector, in band: CGRect, _ view: View) throws -> (CGPoint, CGPoint)? {
-        let inner = band.insetBy(dx: 12, dy: 12)
-        let dx = max(-inner.width, min(inner.width, move.dx)), dy = max(-inner.height, min(inner.height, move.dy))
+        let inner = band.insetBy(dx: 36, dy: 36)
+        let dx = max(-0.8 * inner.width, min(0.8 * inner.width, move.dx))
+        let dy = max(-0.8 * inner.height, min(0.8 * inner.height, move.dy))
         let image = try shot()
         let pixels = try XCTUnwrap(CanvasPixelProbe.DevicePixels(image))
         let s = CGFloat(image.width) / window.frame.width
@@ -289,6 +303,23 @@ nonisolated extension CanvasSeenIsStoredUITests {
         }
         starts.sort { hypot($0.x - ideal.x, $0.y - ideal.y) < hypot($1.x - ideal.x, $1.y - ideal.y) }
         return starts.first(where: clear).map { ($0, CGPoint(x: $0.x + dx, y: $0.y + dy)) }
+    }
+
+    /// The selection bar's count, present while a box is selected.
+    var selectionBar: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "selectionBarCount").firstMatch
+    }
+
+    /// A tap on the paper while a box is selected; after it no box is selected.
+    func clearSelection() throws {
+        let bar = selectionBar
+        if !bar.exists { return }
+        guard let spot = try dragPath(moving: .zero, in: visibleBand(.editor), .editor) else {
+            throw failure("the editor shows no paper to tap while a box is selected")
+        }
+        point(spot.0).tap()
+        sleep(1)
+        if bar.exists { throw failure("a box stays selected after a tap on the paper") }
     }
 
     /// The part of the view no bar covers, in window points: the window's width
@@ -353,8 +384,9 @@ nonisolated extension CanvasSeenIsStoredUITests {
     /// Selects the box with a tap and reads it by the outer scans alone, which
     /// keep clear of its handles. A scan whose inside is not covered reads nil.
     func measureSelected(_ rect: CGRect, page: Page) throws -> [PageEdges?] {
-        tap(CGPoint(x: rect.midX, y: rect.midY), try readOutNow(.editor))
+        tap(CGPoint(x: rect.midX, y: rect.midY), try zoom(.editor, keeping: rect))
         let held = try measureEditor(rect, columns: Self.handColumns, page: page)
+        if !selectionBar.exists { throw failure("the box is not selected when its outer scans are read") }
         return [0, 2].map { held.covered[$0] ? held.fills[$0] : nil }
     }
 
