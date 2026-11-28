@@ -59,6 +59,9 @@ struct VerificationResultsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @Environment(ToastQueueManager.self) private var toastManager
+    /// The one capture monitor, read here and passed to the page sheet as a
+    /// value, so the page is covered while the screen is recorded.
+    @Environment(ScreenCaptureMonitor.self) private var captureMonitor
 
     @State private var previewPage: PreviewPage?
     /// What Boxes Can Show, while the boxes line's link row has opened it.
@@ -141,7 +144,7 @@ struct VerificationResultsView: View {
             findings = ResultsFindings.derive(documentState: documentState, redactionState: redactionState)
         }
         .sheet(item: $presentedPage) { page in
-            LegalDocumentView(document: page)
+            ResultsPageSheet(document: page, captureMonitor: captureMonitor)
                 .messageLayer(toastManager, role: .holdsOnly)
         }
         // VerificationActionBar is placed by the phase router in

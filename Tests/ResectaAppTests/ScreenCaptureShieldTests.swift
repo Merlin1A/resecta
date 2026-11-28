@@ -238,7 +238,7 @@ struct CaptureCoverPlacementTests {
         "SearchAndRedactSheet.swift", "SavedSearchListSheet.swift", "MatchRationaleSheet.swift",
         "ReverseRationalePopover.swift", "RegionRationaleSheet.swift", "ShareRiskConfirm.swift",
         "CustomTermsView.swift", "SavedRegexLibraryView.swift", "RegionInfoPopover.swift",
-        "NotSearchedDetailsSheet.swift", "BeforeYouRedactSheet.swift",
+        "NotSearchedDetailsSheet.swift", "BeforeYouRedactSheet.swift", "ResultsPageSheet.swift",
     ]
 
     enum Cover: Equatable {
@@ -278,6 +278,8 @@ struct CaptureCoverPlacementTests {
                   cover: .uncovered("a web page")),
         Presenter(file: "SettingsView.swift", presents: "the legal text", cover: .uncovered("the app's own text")),
         Presenter(file: "EULAGateView.swift", presents: "the legal text", cover: .uncovered("the app's own text")),
+        Presenter(file: "VerificationResultsView.swift", presents: "What Boxes Can Show, from the results",
+                  cover: .covered(["ResultsPageSheet.swift"])),
     ]
 
     /// Every app source file by name, with its lines that are not comments.
@@ -324,7 +326,7 @@ struct CaptureCoverPlacementTests {
 
     @Test("Every sheet and popover the app presents is on the list, covered or named with its reason")
     func everyPresenterIsListed() throws {
-        #expect(Self.presenters.count == 11)
+        #expect(Self.presenters.count == 12)
         let lines = try Self.sourceLines()
         var found: [String: Int] = [:]
         for (name, text) in lines {
