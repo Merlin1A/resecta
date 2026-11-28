@@ -410,15 +410,20 @@ extension RedactionOverlayView {
     /// canvas not yet placed, or a page with no plan, gives no fill and
     /// checks nothing. A region the plan holds no box for has no fill: the
     /// run does not paint it.
+    ///
+    /// A box's line and handles stand on its rectangle in `shown` when it has
+    /// one there (`shownRect(for:)`), else on its own outline; its fill is
+    /// checked against its own outline either way.
     static func inkBoxes(
         regions: [RedactionRegion], plan: DrawnPlan?, pageIndex: Int, geometry: RunRecord.PageGeometry,
         placed: Bool, page: CGRect, clip: CGRect, selectedIDs: Set<UUID>, tags: [UUID: String],
-        map: (CGRect) -> CGRect
+        shown: [UUID: CGRect] = [:], map: (CGRect) -> CGRect
     ) -> (boxes: [InkBox], check: CanvasFillCheck) {
         let outlines = regions.map { map($0.normalizedRect) }
         func box(_ i: Int, fill: [CGRect]) -> InkBox {
             let id = regions[i].id
-            return InkBox(id: id, tight: outlines[i], fill: fill, isSelected: selectedIDs.contains(id), tag: tags[id])
+            return InkBox(id: id, tight: shown[id] ?? outlines[i], fill: fill, isSelected: selectedIDs.contains(id),
+                          tag: tags[id])
         }
         let lineOnly = regions.indices.map { box($0, fill: []) }
         guard placed, let plan else { return (lineOnly, .unchecked) }
