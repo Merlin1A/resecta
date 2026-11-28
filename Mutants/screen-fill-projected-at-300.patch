@@ -5,15 +5,20 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index f0be8b182..d921b251f 100644
+index 80f9c73f7..02311d600 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -547,7 +547,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
-                                  rotation: page.rotation) ?? min(settings.exportDPI, qualityCap)
-         let drawn = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
-                               rotation: page.rotation, switchOn: false,
--                              exportDPI: quality, fillColor: settings.fillColor)
-+                              exportDPI: 300, fillColor: settings.fillColor)
+@@ -559,11 +559,11 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+             askPageRead(pageIndex, of: documentState)
+             made = DrawnPlan.beforeRead(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
+                                         rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
+-                                        exportDPI: quality, fillColor: settings.fillColor)
++                                        exportDPI: 300, fillColor: settings.fillColor)
+         } else {
+             made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
+                              rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
+-                             exportDPI: quality, fillColor: settings.fillColor, read: read)
++                             exportDPI: 300, fillColor: settings.fillColor, read: read)
+         }
+         let drawn = made
              .stamped(pageVersion: state.pageVersion(pageIndex),
-                      fromStoredRegions: regions == state.regions[pageIndex] ?? [])
-         if state.drawnPlans[pageIndex] != drawn { state.drawnPlans[pageIndex] = drawn }

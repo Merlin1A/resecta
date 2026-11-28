@@ -5,10 +5,10 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCases5And8TurnedSee
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
-index 6f654f69a..b44d4e67b 100644
+index 128048051..5cc0a883e 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
-@@ -704,6 +704,7 @@ public final class PageRasterizer: @unchecked Sendable {
+@@ -705,6 +705,7 @@ public final class PageRasterizer: @unchecked Sendable {
          let signpostState = pageRasterizerSignposter.beginInterval(
              "drawPDFPage", id: signpostID, "page=\(pageIndex) dpi=\(Int(dpi))"
          )
