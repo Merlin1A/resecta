@@ -5,16 +5,16 @@ Must go red: ResectaAppUITests/SearchChipNameUITests testLargestSize_removeButto
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-index 2cbd2dc2c..63d7e16b0 100644
+index 9611777e9..84ca770c4 100644
 --- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 +++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-@@ -238,9 +238,6 @@ struct SearchAndRedactSheet: View {
-                     chipKeptInView = new.last(where: { !old.contains($0) })
-                     showChipKeptInView(proxy)
+@@ -256,9 +256,6 @@ struct SearchAndRedactSheet: View {
+                         chipKeptInView = new.last(where: { !old.contains($0) })
+                         showChipKeptInView(proxy)
+                     }
+-                    .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
+-                    .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
+-                    .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
                  }
--                .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
--                .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
--                .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
-             }
-             .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
-             .background(.background)
+                 .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
+                 if showsResultNavCluster {

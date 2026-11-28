@@ -5,15 +5,15 @@ Must go red: ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySiz
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-index 2cbd2dc2c..9466a174f 100644
+index 9611777e9..cee176af8 100644
 --- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 +++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-@@ -242,7 +242,7 @@ struct SearchAndRedactSheet: View {
-                 .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
-                 .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
-             }
--            .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
-+            .frame(height: topAreaContentHeight > 0 ? topAreaContentHeight : cap)
-             .background(.background)
-         } else {
-             topAreaStack
+@@ -260,7 +260,7 @@ struct SearchAndRedactSheet: View {
+                     .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
+                     .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
+                 }
+-                .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
++                .frame(height: topAreaContentHeight > 0 ? topAreaContentHeight : cap)
+                 if showsResultNavCluster {
+                     HStack(spacing: 0) {
+                         Spacer(minLength: 0)

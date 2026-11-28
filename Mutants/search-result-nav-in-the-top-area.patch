@@ -1,0 +1,32 @@
+Property: At the accessibility text sizes the result chevrons stand below the scrolling part of the top area, so they are tapped without a scroll, and the area with them is held to the cap.
+Area: search sheet (accessibility text sizes)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchTopAreaCapUITests/testFirstAccessibilitySize_optionsOpenAtTheCap -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_mediumDetent_oneResultRowHittable
+Must go red: ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySize_optionsOpenAtTheCap; ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_mediumDetent_oneResultRowHittable
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift
+index 6ce670665..ea7cfc5bc 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift
+@@ -124,7 +124,7 @@ extension SearchAndRedactSheet {
+             // Prev/Next navigation + position indicator. While the top
+             // area is held to its cap they stand in their own row below it
+             // (`resultNavBelowTopArea`), so they are tapped without a scroll.
+-            if showsResultNavCluster && !resultNavBelowTopArea {
++            if showsResultNavCluster {
+                 resultNavigationControls
+             }
+         }
+diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+index 9611777e9..7eb63ae8e 100644
+--- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
++++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+@@ -261,7 +261,7 @@ struct SearchAndRedactSheet: View {
+                     .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
+                 }
+                 .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
+-                if showsResultNavCluster {
++                if false {
+                     HStack(spacing: 0) {
+                         Spacer(minLength: 0)
+                         resultNavigationControls
