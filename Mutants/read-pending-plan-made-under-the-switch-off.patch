@@ -1,0 +1,19 @@
+Property: A page drawn while its read is asked for keeps the plan made as placed under the Cover Other Words switch now, so a change of the switch before the read is held keeps it again under the new switch.
+Area: the editor's kept plans (PDFViewCoordinator.noteDrawn, the plan made before the read)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
+Must go red: ResectaAppTests/OverlayDrawnPlanTests aSwitchChangeBeforeTheRead
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index 0d5493850..4e262e1fd 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+@@ -567,7 +567,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+         if RunRecord.planReadsWords, read == nil, !regions.isEmpty {
+             askPageRead(pageIndex, of: documentState)
+             made = DrawnPlan.beforeRead(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
+-                                        rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
++                                        rotation: page.rotation, switchOn: false,
+                                         exportDPI: quality, fillColor: settings.fillColor)
+         } else {
+             made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
