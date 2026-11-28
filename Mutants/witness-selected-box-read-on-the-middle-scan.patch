@@ -5,13 +5,13 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
-index fff600ac5..176084bf3 100644
+index 885a6ca4c..9bdcb0d3c 100644
 --- a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
 +++ b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
-@@ -355,7 +355,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
-     func measureSelected(_ rect: CGRect, page: Page) throws -> [PageEdges?] {
-         tap(CGPoint(x: rect.midX, y: rect.midY), try readOutNow(.editor))
+@@ -387,7 +387,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
+         tap(CGPoint(x: rect.midX, y: rect.midY), try zoom(.editor, keeping: rect))
          let held = try measureEditor(rect, columns: Self.handColumns, page: page)
+         if !selectionBar.exists { throw failure("the box is not selected when its outer scans are read") }
 -        return [0, 2].map { held.covered[$0] ? held.fills[$0] : nil }
 +        return [1, 1].map { held.covered[$0] ? held.fills[$0] : nil }
      }

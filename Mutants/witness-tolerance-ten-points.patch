@@ -5,10 +5,10 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase6TheSelfTestSee
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
-index fff600ac5..1fb50065f 100644
+index 885a6ca4c..7c9f5220f 100644
 --- a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
 +++ b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
-@@ -407,7 +407,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
+@@ -439,7 +439,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
  
      /// Two device pixels in each view, at the scale read, in points of page.
      static func tolerance(_ a: Measured, _ b: Measured) -> CGFloat {
