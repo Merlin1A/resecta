@@ -79,23 +79,34 @@ nonisolated extension CanvasSeenIsStoredUITests {
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "the menu has no Settings row")
         settings.tap()
         // Settings opens as a half sheet; the quality's row lies below Redaction Boxes, out of sight until scrolled to.
-        // Its menu picker is matched by label at any element type: as a Button it matched nothing on a run whose
-        // frames show the row on screen.
+        // The row is matched by label at any element type: as a Button it matched nothing while on screen. It shows
+        // as the text "Output Quality", which the query never counts hittable (a touch there goes to the row's menu),
+        // so the scroll stops once the row stands inside the list's band, clear of the bar above it, and the tap
+        // lands on the row's value at its trailing end, which opens the menu.
         let rowLabel = NSPredicate(format: "label == %@ OR label == %@", "Output quality in dots per inch", "Output Quality")
         let picker = app.descendants(matching: .any).matching(rowLabel).firstMatch
         let list = app.descendants(matching: .any)["settingsView"]
         XCTAssertTrue(list.waitForExistence(timeout: 10), "Settings did not open")
-        for _ in 0..<8 where !(picker.exists && picker.isHittable) { list.swipeUp(velocity: .slow) }
-        if !picker.exists {
+        func shown() -> Bool {
+            picker.exists && (list.frame.minY + 80...list.frame.maxY - 60).contains(picker.frame.midY)
+        }
+        for _ in 0..<8 where !shown() { list.swipeUp(velocity: .slow) }
+        if !shown() {
             let near = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS %@", "quality", "DPI"))
             print("WITNESS Settings' rows named for quality: "
                   + "\(near.allElementsBoundByIndex.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" })")
         }
-        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Settings shows no output quality")
-        picker.tap()
+        XCTAssertTrue(shown(), "Settings shows no output quality")
+        list.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: list.frame.width - 60, dy: picker.frame.midY - list.frame.minY)).tap()
         let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(quality) DPI")).firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 5), "the quality \(quality) is not offered")
+        if !choice.waitForExistence(timeout: 5) {
+            let menu = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "DPI"))
+            print("WITNESS the quality's menu shows: "
+                  + "\(menu.allElementsBoundByIndex.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" })")
+        }
+        XCTAssertTrue(choice.exists, "the quality \(quality) is not offered")
         choice.tap()
         let done = app.buttons["Done"].firstMatch
         if done.waitForExistence(timeout: 5) { done.tap() }
