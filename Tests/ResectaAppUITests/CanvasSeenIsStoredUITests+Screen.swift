@@ -554,6 +554,38 @@ nonisolated extension CanvasSeenIsStoredUITests {
         }
     }
 
+    // MARK: - Check 11 on a turned page
+
+    /// Check 11's twin on a turned page. A found box's tag stands beside the side
+    /// the page's top turned to, from one corner: the top on a quarter turn, the
+    /// bottom on three quarters. Down the column 8 screen points out from the box's
+    /// line on that side, through the tag's middle, the tag's ink (20, 34, 43) ends
+    /// a tenth of the box's height or more short of the first row, counted from that
+    /// corner, as the unturned tag ends before 40 % of the width with the first
+    /// column at 50 %. It prints how far the tag reached.
+    func tagClearOfTheRows(_ m: Measured, scans: Scans, turn: Int) {
+        let e = m.expected, s = m.screenScale
+        let side = turn == 90 ? m.scans[0].lineOuter?.right : m.scans[0].lineOuter?.left
+        if let pixels = CanvasPixelProbe.DevicePixels(m.shot), let side {
+            let x = turn == 90 ? side + Int((8 * s).rounded()) : side - Int((8 * s).rounded())
+            let ys = max(0, Int(e.minY - 20 * s))...min(pixels.height - 1, Int(e.maxY + 20 * s))
+            let ink = (0..<pixels.width).contains(x)
+                ? ys.filter { let p = pixels.rgb(x, $0); return max(p.r, p.g, p.b) < 90 } : []
+            if let first = ink.first, let last = ink.last {
+                let reach = turn == 90 ? (CGFloat(last + 1) - e.minY) / e.height : (e.maxY - CGFloat(first)) / e.height
+                let firstRow = turn == 90 ? scans.rows[0] : 1 - scans.rows[0]
+                print("WITNESS check 11 on a page turned \(turn): the tag reaches \(String(format: "%.2f", reach)) "
+                      + "of the box's height from its corner; the first row stands at \(firstRow)")
+                XCTAssertLessThanOrEqual(reach, firstRow - 0.1, "check 11 on a page turned \(turn): the tag reaches "
+                                         + "\(reach) of the box's height, within a tenth of the first row at \(firstRow)")
+            } else {
+                XCTFail("check 11 on a page turned \(turn): no tag ink beside the box at x \(x)")
+            }
+        } else {
+            XCTFail("check 11 on a page turned \(turn): the first scan holds no line")
+        }
+    }
+
     // MARK: - The pair and the wrap
 
     /// On each of the three rows through the pair, whether the middle of the

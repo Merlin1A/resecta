@@ -301,6 +301,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let hand = try measureEditor(seeded, scans: Self.handScans, page: page)
         let word = try measureEditor(found, scans: Self.foundScans(on: page), page: page,
                                      shownHeight: Self.shownHeight(found: page))
+        if page.turn != 0 { tagClearOfTheRows(word, scans: Self.foundScans(on: page), turn: page.turn) }
         try deselect(below: found)
         let preview = try runAndMeasurePreview([seeded, found], scans: [Self.handScans, Self.foundScans(on: page)],
                                                page: page, quality: quality)
