@@ -166,8 +166,8 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     private func assertEveryControlReachable(file: StaticString = #filePath, line: UInt = #line) {
         let controls: [(String, XCUIElement, inTopArea: Bool)] = [
             ("search field", app.textFields["Search text"], true),
-            ("Previous result", app.buttons["resultNavPrevious"], true),
-            ("Next result", app.buttons["resultNavNext"], true),
+            ("Previous result", app.buttons["resultNavPrevious"], false),
+            ("Next result", app.buttons["resultNavNext"], false),
             ("first row's selection", rows.firstMatch, false),
             ("Apply", app.buttons["searchApplyButton"], true),
             ("close", app.buttons["searchDismissButton"], true),
@@ -184,6 +184,20 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
                       file: file, line: line)
     }
 
+    /// Previous and Next show where they can be tapped as the sheet
+    /// opens, with no swipe: they stand below the scrolling part of the
+    /// top area. The import's toast lies over them while it shows, so the
+    /// check waits for it to go.
+    private func assertResultChevronsShowWithoutAScroll(file: StaticString = #filePath, line: UInt = #line) {
+        let toast = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Text layer detected")).firstMatch
+        XCTAssertTrue(toast.waitForNonExistence(timeout: 20), "The import toast never cleared off the sheet.", file: file, line: line)
+        for (name, id) in [("Previous", "resultNavPrevious"), ("Next", "resultNavNext")] {
+            XCTAssertTrue(shows(app.buttons[id], inTopArea: false),
+                          "\(name) result cannot be tapped as the sheet opens, without a scroll.", file: file, line: line)
+        }
+    }
+
     private func assertNoClippedText() throws {
         try app.performAccessibilityAudit(for: .textClipped)
     }
@@ -194,6 +208,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         let hittable = hittableRowCount()
         attachScreenshot(named: "largest-size-large-detent")
         XCTAssertGreaterThanOrEqual(hittable, 2, "At the large detent \(hittable) result rows are hittable; two are needed.")
+        assertResultChevronsShowWithoutAScroll()
     }
 
     func testLargestSize_mediumDetent_oneResultRowHittable() {
@@ -202,6 +217,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         let hittable = hittableRowCount()
         attachScreenshot(named: "largest-size-medium-detent")
         XCTAssertGreaterThanOrEqual(hittable, 1, "At the medium detent no result row is hittable.")
+        assertResultChevronsShowWithoutAScroll()
     }
 
     func testLargestSize_largeDetent_everyControlReachable() {

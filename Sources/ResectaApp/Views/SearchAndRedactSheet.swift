@@ -89,6 +89,9 @@ struct SearchAndRedactSheet: View {
     /// The height of the list and footer together: at the accessibility
     /// text sizes the top area is held to a third of it.
     @State private var resultsAreaHeight: CGFloat = 0
+    /// The height of the result chevrons' own row, below the scrolling
+    /// part of the top area at the accessibility text sizes.
+    @State private var resultNavRowHeight: CGFloat = 0
     /// The term added last, whose chip the scrolling top area keeps in
     /// view while the sheet settles: its search runs, the keyboard goes,
     /// and the area changes height. Cleared when a term is removed.
@@ -230,25 +233,47 @@ struct SearchAndRedactSheet: View {
     /// shown) would swap as the area crosses the cap, and the swap drops
     /// what the copy on screen held: Options left open, the focused field,
     /// and the chip just added kept in view.
+    ///
+    /// While the area is held to the cap the result chevrons are not in
+    /// the search bar: they stand in a row of their own below the
+    /// scrolling part, so Previous and Next are tapped without a scroll.
+    /// The scrolling part gives up that row's height, so the area with the
+    /// row is still held to the cap and the list keeps its rows.
+    var resultNavBelowTopArea: Bool {
+        dynamicTypeSize.isAccessibilitySize && resultsAreaHeight > 0
+    }
+
     @ViewBuilder private var topArea: some View {
-        if dynamicTypeSize.isAccessibilitySize && resultsAreaHeight > 0 {
-            let cap = resultsAreaHeight / 3
-            ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    topAreaStack
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
+        if resultNavBelowTopArea {
+            let navRow = showsResultNavCluster ? resultNavRowHeight : 0
+            let cap = max(resultsAreaHeight / 3 - navRow, 0)
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        topAreaStack
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .accessibilityIdentifier("searchTopArea")
+                    .onChange(of: searchState.searchTerms) { old, new in
+                        chipKeptInView = new.last(where: { !old.contains($0) })
+                        showChipKeptInView(proxy)
+                    }
+                    .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
+                    .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
+                    .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .accessibilityIdentifier("searchTopArea")
-                .onChange(of: searchState.searchTerms) { old, new in
-                    chipKeptInView = new.last(where: { !old.contains($0) })
-                    showChipKeptInView(proxy)
+                .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
+                if showsResultNavCluster {
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        resultNavigationControls
+                    }
+                    .padding(.horizontal, ResectaTokens.Spacing.md)
+                    .padding(.vertical, ResectaTokens.Spacing.sm)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resultNavRowHeight = $0 }
                 }
-                .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
-                .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
-                .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
             }
-            .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
             .background(.background)
         } else {
             topAreaStack

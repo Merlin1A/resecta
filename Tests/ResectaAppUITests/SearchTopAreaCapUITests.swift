@@ -90,6 +90,21 @@ nonisolated final class SearchTopAreaCapUITests: XCTestCase {
                                  file: file, line: line)
     }
 
+    /// Next result stands below the scrolling part where it can be tapped,
+    /// and the area with it is still held to the cap.
+    private func assertNextShownAndHeld(_ when: String, file: StaticString = #filePath, line: UInt = #line) {
+        let next = app.buttons["resultNavNext"]
+        XCTAssertTrue(next.exists && !next.frame.isEmpty && next.isHittable,
+                      "\(when) Next result cannot be tapped without a scroll.", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(next.frame.minY, topArea.frame.maxY - Self.capSlack,
+                                    "\(when) Next result is inside the scrolling part of the top area.", file: file, line: line)
+        let height = next.frame.maxY - topArea.frame.minY
+        let cap = capFromScreen()
+        XCTAssertLessThanOrEqual(height, cap + Self.capSlack,
+                                 "\(when) the top area with its chevron row is \(height) pt tall; the cap is \(cap) pt.",
+                                 file: file, line: line)
+    }
+
     func testFirstAccessibilitySize_optionsOpenAtTheCap() {
         launch(["--searchQuery=Amount"])
         let options = element(labelled: "Options")
@@ -97,6 +112,7 @@ nonisolated final class SearchTopAreaCapUITests: XCTestCase {
         XCTAssertTrue(topArea.waitForExistence(timeout: 10), "No top area at the first accessibility size.")
         assertSteady(topArea, "top area")
         assertHeldToTheCap("Before Options opens")
+        assertNextShownAndHeld("Before Options opens")
         attachScreenshot(named: "first-accessibility-size-before-options")
         options.tap()
         let firstOption = element(labelled: "Case sensitive search")
@@ -110,6 +126,7 @@ nonisolated final class SearchTopAreaCapUITests: XCTestCase {
         XCTAssertFalse(insideTopArea(last),
                        "With Options open the top area holds all of it, so it is not held to the cap.")
         assertHeldToTheCap("With Options open")
+        assertNextShownAndHeld("With Options open")
     }
 
     func testFirstAccessibilitySize_chipAddedAtTheCapKeptInView() {
