@@ -5,9 +5,10 @@ Must go red: ResectaAppTests/OverlayDrawnPlanTests theViewHandsOnTheSettings
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+index 58b247ccb..f106037b2 100644
 --- a/Sources/ResectaApp/Views/PDFDocumentView.swift
 +++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
-@@ -39,7 +39,6 @@
+@@ -39,7 +39,6 @@ struct PDFDocumentView: UIViewRepresentable {
          let coordinator = PDFViewCoordinator()
          coordinator.documentState = documentState
          coordinator.redactionState = redactionState
@@ -15,11 +16,11 @@ diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp
          coordinator.toastManager = toastManager
          return coordinator
      }
-@@ -165,7 +164,6 @@
+@@ -165,7 +164,6 @@ struct PDFDocumentView: UIViewRepresentable {
  
          // Propagate state to coordinator
          coordinator.redactionState = redactionState
 -        coordinator.settingsState = settingsState
          coordinator.qualityCap = pipelineCoordinator.dpiCap
          coordinator.chosenQuality = settingsState.exportDPI
-         coordinator.toastManager = toastManager
+         coordinator.switchOn = settingsState.boxesAcrossColumn

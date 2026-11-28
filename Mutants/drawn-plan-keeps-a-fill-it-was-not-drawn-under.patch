@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/DrawnPlanTests keptWithItsSettings
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
-index c037955cc..439b4243b 100644
+index db674c8c6..a134df2a2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
-@@ -193,7 +193,7 @@ public struct DrawnPlan: Equatable, Sendable {
+@@ -230,7 +230,7 @@ public struct DrawnPlan: Equatable, Sendable {
          self.pageIndex = pageIndex
          self.switchOn = switchOn
          self.exportDPI = exportDPI

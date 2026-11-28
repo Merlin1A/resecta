@@ -1,0 +1,19 @@
+Property: A change of the Cover Other Words switch keeps each page's plan again under the new switch, on screen or not.
+Area: the editor's kept plans (PDFViewCoordinator.switchOn)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
+Must go red: ResectaAppTests/OverlayDrawnPlanTests aSwitchChangeKeepsThePlansAgain
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index 0d5493850..146395af6 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+@@ -51,7 +51,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+     /// under the new switch, as a change of the cap does, and redraws the
+     /// pages on screen, so no page stays shown as the old switch paints it.
+     var switchOn: Bool = false {
+-        didSet { if switchOn != oldValue { keepPlansAtTheRunQuality() } }
++        didSet { }
+     }
+ 
+     private func keepPlansAtTheRunQuality() {
