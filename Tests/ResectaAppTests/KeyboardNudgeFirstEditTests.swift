@@ -113,6 +113,9 @@ struct KeyboardNudgeFirstEditTests {
         let results: [Keyboard.NudgeResult]
         let run: Keyboard.NudgeRun?
         let asked: Asked
+        /// For each press, whether it recorded an undo step: its event's
+        /// group was open when it returned.
+        let recorded: [Bool]
     }
 
     /// The sample's document, whose first page is the Letter page the rows
@@ -142,11 +145,16 @@ struct KeyboardNudgeFirstEditTests {
     }
 
     /// The row's regions stored on page 0 and selected as it gives them,
-    /// then its presses, each in an undo group of its own, a press inside
-    /// the run's window 0.3 seconds after the last and one outside it past
-    /// the window. The reader gives each anchored box the row's start and
-    /// each box drawn by hand its plan box's paint, a start the guard must
-    /// never ask for.
+    /// then its presses, a press inside the run's window 0.3 seconds after
+    /// the last and one outside it past the window. The undo manager is set
+    /// up as the editor's: the window's, which the keyboard reads from the
+    /// environment, groups by event (`groupsByEvent`'s default; the app sets
+    /// it nowhere), so a press that registers a step opens its event's group
+    /// and one that registers nothing opens none. Each press is its own
+    /// event: the run loop turns after it, which closes the group. A press
+    /// that records no step leaves `canUndo` as it was. The reader gives
+    /// each anchored box the row's start and each box drawn by hand its
+    /// plan box's paint, a start the guard must never ask for.
     static func press(_ row: Row, startOf: ((Asked) -> FirstEdit.StartReader)? = nil) throws -> Run {
         let (document, settings, pdf) = try context()
         let state = RedactionState()
@@ -164,22 +172,31 @@ struct KeyboardNudgeFirstEditTests {
             asked.ids.insert(id)
             return given[id].map { DrawnPlan.FirstEditStart(share: $0, clause: 1) }
         }
-        let undo = makeUndoManager()
+        let undo = UndoManager()
+        try #require(undo.groupsByEvent, "grouped by event, as the editor's")
         var run: Keyboard.NudgeRun?
+        var recorded: [Bool] = []
         var now = Date(timeIntervalSince1970: 1000)
         var results: [Keyboard.NudgeResult] = []
         for (index, p) in row.inputs.keys.presses.enumerated() {
             if index > 0 { now += p.inRun == false ? Keyboard.nudgeRunWindow + 0.1 : 0.3 }
             let (dx, dy) = try step(p.key, on: pdf)
-            var result = Keyboard.NudgeResult.ignored
-            withUndoGroup(undo) {
-                result = Keyboard.performNudge(on: state, document: document, settings: settings, page: 0,
+            let couldUndo = undo.canUndo
+            let result = Keyboard.performNudge(on: state, document: document, settings: settings, page: 0,
                                                dx: dx, dy: dy, run: &run, undoManager: undo, now: now,
                                                startOf: reader)
+            let opened = undo.groupingLevel == 1
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+            let closed = undo.groupingLevel == 0
+            try #require(closed, "\(row.id) press \(index + 1): its event ended and closed its group")
+            if !opened {
+                let canUndo = undo.canUndo
+                #expect(canUndo == couldUndo, "\(row.id) press \(index + 1): no step, and Undo as it was")
             }
             results.append(result)
+            recorded.append(opened)
         }
-        return Run(state: state, undo: undo, ids: ids, results: results, run: run, asked: asked)
+        return Run(state: state, undo: undo, ids: ids, results: results, run: run, asked: asked, recorded: recorded)
     }
 
     /// The stored regions against the row's, in sixty-fourths, with their
@@ -194,12 +211,31 @@ struct KeyboardNudgeFirstEditTests {
         }
     }
 
+    /// The presses that record no undo step: those held at the page's edge,
+    /// the one ignored, and the second press inside the run. Every other
+    /// press records one.
+    static let recordsNoStep: [String: Set<Int>] = [
+        "key-3-second-press-in-the-run": [1],
+        "key-4-held-at-the-edge": [0, 1, 2],
+        "key-5b-hand-box-at-the-edge": [0],
+        "key-10-nothing-selected": [0],
+    ]
+
+    /// One Undo, which must change the stored regions: an Undo offered that
+    /// changes nothing is an empty step.
+    static func undoOne(_ r: Run, _ label: String) {
+        let before = r.state.regions
+        r.undo.undo()
+        let changed = r.state.regions != before
+        #expect(changed, "\(label): an empty undo step")
+    }
+
     /// Undoes every step left, counting them.
-    static func stepsLeft(_ undo: UndoManager) -> Int {
+    static func stepsLeft(_ r: Run, _ label: String) -> Int {
         var count = 0
-        while undo.canUndo, count < 10 {
-            undo.undo()
+        while r.undo.canUndo, count < 10 {
             count += 1
+            undoOne(r, "\(label) Undo \(count) of those left")
         }
         return count
     }
@@ -212,20 +248,28 @@ struct KeyboardNudgeFirstEditTests {
         #expect((r.run != nil) == row.expected.runOpen, "\(row.id): run open \(r.run != nil)")
         let anchored = Set(row.inputs.keys.regions.filter(\.anchored).compactMap { r.ids[$0.id] })
         #expect(r.asked.ids.isSubset(of: anchored), "\(row.id): the reader is asked only for anchored boxes")
+        let none = Self.recordsNoStep[row.id] ?? []
+        for (index, recorded) in r.recorded.enumerated() {
+            let want = !none.contains(index)
+            #expect(recorded == want, "\(row.id) press \(index + 1): recorded a step \(recorded)")
+        }
         if let after = row.expected.afterPresses { try check(after, in: r, "\(row.id) after the presses") }
         var steps = 0
         for undo in 0..<row.inputs.keys.undos {
-            #expect(r.undo.canUndo, "\(row.id): an Undo to make")
-            r.undo.undo()
+            let canUndo = r.undo.canUndo
+            #expect(canUndo, "\(row.id): an Undo to make")
+            undoOne(r, "\(row.id) Undo \(undo + 1)")
             steps += 1
             if let each = row.expected.afterEachUndo?[undo] { try check(each, in: r, "\(row.id) after Undo \(undo + 1)") }
         }
         try check(row.expected.regions, in: r, row.id)
-        let left = stepsLeft(r.undo)
+        let left = stepsLeft(r, row.id)
         #expect(left == row.expected.undoSteps, "\(row.id): \(left) undo steps left")
         if let total = row.expected.undoStepsAfterPresses {
             #expect(steps + left == total, "\(row.id): \(steps + left) undo steps after the presses")
         }
+        let recordedSteps = r.recorded.filter { $0 }.count
+        #expect(recordedSteps == steps + left, "\(row.id): \(recordedSteps) steps recorded, \(steps + left) undone")
     }
 
     // MARK: - The cases
