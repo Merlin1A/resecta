@@ -127,6 +127,9 @@ struct DropReplaceConfirmTests {
             return
         }
         #expect(id == RedactWorkspaceView.dropOverStopRefusal)
+        // Read against the stop's own Cancel, not the constant alone: the
+        // refusal over the stop names the way back from the stop.
+        #expect(id == .importBlockedOnThisScreen(wayBack: BeforeYouRedactSheet.cancelTitle))
         workspace.documentState.redactRefusalAwaitingAnswer = nil
         #expect(RedactWorkspaceView.dropAdmission(
             documentState: workspace.documentState, redactionState: workspace.redactionState, door: nil) == .confirmReplace)
