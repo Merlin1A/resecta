@@ -180,6 +180,11 @@ struct CanvasHandleCoreTests {
         for row in table.cases {
             let sizes = row.inputs.sizes
             #expect(sizes.handleModel == "handle-tokens", "\(row.id)")
+            // Rows made on the older hit-test suite's sizes carry its 44-point
+            // target; every other row carries the overlay's own, the touch target.
+            let older = row.id.hasPrefix("app-") || row.id.hasPrefix("add-to-selection-no-handles")
+            #expect(sizes.handleTarget == (older ? 44 : ResectaTokens.TouchTarget.minimum), "\(row.id)")
+            #expect(sizes.hitHalo == 8, "\(row.id)")
             #expect(sizes.handleCore == C.handleCore, "\(row.id)")
             #expect(sizes.handleStepBelow == C.handlesStepOutBelow, "\(row.id)")
             #expect(sizes.handleStepMax == C.handleLargestStep, "\(row.id)")
