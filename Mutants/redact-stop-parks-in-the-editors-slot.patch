@@ -5,7 +5,7 @@ Must go red: ResectaAppTests/BeforeYouRedactSheetTests theWrappersPassTheirState
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
-index 9749ef622..9579862d0 100644
+index dd3bcadd4..10d0e9f91 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
 @@ -113,7 +113,7 @@ extension DocumentEditorView {
@@ -16,4 +16,4 @@ index 9749ef622..9579862d0 100644
 +                               stopParked: &parkedEditorSearch)
      }
  
-     /// The session the stop parked, when it comes back now; it leaves the
+     /// A document replacing the open one ends the session the stop parked,
