@@ -46,6 +46,14 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         didSet { if chosenQuality != oldValue { keepPlansAtTheRunQuality() } }
     }
 
+    /// The Cover Other Words switch (`SettingsState.boxesAcrossColumn`), set
+    /// by the view on each update. A change keeps every kept page's plan
+    /// under the new switch, as a change of the cap does, and redraws the
+    /// pages on screen, so no page stays shown as the old switch paints it.
+    var switchOn: Bool = false {
+        didSet { if switchOn != oldValue { keepPlansAtTheRunQuality() } }
+    }
+
     private func keepPlansAtTheRunQuality() {
         guard let state = redactionState else { return }
         for (pageIndex, kept) in state.drawnPlans
