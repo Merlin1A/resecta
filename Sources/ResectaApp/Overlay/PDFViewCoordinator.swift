@@ -83,8 +83,8 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
 
     /// Active overlays keyed by page index, for targeted refresh.
     private var activeOverlays: [Int: RedactionOverlayView] = [:]
-    /// The pages whose read a kept plan waits on (`noteDrawn`).
-    private var pageReadsAsked: Set<Int> = []
+    /// The page reads a kept plan waits on (`noteDrawn`), by document and page.
+    private var pageReadAsks = PageReadAsks()
 
     /// O(1) dirty-checking via version counter + selection snapshot.
     /// Replaces O(n) deep dictionary comparison.
@@ -571,15 +571,15 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
                          fillColor: settings.fillColor, read: documentState.pageReads[pageIndex])
     }
 
-    /// Reads one page for its kept plan, once at a time, and redraws the page
-    /// when its read is held, so the page keeps a plan of what it draws.
+    /// Reads one page for its kept plan under `PageReadAsks`' rule, and redraws the page when its read is held.
     private func askPageRead(_ pageIndex: Int, of documentState: DocumentState) {
-        guard pageReadsAsked.insert(pageIndex).inserted else { return }
+        let page = PageReadAsks.Page(document: documentState.sourceDocumentToken, index: pageIndex)
+        guard pageReadAsks.begin(page) else { return }
         Task { @MainActor [weak self] in
             await documentState.fillPageReads(for: [pageIndex])
-            guard let self else { return }
-            self.pageReadsAsked.remove(pageIndex)
-            if documentState.pageReads[pageIndex] != nil { self.activeOverlays[pageIndex]?.setNeedsDisplay() }
+            guard let self, self.pageReadAsks.end(page, now: documentState.sourceDocumentToken,
+                                                  held: documentState.pageReads[pageIndex] != nil) else { return }
+            self.activeOverlays[pageIndex]?.setNeedsDisplay()
         }
     }
 
