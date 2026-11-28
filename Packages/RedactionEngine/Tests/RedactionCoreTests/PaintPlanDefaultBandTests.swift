@@ -186,6 +186,21 @@ import RedactionCore
         #expect(Self.plan(mid, [T.matched(mid, lines[1][2])]).facts.defaultFallbacks.isEmpty)
     }
 
+    @Test("A box painted with its default band starts a first edit from its line margin, the paint it is shown with")
+    func aFirstEditStartsFromTheLineMargin() throws {
+        let (sheet, _, value) = Self.labelRow(value: "Smith")
+        let region = T.matched(sheet, value)
+        let made = Self.plan(sheet, [region])
+        let box = made.plan.boxes[0]
+        let fallback = try #require(made.facts.defaultFallbacks[0])
+        #expect(box.defaultWidth == .taken && box.paint != fallback.paint, "the band is wider than its line margin")
+        let start = try #require(made.facts.firstEditStarts[region.id])
+        #expect(start.rect == fallback.paint && start.clause == 1, "the start is \(start.rect), clause \(start.clause)")
+        let on = Self.plan(sheet, [region], on: true)
+        #expect(on.plan.boxes[0].defaultWidth != .taken && on.facts.defaultFallbacks.isEmpty)
+        #expect(on.facts.firstEditStarts[region.id]?.rect == on.plan.boxes[0].paint, "with the switch on, its paint")
+    }
+
     // MARK: - Where it is not taken
 
     @Test("Nothing of the page's drawing read: no default band, the line margin")

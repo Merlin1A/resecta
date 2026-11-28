@@ -223,11 +223,13 @@ private struct Maker {
     /// box's whole paint for one placed from a picture (which never joins),
     /// none for a region drawn or edited by hand. Whether the box stands on
     /// one line is read only for a box that joins regions, the one case the
-    /// rule reads it.
+    /// rule reads it. The rule reads the paint the box is shown with: for a
+    /// box painted with its default band, the line margin kept as its
+    /// fallback, which the editor shows and a run paints at the least.
     func withStarts(_ made: Made) -> Made {
         var made = made
         let members = made.regions
-        let paint = made.box.paint
+        let paint = made.box.defaultWidth == .taken ? made.fallback?.paint ?? made.box.paint : made.box.paint
         let oneLine = members.count > 1
             && FirstEditStartRule.oneLineBox(rows: made.rowTights, paint: paint, pageLetters: pageLetters)
         let tights = members.map { i in letterRects(placed[i].region.selected).reduce(placed[i].rect) { $0.union($1) } }
