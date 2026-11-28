@@ -183,16 +183,10 @@ struct ResectaApp: App {
         // foot (Scripts/generate_uitest_legal.py): a page taller than
         // Letter, whose foot the bottom controls cover at fit zoom.
         "--legalDoc": "uitest_legal",
-        // One unturned Letter page, and one page with an offset crop box shown
-        // turned a quarter, each with one word off the centre in a clear
-        // block (Scripts/generate_uitest_clear_page.py): where a result is
-        // framed on a turned page.
+        // Pages with a clear block (Scripts/generate_uitest_clear_page.py, which lists each):
+        // unturned, turned a quarter, turned three quarters, and two pages of two sizes.
         "--clearPageDoc": "uitest_clear_page",
         "--clearPageTurnedDoc": "uitest_clear_page_turned",
-        // The same, turned three quarters with another offset crop box; and
-        // two pages of different sizes, the second with sides that are not a
-        // whole number of pixels: where the screen test compares the editor's
-        // fill with the file's.
         "--clearPageTurned270Doc": "uitest_clear_page_turned270",
         "--clearPagesMixedDoc": "uitest_clear_pages_mixed",
     ]
