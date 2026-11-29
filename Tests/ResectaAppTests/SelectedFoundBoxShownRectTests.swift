@@ -217,8 +217,9 @@ struct SelectedFoundBoxShownRectTests {
 
     @Test("A box sharing a fill, selected alone, is shown on its start by its clause; its neighbours stay on their own",
           arguments: byClause)
-    func sharedFillByClause(id: String) throws {
+    func sharedFillByClause(id: String) async throws {
         let row = try Self.row(id)
+        var page: SamplePage? = Self.recipe(id) == nil ? nil : try await SamplePage()
         for zoom in Self.zooms {
             let (box, neighbours, c) = try canvas(for: row, zoom: zoom)
             let shown = c.overlay.shownRect(for: box)
@@ -229,6 +230,11 @@ struct SelectedFoundBoxShownRectTests {
                         "\(id): a neighbour's line stays on its own rectangle")
             }
             withExtendedLifetime(c) {}
+            // The same row on the page it was read from, through that page's real plan.
+            if page != nil {
+                let joined = try await expectShownOnTheRealPlan(row, on: &page!, zoom: zoom)
+                #expect(joined == Self.joinedOnThePage(id), "\(id): the real plan joins the box: \(joined)")
+            }
         }
     }
 
@@ -374,7 +380,7 @@ struct SelectedFoundBoxShownRectTests {
     }
 
     @Test("Each of the table's rows is shown at the tap where the row says, with its start handed to the reader")
-    func everyRowIsShownWhereItSays() throws {
+    func everyRowIsShownWhereItSays() async throws {
         let rows = try Self.rows()
         #expect(rows.count == 22)
         for row in rows {
@@ -385,6 +391,76 @@ struct SelectedFoundBoxShownRectTests {
             #expect(Self.drawn(.line, "line:\(box.id)", in: Self.steps(c)) == shown, "\(row.id): the line")
             withExtendedLifetime(c) {}
         }
+        // Each row of a box sharing a fill on the sample page, through the page's real plan.
+        var page = try await SamplePage()
+        let sharing = rows.filter { Self.recipe($0.id) != nil }
+        #expect(sharing.count == 10)
+        var joined = 0
+        for row in sharing {
+            if try await expectShownOnTheRealPlan(row, on: &page, zoom: 1) { joined += 1 }
+        }
+        #expect(joined == sharing.filter { Self.joinedOnThePage($0.id) }.count, "rows the real plan joins: \(joined)")
+    }
+
+    // MARK: - A box sharing a fill, through the sample page's real plan
+
+    /// How the sample page places a shared-fill row's box and its
+    /// neighbours: the pair by Search "Personal" and "Checking", the address
+    /// block's boxes by the statement's Searches and Scan. Nil for the row
+    /// read from a made-up page, which has no page to read here.
+    static func recipe(_ id: String) -> S.Recipe? {
+        if id.hasPrefix("J-C-personal-") || id.hasPrefix("J-C-checking-") { return .pair }
+        if id.hasPrefix("J-C-b1-") { return .statement }
+        return nil
+    }
+
+    /// Whether the page's real plan joins the row's box with its
+    /// neighbours: the pair, yes; the address block's boxes it holds alone
+    /// (`FirstEditSamplePageTests.aloneOnThePage`).
+    static func joinedOnThePage(_ id: String) -> Bool { recipe(id) == .pair }
+
+    /// The sample page, read once, with each recipe's boxes placed once.
+    struct SamplePage {
+        let pdf: PDFDocument
+        let documentState: DocumentState
+        var placed: [S.Recipe: [RedactionRegion]] = [:]
+        init() async throws {
+            pdf = try S.samplePDF()
+            documentState = try await S.documentState(pdf)
+        }
+    }
+
+    /// The row's box, as the app places it on the sample page, selected
+    /// alone on an overlay that reads the page's real plan: shown, with its
+    /// line, keyline and handles, on the start that plan gives it, and each
+    /// neighbour's line on its own rectangle. Returns whether the plan
+    /// joins the box with another.
+    func expectShownOnTheRealPlan(_ row: Row, on page: inout SamplePage, zoom: CGFloat) async throws -> Bool {
+        let box = try #require(row.inputs.box)
+        let recipe = try #require(Self.recipe(row.id), "\(row.id): placed on the sample page")
+        if page.placed[recipe] == nil { page.placed[recipe] = await S.placed(page.pdf, S.modes(recipe)) }
+        let regions = try #require(page.placed[recipe])
+        let found = try #require(S.at(box.rect, in: regions).first,
+                                 "\(row.id): a box at \(box.rect), on its line \(S.onTheLine(box.rect, regions))")
+        let neighbours = try (box.neighbours ?? []).map { r in
+            try #require(S.at(r, in: regions).first, "\(row.id): a neighbour at \(r), on its line \(S.onTheLine(r, regions))")
+        }
+        let coordinator = try S.coordinator(page.documentState)
+        let c = try G().mount(regions, selected: [found.id], starts: [:], coordinator: coordinator)
+        c.overlay.snapZoomScaleOverride = zoom
+        c.overlay.startReader = coordinator.firstEditStartReader(pageIndex: 0)
+        let plan = try #require(coordinator.planAtRead(pageIndex: 0))
+        c.state.drawnPlans[0] = plan.stamped(pageVersion: c.state.pageVersion(0), fromStoredRegions: true)
+        let start = try #require(coordinator.firstEditStartReader(pageIndex: 0)(found.id), "\(row.id): a start")
+        let shown = c.overlay.shownRect(for: found)
+        #expect(shown == c.overlay.pdfNormalizedToOverlay(start.share), "\(row.id) at \(zoom): shown on the real plan's start")
+        expectMarks(on: shown, of: found.id, in: c, "\(row.id) at \(zoom), on the real plan")
+        for n in neighbours where n.id != found.id {
+            #expect(Self.drawn(.line, "line:\(n.id)", in: Self.steps(c)) == c.overlay.pdfNormalizedToOverlay(n.normalizedRect),
+                    "\(row.id): a neighbour's line stays on its own rectangle, on the real plan")
+        }
+        withExtendedLifetime(c) {}
+        return (plan.boxes.first { $0.regionIDs.contains(found.id) }?.regionIDs.count ?? 0) > 1
     }
 
     // MARK: - On the sample page, through its real plan
