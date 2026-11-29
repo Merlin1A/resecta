@@ -3,8 +3,8 @@ import XCTest
 // Apple's accessibility audit on the main screens that exist today:
 // nine screens, each at the default text size and the largest, in light and
 // dark, one test method a screen and variant (36). Each issue the audit
-// raises counts against its case unless one of the two written
-// exclusions below passes over it, by element and audit type. Each case
+// raises counts against its case unless the one written
+// exclusion below passes over it, by element and audit type. Each case
 // holds the count it had when the suite was written as its ceiling, by
 // audit type (`ceilings`): a case fails when any count rises past it, so
 // the count may fall and never rise. Every issue the audit raises is
@@ -13,14 +13,12 @@ import XCTest
 // launch argument every UIKit app honours and the appearance through the
 // app's own key, so the simulator's Settings are never touched.
 //
-// The two exclusions are the whole list; a case that needs a third goes
+// The one exclusion is the whole list; a case that needs a second goes
 // to review as an issue, never as an edit here. The document's page is not
 // excluded: the app draws its own controls over the page (the selection
 // bar, the drawing caption, the banners, the Search sheet), and an
 // exclusion by the page's frame passes over them as well, so whatever the
 // audit raises on any of these screens counts.
-//  - drawingCaption: the drawing caption, `.dynamicType`, when it shows: its type size
-//    is capped on purpose so that it does not cover the page.
 //  - systemKeyboard: elements of the system keyboard, all audit types, on the two
 //    Search screens: the keyboard is the system's window, not the app's.
 //
@@ -52,10 +50,6 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
     }
 
     static var exclusions: [Exclusion] { [
-        Exclusion(id: "drawingCaption", screens: [.editorIdle, .editorBoxSelected, .beforeRedact],
-                  types: .dynamicType) { _, element, _ in
-            element.identifier == "drawingCaption"
-        },
         Exclusion(id: "systemKeyboard", screens: [.searchMedium, .searchLarge], types: .all) { _, element, context in
             guard let keyboard = context.keyboard else { return false }
             return keyboard.insetBy(dx: -1, dy: -1).contains(element.frame)
