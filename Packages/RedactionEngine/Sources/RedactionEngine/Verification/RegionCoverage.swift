@@ -242,7 +242,12 @@ struct RegionCoverage: Sendable {
         // left out: the re-run does not read that way, so no match speaks for
         // them, and on their own they could excuse a neighbour's match or keep
         // a drifted box from pairing with it. What is judged is the page with
-        // the boxes Scan would have placed without that reading.
+        // the boxes Scan would have placed without that reading. For the same
+        // reason the check never sees the text such a box was placed for: a
+        // box moved off that text leaves it bare, and no re-run match is
+        // there to say so. Every box is still painted, so the occurrence
+        // rule measures a line piece against all of them (`painted`).
+        let painted = regions
         let placedForAdditions = requests.reduce(into: Set<UUID>()) { $0.formUnion($1.placedForAdditions) }
         let regions = placedForAdditions.isEmpty ? regions
             : regions.mapValues { $0.filter { !placedForAdditions.contains($0.id) } }
@@ -349,7 +354,7 @@ struct RegionCoverage: Sendable {
                 unread.formUnion(candidates.filter { $0 >= lastPage - 1 })
             }
         }
-        let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions)
+        let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions, painted: painted)
         var found = occurrences.shortfalls
         for page in matchesByPage.keys.sorted() {
             let onPage = matchesByPage[page] ?? []

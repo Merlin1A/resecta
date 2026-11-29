@@ -1,0 +1,19 @@
+Property: A piece of an applied occurrence that no painted box holds is still a shortfall.
+Area: the coverage check's occurrence rule: the painted boxes
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter OccurrencePaintedBoxesTests
+Must go red: RedactionEngineTests/OccurrencePaintedBoxesTests occurrencePieceUnderALeftOutBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
+index 48488cb85..2c6fa6fb9 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
+@@ -52,7 +52,7 @@ extension RegionCoverage {
+             }
+             guard applied else { continue }
+             settled.insert(occurrence)
+-            let fractions = members.map { coveredFraction(of: $0.match.rect, by: painted[$0.page] ?? []) }
++            let fractions = members.map { _ in CGFloat(1) }   // mutant: every piece of an applied occurrence reads as covered
+             guard let bare = fractions.firstIndex(where: { $0 < coveredThreshold }) else { continue }
+             let areas = members.map { $0.match.rect.width * $0.match.rect.height }
+             let total = areas.reduce(0, +)
