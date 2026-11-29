@@ -554,7 +554,7 @@ extension DocumentState.RedactRefusal {
         case .regionsCannotBePainted(let count, let pages, let reason):
             .regionsCannotBePainted(count: count, pages: pages, reason: reason)
         case .noRegions: .drawOrApplyFirst
-        case .busy, .pagesNotRead: nil
+        case .busy, .pagesNotRead, .planNotShown: nil
         }
     }
 }

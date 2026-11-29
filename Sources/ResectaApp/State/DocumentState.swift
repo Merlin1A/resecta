@@ -270,6 +270,13 @@ class DocumentState {
     var activePipelineTask: Task<Void, Never>?
     /// A refusal shown as a sheet, published by the run funnel until it is answered.
     var redactRefusalAwaitingAnswer: RedactRefusal?
+    /// The plan-not-shown refusal's owed line: what the preview was drawn
+    /// again under, until a run starts or the line closes
+    /// (`planRedrawLineShows`, `clearPlanRedraw`).
+    var planRedrawOwed: PlanShown.Inputs?
+    /// Counts the refusals that drew the preview again; the canvas draws
+    /// the plan again on each new value.
+    var planRedrawRequest = 0
 
     /// Active import task — stored for cancellation support. Parallels
     /// `activePipelineTask`. The import path has its own

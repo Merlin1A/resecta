@@ -1,0 +1,18 @@
+Property: The run-entry capture compares the plan again from its one region state, so a box changed after the funnel's read refuses the run.
+Area: run start (the plan the preview drew)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlanShownRefusalTests
+Must go red: ResectaAppTests/PlanShownRefusalTests "PS-6: a box changed after the funnel read the plan: the capture's own read refuses"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+index 941f46132..a4b74089c 100644
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -304,7 +304,6 @@ struct PipelineRunner {
+         // The plan read again, here, from the one region state the pages are
+         // built from: a box or a setting can change between the funnel's
+         // read and this one. A refusal renders, writes and clears nothing.
+-        if !coordinator.planShown(under: runSettings) { throw PlanNotShownAtEntry() }
+ 
+         // Synchronous from here: one region state.
+         // The record's confirmed part first, from the live regions as drawn

@@ -173,6 +173,11 @@ struct PDFDocumentView: UIViewRepresentable {
         coordinator.qualityCap = pipelineCoordinator.dpiCap
         coordinator.chosenQuality = settingsState.exportDPI
         coordinator.switchOn = settingsState.boxesAcrossColumn
+        // A run refused for a plan the preview had not drawn: draw it again.
+        if coordinator.lastHandledPlanRedrawRequest != documentState.planRedrawRequest {
+            coordinator.lastHandledPlanRedrawRequest = documentState.planRedrawRequest
+            coordinator.drawThePlanAgain()
+        }
         coordinator.toastManager = toastManager
         let isEditing = documentState.phaseKind == .editing
         coordinator.updateDrawingMode(isEditing, isDrawing: isEditing && isDrawingMode)

@@ -89,7 +89,8 @@ struct PipelineRunner {
         source.flatMap { SearchCopy.make(of: $0, unlockingWith: holder) }
     }
 
-    /// Perform `kind`. Throws `CancellationError` on cancellation and
+    /// Perform `kind`. Throws `CancellationError` on cancellation,
+    /// `PlanNotShownAtEntry` when the capture refuses the plan, and
     /// `PipelineRunFailure` on any other error.
     func run(kind: PipelineRunKind) async throws -> PipelineRunOutcome {
         do {
@@ -101,6 +102,8 @@ struct PipelineRunner {
             }
         } catch let cancellation as CancellationError { // LegalPhrases:safe (Swift keyword)
             throw cancellation
+        } catch let refusal as PlanNotShownAtEntry { // LegalPhrases:safe (Swift keyword)
+            throw refusal
         } catch let failure as PipelineRunFailure { // LegalPhrases:safe (Swift keyword)
             throw failure
         } catch { // LegalPhrases:safe (Swift keyword)
@@ -245,6 +248,8 @@ struct PipelineRunner {
             }
         } catch let cancellation as CancellationError { // LegalPhrases:safe (Swift keyword)
             throw cancellation
+        } catch let refusal as PlanNotShownAtEntry { // LegalPhrases:safe (Swift keyword)
+            throw refusal
         } catch { // LegalPhrases:safe (Swift keyword)
             throw PipelineRunFailure(underlying: error, redactionSucceeded: redactionSucceeded)
         }
@@ -327,6 +332,10 @@ struct PipelineRunner {
         // box away from its stored place: the run ends here, silently, as the
         // funnel's refusal would have (`DocumentState.redactRefusal(with:)`).
         if redactionState.canvasHoldsATouch { throw CancellationError() }
+        // The plan read again, here, from the one region state the pages are
+        // built from: a box or a setting can change between the funnel's
+        // read and this one. A refusal renders, writes and clears nothing.
+        if !coordinator.planShown(under: runSettings) { throw PlanNotShownAtEntry() }
 
         // Synchronous from here: one region state.
         // The record's confirmed part first, from the live regions as drawn

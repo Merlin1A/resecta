@@ -1,0 +1,21 @@
+Property: After a refused run, the redraw makes every current page's kept plan again from its stored regions, on screen or not, so no page refuses forever.
+Area: run start (the plan the preview drew)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlanShownRefusalTests
+Must go red: ResectaAppTests/PlanShownRefusalTests "After a refusal the redraw makes every current kept plan again, on screen or not, and the start passes"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index d677560c3..a2d7e839d 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+@@ -51,10 +51,6 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+     /// with. The pages on screen redraw, and keep a plan of what they draw.
+     func drawThePlanAgain() {
+         guard let state = redactionState else { return }
+-        for (pageIndex, kept) in state.drawnPlans
+-        where kept.pageVersion == state.pageVersion(pageIndex) && kept.fromStoredRegions == true {
+-            noteDrawn(pageIndex: pageIndex, regions: state.regions[pageIndex] ?? [])
+-        }
+         for (pageIndex, overlay) in activeOverlays {
+             noteDrawn(pageIndex: pageIndex, regions: state.regions[pageIndex] ?? [])
+             overlay.setNeedsDisplay()

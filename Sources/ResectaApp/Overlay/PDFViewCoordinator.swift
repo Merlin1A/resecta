@@ -36,14 +36,14 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// regions the page was not drawn with. The pages on screen redraw, and
     /// keep a plan of what they draw.
     var qualityCap: Int = defaultDPICap {
-        didSet { if qualityCap != oldValue { keepPlansAtTheRunQuality() } }
+        didSet { if qualityCap != oldValue { drawThePlanAgain() } }
     }
 
     /// The quality chosen in Settings, set by the view. A change keeps every
     /// plan and redraws the pages on screen as a change of `qualityCap`
     /// does, so the canvas fills at the quality a run started now uses.
     var chosenQuality: Int = 300 {
-        didSet { if chosenQuality != oldValue { keepPlansAtTheRunQuality() } }
+        didSet { if chosenQuality != oldValue { drawThePlanAgain() } }
     }
 
     /// The Cover Other Words switch (`SettingsState.boxesAcrossColumn`), set
@@ -51,10 +51,23 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// under the new switch, as a change of the cap does, and redraws the
     /// pages on screen, so no page stays shown as the old switch paints it.
     var switchOn: Bool = false {
-        didSet { if switchOn != oldValue { keepPlansAtTheRunQuality() } }
+        didSet { if switchOn != oldValue { drawThePlanAgain() } }
     }
 
-    private func keepPlansAtTheRunQuality() {
+    /// The run's refusals that drew the plan again, as far as handled
+    /// (`DocumentState.planRedrawRequest`).
+    var lastHandledPlanRedrawRequest = 0
+
+    /// Keeps every kept page's plan under the settings now, on screen or
+    /// not, and redraws the pages on screen: on a change of the cap, the
+    /// chosen quality or the switch, and when a run is refused for a plan
+    /// the preview had not drawn. A kept plan of an older version of its
+    /// page, or of a working copy, is not made again from the stored
+    /// regions: that would keep a plan of regions the page was not drawn
+    /// with. The plans are made again without moving the quality each page
+    /// was shown at (`drawn: false`); the pages on screen redraw, and keep a
+    /// plan of what they draw.
+    func drawThePlanAgain() {
         guard let state = redactionState else { return }
         for (pageIndex, kept) in state.drawnPlans
         where kept.pageVersion == state.pageVersion(pageIndex) && kept.fromStoredRegions == true {
@@ -501,7 +514,8 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     // MARK: - The plan a page is drawn from
 
     /// Keep the plan `pageIndex` is drawn from: made by the one maker
-    /// the run's entry uses (`DrawnPlan`, `RunRecord.Page.makePlan`), from the
+    /// the run's entry uses (`PlanShown.plan`, `DrawnPlan`,
+    /// `RunRecord.Page.makePlan`), from the
     /// regions the overlay draws and the source document's crop box and
     /// rotation, which the run's entry reads too, with the settings now, at
     /// the quality a run started now uses (`runQuality`, the run's own
@@ -520,7 +534,9 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         guard let state = redactionState, let settings = settingsState, let documentState,
               let page = documentState.sourceDocument?.page(at: pageIndex) else { return }
         let cropBox = page.bounds(for: .cropBox).size
-        let quality = keptQuality(of: page, settings: settings)
+        let drawnUnder = PlanShown.Settings(switchOn: settings.boxesAcrossColumn, chosenDPI: settings.exportDPI,
+                                            fillColor: settings.fillColor, qualityCap: qualityCap)
+        let quality = PlanShown.quality(of: page, settings: drawnUnder)
         if isDrawn, state.shownDPIs[pageIndex] != quality { state.shownDPIs[pageIndex] = quality }
         let read = documentState.pageReads[pageIndex]
         let made: DrawnPlan
@@ -530,22 +546,21 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
                                         rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
                                         exportDPI: quality, fillColor: settings.fillColor)
         } else {
-            made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
-                             rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
-                             exportDPI: quality, fillColor: settings.fillColor, read: read)
+            made = PlanShown.plan(pageIndex: pageIndex, regions: regions, page: page, read: read,
+                                  settings: drawnUnder)
         }
         let drawn = made
             .stamped(pageVersion: state.pageVersion(pageIndex),
                      fromStoredRegions: regions == state.regions[pageIndex] ?? [])
         if state.drawnPlans[pageIndex] != drawn { state.drawnPlans[pageIndex] = drawn }
+        state.lastDrawn = PlanShown.Inputs(regionVersion: state.regionVersion, settings: drawnUnder)
     }
 
     /// The quality a page's plan is made at: the quality a run started now
     /// uses (`runQuality` under `qualityCap`). Where the run refuses the page
     /// for its size, no run fills it, and the chosen quality under the cap.
     private func keptQuality(of page: PDFPage, settings: SettingsState) -> Int {
-        runQuality(chosenDPI: settings.exportDPI, dpiCap: qualityCap, cropBox: page.bounds(for: .cropBox).size,
-                   rotation: page.rotation) ?? min(settings.exportDPI, qualityCap)
+        PlanShown.quality(chosenDPI: settings.exportDPI, qualityCap: qualityCap, of: page)
     }
 
     /// The reader of first-edit starts for `pageIndex`'s overlay: from the
