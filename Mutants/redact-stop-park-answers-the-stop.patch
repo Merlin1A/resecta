@@ -1,7 +1,7 @@
 Property: The stop's case arriving parks the Search session that is up, whole; the session is never left in the slot under the stop.
 Area: the stop at Redact
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BeforeYouRedactSheetTests
-Must go red: ResectaAppTests/BeforeYouRedactSheetTests theStopParksTheUsersSessionThroughSearchThesePages; ResectaAppTests/BeforeYouRedactSheetTests cancelBringsTheParkedSessionBack; ResectaAppTests/BeforeYouRedactSheetTests aReplacedDocumentEndsTheStopsSession
+Must go red: ResectaAppTests/BeforeYouRedactSheetTests theStopParksTheUsersSessionThroughSearchThesePages; ResectaAppTests/BeforeYouRedactSheetTests cancelBringsTheParkedSessionBack; ResectaAppTests/BeforeYouRedactSheetTests noSessionIsParkedTwice; ResectaAppTests/BeforeYouRedactSheetTests aReplacedDocumentEndsTheStopsSession
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
