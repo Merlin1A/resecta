@@ -1,0 +1,13 @@
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 8f77dad7a..a1da25b73 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -363,7 +363,7 @@ extension RedactionOverlayView {
+     }
+ 
+     func hitTestRegion(at point: CGPoint) -> RedactionRegion? {
+-        guard case .region(let id)? = hitTarget(at: point, handles: false) else { return nil }
++        guard case .region(let id)? = hitTarget(at: point, handles: true) else { return nil }
+         return regions.first { $0.id == id }
+     }
+ 
