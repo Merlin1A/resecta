@@ -3,7 +3,7 @@ import Testing
 
 // PerCategoryPriors invariants.
 
-@Suite("PerCategoryPriors (G10 hardening)")
+@Suite("PerCategoryPriors (hardening)")
 struct PerCategoryPriorsTests {
 
     @Test("Empty prior has mean 0.5")
