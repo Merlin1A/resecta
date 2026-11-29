@@ -30,18 +30,155 @@ struct RedactStopRefusalTests {
         return state
     }
 
-    @Test("The stop is not returned on this branch: the sheet that shows it is not drawn yet")
-    func heldUntilTheSheetIsDrawn() {
-        #expect(DocumentState.pagesNotReadReturned == false)
+    @Test("The stop is returned: its sheet is drawn")
+    func returned() {
+        #expect(DocumentState.pagesNotReadReturned)
     }
 
-    @Test("Under the hold, a box and a page not read refuse nothing: the tap runs as today")
-    func heldRefusesNothing() {
+    /// A loaded document with one closed run that left page 2 unread, and a box drawn by hand.
+    static func stoppedDocument() -> PipelineCoordinator {
         let coordinator = makeLoadedCoordinator()
-        let state = Self.stateWithOneRun(coordinator.redactionState)
+        _ = stateWithOneRun(coordinator.redactionState)
+        coordinator.redactionState.regions[0] = [
+            RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.4), source: .manual)
+        ]
+        return coordinator
+    }
+
+    /// The four routes into a run, each by its view's own steps in order.
+    enum Caller: String, CaseIterable, Sendable, CustomStringConvertible {
+        case toolbar, restart, outputMissing, outputReclaimed
+        var description: String { rawValue }
+    }
+
+    static func enter(_ caller: Caller, _ coordinator: PipelineCoordinator) {
+        let documentState = coordinator.documentState, redactionState = coordinator.redactionState
+        switch caller {
+        case .toolbar:
+            _ = DocumentEditorView.redactTapRoute(documentState: documentState, redactionState: redactionState)
+            coordinator.runFullPipeline(documentOverride: nil)
+        case .restart:
+            coordinator.runFullPipeline(documentOverride: nil)
+        case .outputMissing, .outputReclaimed:
+            DocumentEditorView.prepareForPurgeRerun(documentState: documentState, redactionState: redactionState)
+            coordinator.runFullPipeline(documentOverride: nil)
+        }
+    }
+
+    @Test("Each of the four callers, with a page not read and not answered, starts no run, and the sheet is presented", arguments: Caller.allCases)
+    func eachCallerIsRefused(_ caller: Caller) {
+        let coordinator = Self.stoppedDocument()
+        let documentState = coordinator.documentState
+        Self.enter(caller, coordinator)
+        #expect(documentState.activePipelineTask == nil, "no run")
+        #expect(documentState.phaseKind == .editing)
+        #expect(documentState.redactRefusalAwaitingAnswer == .pagesNotRead(Self.somePages))
+        let stopUp = DocumentEditorView.sheetSlotShowsStop(
+            stopAwaitsAnswer: DocumentEditorView.stopAwaitsAnswer(documentState), phaseKind: documentState.phaseKind)
+        #expect(DocumentEditorView.slotItem(stopUp: stopUp, activeSearch: coordinator.redactionState.activeSearch,
+                                            mayPresentSearch: true, rationale: nil)?.id == "before-redact")
+    }
+
+    @Test("Every caller enters the funnel, and only the funnel starts the run (source pin)")
+    func callersEnterTheFunnel() throws {
+        let callers = [
+            "Sources/ResectaApp/Views/DocumentEditorToolbar.swift",
+            "Sources/ResectaApp/Views/DocumentEditorView+ResumeBanner.swift",
+            "Sources/ResectaApp/Views/DocumentEditorView.swift",
+            "Sources/ResectaApp/Views/DocumentEditorView+ScenePhase.swift",
+        ]
+        for path in callers {
+            let text = try BeforeYouRedactSheetTests.source(path)
+            #expect(text.components(separatedBy: "coordinator.runFullPipeline(documentOverride:").count == 2, "\(path) enters once")
+        }
+        let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources")
+        var starts: [String] = []
+        let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            let calls = text.components(separatedBy: "startFullPipeline(documentOverride:").count - 1
+            let defined = text.components(separatedBy: "func startFullPipeline(documentOverride:").count - 1
+            for _ in 0..<(calls - defined) { starts.append(file.lastPathComponent) }
+        }
+        #expect(starts == ["PipelineCoordinator.swift"], "one start, from the funnel")
+        let funnel = try BeforeYouRedactSheetTests.source("Sources/ResectaApp/State/PipelineCoordinator.swift")
+        let body = try BeforeYouRedactSheetTests.body(of: "func runFullPipeline(documentOverride: PipelineMode?) {", in: funnel)
+        let refusal = try #require(body.range(of: "if let refusal = documentState.redactRefusal(with: redactionState) {"))
+        let start = try #require(body.range(of: "startFullPipeline(documentOverride: documentOverride)"))
+        #expect(refusal.upperBound < start.lowerBound)
+    }
+
+    @Test("The screen test's seed: a closed run that names every page as not searched with recognition off")
+    func theSeedNamesEveryPage() {
+        let state = RedactionState()
+        DebugSeedOptions.recordRunWithRecognitionOff(pageCount: 3, in: state)
+        #expect(RedactStop.namedPages(runs: state.closedSearchRuns, answered: state.redactStopAnswered)
+                == Set((0..<3).map { RedactStop.Page(page: $0, reason: .line(.recognitionOff)) }))
+    }
+
+    @Test("Two cases in turn: the first sheet; after its answer the second; the run starts only after both")
+    func twoCasesInTurn() {
+        let coordinator = Self.stoppedDocument()
+        let documentState = coordinator.documentState, redactionState = coordinator.redactionState
+        coordinator.runFullPipeline(documentOverride: nil)
+        #expect(documentState.redactRefusalAwaitingAnswer == .pagesNotRead(Self.somePages))
+        // The stand-in second case: another search, closed while the first sheet is up, leaves another page unread.
+        let token = UUID()
+        redactionState.recordSearchRunOpened(token: token, query: AppliedSearchQuery(kind: .text("Rourke"), options: SearchOptions()))
+        var account = SearchAccount(pageCount: 3)
+        account.record(PageSearchCoverage(pageIndex: 0, route: .textLayer))
+        account.recordRecognitionOff(page: 1)
+        account.record(PageSearchCoverage(pageIndex: 2, route: .textLayer))
+        account.end(.completed)
+        redactionState.recordSearchAccount(account, token: token)
+        coordinator.answerPagesNotReadAndRun(documentOverride: nil)
+        #expect(documentState.activePipelineTask == nil, "no run after the first answer")
+        #expect(documentState.redactRefusalAwaitingAnswer == .pagesNotRead([RedactStop.Page(page: 1, reason: .line(.recognitionOff))]))
+        coordinator.answerPagesNotReadAndRun(documentOverride: nil)
+        #expect(documentState.redactRefusalAwaitingAnswer == nil)
+        #expect(documentState.activePipelineTask != nil, "the run starts after both")
+        documentState.cancelActivePipeline(redactionState: redactionState)
+    }
+
+    @Test("A search still reading when Redact is entered is stopped first, so the stop names the pages it did not reach; under a notice it reads on")
+    func aReadingSearchIsStoppedFirst() {
+        #expect(PipelineCoordinator.stopsReadingSearchFirst(refusal: nil, searching: true))
+        #expect(PipelineCoordinator.stopsReadingSearchFirst(refusal: .pagesNotRead(Self.somePages), searching: true))
+        #expect(!PipelineCoordinator.stopsReadingSearchFirst(refusal: .noRegions, searching: true))
+        #expect(!PipelineCoordinator.stopsReadingSearchFirst(refusal: .selectedMatches, searching: true))
+        #expect(!PipelineCoordinator.stopsReadingSearchFirst(refusal: .busy, searching: true))
+        #expect(!PipelineCoordinator.stopsReadingSearchFirst(refusal: nil, searching: false))
+        // A search of 3 pages with page 1 read and page 2 in hand, and a box drawn.
+        let coordinator = makeLoadedCoordinator()
+        let state = coordinator.redactionState
         state.regions[0] = [RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.4), source: .manual)]
-        #expect(RedactStop.stops(runs: state.closedSearchRuns, answered: state.redactStopAnswered))
-        #expect(coordinator.documentState.redactRefusal(with: state) == nil)
+        let search = SearchState()
+        search.queryText = "Delia"
+        search.accountOpenedSink = { [weak state] token, query in state?.recordSearchRunOpened(token: token, query: query) }
+        search.accountClosedSink = { [weak state] token, account in state?.recordSearchAccount(account, token: token) }
+        search.beginAccount(run: 1, pageCount: 3)
+        search.recordCoverage(PageSearchCoverage(pageIndex: 0, route: .textLayer), run: 1)
+        search.currentSearchPage = 2
+        search.isSearching = true
+        state.activeSearch = search
+        coordinator.runFullPipeline(documentOverride: nil)
+        #expect(!search.isSearching, "stopped")
+        #expect(coordinator.documentState.activePipelineTask == nil, "no run")
+        guard case .pagesNotRead(let pages)? = coordinator.documentState.redactRefusalAwaitingAnswer else {
+            Issue.record("the stop was not shown")
+            return
+        }
+        #expect(pages.contains(RedactStop.Page(page: 2, reason: .line(.notReached))), "the page it did not reach is named")
+        // No box: the notice, and the search reads on.
+        let other = makeLoadedCoordinator()
+        let reading = SearchState()
+        reading.isSearching = true
+        other.redactionState.activeSearch = reading
+        other.runFullPipeline(documentOverride: nil)
+        #expect(reading.isSearching)
+        #expect(other.documentState.redactRefusalAwaitingAnswer == nil)
     }
 
     @Test("Selected matches waiting or not, against the pages to name: the stop only when pages are unanswered, never ahead of the selections")

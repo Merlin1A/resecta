@@ -89,9 +89,12 @@ struct DocumentEditorView: View {
     /// A search session parked for the close dialog, kept whole for Cancel
     /// (`restoreParkedSearchIfNeeded()`); Close drops it with the session.
     @State var parkedEditorSearch: SearchState?
-    /// The Search session in `parkedEditorSearch` was parked for the stop at
-    /// Redact, and comes back when the stop goes without a run.
-    @State var stopParkedSearch = false
+    /// The stop at Redact's own slot: the user's Search session parked when
+    /// the stop's case arrived, kept apart from `parkedEditorSearch` so a
+    /// later park for Home's dialog or Settings never parks over it. It comes
+    /// back when the slot is free and the stop went without a run; a run,
+    /// Close, or a replaced document ends it.
+    @State var stopParkedSession: SearchState?
 
     // Drives the bespoke share-risk confirm sheet shown when a
     // Share tap reaches handleExportTap while the report is FAIL/ATTENTION
@@ -331,9 +334,10 @@ struct DocumentEditorView: View {
             set: { newValue in
                 if newValue == nil {
                     // The stop swiped down is its Cancel, deferred as the arms below are.
-                    if sheetSlotShowsStop {
+                    if Self.stopIsShown(stopUp: sheetSlotShowsStop, searchUp: redactionState.activeSearch != nil) {
                         Task { @MainActor in
-                            guard sheetSlotShowsStop else { return }
+                            guard Self.stopIsShown(stopUp: sheetSlotShowsStop,
+                                                   searchUp: redactionState.activeSearch != nil) else { return }
                             answerStop(.swipedDown)
                         }
                         return
@@ -553,6 +557,11 @@ struct DocumentEditorView: View {
                 editorToolbar.resetCanvasTools()
             }
             announcedNotices = []
+        }
+        // A replaced document ends the session the stop parked when it is
+        // replaced, not at the next sheet's dismissal.
+        .onChange(of: documentState.sourceDocumentToken) { _, token in
+            Self.dropStopParkedOnReplace(document: token, stopParked: &stopParkedSession)
         }
         // The band's notice is spoken once when shown, and again when its
         // condition has ended and holds again.

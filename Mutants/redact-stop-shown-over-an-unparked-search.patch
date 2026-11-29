@@ -5,14 +5,14 @@ Must go red: ResectaAppTests/BeforeYouRedactSheetTests stopTakesTheSlotFirst
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
-index 7bdb205f7..0e5e3a35a 100644
+index 9749ef622..4f2b91708 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
-@@ -30,7 +30,7 @@ extension DocumentEditorView {
-     /// present it; then the canvas rationale.
+@@ -37,7 +37,7 @@ extension DocumentEditorView {
+     /// then Search, in the phases that present it; then the canvas rationale.
      static func slotItem(stopUp: Bool, activeSearch: SearchState?, mayPresentSearch: Bool,
                           rationale: UUID?) -> ActiveSheet? {
--        if stopUp, activeSearch == nil { return .beforeRedact }
+-        if stopIsShown(stopUp: stopUp, searchUp: activeSearch != nil) { return .beforeRedact }
 +        if stopUp { return .beforeRedact }
          if let activeSearch, mayPresentSearch { return .search(activeSearch) }
          if let rationale { return .rationale(rationale) }

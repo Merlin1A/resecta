@@ -1,0 +1,19 @@
+Property: Every reason the stop can name has a row of its own.
+Area: the stop at Redact
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BeforeYouRedactSheetTests
+Must go red: ResectaAppTests/BeforeYouRedactSheetTests everyReasonHasARow
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
+index 260ab63d8..2b40df53f 100644
+--- a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
++++ b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
+@@ -136,7 +136,7 @@ enum StopWords {
+             let who = mixed ? "the search and a custom term in the Scan" : scans ? "a custom term" : "the search"
+             return "\(page) \(was) \(part) in part, because \(who) ran out of time there."
+         case .line(.noReport):
+-            return "\(page) \(has) no record of being \(not). Check \(it) by eye."
++            return ""
+         }
+     }
+ }

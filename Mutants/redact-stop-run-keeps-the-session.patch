@@ -1,0 +1,18 @@
+Property: A run ends the session in the stop's slot; it is not left parked.
+Area: the stop at Redact
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BeforeYouRedactSheetTests
+Must go red: ResectaAppTests/BeforeYouRedactSheetTests onlyARunEndsTheStopsSession
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
+index 9749ef622..6d9f4215e 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
+@@ -94,7 +94,6 @@ extension DocumentEditorView {
+     /// then the answer's state half runs.
+     static func answerStop(_ answer: BeforeYouRedactAnswer, stopParked: inout SearchState?,
+                            apply: () -> Void) {
+-        if stopAnswerDropsParkedSearch(answer) { dropParked(&stopParked) }
+         apply()
+     }
+ 

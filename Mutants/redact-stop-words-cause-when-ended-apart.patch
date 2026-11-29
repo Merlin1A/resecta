@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/BeforeYouRedactSheetTests notReachedRows
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
-index a3aa457da..f1b782d35 100644
+index 260ab63d8..adf50a609 100644
 --- a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
 +++ b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
-@@ -97,7 +97,7 @@ enum StopWords {
+@@ -101,7 +101,7 @@ enum StopWords {
              switch group.notReachedEnding {
-             case .stopped?: cause = "\(subject) stopped before \(they) reached"
-             case .atResultLimit?: cause = "\(subject) reached \(limit) of 1,000 results before \(they) reached"
--            case .differs?, nil: cause = "\(subject) ended before \(they) reached"
-+            case .differs?, nil: cause = "\(subject) stopped before \(they) reached"
+             case .stopped?: cause = "\(subject) stopped before \(they) reached \(it)"
+             case .atResultLimit?: cause = "\(subject) reached \(mixed ? "their" : "its") limit of 1,000 results first"
+-            case .differs?, nil: cause = "\(subject) ended before \(they) reached \(it)"
++            case .differs?, nil: cause = "\(subject) stopped before \(they) reached \(it)"
              }
-             return one
-                 ? "Page \(pageList) was not \(verb), because \(cause) it."
+             return "\(page) \(was) not \(not), because \(cause)."
+         case .line(.couldNotBeOpened):

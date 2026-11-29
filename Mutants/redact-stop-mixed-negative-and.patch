@@ -1,0 +1,19 @@
+Property: A group of searches and a Scan is "not searched or scanned" in the negative.
+Area: the stop at Redact
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BeforeYouRedactSheetTests
+Must go red: ResectaAppTests/BeforeYouRedactSheetTests notReachedRows; ResectaAppTests/BeforeYouRedactSheetTests lineRowsAreTheSheetsLines
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
+index 260ab63d8..5a4089472 100644
+--- a/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
++++ b/Sources/ResectaApp/Views/BeforeYouRedactWords.swift
+@@ -83,7 +83,7 @@ enum StopWords {
+         let pages = list(VerificationResultsView.pageRanges(group.pages.sorted()))
+         let one = group.pages.count == 1
+         // The verb of a negative row: Search before Scan, "or" in the negative.
+-        let not = mixed ? "searched or scanned" : scans ? "scanned" : "searched"
++        let not = mixed ? "searched and scanned" : scans ? "scanned" : "searched"
+         let page = one ? "Page \(pages)" : "Pages \(pages)"
+         let onPage = one ? "page \(pages)" : "pages \(pages)"
+         let was = one ? "was" : "were"
