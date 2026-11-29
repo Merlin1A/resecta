@@ -267,6 +267,10 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         case .searchMedium, .searchLarge:
             XCTAssertTrue(app.buttons["searchDismissButton"].waitForExistence(timeout: 30),
                           "The Search sheet never presented.")
+            // The results come in after the sheet. When the audit did not wait
+            // for them, their row was counted in some runs and not in others.
+            XCTAssertTrue(element("pagesWithHitsLine").waitForExistence(timeout: 30),
+                          "The search's results never showed: the sheet was not audited with them.")
         case .resultsPassing, .resultsFailed:
             XCTAssertTrue(element("verificationResults").waitForExistence(timeout: 30),
                           "The seeded results screen never appeared.")
