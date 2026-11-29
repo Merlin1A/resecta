@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/RedactionStateMendTests walkBoxesPieceByPiece(); Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
-index 812d277fe..5c3ead1ef 100644
+index 7b4cb3093..693fcb4bc 100644
 --- a/Sources/ResectaApp/State/RedactionState+Mend.swift
 +++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
-@@ -21,7 +21,7 @@ extension RedactionState {
+@@ -23,7 +23,7 @@ extension RedactionState {
+     func walkPieceBoxes(forResult id: UUID, in search: SearchState, onPage page: Int) -> [UUID: UUID] {
          let pageRegions = regions[page] ?? []
-         let alive = Set(pageRegions.map(\.id))
          var boxes: [UUID: UUID] = [:]
 -        for piece in search.pieces(of: id) where piece.pageIndex == page && piece.hasBox {
 +        for piece in search.pieces(of: id).prefix(1) where piece.pageIndex == page && piece.hasBox {
              let own = pageRegions.first { region in
-                 appliedMatchAudit[region.id]?.resultID == piece.id && alive.contains(region.id)
-             }
+                 appliedMatchAudit[region.id]?.resultID == piece.id
+                     && resultIsCovered(piece, paints: [region.normalizedRect],
