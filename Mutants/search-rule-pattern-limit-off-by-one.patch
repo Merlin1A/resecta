@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/SearchRuleCaseTests searchLimit
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
-index 4754b426..a228ddb9 100644
+index 0ce39e5e..29104070 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
 @@ -148,7 +148,7 @@ extension DocumentSearcher {
              let (yielded, _) = SearchCore.enumerateRegexMatches(
                  in: searchText, regex: regex,
                  wholeWord: options.wholeWord, unconvertibleRangePasses: false,
--                cap: Self.maxResults - totalYielded,
-+                cap: Self.maxResults - totalYielded + 1,
+-                cap: Self.resultCap - totalYielded,
++                cap: Self.resultCap - totalYielded + 1,
                  timeout: effectiveTimeout, startTime: startTime,
                  onTimeout: {
                      // Search-path timeout branch.

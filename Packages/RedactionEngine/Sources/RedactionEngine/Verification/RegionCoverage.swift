@@ -82,6 +82,9 @@ struct RegionCoverage: Sendable {
         let rect: CGRect
         var term: String = ""
         var occurrence: UUID? = nil
+        /// A Scan result the user left unselected at the apply (one of the
+        /// request's `deselected`): no box was placed for it.
+        var unselected: Bool = false
     }
 
     /// Whether `region` is a box a search or scan placed for a match of
@@ -101,12 +104,49 @@ struct RegionCoverage: Sendable {
 
     /// Whether `match` can speak for `region` in the two excuses below: a
     /// box a search or scan placed speaks only through a match of the term
-    /// or category it records, so another category's match lying under it
-    /// never makes it a neighbour's box or keeps it from reading as
-    /// drifted; a manual or face box records no term and any match it
-    /// covers speaks for it.
+    /// or category it records, and never through a match the user left
+    /// unselected (no box was placed for it), so neither another category's
+    /// match nor an unticked one lying under it makes it a neighbour's box
+    /// or keeps it from reading as drifted; a manual or face box records no
+    /// term and any match it covers speaks for it.
     static func vouches(_ match: PageMatch, for region: RedactionRegion) -> Bool {
-        isSearchPlaced(region) ? placed(region, forTerm: match.term) : true
+        isSearchPlaced(region) ? placed(region, forTerm: match.term) && !match.unselected : true
+    }
+
+    /// Marks, one to one, the re-run matches the request's unselected Scan
+    /// results stand for, by the Detection Sweep's pairing: same page and
+    /// category, the same text, else a box overlap of at least
+    /// `DetectionSweep.subtractionOverlap`; text first, then the larger
+    /// overlap. `read` lists this request's matches as (page, index into
+    /// that page's matches, category, text).
+    static func markUnselected(
+        _ deselected: [SearchResult], read: [(page: Int, index: Int, category: PIICategory?, text: String)],
+        in matchesByPage: inout [Int: [PageMatch]]
+    ) {
+        var taken = Set<Int>()
+        // An addition of Scan's uncorrected reading is not in the re-run, so
+        // it stands for none of its matches.
+        for left in deselected where !left.isUncorrectedReadingAddition {
+            let leftText = DetectionSweep.pairingText(left.matchedText)
+            var best: (position: Int, byText: Bool, overlap: CGFloat)?
+            for (position, item) in read.enumerated()
+            where !taken.contains(position) && item.page == left.pageIndex && item.category == left.piiCategory {
+                guard let match = matchesByPage[item.page]?[item.index] else { continue }
+                let overlap = DetectionSweep.intersectionOverUnion(match.rect, left.normalizedRect)
+                let byText = DetectionSweep.pairingText(item.text) == leftText
+                guard byText || overlap >= DetectionSweep.subtractionOverlap else { continue }
+                if let current = best,
+                   !((byText && !current.byText) || (byText == current.byText && overlap > current.overlap)) {
+                    continue
+                }
+                best = (position, byText, overlap)
+            }
+            if let best {
+                taken.insert(best.position)
+                let item = read[best.position]
+                matchesByPage[item.page]?[item.index].unselected = true
+            }
+        }
     }
 
     /// The shortfalls on one page, from every applied request's matches
@@ -198,6 +238,14 @@ struct RegionCoverage: Sendable {
         requests: [SearchRecheckRequest],
         regions: [Int: [RedactionRegion]]
     ) async throws -> Outcome {
+        // The boxes placed for results Scan's uncorrected reading added are
+        // left out: the re-run does not read that way, so no match speaks for
+        // them, and on their own they could excuse a neighbour's match or keep
+        // a drifted box from pairing with it. What is judged is the page with
+        // the boxes Scan would have placed without that reading.
+        let placedForAdditions = requests.reduce(into: Set<UUID>()) { $0.formUnion($1.placedForAdditions) }
+        let regions = placedForAdditions.isEmpty ? regions
+            : regions.mapValues { $0.filter { !placedForAdditions.contains($0.id) } }
         var unread = Set<Int>()
         // The pages' text-layer status as the search read it, so a page is
         // re-run the way the search that placed its boxes ran: a scanned or
@@ -225,6 +273,11 @@ struct RegionCoverage: Sendable {
             let configuration = request.record.scanConfiguration
             await searcher.setThresholdVector(configuration?.thresholdVector)
             await searcher.setUserTerms(configuration?.userTermsIndex)
+            // The re-run lists the matches Scan listed before its uncorrected
+            // reading: a match only that reading lists could excuse a box that
+            // drifted off its own match, and its extra results could move the
+            // result limit past a later page's match.
+            await searcher.setReadsUncorrectedOCRLine(false)
             // The pages this request's boxes sit on: where an unread page
             // means a match may be uncovered.
             let candidates = request.appliedPages.isEmpty
@@ -252,6 +305,8 @@ struct RegionCoverage: Sendable {
             // last page one came from is where a capped re-run stopped.
             var yielded = Set<UUID>()
             var lastPage = 0
+            // This request's compared matches, for its unselected results.
+            var read: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
             for await result in stream {
                 try Task.checkCancellation()
                 yielded.insert(DocumentSearcher.occurrenceKey(result))
@@ -268,12 +323,15 @@ struct RegionCoverage: Sendable {
                     continue
                 }
                 matchesByPage[result.pageIndex, default: []].append(match)
+                read.append((result.pageIndex, matchesByPage[result.pageIndex]!.count - 1, result.piiCategory, result.matchedText))
                 if let occurrence = result.occurrenceID {
                     comparedOccurrences.insert(occurrence)
                     pieces.append(PlacedPiece(page: result.pageIndex, match: match))
                 }
             }
             pieces.append(contentsOf: strays.filter { $0.match.occurrence.map(comparedOccurrences.contains) ?? false })
+            // A match the user left unselected speaks for no box (`vouches`).
+            markUnselected(request.deselected, read: read, in: &matchesByPage)
             await searcher.setPageCoverageSink(nil)
             await searcher.setScannedRegionNotAnalyzedSink(nil)
             await searcher.setRegexTimeoutSink(nil)
@@ -287,7 +345,7 @@ struct RegionCoverage: Sendable {
             // into the page the re-run stopped on is listed after that page's
             // own matches, so its piece there is never yielded. The searcher
             // walks pages in order, so the pages before those were read.
-            if yielded.count >= DocumentSearcher.maxResults {
+            if yielded.count >= DocumentSearcher.resultCap {
                 unread.formUnion(candidates.filter { $0 >= lastPage - 1 })
             }
         }

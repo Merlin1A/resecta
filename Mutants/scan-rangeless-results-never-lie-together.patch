@@ -1,0 +1,18 @@
+Property: Two results with no range of their own in the page's joined text (an address assembled from separate lines) lie together when their boxes meet.
+Area: Scan on a recognised page (the uncorrected reading)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ScanUncorrectedReadingTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedReadingTests)
+Must go red: RedactionEngineTests/ScanUncorrectedReadingTests rangelessResultsCompareBoxes
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 1f21c67c..b6d01969 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -102,6 +102,6 @@ extension DocumentSearcher {
+         if a.range.length > 0, b.range.length > 0 {
+             return NSIntersectionRange(a.range, b.range).length > 0
+         }
+-        return a.result.term == b.result.term && a.result.normalizedRect.intersects(b.result.normalizedRect)
++        return false
+     }
+ }

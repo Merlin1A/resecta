@@ -1,0 +1,19 @@
+Property: A box placed for an addition that cites no search (an accepted nudge) is named on every re-check request, so the check leaves it out.
+Area: the run's re-check requests: the boxes placed for additions
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AdditionBoxEditTests
+Must go red: ResectaAppTests/AdditionBoxEditTests nudgeAdditionBoxExcusesNoNeighbour
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunSupport.swift b/Sources/ResectaApp/State/PipelineRunSupport.swift
+index f78c668c0..abcbcfaa5 100644
+--- a/Sources/ResectaApp/State/PipelineRunSupport.swift
++++ b/Sources/ResectaApp/State/PipelineRunSupport.swift
+@@ -298,7 +298,7 @@ extension PipelineCoordinator {
+                 appliedPages: group.appliedPages,
+                 origin: .applied,
+                 deselected: { if case .piiScan = query.kind { deselected } else { [] } }(),
+-                placedForAdditions: group.placedForAdditions.union(placedForAdditionsCitingNoSearch))
++                placedForAdditions: group.placedForAdditions)   // mutant: a box citing no search is named on no request
+         }
+     }
+ 

@@ -1,0 +1,18 @@
+Property: A result with no range of its own holds back only a result of its own term whose box it meets: a number on a line of an address block is added.
+Area: Scan's uncorrected reading (lieTogether)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedReadingTests
+Must go red: RedactionEngineTests/ScanUncorrectedReadingTests numberInsideAnAddressBlockIsAdded
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 1f21c67c..ab035cfa 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -102,6 +102,6 @@ extension DocumentSearcher {
+         if a.range.length > 0, b.range.length > 0 {
+             return NSIntersectionRange(a.range, b.range).length > 0
+         }
+-        return a.result.term == b.result.term && a.result.normalizedRect.intersects(b.result.normalizedRect)
++        return a.result.normalizedRect.intersects(b.result.normalizedRect)
+     }
+ }
