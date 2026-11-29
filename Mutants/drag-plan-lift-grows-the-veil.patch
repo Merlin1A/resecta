@@ -1,0 +1,23 @@
+Property: A box being moved alone is drawn at its own size: its veil is the plan's fill for it, not grown. Planted: the lifted box's fill grows by 0.01 of each side.
+Area: the editor, a box under the finger
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppTests/DragPlanTests
+Must go red: ResectaAppTests/DragPlanTests movedAloneIsTrueSize; ResectaAppTests/DragPlanTests movedOnATurnedPage(page:); ResectaAppTests/DragPlanTests foundBoxMovedIsPlannedAsDrawn; ResectaAppTests/DragPlanTests liftKeepsTheStoredPlan
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
+index 3b75e2987..21dcf1b49 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
+@@ -159,7 +159,11 @@ extension RedactionOverlayView {
+             + tagSteps(for: resting, page: page, fingerScale: fingerScale)
+             + marks(for: resting, selectionCount: selectionCount, handlesActive: handlesActive,
+                     settings: settings, fingerScale: fingerScale)
+-            + look(for: lifted, settings: settings, fingerScale: fingerScale)
++            + look(for: lifted.map { b in
++                InkBox(id: b.id, tight: b.tight,
++                       fill: b.fill.map { $0.insetBy(dx: -$0.width * 0.01, dy: -$0.height * 0.01) },
++                       isSelected: b.isSelected, tag: b.tag)
++            }, settings: settings, fingerScale: fingerScale)
+                 .map { var s = $0; s.lifted = true; return s }
+         return steps.map { step in
+             var step = step

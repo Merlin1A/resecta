@@ -1,0 +1,19 @@
+Property: A cancel puts a moved box back where it is stored, so the boxes on screen and the kept plan are the stored regions'. Planted: a cancelled move leaves the box where the finger took it.
+Area: the editor, a box under the finger
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppTests/DragPlanTests
+Must go red: ResectaAppTests/DragPlanTests cancelLeavesTheStoredPlan(_:)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+index 301d39d71..35886da98 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+@@ -313,7 +313,7 @@ extension RedactionOverlayView {
+            let selectedID,
+            let idx = regions.firstIndex(where: { $0.id == selectedID }) {
+             // Restore pre-move position
+-            regions[idx].normalizedRect = preDragNormalizedRect
++            _ = (idx, preDragNormalizedRect)
+         } else if activeResizeHandle != nil, let preResizeNormalizedRect, let selectedID,
+                   let idx = regions.firstIndex(where: { $0.id == selectedID }) {
+             // Restore the pre-resize rect (nothing was committed)

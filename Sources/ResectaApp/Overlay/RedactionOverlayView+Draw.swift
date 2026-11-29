@@ -43,7 +43,8 @@ extension RedactionOverlayView {
         let moving: Set<UUID> = isDraggingExistingRegion ? selectedIDs : []
         return Self.inkSteps(boxes: boxes, selectionCount: selectedIDs.count,
                              handlesActive: resizeHandlesActive, moving: moving,
-                             settings: .current, fingerScale: fingerScale, page: bounds, handleScale: handleScale)
+                             settings: .current, fingerScale: fingerScale, page: bounds, handleScale: handleScale,
+                             geometry: geometry)
     }
 
     /// Draws one step of the marks of drawing and choosing (the band, the

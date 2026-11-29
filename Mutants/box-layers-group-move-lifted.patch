@@ -5,9 +5,10 @@ Must go red: ResectaAppTests/BoxLayerHostTests groupMoveAppliesTheThree
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+index 92f80d104..51c0d6f80 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
-@@ -40,7 +40,7 @@
+@@ -40,7 +40,7 @@ extension RedactionOverlayView {
          let boxes = made.boxes.filter { box in
              box.fill.reduce(box.tight) { $0.union($1) }.insetBy(dx: -margin, dy: -margin).intersects(rect)
          }
@@ -15,4 +16,4 @@ diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Source
 +        let moving: Set<UUID> = isDraggingExistingRegion || isGroupMoving ? selectedIDs : []
          return Self.inkSteps(boxes: boxes, selectionCount: selectedIDs.count,
                               handlesActive: resizeHandlesActive, moving: moving,
-                              settings: .current, fingerScale: fingerScale, page: bounds, handleScale: handleScale)
+                              settings: .current, fingerScale: fingerScale, page: bounds, handleScale: handleScale,
