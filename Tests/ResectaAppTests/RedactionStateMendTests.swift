@@ -290,7 +290,9 @@ struct RedactionStateMendTests {
         let before = (desk.search.currentOccurrenceIndex, desk.search.totalCount, desk.search.filteredCount)
         await desk.cardApply(first)
         let box = try #require(desk.region(of: first))
-        desk.redaction.resizeRegion(box, page: 0, newRect: Self.around(first, by: 0.03), undoManager: desk.undo)
+        withUndoGroup(desk.undo) {
+            desk.redaction.resizeRegion(box, page: 0, newRect: Self.around(first, by: 0.03), undoManager: desk.undo)
+        }
         #expect(desk.search.currentOccurrenceIndex == before.0)
         #expect(desk.search.totalCount == before.1)
         #expect(desk.search.filteredCount == before.2)

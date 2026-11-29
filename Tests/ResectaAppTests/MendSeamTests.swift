@@ -104,7 +104,7 @@ struct MendSeamTests {
 
     /// A line that writes `selectedRegionIDs` (assigns it, or changes it in place).
     private static func writesSelection(_ line: String) -> Bool {
-        line.range(of: #"selectedRegionIDs\s*(=[^=]|\.(subtract|insert|remove|formUnion|formIntersection))"#,
+        line.range(of: #"selectedRegionIDs\s*(=[^=]|\.(subtract|insert|remove|formUnion|formIntersection)\()"#,
                    options: .regularExpression) != nil
     }
 
