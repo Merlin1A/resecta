@@ -1,0 +1,21 @@
+Property: Only a box the first edit's rule applies to is shown on its start; a box drawn by hand stays on its own rectangle. Here any box handed a start that differs from it is shown on that start.
+Area: the selected found box's shown rectangle (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SelectedFoundBoxShownRectTests
+Must go red: ResectaAppTests/SelectedFoundBoxShownRectTests handBoxIsNotTheException
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 02a410842..e4254d775 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -356,8 +356,8 @@ extension RedactionOverlayView {
+     /// read, stands on its own rectangle.
+     func shownRect(for region: RedactionRegion) -> CGRect {
+         let own = pdfNormalizedToOverlay(region.normalizedRect)
+-        guard !isMultiSelectActive, selectedID == region.id, FirstEdit.applies(to: region),
+-              let start = startReader(region.id) else { return own }
++        guard !isMultiSelectActive, selectedID == region.id,
++              let start = startReader(region.id), start.share != region.normalizedRect else { return own }
+         return pdfNormalizedToOverlay(start.share)
+     }
+ 

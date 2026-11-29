@@ -5,14 +5,15 @@ Must go red: ResectaAppTests/ScreenLinkTests identityOnTurnedPages()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+index 42fa5e2da..0edd86548 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
-@@ -57,7 +57,7 @@
-         let page = pageRectOnCanvas
+@@ -28,7 +28,7 @@ extension RedactionOverlayView {
+         if let id = selectedID, let region = regions.first(where: { $0.id == id }) { shown[id] = shownRect(for: region) }
          let made = Self.inkBoxes(
              regions: regions, plan: plan, pageIndex: pageIndex, geometry: geometry,
 -            placed: isPlacedOnItsPage, page: page, clip: page.intersection(bounds),
 +            placed: isPlacedOnItsPage, page: CGRect(origin: .zero, size: frame.size), clip: page.intersection(bounds),
-             selectedIDs: selectedIDs, tags: tags, map: pdfNormalizedToOverlay)
+             selectedIDs: selectedIDs, tags: tags, shown: shown, map: pdfNormalizedToOverlay)
          noteFillCheck(made.check)
          // Perf: skip boxes entirely outside the dirty rect. The margin covers

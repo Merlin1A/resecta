@@ -189,7 +189,8 @@ struct FirstEditGestureTests {
         return CGPoint(x: min(max(p.x, canvas.minX), canvas.maxX - e), y: min(max(p.y, canvas.minY), canvas.maxY - e))
     }
 
-    /// Where a touch takes `handle` of the selected box: its grab point, or,
+    /// Where a touch takes `handle` of the selected box, on `rect`, the box as
+    /// the canvas shows it (`shownRect(for:)`): its grab point, or,
     /// where another box's rectangle also holds that point (a box inside a
     /// wider one, on their shared edge), the first point outward from it, in
     /// steps of a sixteenth of the smallest handle touch box, that the
@@ -296,7 +297,7 @@ struct FirstEditGestureTests {
                  cancel: cancel)
         } else {
             for (handle, travel) in Self.handleDrags(gesture) {
-                let drawn = c.overlay.pdfNormalizedToOverlay(try #require(c.copy(id)).normalizedRect)
+                let drawn = c.overlay.shownRect(for: try #require(c.copy(id)))
                 let down = Self.grabbable(handle, in: drawn, overlay: c.overlay)
                 drag(c, from: down, through: Self.path(from: down, travel: travel), grab: .resize(handle),
                      cancel: cancel)
@@ -438,7 +439,7 @@ struct FirstEditGestureTests {
     func backgroundAfterTheSlopRestores() throws {
         let found = Self.found(Self.share(Self.ownBox))
         let c = try mount([found], selected: [found.id], starts: [found.id: Self.share(Self.startBox)])
-        let drawn = c.overlay.pdfNormalizedToOverlay(found.normalizedRect)
+        let drawn = c.overlay.shownRect(for: found)
         let down = RedactionOverlayView.handlePoint(.rightCenter, in: drawn)
         let touch = StubTouch(location: down, view: c.overlay)
         c.overlay.touchesBegan([touch], with: nil)
@@ -457,7 +458,7 @@ struct FirstEditGestureTests {
     func theStartIsKeptFromTheCrossing() throws {
         let found = Self.found(Self.share(Self.ownBox))
         let c = try mount([found], selected: [found.id], starts: [found.id: Self.share(Self.startBox)])
-        let drawn = c.overlay.pdfNormalizedToOverlay(found.normalizedRect)
+        let drawn = c.overlay.shownRect(for: found)
         let down = RedactionOverlayView.handlePoint(.rightCenter, in: drawn)
         let touch = StubTouch(location: down, view: c.overlay)
         c.overlay.touchesBegan([touch], with: nil)
@@ -499,7 +500,7 @@ struct FirstEditGestureTests {
     func noStartEditsFromTheOwnRectangle() throws {
         let found = Self.found(Self.share(Self.ownBox))
         let c = try mount([found], selected: [found.id], starts: [:])
-        let drawn = c.overlay.pdfNormalizedToOverlay(found.normalizedRect)
+        let drawn = c.overlay.shownRect(for: found)
         let down = RedactionOverlayView.handlePoint(.rightCenter, in: drawn)
         drag(c, from: down, through: Self.path(from: down, travel: CGVector(dx: 5, dy: 0)), grab: .resize(.rightCenter))
         let stored = try #require(c.stored(found.id))
@@ -553,7 +554,7 @@ struct FirstEditGestureTests {
         let start = Rect64(minX: 6300, minY: 19900, maxX: 13100, maxY: 21000)
         let found = Self.found(Self.turnedShare(own))
         let c = try mountTurned([found], selected: [found.id], starts: [found.id: Self.turnedShare(start)])
-        let drawn = c.overlay.pdfNormalizedToOverlay(found.normalizedRect)
+        let drawn = c.overlay.shownRect(for: found)
         let down = CGPoint(x: drawn.midX, y: drawn.minY + drawn.height / 4)
         let travel = CGVector(dx: 0, dy: -10)   // up the canvas: right on the page as shown
         drag(c, from: down, through: Self.path(from: down, travel: travel), grab: .move)
@@ -570,7 +571,7 @@ struct FirstEditGestureTests {
         let start = Rect64(minX: 6300, minY: 19900, maxX: 13100, maxY: 21000)
         let found = Self.found(Self.turnedShare(own))
         let c = try mountTurned([found], selected: [found.id], starts: [found.id: Self.turnedShare(start)])
-        let drawn = c.overlay.pdfNormalizedToOverlay(found.normalizedRect)
+        let drawn = c.overlay.shownRect(for: found)
         // The shown right edge is the stored top: the canvas's top edge.
         let down = RedactionOverlayView.handlePoint(.topCenter, in: drawn)
         drag(c, from: down, through: Self.path(from: down, travel: CGVector(dx: 0, dy: -5)), grab: .resize(.topCenter))
@@ -596,7 +597,7 @@ struct FirstEditGestureTests {
                       switchOn: true, exportDPI: 150, fillColor: .black)
         }
         let planBefore = plan()
-        let drawn = c.overlay.pdfNormalizedToOverlay(found.normalizedRect)
+        let drawn = c.overlay.shownRect(for: found)
         let down = RedactionOverlayView.handlePoint(.rightCenter, in: drawn)
         drag(c, from: down, through: Self.path(from: down, travel: CGVector(dx: 5, dy: 0)), grab: .resize(.rightCenter))
         #expect(c.stored(found.id)?.textAnchored == false)
@@ -615,7 +616,7 @@ struct FirstEditGestureTests {
     func undoBumpsThePageVersion() throws {
         let found = Self.found(Self.share(Self.ownBox))
         let c = try mount([found], selected: [found.id], starts: [found.id: Self.share(Self.startBox)])
-        let drawn = c.overlay.pdfNormalizedToOverlay(found.normalizedRect)
+        let drawn = c.overlay.shownRect(for: found)
         let down = RedactionOverlayView.handlePoint(.rightCenter, in: drawn)
         drag(c, from: down, through: Self.path(from: down, travel: CGVector(dx: 5, dy: 0)), grab: .resize(.rightCenter))
         let edited = c.state.pageVersion(0)
@@ -675,7 +676,7 @@ struct FirstEditGestureTests {
         c.overlay.geometry = RunRecord.PageGeometry(cropBox: crop, rotation: rotation)
         c.overlay.configure(with: c.state.regions[0] ?? [], selectedIDs: [found.id])
         func dragHandle(_ handle: RedactionOverlayView.ResizeHandle, _ travel: CGVector) throws {
-            let drawn = c.overlay.pdfNormalizedToOverlay(try #require(c.copy(found.id)).normalizedRect)
+            let drawn = c.overlay.shownRect(for: try #require(c.copy(found.id)))
             let down = RedactionOverlayView.handlePoint(handle, in: drawn)
             drag(c, from: down, through: Self.path(from: down, travel: travel), grab: .resize(handle))
         }
