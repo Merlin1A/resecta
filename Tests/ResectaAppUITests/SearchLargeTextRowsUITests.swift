@@ -186,20 +186,17 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
 
     /// Previous and Next show where they can be tapped as the sheet
     /// opens, with no swipe: they stand below the scrolling part of the
-    /// top area. The import's toast lies over them while it shows, so the
-    /// check waits for it to go.
+    /// top area.
     private func assertResultChevronsShowWithoutAScroll(file: StaticString = #filePath, line: UInt = #line) {
-        let toast = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Text layer detected")).firstMatch
-        XCTAssertTrue(toast.waitForNonExistence(timeout: 20), "The import toast never cleared off the sheet.", file: file, line: line)
         for (name, id) in [("Previous", "resultNavPrevious"), ("Next", "resultNavNext")] {
             XCTAssertTrue(shows(app.buttons[id], inTopArea: false),
                           "\(name) result cannot be tapped as the sheet opens, without a scroll.", file: file, line: line)
         }
     }
 
-    /// Two result rows drawn whole as the sheet opens at the large detent:
-    /// each starts at or below the foot of the result chevrons (the top
+    /// Two result rows drawn whole as the sheet opens at the large detent
+    /// (the page header is left out at this size, so it does not push the
+    /// second row under the footer): each starts at or below the foot of the result chevrons (the top
     /// area's lowest control) and ends at or above the list's foot (the
     /// footer sits below the list). The frames read are attached and
     /// logged, so a run shows the numbers.
