@@ -52,6 +52,11 @@ struct DocumentEditorKeyboard: ViewModifier {
         /// The regions the run's presses have written: its undo step puts
         /// back these and no others.
         let written: Set<UUID>
+        /// `RedactionState.regionVersion` as the run's last press left it.
+        /// Every write to the regions bumps it, an Undo and a Redo included,
+        /// so a version moved since says the run's step may no longer be the
+        /// last on the undo stack.
+        let regionVersion: Int
     }
 
     /// How long after one nudge the next still belongs to its run.
@@ -62,11 +67,14 @@ struct DocumentEditorKeyboard: ViewModifier {
     /// regions the run has written: the run's first step undoes to where the
     /// run began and redoes to where it ended. A press that writes a region
     /// for the first time starts a run of its own, so that region's move has
-    /// an undo step.
+    /// an undo step. So does a press after anything else wrote the regions
+    /// (an Undo, a Redo, a drag, a draw, a delete): its move would land under
+    /// that write's step, or under none once an Undo has taken the run's.
     static func nudgeContinuesRun(previous: NudgeRun?, selection: Set<UUID>, writing: Set<UUID>,
-                                  now: Date) -> Bool {
+                                  regionVersion: Int, now: Date) -> Bool {
         guard let previous else { return false }
         return previous.selection == selection && writing.isSubset(of: previous.written)
+            && previous.regionVersion == regionVersion
             && now.timeIntervalSince(previous.at) < nudgeRunWindow
     }
 
@@ -121,13 +129,15 @@ struct DocumentEditorKeyboard: ViewModifier {
         guard !moves.isEmpty else { return .held }
         for move in moves { assert(RedactionState.admitsEditorShare(move.newRect)) }
         let writing = Set(moves.map(\.id))
-        let continues = nudgeContinuesRun(previous: run, selection: selection, writing: writing, now: now)
+        let continues = nudgeContinuesRun(previous: run, selection: selection, writing: writing,
+                                          regionVersion: state.regionVersion, now: now)
         let undo = continues ? nil : undoManager
         let moved = moves.count == 1
             ? state.moveRegion(moves[0].id, page: page, newRect: moves[0].newRect, undoManager: undo)
             : state.moveRegions(moves, page: page, undoManager: undo)
         if moved {
-            run = NudgeRun(selection: selection, at: now, written: continues ? run?.written ?? writing : writing)
+            run = NudgeRun(selection: selection, at: now, written: continues ? run?.written ?? writing : writing,
+                           regionVersion: state.regionVersion)
         }
         return .moved
     }

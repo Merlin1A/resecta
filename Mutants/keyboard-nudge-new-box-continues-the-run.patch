@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests heldThenBackInTheRun; R
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-index c68ee6380..241059b43 100644
+index e7f62b0be..285c4ebc3 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-@@ -66,7 +66,7 @@ struct DocumentEditorKeyboard: ViewModifier {
+@@ -73,7 +73,7 @@ struct DocumentEditorKeyboard: ViewModifier {
      static func nudgeContinuesRun(previous: NudgeRun?, selection: Set<UUID>, writing: Set<UUID>,
-                                   now: Date) -> Bool {
+                                   regionVersion: Int, now: Date) -> Bool {
          guard let previous else { return false }
 -        return previous.selection == selection && writing.isSubset(of: previous.written)
 +        return previous.selection == selection
+             && previous.regionVersion == regionVersion
              && now.timeIntervalSince(previous.at) < nudgeRunWindow
      }
- 
