@@ -246,6 +246,16 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         case .editorBoxSelected:
             waitForEditor()
             drawOneBox()
+            leaveDrawMode()
+            // The import's "Text layer detected" line can cover the page and
+            // take the tap: select the box once it has gone.
+            let toast = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "Text layer detected")).firstMatch
+            XCTAssertTrue(toast.waitForNonExistence(timeout: 20), "The import's line never cleared off the page.")
+            // A tap on the box selects it, as in `EditorToolbarUITests`.
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.375, dy: 0.50)).tap()
+            XCTAssertTrue(element("selectionBar").waitForExistence(timeout: 5),
+                          "The box was not selected: the selection bar never showed.")
         case .beforeRedact:
             waitForEditor()
             drawOneBox()
@@ -290,7 +300,8 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
     }
 
     /// One box drawn with the Rectangle tool by the drag `CanvasDrawUITests`
-    /// uses, with one settle retry; a drawn box is left selected.
+    /// uses, with one settle retry. The box is not selected once drawn: the
+    /// bottom slot shows the drawing caption, which a selection would replace.
     private func drawOneBox() {
         let tool = app.buttons["drawTool"]
         for _ in 0..<3 where !tool.drawToolReads("Drawing mode active") {
