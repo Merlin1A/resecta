@@ -35,6 +35,9 @@ extension RedactionState {
         let metaSnapshot = createdMetadata
         let auditSnapshot = createdAudit
         registerUndo(undoManager, actionName) { target in
+            // The Undo speaks its own line: a selected box it takes away
+            // holds the selection line.
+            target.holdSelectionLine(for: target.selectedRegionIDs.subtracting(snapshot.values.joined().map(\.id)))
             for (page, newRegions) in snapshot {
                 let idsToRemove = Set(newRegions.map(\.id))
                 target.regions[page]?.removeAll { idsToRemove.contains($0.id) }

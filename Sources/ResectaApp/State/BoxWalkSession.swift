@@ -163,6 +163,7 @@ import Observation
         // selected again. An empty selection with no page change (a tap on
         // nothing) is left alone.
         if page != pageSeen, selection.isEmpty, redaction.pageIndex(for: current) == page {
+            redaction.holdSelectionLine(for: [current])
             redaction.selectedRegionIDs = [current]
         } else if !consumptionAnswered, scrollToken != nil,
                   document.lastConsumedCanvasScrollToken == scrollToken {
@@ -172,6 +173,7 @@ import Observation
             // page is shown, unless the selection was written since the step.
             consumptionAnswered = true
             if selection.isEmpty {
+                redaction.holdSelectionLine(for: [current])
                 redaction.selectedRegionIDs = [current]
             }
         }
@@ -204,6 +206,7 @@ import Observation
               let region = redaction.regions[page]?.first(where: { $0.id == order[at] }) else { return }
         index = at
         document.currentPageIndex = page
+        redaction.holdSelectionLine(for: [region.id])
         redaction.selectedRegionIDs = [region.id]
         document.requestCanvasScroll(toPageIndex: page, normalizedRect: region.normalizedRect,
                                      zoom: .working, anchor: .center)

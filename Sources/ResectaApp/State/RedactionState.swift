@@ -315,6 +315,7 @@ class RedactionState {
             manualDrawNudgeSuppressedForSession = false
             if activeSearch == nil {
                 pendingManualDrawNudge = nil
+                walkSelection = nil
             }
         }
     }
@@ -776,6 +777,8 @@ class RedactionState {
     /// closes it.
     var lastUndoRedo: UndoRedoStep?
     @ObservationIgnored var undoRedoStepOpen = false
+    /// The selection a walk wrote, whose spoken line is held once (`+Mend`).
+    @ObservationIgnored var walkSelection: Set<UUID>?
     @ObservationIgnored weak var mutationGate: DocumentState?  // whether a region step may run now (+MutationGuard)
 
     // MARK: - The canvas's touch (the run door)

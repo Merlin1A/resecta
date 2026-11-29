@@ -81,6 +81,10 @@ class RedactionOverlayView: UIView {
     /// 2-pt brand-tint ring just outside that highlight's rect; the
     /// highlight fills are untouched, no animation.
     var focusedHighlightID: UUID?
+    /// The focused result's pieces on this page that have a box, mapped to
+    /// it, and all its pieces here: a selected box stands in for its piece.
+    var focusedPieceBoxes: [UUID: UUID] = [:]
+    var focusedPieceIDs: Set<UUID> = []
     /// Convenience: the single selected ID when exactly one is selected.
     var selectedID: UUID? { selectedIDs.count == 1 ? selectedIDs.first : nil }
     var cachedAccessibilityElements: [UIAccessibilityElement]?

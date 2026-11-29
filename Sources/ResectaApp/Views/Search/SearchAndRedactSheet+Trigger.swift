@@ -279,6 +279,10 @@ extension SearchAndRedactSheet {
                 undoManager: undoManager,
                 documentState: documentState
             ) else { return }
+            if case .searchResult(let id) = origin {
+                redactionState.selectAfterCardApply(
+                    resultID: id, outcome: outcome, in: searchState, pageInView: documentState.currentPageIndex)
+            }
             let counts = searchState.markedCounts(outcome)
             if CommitFeedback.markedMessage(applied: counts.applied, alreadyCovered: counts.alreadyCovered) != nil {
                 toastManager.post(.marked(applied: counts.applied, alreadyCovered: counts.alreadyCovered))
