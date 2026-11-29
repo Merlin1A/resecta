@@ -68,9 +68,10 @@ struct RunFunnelGateTests {
         #expect(f.toasts.activeToasts.map(\.message) == ["Apply or clear the selected matches first"])
     }
 
-    @Test("No effective region refuses the run with the missing-regions hint")
+    @Test("No region refuses the run with the missing-regions hint")
     func noEffectiveRegionRefusesTheRun() async {
-        let f = fixture(region: CGRect(x: 0.5, y: 0.5, width: 0.0005, height: 0.0005))
+        let f = fixture(region: CGRect(x: 0.5, y: 0.5, width: 0.2, height: 0.2))
+        f.coord.redactionState.regions = [:]
 
         f.coord.runFullPipeline(documentOverride: .secureRasterization)
         let started = f.coord.documentState.activePipelineTask != nil
@@ -80,6 +81,20 @@ struct RunFunnelGateTests {
         #expect(f.coord.documentState.phaseKind == .editing)
         #expect(f.undo.canUndo)
         #expect(f.toasts.activeToasts.map(\.message) == ["Draw regions or apply Scan or Search results first"])
+    }
+
+    @Test("A box too thin to paint refuses the run, naming its page")
+    func thinBoxRefusesTheRun() async {
+        let f = fixture(region: CGRect(x: 0.5, y: 0.5, width: 0.0005, height: 0.0005))
+
+        f.coord.runFullPipeline(documentOverride: .secureRasterization)
+        let started = f.coord.documentState.activePipelineTask != nil
+        await settle(f.coord)
+
+        #expect(!started)
+        #expect(f.coord.documentState.phaseKind == .editing)
+        #expect(f.undo.canUndo)
+        #expect(f.toasts.activeToasts.map(\.message) == ["A box on page 1 is too small to redact. Make it larger or delete it."])
     }
 
     @Test("An effective region and no selections start the run")

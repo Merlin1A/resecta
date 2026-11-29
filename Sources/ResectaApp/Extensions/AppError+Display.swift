@@ -59,7 +59,7 @@ extension PipelineError {
                 "Rendering Timed Out"
             case .pageTooLarge:
                 "Page Dimensions Exceeded"
-            case .pageSidesNotAsRecorded:
+            case .pageSidesNotAsRecorded, .boxesNotPainted:
                 "Redaction Stopped"
             case .reconstructionFailed:
                 "Document Assembly Failed"
@@ -158,6 +158,8 @@ extension PipelineError {
                 "Page \(p + 1) has dimensions that exceed the safe rendering limit. This may indicate a non-standard or damaged PDF."
             case .pageSidesNotAsRecorded(let p):
                 "Page \(p + 1)'s size could not be confirmed. The page was not redacted, and nothing was exported."
+            case .boxesNotPainted(let p):
+                "A box on page \(p + 1) could not be planned for painting. Redaction stopped before any file was written."
             case .reconstructionFailed:
                 "The redacted document could not be assembled. Your redaction regions are preserved — you can try again."
             }

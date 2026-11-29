@@ -1,0 +1,18 @@
+Property: The record counts the regions the plan's boxes hold, by id, not the boxes.
+Area: the run's record
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/EditFloorTests (or on the host: cd Packages/RedactionEngine && swift test --filter EditFloorTests)
+Must go red: RedactionEngineTests/EditFloorTests oneBoxForTwoRegions()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord.swift
+@@ -48,7 +48,7 @@ public struct RunRecord: Equatable, Sendable {
+                 if !page.refusedRegions.isEmpty { return page.pageIndex }
+                 guard let plan = page.plan else { return nil }
+                 let planned = Set(plan.boxes.flatMap(\.regionIDs))
+-                return planned == Set(page.regions.map(\.id)) ? nil : page.pageIndex
++                return plan.boxes.count == page.regions.count && planned.isSubset(of: Set(page.regions.map(\.id))) ? nil : page.pageIndex
+             }
+         }
+ 

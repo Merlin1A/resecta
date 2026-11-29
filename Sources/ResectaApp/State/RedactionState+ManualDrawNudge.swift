@@ -73,7 +73,9 @@ extension RedactionState {
         documentState: DocumentState? = nil
     ) -> RedactionRegion? {
         if let documentState, !documentState.canMutateRegions { return nil }
-        let region = RedactionRegion(placing: nudge)
+        // Grown to the page floor, as the sheet's Apply grows a found box.
+        var region = RedactionRegion(placing: nudge)
+        region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect)
         // Category stamp — mirrors `prepareApply` so a nudge-accepted
         // region stays indistinguishable from a sheet-applied region.
         let nudgeKind: DetectionResult.Kind = nudge.piiCategory

@@ -1,0 +1,18 @@
+Property: A grown box lies on the page.
+Area: the edit floor
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/EditFloorTests (or on the host: cd Packages/RedactionEngine && swift test --filter EditFloorTests)
+Must go red: RedactionEngineTests/EditFloorTests growsToTheFloor(_:) [against the bottom edge]; RedactionEngineTests/EditFloorTests growsToTheFloor(_:) [in the top-right corner]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
+@@ -39,7 +39,7 @@ public enum RegionAdmission {
+         let cutLo = max(lo, 0), cutHi = min(hi, 1)
+         guard !(cutHi - cutLo >= editFloor) else { return (origin, length) }
+         let centre = cutHi > cutLo ? (cutLo + cutHi) / 2 : min(max((lo + hi) / 2, 0), 1)
+-        var start = min(max(centre - editFloor / 2, 0), 1 - editFloor)
++        var start = centre - editFloor / 2
+         var side = editFloor
+         // A few passes suffice on the page (seven at most over a million
+         // spans tried). The bound keeps a start off the page from looping.

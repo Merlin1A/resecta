@@ -1,0 +1,18 @@
+Property: Apply grows a found box under the page floor to it.
+Area: the Search and Scan apply
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageFloorTests
+Must go red: ResectaAppTests/PageFloorTests applyGrowsAFoundBox()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionApplyEngine.swift b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+index a328808c2..d6fc27eef 100644
+--- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
++++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+@@ -348,7 +348,6 @@ nonisolated func prepareApply(
+         // match and kept on the page, so the run paints it
+         // (`RedactionRegion.grownToEditFloor`).
+         var region = RedactionRegion(placing: result)
+-        region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect)
+         createdRegions[result.pageIndex, default: []].append(region)
+         coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
+         if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }

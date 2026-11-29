@@ -1,0 +1,20 @@
+Property: The run's entry stops on a page where a region drawn is not painted by its plan.
+Area: the run's entry
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageFloorTests
+Must go red: ResectaAppTests/PageFloorTests runEntryStopIsThrownWhileRedacting(); ResectaAppTests/PageFloorTests runEntryStopThroughTheRunner()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+index a1b4c0959..c35b5cd53 100644
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -171,9 +171,6 @@ struct PipelineRunner {
+             // not (`RunRecord.Confirmed.pagesWithBoxesNotPainted`, read at the
+             // entry). It is thrown once the run is redacting: editing has no
+             // way to a failure.
+-            if let page = entry.confirmed.pagesWithBoxesNotPainted.first {
+-                throw PipelineError.redactionError(.boxesNotPainted(pageIndex: page))
+-            }
+             // The box-place check refuses here: the phase table leaves
+             // editing only for redacting, and no page has been drawn yet.
+             if let page = entry.unconfirmedBoxPage {

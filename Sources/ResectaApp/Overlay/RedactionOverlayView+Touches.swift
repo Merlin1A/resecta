@@ -273,6 +273,13 @@ extension RedactionOverlayView {
         }
 
         let normalizedRect = overlayToPDFNormalized(rect)
+        // The page floor, judged on the box as it would be stored (after the
+        // guides and the page clamp): a share of the page on each side, so a
+        // box over the screen floor on a very large page can still be under it.
+        if !RedactionRegion.meetsEditFloor(normalizedRect: normalizedRect) {
+            rejectSubThresholdRegion(rect, forPage: true)
+            return
+        }
         var region = RedactionRegion(
             id: UUID(),
             normalizedRect: normalizedRect,
@@ -367,15 +374,16 @@ extension RedactionOverlayView {
     }
 
     /// Animate sub-threshold region rejection with shrink-to-center + fade.
-    private func rejectSubThresholdRegion(_ rect: CGRect) {
+    private func rejectSubThresholdRegion(_ rect: CGRect, forPage: Bool = false) {
         rejectionFeedback.impactOccurred(intensity: 0.3)
 
         // The notice on screen (a toast VoiceOver also reads); the spoken
         // announcement alone when no toast queue is attached.
-        if coordinator?.noteRegionTooSmall() != true {
+        if coordinator?.noteRegionTooSmall(forPage: forPage) != true {
             UIAccessibility.post(
                 notification: .announcement,
-                argument: RedactionOverlayView.subThresholdRejectionAnnouncement)
+                argument: forPage ? RedactionOverlayView.pageFloorRejectionAnnouncement
+                    : RedactionOverlayView.subThresholdRejectionAnnouncement)
         }
 
         // Visual: a temporary view in page teal that shrinks to centre and

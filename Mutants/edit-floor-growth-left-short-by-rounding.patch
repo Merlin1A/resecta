@@ -1,0 +1,18 @@
+Property: A grown side measures at least the floor as the run measures it, at the page edge too.
+Area: the edit floor
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/EditFloorTests (or on the host: cd Packages/RedactionEngine && swift test --filter EditFloorTests)
+Must go red: RedactionEngineTests/EditFloorTests growsToTheFloor(_:) [against the top edge]; RedactionEngineTests/EditFloorTests growsToTheFloor(_:) [against the right edge]; RedactionEngineTests/EditFloorTests growsToTheFloor(_:) [in the top-right corner]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
+@@ -44,7 +44,7 @@ public enum RegionAdmission {
+         // A few passes suffice on the page (seven at most over a million
+         // spans tried). The bound keeps a start off the page from looping.
+         // NaN fails both comparisons and ends the loop at once.
+-        for _ in 0..<64 {
++        for _ in 0..<0 {
+             let end = start + side
+             let short = min(end, 1) - max(start, 0) < editFloor
+             guard short || end > 1 else { break }
