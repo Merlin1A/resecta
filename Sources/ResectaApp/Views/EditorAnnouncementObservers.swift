@@ -13,6 +13,7 @@ struct EditorAnnouncementObservers: ViewModifier {
     let redactionState: RedactionState
     let toastManager: ToastQueueManager
     let undoManager: UndoManager?
+    let captureMonitor: ScreenCaptureMonitor
     @State private var showHoverPopover = false
     @State private var hoveredMetadata: RegionMetadata?
 
@@ -44,9 +45,9 @@ struct EditorAnnouncementObservers: ViewModifier {
     }
 
     /// The hover popover opens for a region with metadata, never over the
-    /// search sheet.
-    static func showsHoverPopover(hasMetadata: Bool, searchSheetUp: Bool) -> Bool {
-        hasMetadata && !searchSheetUp
+    /// search sheet and never under the capture cover.
+    static func showsHoverPopover(hasMetadata: Bool, searchSheetUp: Bool, shielded: Bool) -> Bool {
+        hasMetadata && !searchSheetUp && !shielded
     }
 
     /// The selection size and the document's region count, observed
@@ -88,12 +89,19 @@ struct EditorAnnouncementObservers: ViewModifier {
             // iPad hover popover — observe hoveredRegionID on RedactionState
             .onChange(of: redactionState.hoveredRegionID) { _, newID in
                 if let id = newID, let metadata = redactionState.regionMetadata[id],
-                   Self.showsHoverPopover(hasMetadata: true, searchSheetUp: redactionState.activeSearch != nil) {
+                   Self.showsHoverPopover(hasMetadata: true, searchSheetUp: redactionState.activeSearch != nil,
+                                          shielded: captureMonitor.isShielded) {
                     hoveredMetadata = metadata
                     showHoverPopover = true
                 } else {
                     showHoverPopover = false
                 }
+            }
+            // The cover going up closes a popover left open over the editor.
+            .onChange(of: captureMonitor.isShielded) { _, shielded in
+                guard shielded else { return }
+                showHoverPopover = false
+                redactionState.hoveredRegionID = nil
             }
             // [R-20]: manual-draw nearby-PII nudge observer. `addRegion`'s post-add
             // hook sets `pendingManualDrawNudge` after a `.manual` region commits
@@ -126,7 +134,7 @@ struct EditorAnnouncementObservers: ViewModifier {
                     let rationale = redactionState.hoveredRegionID.flatMap {
                         redactionState.rationale(forRegionID: $0)
                     }
-                    RegionInfoPopover(metadata: metadata, rationale: rationale)
+                    RegionInfoPopover(metadata: metadata, captureMonitor: captureMonitor, rationale: rationale)
                         .frame(minWidth: 160, idealWidth: 200, maxWidth: 260)
                         .presentationCompactAdaptation(.popover)
                 }

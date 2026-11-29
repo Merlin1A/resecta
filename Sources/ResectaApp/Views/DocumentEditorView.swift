@@ -444,7 +444,7 @@ struct DocumentEditorView: View {
             case .rationale(let regionID):
                 if let rationale = redactionState.rationale(forRegionID: regionID) {
                     RegionRationaleSheet(
-                        rationale: rationale,
+                        rationale: rationale, captureMonitor: captureMonitor,
                         onDismiss: {
                             redactionState.pendingCanvasRationaleRequest = nil
                         }
@@ -470,7 +470,7 @@ struct DocumentEditorView: View {
         }
         .modifier(EditorAnnouncementObservers(
             documentState: documentState, redactionState: redactionState,
-            toastManager: toastManager, undoManager: undoManager))
+            toastManager: toastManager, undoManager: undoManager, captureMonitor: captureMonitor))
         // Destructive-action confirmation symmetry for
         // the verification-results Done. Same pattern as the Redact /
         // Delete N Regions / Pre-Export / Override-FAIL dialogs. Copy is
@@ -506,7 +506,7 @@ struct DocumentEditorView: View {
         // extracted).
         .modifier(ShareRiskConfirmPresentation(
             kind: $shareRiskConfirmKind,
-            documentState: documentState,
+            documentState: documentState, captureMonitor: captureMonitor,
             deselectionSnapshot: redactionState.lastRunInputs?.deselection,
             beginExport: exportFlow.beginExport, concealedPages: shareConcealedPages
         ))

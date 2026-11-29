@@ -1,0 +1,32 @@
+Property: Saved Regexes takes the capture monitor as a value, not from the environment.
+Area: capture cover (Settings lists)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "Each covered view takes the monitor as a value"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SavedRegexLibraryView.swift b/Sources/ResectaApp/Views/SavedRegexLibraryView.swift
+index 07cfb1d5..008f491c 100644
+--- a/Sources/ResectaApp/Views/SavedRegexLibraryView.swift
++++ b/Sources/ResectaApp/Views/SavedRegexLibraryView.swift
+@@ -16,7 +16,7 @@ struct SavedRegexLibraryView: View {
+     /// from Settings (see `CustomTermsView`).
+     let toastManager: ToastQueueManager
+     /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+-    let captureMonitor: ScreenCaptureMonitor
++    @Environment(ScreenCaptureMonitor.self) private var captureMonitor
+ 
+     @State private var newLabel: String = ""
+     @State private var newPattern: String = ""
+diff --git a/Sources/ResectaApp/Views/SettingsView.swift b/Sources/ResectaApp/Views/SettingsView.swift
+index 21a5f520..c8fe2f6c 100644
+--- a/Sources/ResectaApp/Views/SettingsView.swift
++++ b/Sources/ResectaApp/Views/SettingsView.swift
+@@ -322,7 +322,7 @@ struct SettingsView: View {
+             // App-wide saved-regex library, surfaced in the regex search
+             // toolbar's saved-pattern menu.
+             NavigationLink("Saved Regexes") {
+-                SavedRegexLibraryView(toastManager: toastManager, captureMonitor: captureMonitor)
++                SavedRegexLibraryView(toastManager: toastManager)
+             }
+             .accessibilityHint("Manage the saved regex patterns surfaced in the regex search menu.")
+         } header: {

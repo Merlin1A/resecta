@@ -401,6 +401,8 @@ enum ShareRiskConfirmKind: Identifiable {
 struct ShareRiskConfirmPresentation: ViewModifier {
     @Binding var kind: ShareRiskConfirmKind?
     let documentState: DocumentState
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
     let deselectionSnapshot: RedactionState.DeselectionSnapshot?
     let beginExport: (VerificationReport) -> Void
     /// 0-based pages where a source annotation covered text no box covers
@@ -429,7 +431,7 @@ struct ShareRiskConfirmPresentation: ViewModifier {
             }) { activeKind in
                 ShareRiskConfirmSheet(
                     kind: activeKind,
-                    deselectionSnapshot: deselectionSnapshot,
+                    deselectionSnapshot: deselectionSnapshot, captureMonitor: captureMonitor,
                     concealedPages: concealedPages,
                     formFieldCount: documentState.sourceFilledFormFieldCount,
                     onConfirm: {
@@ -450,6 +452,8 @@ struct ShareRiskConfirmPresentation: ViewModifier {
 struct ShareRiskConfirmSheet: View {
     let kind: ShareRiskConfirmKind
     let deselectionSnapshot: RedactionState.DeselectionSnapshot?
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
     var concealedPages: [Int] = []
     /// The original's filled form fields (`DocumentState.sourceFilledFormFieldCount`).
     var formFieldCount: Int = 0
@@ -546,6 +550,7 @@ struct ShareRiskConfirmSheet: View {
             }
         }
         .padding(ResectaTokens.Spacing.lg)
+        .shieldedSheetContent(monitor: captureMonitor)
     }
 }
 

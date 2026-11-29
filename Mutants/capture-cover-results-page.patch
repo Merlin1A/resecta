@@ -1,0 +1,17 @@
+Property: The page sheet opened from the results shows the capture cover while the screen is recorded or mirrored.
+Area: results screen (capture cover)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "The views that carry the capture cover are these, and no other file does"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/ResultsPageSheet.swift b/Sources/ResectaApp/Views/ResultsPageSheet.swift
+index 806d363e0..a02f7c375 100644
+--- a/Sources/ResectaApp/Views/ResultsPageSheet.swift
++++ b/Sources/ResectaApp/Views/ResultsPageSheet.swift
+@@ -11,6 +11,5 @@ struct ResultsPageSheet: View {
+ 
+     var body: some View {
+         LegalDocumentView(document: document)
+-            .shieldedSheetContent(monitor: captureMonitor)
+     }
+ }

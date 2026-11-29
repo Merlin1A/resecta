@@ -15,6 +15,8 @@ struct ReverseRationaleRequest: Identifiable, Sendable {
 
 struct ReverseRationalePopover: View {
     let request: ReverseRationaleRequest
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
     @Environment(SettingsState.self) private var settingsState
     @Environment(UserTermsStore.self) private var userTermsStore
     @Environment(\.dismiss) private var dismiss
@@ -53,6 +55,7 @@ struct ReverseRationalePopover: View {
                 await loadRationale()
             }
         }
+        .shieldedSheetContent(monitor: captureMonitor)
     }
 
     @ViewBuilder
