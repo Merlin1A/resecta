@@ -5,10 +5,10 @@ Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests heldAtTheEdge; ResectaA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-index c68ee6380..0a4553830 100644
+index e7f62b0be..378931642 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-@@ -118,7 +118,7 @@ struct DocumentEditorKeyboard: ViewModifier {
+@@ -126,7 +126,7 @@ struct DocumentEditorKeyboard: ViewModifier {
              let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
              return held ? nil : (id: region.id, newRect: target)
          }
@@ -16,4 +16,4 @@ index c68ee6380..0a4553830 100644
 +        guard !moves.isEmpty else { return .ignored }
          for move in moves { assert(RedactionState.admitsEditorShare(move.newRect)) }
          let writing = Set(moves.map(\.id))
-         let continues = nudgeContinuesRun(previous: run, selection: selection, writing: writing, now: now)
+         let continues = nudgeContinuesRun(previous: run, selection: selection, writing: writing,
