@@ -1,0 +1,19 @@
+Property: Only the card's Apply of a result selects its box, not an Apply from the full sheet.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/MendSeamTests
+Must go red: ResectaAppTests/MendSeamTests applySelectsAfterTheOutcome()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Trigger.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Trigger.swift
+index 93a697f75..480f3dc31 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Trigger.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Trigger.swift
+@@ -279,7 +279,7 @@ extension SearchAndRedactSheet {
+                 undoManager: undoManager,
+                 documentState: documentState
+             ) else { return }
+-            if case .searchResult(let id) = origin {
++            if let id = searchState.currentResult?.id {
+                 redactionState.selectAfterCardApply(
+                     resultID: id, outcome: outcome, in: searchState, pageInView: documentState.currentPageIndex)
+             }

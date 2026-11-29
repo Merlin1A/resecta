@@ -1,0 +1,31 @@
+Property: The selected box stands in for its own piece only: the highlight piece by piece, the ring only when every piece is so.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
+Must go red: ResectaAppTests/RedactionStateMendTests focusSkipsLineByLine()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+index f2097a70f..f4c0113d5 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+@@ -276,8 +276,7 @@ extension RedactionOverlayView {
+     static func searchFocusSkipsHighlight(
+         pieceID: UUID, focusedPieceBoxes: [UUID: UUID], selectedIDs: Set<UUID>
+     ) -> Bool {
+-        guard let box = focusedPieceBoxes[pieceID] else { return false }
+-        return selectedIDs.contains(box)
++        !selectedIDs.isDisjoint(with: focusedPieceBoxes.values)
+     }
+ 
+     /// The walk's ring is not drawn only when every piece of the focused
+@@ -285,9 +284,7 @@ extension RedactionOverlayView {
+     static func searchFocusSkipsRing(
+         focusedPieceIDs: Set<UUID>, focusedPieceBoxes: [UUID: UUID], selectedIDs: Set<UUID>
+     ) -> Bool {
+-        !focusedPieceIDs.isEmpty && focusedPieceIDs.allSatisfy { piece in
+-            focusedPieceBoxes[piece].map(selectedIDs.contains) ?? false
+-        }
++        !selectedIDs.isDisjoint(with: focusedPieceBoxes.values)
+     }
+ 
+     /// The search layer's two strokes, in overlay units: the picked

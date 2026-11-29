@@ -3,13 +3,12 @@ Area: editor canvas (search layer)
 Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchMarksScreenPointTests
 Must go red: ResectaAppTests/SearchMarksScreenPointTests "The search layer draws its border and ring from the screen-point strokes"
 Apply in a scratch worktree with `git apply`; discard after.
-
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
-index 958770eb4..256aa80c9 100644
+index f2097a70f..58ec9691c 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
-@@ -149,7 +149,7 @@ extension RedactionOverlayView {
-         if let focusedHighlightID,
+@@ -207,7 +207,7 @@ extension RedactionOverlayView {
+                focusedPieceIDs: focusedPieceIDs, focusedPieceBoxes: focusedPieceBoxes, selectedIDs: selectedIDs),
             let focused = searchHighlights.first(where: { $0.id == focusedHighlightID }) {
              let ringRect = pdfNormalizedToOverlay(focused.normalizedRect)
 -                .insetBy(dx: -strokes.ringOutset, dy: -strokes.ringOutset)

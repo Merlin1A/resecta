@@ -1,0 +1,19 @@
+Property: A result's boxes are found for every piece of it, both lines of a wrapped match.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
+Must go red: ResectaAppTests/RedactionStateMendTests walkBoxesPieceByPiece(); ResectaAppTests/RedactionStateMendTests selectAfterCardApplySelects()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
+index 812d277fe..5c3ead1ef 100644
+--- a/Sources/ResectaApp/State/RedactionState+Mend.swift
++++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
+@@ -21,7 +21,7 @@ extension RedactionState {
+         let pageRegions = regions[page] ?? []
+         let alive = Set(pageRegions.map(\.id))
+         var boxes: [UUID: UUID] = [:]
+-        for piece in search.pieces(of: id) where piece.pageIndex == page && piece.hasBox {
++        for piece in search.pieces(of: id).prefix(1) where piece.pageIndex == page && piece.hasBox {
+             let own = pageRegions.first { region in
+                 appliedMatchAudit[region.id]?.resultID == piece.id && alive.contains(region.id)
+             }

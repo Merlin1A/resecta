@@ -1,0 +1,20 @@
+Property: An Undo of an Apply that takes a selected box away holds the selection line, so it speaks its own line only.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests -only-testing:ResectaAppTests/MendSeamTests
+Must go red: ResectaAppTests/RedactionStateMendTests undoAndRedoOfAnApply(); ResectaAppTests/MendSeamTests holdPrecedesEveryWrite()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+SharedCommit.swift b/Sources/ResectaApp/State/RedactionState+SharedCommit.swift
+index 3ed65af9b..497a68fcf 100644
+--- a/Sources/ResectaApp/State/RedactionState+SharedCommit.swift
++++ b/Sources/ResectaApp/State/RedactionState+SharedCommit.swift
+@@ -35,9 +35,6 @@ extension RedactionState {
+         let metaSnapshot = createdMetadata
+         let auditSnapshot = createdAudit
+         registerUndo(undoManager, actionName) { target in
+-            // The Undo speaks its own line: a selected box it takes away
+-            // holds the selection line.
+-            target.holdSelectionLine(for: target.selectedRegionIDs.subtracting(snapshot.values.joined().map(\.id)))
+             for (page, newRegions) in snapshot {
+                 let idsToRemove = Set(newRegions.map(\.id))
+                 target.regions[page]?.removeAll { idsToRemove.contains($0.id) }

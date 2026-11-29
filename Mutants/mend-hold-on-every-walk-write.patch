@@ -1,0 +1,20 @@
+Property: A walk's selection write holds the spoken line only when it changes the count.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
+Must go red: ResectaAppTests/RedactionStateMendTests oneForOneApplyHoldsNothing(); ResectaAppTests/RedactionStateMendTests undoAndRedoOfAnApply(); ResectaAppTests/RedactionStateMendTests theBoxWalkHolds()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
+index 812d277fe..24ba4d321 100644
+--- a/Sources/ResectaApp/State/RedactionState+Mend.swift
++++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
+@@ -120,8 +120,6 @@ extension RedactionState {
+     /// Called just before a walk's selection write (and the Apply's undo):
+     /// the next selection line is held when this write fires one.
+     func holdSelectionLine(for next: Set<UUID>) {
+-        if Self.holdsSelectionLine(currentCount: selectedRegionIDs.count, nextCount: next.count) {
+-            walkSelection = next
+-        }
++        walkSelection = next
+     }
+ }

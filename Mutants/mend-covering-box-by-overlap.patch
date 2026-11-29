@@ -1,0 +1,22 @@
+Property: A covered piece's box is found by the app's coverage rule, not by overlap.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
+Must go red: ResectaAppTests/RedactionStateMendTests coveringRegionByTheAppsRule()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
+index 812d277fe..a5e28ddc0 100644
+--- a/Sources/ResectaApp/State/RedactionState+Mend.swift
++++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
+@@ -42,10 +42,8 @@ extension RedactionState {
+     /// several, the smallest by area that holds the piece's rectangle.
+     func coveringRegionID(of piece: SearchResult, onPage page: Int) -> UUID? {
+         let pageRegions = regions[page] ?? []
+-        guard resultIsCovered(piece, paints: pageRegions.map(\.normalizedRect),
+-                              strips: pageRegions.compactMap(\.textLayerRect)) else { return nil }
+         return pageRegions
+-            .filter { resultIsCovered(piece.normalizedRect, by: [$0.normalizedRect]) }
++            .filter { $0.normalizedRect.intersects(piece.normalizedRect) }
+             .min { $0.normalizedRect.width * $0.normalizedRect.height
+                 < $1.normalizedRect.width * $1.normalizedRect.height }?
+             .id
