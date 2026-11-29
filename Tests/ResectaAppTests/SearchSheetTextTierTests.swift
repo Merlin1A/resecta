@@ -25,6 +25,7 @@ struct SearchSheetTextTierTests {
         "Views/Search/SavedSearchListSheet.swift",
         "Views/Search/SearchResultsBanners.swift",
         "Views/Search/SearchAndRedactSheet+CompactApply.swift",
+        "Views/Search/SearchAndRedactSheet+CompactStrip.swift",
         "Views/Search/SearchAndRedactSheet+SearchBar.swift",
         "Views/Search/SearchAndRedactSheet+GrabberPulse.swift",
         "Views/Search/SearchAndRedactSheet+ResultNavigation.swift",
@@ -71,7 +72,7 @@ struct SearchSheetTextTierTests {
 
     @Test("No system grey on text in the Search sheet's files")
     func noSystemGreyOnText() throws {
-        #expect(Self.files.count == 18)
+        #expect(Self.files.count == 19)
         #expect(Self.allowList.reduce(0) { $0 + $1.count } == 9)
         var found: [String: Int] = [:]
         for file in Self.files {

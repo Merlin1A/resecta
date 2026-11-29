@@ -44,6 +44,9 @@ extension SearchAndRedactSheet {
         let piiCategoryFilter: Set<PIICategory>?
         let sortOrder: ResultSortOrder
         let appliedFilter: AppliedFilter
+        /// The result set's Apply reminder had been drawn: the restored set
+        /// is the same set and earns no second one.
+        var reminderShown = false
     }
 
     /// Capture the pre-clear session slice. Must run BEFORE
@@ -62,7 +65,8 @@ extension SearchAndRedactSheet {
             appliedResultIDs: searchState.appliedResultIDs,
             piiCategoryFilter: searchState.piiCategoryFilter,
             sortOrder: searchState.sortOrder,
-            appliedFilter: searchState.appliedFilter
+            appliedFilter: searchState.appliedFilter,
+            reminderShown: searchState.reminderShownForResultSet
         )
     }
 
@@ -287,5 +291,6 @@ extension SearchAndRedactSheet {
         // `clearResults()` reset this to `.all`; the restore puts the
         // user's applied-state chip back too.
         searchState.appliedFilter = snapshot.appliedFilter
+        searchState.reminderShownForResultSet = snapshot.reminderShown
     }
 }

@@ -1,0 +1,19 @@
+Property: The dimmed Apply's reason is drawn only with no current match, and not from xxxLarge.
+Area: the small Search card (it says it once)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Must go red: ResectaAppTests/CompactCardSaysItOnceTests reasonAndHint()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift
+index 779f5665a..8e977219a 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift
+@@ -121,7 +121,7 @@ extension SearchAndRedactSheet {
+     /// Why Apply is dimmed, drawn under the row: only with no current
+     /// match, and not from xxxLarge.
+     nonisolated static func dimmedReason(hasCurrent: Bool, size: DynamicTypeSize) -> String? {
+-        guard !hasCurrent, size < .xxxLarge else { return nil }
++        guard size < .xxxLarge else { return nil }
+         return dimmedReasonText
+     }
+ 

@@ -67,9 +67,9 @@ extension SearchAndRedactSheet {
     /// `.capsulePress` — that reads applied once the current match is
     /// marked: ✓ "Applied" (the applied-filter chip's word) on the
     /// circle wash, `.secondary` label, disabled without the disabled
-    /// dim; while there is nothing to apply (no current match, hidden
-    /// by filters, regions locked) the capsule dims to the disabled
-    /// opacity. The 46-pt LAYOUT floor and the `contentShape` sit AFTER
+    /// dim; with no current match the capsule dims to the disabled
+    /// opacity, and the line under the row says why (`dimmedReason`;
+    /// from xxxLarge the hint says it). The 46-pt LAYOUT floor and the `contentShape` sit AFTER
     /// the chrome — the hit area is the drawn frame, never an expansion.
     /// Identifier BEFORE `.disabled` so it stays on the AX surface while
     /// disabled (the detent-layout leg reads the disabled → enabled
@@ -107,7 +107,7 @@ extension SearchAndRedactSheet {
         // control) — and the value keeps the position.
         .accessibilityLabel(Self.applyAccessibilityLabel(applied: applyCurrentResultApplied))
         .accessibilityValue(walkAccessibilityValue)
-        .accessibilityHint("Marks the current match for redaction.")
+        .accessibilityHint(Self.applyHint(hasCurrent: searchState.currentResult != nil, size: dynamicTypeSize))
         .accessibilityIdentifier("applyCurrentResultButton")
         .disabled(applyCurrentResultDisabled)
     }
@@ -116,6 +116,22 @@ extension SearchAndRedactSheet {
     /// applied-filter chip's word once the match is marked.
     nonisolated static func applyAccessibilityLabel(applied: Bool) -> String {
         applied ? AppliedFilter.applied.rawValue : "Apply"
+    }
+
+    /// Why Apply is dimmed, drawn under the row: only with no current
+    /// match, and not from xxxLarge.
+    nonisolated static func dimmedReason(hasCurrent: Bool, size: DynamicTypeSize) -> String? {
+        guard !hasCurrent, size < .xxxLarge else { return nil }
+        return dimmedReasonText
+    }
+
+    nonisolated static let dimmedReasonText = "Step to a match to apply it."
+
+    /// Apply's hint: the reason, from xxxLarge with no current match, where
+    /// no line is drawn; otherwise what Apply does.
+    nonisolated static func applyHint(hasCurrent: Bool, size: DynamicTypeSize) -> String {
+        if !hasCurrent, size >= .xxxLarge { return dimmedReasonText }
+        return "Marks the current match for redaction."
     }
 
     // MARK: - The current match, for VoiceOver
