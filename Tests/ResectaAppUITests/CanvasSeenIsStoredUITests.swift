@@ -266,6 +266,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
             if shown != file { XCTFail("gapDiffers: the space between the pair is fill in one view only") }
         }
         for (e, p) in zip(editor, preview) { try compare(e, p, seeded: false, page: page, quality: 300) }
+        for (i, words) in expected.enumerated() { try holdsTheWord(words, editor[i], preview[i]) }
         let fileCorner = try notPaper(at: Self.wrapCorner, .preview)
         XCTAssertFalse(wrapCorner || fileCorner,
                        "the wrap is drawn (\(wrapCorner)) or painted (\(fileCorner)) as one rectangle across its lines")

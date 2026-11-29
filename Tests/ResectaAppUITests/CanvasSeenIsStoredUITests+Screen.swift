@@ -19,6 +19,11 @@ nonisolated extension CanvasSeenIsStoredUITests {
         }
         sleep(1)
         if page.index > 0 { try turnTo(page.index, .editor) }
+        // The editor's read-out is checked against the page itself, as the preview's is: once per launch, at fit,
+        // before any pinch, since every expected rectangle and turn into page points in the editor goes through it.
+        // The editor's view stands between its bars, so at fit the whole page is on screen and the check reads
+        // all four of its edges: no strip of the page is covered.
+        try requireReadOutOnThePage(try readOutNow(.editor), try shot(), .editor)
     }
 
     func searchAndApply(_ text: String) throws {
