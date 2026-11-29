@@ -5,12 +5,12 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCases13And14PairAnd
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
-index 956864403..5e7b4614b 100644
+index e3729720c..435a1620a 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
-@@ -29,6 +29,24 @@ extension RedactionOverlayView {
+@@ -31,6 +31,24 @@ extension RedactionOverlayView {
              placed: isPlacedOnItsPage, page: page, clip: page.intersection(bounds),
-             selectedIDs: selectedIDs, tags: tags, map: pdfNormalizedToOverlay)
+             selectedIDs: selectedIDs, tags: tags, shown: shown, map: pdfNormalizedToOverlay)
          noteFillCheck(made.check)
 +        // A wrapped match: a found box on a later line that ends left of where
 +        // an earlier one starts.
@@ -33,7 +33,7 @@ index 956864403..5e7b4614b 100644
          // Perf: skip boxes entirely outside the dirty rect. The margin covers
          // the shadow (20 overlay points), and whichever reaches further of a
          // handle stepped clear of a thin box (16 on-screen points) and a tag
-@@ -37,7 +55,7 @@ extension RedactionOverlayView {
+@@ -39,7 +57,7 @@ extension RedactionOverlayView {
          typealias C = ResectaTokens.Canvas
          let tagReach = C.tag.height + C.tag.gap + C.keylineGap + C.keyline.width
          let margin = max(20, max(16, tagReach) * fingerScale)
