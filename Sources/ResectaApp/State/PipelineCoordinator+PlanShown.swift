@@ -58,16 +58,22 @@ enum PlanShown {
     /// there is no plan to differ from.
     /// A kept plan made before the page's read (`madeWithoutRead`) is not
     /// the plan a run paints: the run is refused, and the page drawn again
-    /// asks for its read.
+    /// asks for its read. A page whose read failed (`readsFailed`) is drawn
+    /// that way at every draw, so there the refusal yields: the run paints
+    /// the page with no words, and the stop at Redact for pages not read
+    /// still comes first (`DocumentState.refusal`).
     static func shown(
         redactionState state: RedactionState, document: PDFDocument?,
-        reads: [Int: RunRecord.PageRead], settings: Settings
+        reads: [Int: RunRecord.PageRead], readsFailed: Set<Int> = [], settings: Settings
     ) -> Bool {
         guard let document else { return true }
         for (pageIndex, regions) in state.regions where !regions.isEmpty {
             let version = state.pageVersion(pageIndex)
             if let kept = state.drawnPlans[pageIndex], kept.pageVersion == version, kept.fromStoredRegions == true {
-                if kept.madeWithoutRead { return false }
+                if kept.madeWithoutRead {
+                    if reads[pageIndex] == nil, readsFailed.contains(pageIndex) { continue }
+                    return false
+                }
                 guard let page = document.page(at: pageIndex) else { continue }
                 let plan = Self.plan(pageIndex: pageIndex, regions: regions, page: page, read: reads[pageIndex],
                                      settings: settings)
@@ -97,7 +103,8 @@ extension PipelineCoordinator {
     /// run-entry capture's from its one region state.
     func planShown(under runSettings: RunSettings) -> Bool {
         PlanShown.shown(redactionState: redactionState, document: documentState.sourceDocument,
-                        reads: documentState.pageReads, settings: planSettings(under: runSettings))
+                        reads: documentState.pageReads, readsFailed: documentState.pageReadsFailed,
+                        settings: planSettings(under: runSettings))
     }
 
     /// The refusal published: no run, nothing rendered, written or

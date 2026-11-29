@@ -18,11 +18,11 @@ import UIKit
 struct PlanShownRefusalTests {
 
     /// The cases, by name; the table's length is asserted.
-    static let cases = ["PS-1", "PS-2", "PS-3", "PS-4", "PS-5", "PS-6", "PS-7", "PS-8", "PS-9"]
+    static let cases = ["PS-1", "PS-2", "PS-3", "PS-4", "PS-5", "PS-6", "PS-7", "PS-8", "PS-9", "PS-10", "PS-11"]
 
-    @Test("The table holds nine cases")
-    func nineCases() {
-        #expect(Self.cases.count == 9)
+    @Test("The table holds eleven cases")
+    func elevenCases() {
+        #expect(Self.cases.count == 11)
     }
 
     /// A loaded coordinator in the editing phase with one box on page 0,
@@ -208,6 +208,60 @@ struct PlanShownRefusalTests {
         expectRefused(g, "PS-9 second") { g.coord.runFullPipeline(documentOverride: .secureRasterization) }
         g.canvas.drawThePlanAgain()
         await expectStarts(g, "PS-9 the next start")
+    }
+
+    // MARK: - A page drawn before its read
+
+    /// One box on page 0, drawn by the canvas before the page's read is
+    /// held: the page keeps the plan made as placed, marked as made without
+    /// the read.
+    private func drawnBeforeTheRead(_ suite: String) throws -> Fixture {
+        let name = "PlanShownRefusalTests.\(suite)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defaults.removePersistentDomain(forName: name)
+        let coord = makeLoadedCoordinator(defaults: defaults)
+        coord.settingsState.exportDPI = 300
+        coord.redactionState.addRegion(.mock(rect: CGRect(x: 0.2, y: 0.4, width: 0.4, height: 0.05)),
+                                       page: 0, undoManager: nil)
+        let canvas = PDFViewCoordinator()
+        canvas.documentState = coord.documentState
+        canvas.redactionState = coord.redactionState
+        canvas.settingsState = coord.settingsState
+        canvas.qualityCap = coord.dpiCap
+        canvas.noteDrawn(pageIndex: 0, regions: coord.redactionState.regions[0] ?? [])
+        try #require(RunRecord.planReadsWords, "the plan reads the page's words")
+        try #require(coord.redactionState.drawnPlans[0]?.madeWithoutRead == true,
+                     "the page keeps the plan made without its read")
+        return Fixture(coord: coord, canvas: canvas)
+    }
+
+    @Test("PS-10: a page drawn before its read: refused; with its read held and the page drawn again, the same start runs")
+    func ps10DrawnBeforeTheRead() async throws {
+        let f = try drawnBeforeTheRead("before-the-read")
+        #expect(!f.coord.planShown(under: runSettings(f)), "the plan made without the read is not the run's plan")
+        expectRefused(f, "PS-10 before the read") { f.coord.runFullPipeline(documentOverride: .secureRasterization) }
+        await f.coord.documentState.fillPageReads(for: [0])
+        try #require(f.coord.documentState.pageReads[0] != nil, "the page's read is held")
+        f.canvas.drawThePlanAgain()
+        #expect(f.coord.redactionState.drawnPlans[0]?.madeWithoutRead == false, "drawn again with the read")
+        await expectStarts(f, "PS-10 after the read")
+    }
+
+    @Test("PS-11: a page whose read failed: the refusal yields and the run starts; a later read takes the page off")
+    func ps11FailedReadYields() async throws {
+        let f = try drawnBeforeTheRead("failed-read")
+        // The read asked for came back without the page: drawn again, the
+        // page keeps the plan made without its read at every draw.
+        f.coord.documentState.notePageReads(asked: [0])
+        #expect(f.coord.documentState.pageReadsFailed == [0], "the page's read failed")
+        #expect(f.coord.planShown(under: runSettings(f)), "the plan-not-shown refusal yields on that page")
+        #expect(f.coord.documentState.redactRefusal(with: f.coord.redactionState,
+                                                    planShown: f.coord.planShown(under: runSettings(f))) == nil,
+                "no refusal holds: the run may start")
+        await expectStarts(f, "PS-11 the read failed")
+        await f.coord.documentState.fillPageReads(for: [0])
+        #expect(f.coord.documentState.pageReads[0] != nil && f.coord.documentState.pageReadsFailed.isEmpty,
+                "a read that holds the page takes it off the failed list")
     }
 
     // MARK: - The rule for a page not drawn as it is

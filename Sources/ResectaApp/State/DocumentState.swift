@@ -136,6 +136,7 @@ class DocumentState {
             if oldValue !== sourceDocument {
                 sourceDocumentToken = UUID()
                 pageReads = [:]
+                pageReadsFailed = []
             }
         }
     }
@@ -143,6 +144,10 @@ class DocumentState {
     /// and facts, read once per document and handed to every plan made for
     /// the page. Emptied when another document opens.
     private(set) var pageReads: [Int: RunRecord.PageRead] = [:]
+    /// The pages whose last read returned nothing: asked for, and not held.
+    /// A later read that holds the page takes it off. Emptied when another
+    /// document opens.
+    private(set) var pageReadsFailed: Set<Int> = []
 
     /// Reads the listed pages this document does not hold a read for yet,
     /// from a private copy (no view draws it), and keeps them. A read that
@@ -153,12 +158,25 @@ class DocumentState {
         guard !missing.isEmpty else { return }
         let token = sourceDocumentToken
         let source = SendablePDFDocument(document)
-        guard let copy = await Task.detached(priority: .userInitiated, operation: { [holder = documentPassword] in
+        let copy = await Task.detached(priority: .userInitiated, operation: { [holder = documentPassword] in
             SearchCopy.make(of: source, unlockingWith: holder)
-        }).value else { return }
-        let reads = await RunRecord.PageRead.reads(of: copy, pages: missing, hasHiddenOCG: sourceHasHiddenOCG)
+        }).value
+        let reads: [Int: RunRecord.PageRead]
+        if let copy {
+            reads = await RunRecord.PageRead.reads(of: copy, pages: missing, hasHiddenOCG: sourceHasHiddenOCG)
+        } else {
+            reads = [:]
+        }
         guard token == sourceDocumentToken else { return }
         pageReads.merge(reads) { kept, _ in kept }
+        notePageReads(asked: missing)
+    }
+
+    /// Notes which of the `asked` pages came back without a read.
+    func notePageReads(asked: [Int]) {
+        for page in asked {
+            if pageReads[page] == nil { pageReadsFailed.insert(page) } else { pageReadsFailed.remove(page) }
+        }
     }
     /// A fresh token for every document that enters `sourceDocument`: the
     /// identity a parked search session is matched against on restore. A
