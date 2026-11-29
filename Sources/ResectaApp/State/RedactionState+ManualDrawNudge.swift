@@ -98,8 +98,12 @@ extension RedactionState {
             appliedAt: Date(),
             // A nudge is a PII-scan-origin match by predicate (the
             // detector's category, never a typed query) — no search to
-            // re-run, so the Search Re-check never sees it.
-            searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded
+            // re-run, so the Search Re-check never sees it. A nudge can be a
+            // result Scan's uncorrected reading added: its box is recorded so,
+            // as an applied one is, and every request leaves it out.
+            searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded,
+            uncorrectedReadingAddition: nudge.isUncorrectedReadingAddition,
+            additionPlacedRect: region.normalizedRect
         )
         addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
         regionMetadata[region.id] = metadata

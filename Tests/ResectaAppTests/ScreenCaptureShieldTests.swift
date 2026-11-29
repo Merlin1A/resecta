@@ -139,14 +139,16 @@ struct ScreenCaptureShieldTests {
 
 // MARK: - Sheet-level shield
 //
-// The Search & Redact and Detection Triage sheets present modally ABOVE
-// `DocumentEditorView`'s shield swap, so each carries its own
-// `ShieldedSheetContent` modifier. The swap decision is pinned at the
-// static seam (`shouldShield`) per the repo's testable-static pattern;
-// the visual swap on the live sheets is verified on-simulator via the
-// launch-arg + screenshot protocol (session exit note carries the
-// evidence). Rendering the full sheets here would require the complete
-// environment graph and is not what this suite is for.
+// Sheets and popovers present modally ABOVE `DocumentEditorView`'s shield
+// swap, so each one that shows the document's text or the person's own
+// lists carries its own `ShieldedSheetContent` modifier. The swap decision
+// is pinned at the static seam (`shouldShield`) per the repo's
+// testable-static pattern; which views carry the modifier, and how each
+// gets the monitor, is pinned by "Capture cover placement" below; the
+// swap on the live sheets is driven in
+// `Tests/ResectaAppUITests/CaptureCoverSheetUITests.swift`. Rendering the
+// full sheets here would require the complete environment graph and is
+// not what this suite is for.
 
 @Suite("ShieldedSheetContent")
 @MainActor
@@ -218,5 +220,174 @@ struct PrivacyShieldViewStructureTests {
         let host = UIHostingController(rootView: PrivacyShieldView())
         let size = host.sizeThatFits(in: CGSize(width: 320, height: 480))
         #expect(size.width > 0 && size.height > 0)
+    }
+}
+
+// MARK: - Capture cover placement
+//
+// Read from the app's sources: which views carry the capture cover, how
+// each gets the one monitor, and every sheet and popover the app presents,
+// each covered or named with its reason. A new presenter fails the second
+// table until its author says which it is.
+
+@Suite("Capture cover placement")
+struct CaptureCoverPlacementTests {
+
+    /// The files whose views carry `.shieldedSheetContent(monitor:)`, one line each.
+    static let covered: Set<String> = [
+        "SearchAndRedactSheet.swift", "SavedSearchListSheet.swift", "MatchRationaleSheet.swift",
+        "ReverseRationalePopover.swift", "RegionRationaleSheet.swift", "ShareRiskConfirm.swift",
+        "CustomTermsView.swift", "SavedRegexLibraryView.swift", "RegionInfoPopover.swift",
+        "NotSearchedDetailsSheet.swift", "BeforeYouRedactSheet.swift", "ResultsPageSheet.swift",
+    ]
+
+    enum Cover: Equatable {
+        /// The files whose views it presents, each in `covered`.
+        case covered([String])
+        /// Why what it presents needs no cover.
+        case uncovered(String)
+    }
+
+    struct Presenter {
+        let file: String
+        let presents: String
+        let cover: Cover
+    }
+
+    static let presenters: [Presenter] = [
+        Presenter(file: "DocumentEditorView.swift", presents: "Search; the canvas rationale; the stop before Redact",
+                  cover: .covered(["SearchAndRedactSheet.swift", "RegionRationaleSheet.swift",
+                                   "BeforeYouRedactSheet.swift"])),
+        Presenter(file: "SearchAndRedactSheet.swift",
+                  presents: "the saved-search list; a row's rationale; the confidence breakdown; the notice details",
+                  cover: .covered(["SavedSearchListSheet.swift", "MatchRationaleSheet.swift",
+                                   "ReverseRationalePopover.swift", "NotSearchedDetailsSheet.swift"])),
+        Presenter(file: "ShareRiskConfirm.swift", presents: "the share confirm",
+                  cover: .covered(["ShareRiskConfirm.swift"])),
+        Presenter(file: "EditorAnnouncementObservers.swift", presents: "the region popover",
+                  cover: .covered(["RegionInfoPopover.swift"])),
+        Presenter(file: "HomeView.swift", presents: "Settings",
+                  cover: .uncovered("no list entries; its two pages are covered")),
+        Presenter(file: "RedactWorkspaceView.swift", presents: "Settings",
+                  cover: .uncovered("no list entries; its two pages are covered")),
+        Presenter(file: "RedactWorkspaceView.swift", presents: "the password sheet for a locked import",
+                  cover: .uncovered("fixed words and a masked field")),
+        Presenter(file: "SettingsView.swift", presents: "the system's browser sheet",
+                  cover: .uncovered("a web page")),
+        Presenter(file: "FailedStateView.swift", presents: "the system's browser sheet",
+                  cover: .uncovered("a web page")),
+        Presenter(file: "SettingsView.swift", presents: "the legal text", cover: .uncovered("the app's own text")),
+        Presenter(file: "EULAGateView.swift", presents: "the legal text", cover: .uncovered("the app's own text")),
+        Presenter(file: "VerificationResultsView.swift", presents: "What Boxes Can Show, from the results",
+                  cover: .covered(["ResultsPageSheet.swift"])),
+    ]
+
+    /// Every app source file by name, with its lines that are not comments.
+    static func sourceLines() throws -> [String: [String]] {
+        let sources = URL(fileURLWithPath: "\(#filePath)")
+            .deletingLastPathComponent()   // Tests/ResectaAppTests
+            .deletingLastPathComponent()   // Tests
+            .deletingLastPathComponent()   // <repo root>
+            .appendingPathComponent("Sources/ResectaApp")
+        let files = try #require(FileManager.default.enumerator(atPath: sources.path))
+            .compactMap { $0 as? String }
+            .filter { $0.hasSuffix(".swift") }
+        #expect(files.count > 100, "the source tree was not found")
+        var lines: [String: [String]] = [:]
+        for file in files {
+            let name = (file as NSString).lastPathComponent
+            #expect(lines[name] == nil, "two source files are named \(name)")
+            let text = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
+            lines[name] = text.split(separator: "\n", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.hasPrefix("//") }
+        }
+        return lines
+    }
+
+    static func count(_ needle: String, in lines: [String]) -> Int {
+        lines.filter { $0.contains(needle) }.count
+    }
+
+    @Test("The views that carry the capture cover are these, and no other file does")
+    func coveredViewsAreListed() throws {
+        let lines = try Self.sourceLines()
+        var carrying: [String: Int] = [:]
+        for (name, text) in lines {
+            let n = Self.count(".shieldedSheetContent(monitor:", in: text)
+            if n > 0 { carrying[name] = n }
+        }
+        #expect(Set(carrying.keys) == Self.covered,
+                "files carrying the cover: \(carrying.keys.sorted())")
+        for (name, n) in carrying {
+            #expect(n == 1, "\(name) carries the cover \(n) times")
+        }
+    }
+
+    @Test("Every sheet and popover the app presents is on the list, covered or named with its reason")
+    func everyPresenterIsListed() throws {
+        #expect(Self.presenters.count == 12)
+        let lines = try Self.sourceLines()
+        var found: [String: Int] = [:]
+        for (name, text) in lines {
+            let n = Self.count(".sheet(", in: text) + Self.count(".popover(", in: text)
+                + Self.count(".fullScreenCover(", in: text)
+            if n > 0 { found[name] = n }
+        }
+        let listed = Dictionary(grouping: Self.presenters, by: \.file).mapValues(\.count)
+        #expect(found == listed, "presenters in the sources: \(found.sorted { $0.key < $1.key })")
+        for presenter in Self.presenters {
+            switch presenter.cover {
+            case .covered(let files):
+                for file in files {
+                    #expect(Self.covered.contains(file),
+                            "\(presenter.file) presents \(presenter.presents): \(file) carries no cover")
+                }
+            case .uncovered(let reason):
+                #expect(!reason.isEmpty, "\(presenter.file) presents \(presenter.presents) with no reason")
+            }
+        }
+    }
+
+    @Test("Each covered view takes the monitor as a value")
+    func coveredViewsTakeTheMonitorAsAValue() throws {
+        let lines = try Self.sourceLines()
+        let environmentRead = "@Environment(ScreenCaptureMonitor.self)"
+        for name in Self.covered.subtracting(["SearchAndRedactSheet.swift"])
+            .union(["EditorAnnouncementObservers.swift"]) {
+            let text = try #require(lines[name], "\(name) is not in the sources")
+            #expect(Self.count(environmentRead, in: text) == 0, "\(name) reads the monitor from the environment")
+            let expected = name == "ShareRiskConfirm.swift" ? 2 : 1
+            #expect(Self.count("let captureMonitor: ScreenCaptureMonitor", in: text) == expected,
+                    "\(name) does not take the monitor as a value")
+        }
+        let settings = try #require(lines["SettingsView.swift"])
+        #expect(Self.count(environmentRead, in: settings) == 1)
+        for page in ["CustomTermsView(", "SavedRegexLibraryView("] {
+            let calls = settings.filter { $0.contains(page) }
+            #expect(calls.count == 1 && calls.allSatisfy { $0.contains("captureMonitor: captureMonitor") },
+                    "Settings does not pass its monitor to \(page)")
+        }
+    }
+
+    @Test("The app makes one capture monitor")
+    func oneMonitor() throws {
+        let lines = try Self.sourceLines()
+        var making: [String: Int] = [:]
+        for (name, text) in lines {
+            let n = Self.count("ScreenCaptureMonitor()", in: text)
+            if n > 0 { making[name] = n }
+        }
+        #expect(making == ["ResectaApp.swift": 1], "monitors made in: \(making)")
+    }
+
+    @Test("The cover going up closes the region popover")
+    func coverClosesThePopover() throws {
+        let text = try #require(try Self.sourceLines()["EditorAnnouncementObservers.swift"])
+        let starts = text.indices.filter { text[$0].contains(".onChange(of: captureMonitor.isShielded)") }
+        #expect(starts.count == 1)
+        let start = try #require(starts.first)
+        let body = text[(start + 1)...].prefix { $0 != "}" }
+        #expect(body.contains("showHoverPopover = false"), "the change does not close the popover")
     }
 }

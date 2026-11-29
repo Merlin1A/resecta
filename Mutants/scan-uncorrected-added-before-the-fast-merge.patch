@@ -1,0 +1,30 @@
+Property: Beside a fast read, the merge reads the two corrected readings only; the uncorrected reading's results are added after it, so no merged result changes.
+Area: Scan on a recognised page with a fast read (scanPagePIIViaOCR)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedReadingTests
+Must go red: RedactionEngineTests/ScanUncorrectedReadingTests fastReadMergeIsTheCorrectedReadings
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index c777112c..ec05a28f 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -249,13 +249,12 @@ extension DocumentSearcher {
+             fastPage = normalizedOCRPage(fast)
+             ocrPageCache.setFastNormalizedPage(fastPage, for: pageIndex)
+         }
+-        let fastCorrected = await piiOCRMatches(
+-            normalizedPage: fastPage, page: page, pageIndex: pageIndex,
+-            categories: categories, reportsToSinks: false).map(\.result)
+-        let union = Self.unionFastOCRResults(accurate: accurate.corrected, fast: fastCorrected)
+-        let accurateIDs = Set(accurate.corrected.map(\.id))
+-        return Self.addingUncorrectedOnly(
+-            accurate.uncorrectedOnly, to: union, fastOnly: union.filter { !accurateIDs.contains($0.id) })
++        let fastBoth = await piiOCRMatchesBothReadings(
++            lines: fast, correctedPage: fastPage, page: page, pageIndex: pageIndex,
++            categories: categories, reportsToSinks: false)
++        return Self.unionFastOCRResults(
++            accurate: Self.addingUncorrectedOnly(accurate.uncorrectedOnly, to: accurate.corrected, fastOnly: []),
++            fast: Self.addingUncorrectedOnly(fastBoth.uncorrectedOnly, to: fastBoth.corrected, fastOnly: []))
+     }
+ 
+     /// The PII Scan over the accurate recognition, read twice: through the confusable

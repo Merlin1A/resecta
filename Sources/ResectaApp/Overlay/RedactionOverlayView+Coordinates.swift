@@ -30,10 +30,17 @@ extension RedactionOverlayView {
     /// Convert normalized PDF coordinates back to overlay-view rect.
     func pdfNormalizedToOverlay(_ normalized: CGRect) -> CGRect {
         guard geometry.cropBox.width > 0, geometry.cropBox.height > 0 else { Self.noGeometry(); return .zero }
-        let page = pageRectOnCanvas
+        return Self.overlayRect(ofShown: normalized, rotation: geometry.rotation, page: pageRectOnCanvas)
+    }
+
+    /// A shown-frame rect (normalized, bottom-left origin) in the overlay's
+    /// points, over `page`, the stored page's rectangle on the canvas: the
+    /// turn back to the stored frame (`CanvasTurn`), then the flip and the
+    /// scale. The map `pdfNormalizedToOverlay(_:)` draws with, with no view.
+    nonisolated static func overlayRect(ofShown normalized: CGRect, rotation: Int, page: CGRect) -> CGRect {
         let w = page.width
         let h = page.height
-        let stored = CanvasTurn.stored(fromShown: normalized, rotation: geometry.rotation)
+        let stored = CanvasTurn.stored(fromShown: normalized, rotation: rotation)
         return CGRect(
             x: page.minX + stored.minX * w,
             y: page.minY + (1.0 - stored.minY - stored.height) * h,  // Flip Y back

@@ -8,7 +8,15 @@ import Vision
 /// Stateless; uses @concurrent for cooperative thread pool execution.
 public struct OCREngine: Sendable {
 
-    public init() {}
+    /// A test's stand-in for Vision's recognition, so a failed read can be
+    /// made on purpose; nil in the app, where Vision reads every page.
+    let recognizer: (@Sendable (CGImage, VNRequestTextRecognitionLevel) async throws -> [TextLine])?
+
+    public init() { recognizer = nil }
+
+    init(recognizer: @escaping @Sendable (CGImage, VNRequestTextRecognitionLevel) async throws -> [TextLine]) {
+        self.recognizer = recognizer
+    }
 
     /// Recognized text line with its bounding box in normalized coordinates.
     public struct TextLine: Sendable {
@@ -130,6 +138,7 @@ public struct OCREngine: Sendable {
         in image: CGImage,
         recognitionLevel: VNRequestTextRecognitionLevel = .fast
     ) async throws -> [TextLine] {
+        if let recognizer { return try await recognizer(image, recognitionLevel) }
         let boxed = VisionImage(image: image)
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[TextLine], Error>) in
             Self.visionQueue.async {

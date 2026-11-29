@@ -176,18 +176,26 @@ public struct SearchRecheckRequest: Sendable, Hashable {
     /// category and rect overlap) so "remain" counts only what is further.
     /// In memory for the run only; never logged or persisted.
     public let deselected: [SearchResult]
+    /// The ids of this request's boxes that were placed for results Scan's
+    /// uncorrected reading added (`SearchResult.isUncorrectedReadingAddition`).
+    /// The coverage check's re-run does not read that way, so it leaves these
+    /// boxes out, and judges the page on the boxes Scan would have placed
+    /// without that reading. Empty for every other request.
+    public let placedForAdditions: Set<UUID>
 
     public init(
         record: AppliedSearchRecord,
         appliedCount: Int,
         appliedPages: Set<Int>,
         origin: Origin = .applied,
-        deselected: [SearchResult] = []
+        deselected: [SearchResult] = [],
+        placedForAdditions: Set<UUID> = []
     ) {
         self.record = record
         self.appliedCount = appliedCount
         self.appliedPages = appliedPages
         self.origin = origin
         self.deselected = deselected
+        self.placedForAdditions = placedForAdditions
     }
 }

@@ -1,0 +1,18 @@
+Property: The boxes' layers are drawn by the screen at its own resolution at every zoom, so a box at rest is as sharp at 4 x fit as at fit. Here the container is drawn into a bitmap at one pixel a point and scaled up.
+Area: editor overlay (the boxes' layers)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSharpAtZoomUITests
+Must go red: ResectaAppUITests/CanvasSharpAtZoomUITests testABoxAtRestIsSharpAtFourTimesFit
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/BoxLayers.swift b/Sources/ResectaApp/Overlay/BoxLayers.swift
+--- a/Sources/ResectaApp/Overlay/BoxLayers.swift
++++ b/Sources/ResectaApp/Overlay/BoxLayers.swift
+@@ -293,6 +293,8 @@ final class BoxLayerHost: NSObject, CALayerDelegate {
+     override init() {
+         super.init()
+         root.masksToBounds = true
++        root.shouldRasterize = true
++        root.rasterizationScale = 1
+         root.actions = Self.quietActions
+         root.delegate = self
+         for group in BoxLayerGroup.allCases {

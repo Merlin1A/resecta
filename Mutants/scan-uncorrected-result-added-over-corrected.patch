@@ -1,0 +1,19 @@
+Property: A result of the uncorrected reading that shares a character with a result of the corrected reading is not added.
+Area: Scan on a recognised page (the uncorrected reading)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ScanUncorrectedReadingTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedReadingTests)
+Must go red: RedactionEngineTests/ScanUncorrectedReadingTests eachLine [Phone 208-555-0147 ext l2]; RedactionEngineTests/ScanUncorrectedReadingTests overlappingUncorrectedResultIsNotAdded
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 1f21c67c..268b8ddc 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -63,7 +63,7 @@ extension DocumentSearcher {
+     nonisolated static func uncorrectedReadingOnly(
+         _ uncorrected: [OCRScanHit], besides corrected: [OCRScanHit]
+     ) -> [SearchResult] {
+-        uncorrected.filter { hit in !corrected.contains(where: { lieTogether($0, hit) }) }.map(\.result)
++        uncorrected.map(\.result)
+     }
+ 
+     /// The page's results as they stand (the corrected reading's, merged with

@@ -1,0 +1,18 @@
+Property: Close ends the session in the stop's slot as well as the one parked for the dialog.
+Area: the stop at Redact
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BeforeYouRedactSheetTests
+Must go red: ResectaAppTests/BeforeYouRedactSheetTests theWrappersPassTheirState
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+Home.swift b/Sources/ResectaApp/Views/DocumentEditorView+Home.swift
+index 66d446466..cb4841b00 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+Home.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+Home.swift
+@@ -41,7 +41,6 @@ extension DocumentEditorView {
+         // session — nothing is re-presented after the teardown.
+         homeCloseAwaitsSheetDismissal = false
+         Self.dropParked(&parkedEditorSearch)
+-        Self.dropParked(&stopParkedSession)
+         // The one reset Start Over runs — the same fields in the same
+         // order, nothing hand-copied; it ends in `.empty`.
+         documentState.resetForStartOver(redactionState: redactionState, coordinator: coordinator)

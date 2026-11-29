@@ -78,6 +78,14 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
         return result
     }
 
+    /// Scan added this result from a recognised line read as Vision read it,
+    /// where no result of the corrected reading lies. Such a result counts
+    /// apart from the result limit, under a limit of its own, so it never
+    /// takes a place a corrected-reading result would have had. Held in
+    /// memory for the run; never shown, never stored. false on every other
+    /// result.
+    public internal(set) var isUncorrectedReadingAddition: Bool = false
+
     /// The box the hybrid merge compares (`mergeHybridResults`).
     var mergeIdentity: CGRect { identityRect ?? normalizedRect }
 

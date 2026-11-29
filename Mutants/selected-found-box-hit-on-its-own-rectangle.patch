@@ -1,0 +1,25 @@
+Property: The hit test reads the rectangle the box is drawn on: a touch, a long press and a hover on the start reach the box, a handle shown on the start is grabbed, and the overlay claims the touch. Here the hit test reads each box's own rectangle.
+Area: the selected found box's shown rectangle (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SelectedFoundBoxShownRectTests
+Must go red: ResectaAppTests/SelectedFoundBoxShownRectTests touchOnTheFillMovesTheBox; ResectaAppTests/SelectedFoundBoxShownRectTests fillReachesMenuHoverAndClaim; ResectaAppTests/SelectedFoundBoxShownRectTests noStepAtTheSlop; ResectaAppTests/SelectedFoundBoxShownRectTests notLevelShowsTheWholeFill
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 02a410842..f371429b1 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -366,12 +366,12 @@ extension RedactionOverlayView {
+     func hitTarget(at point: CGPoint, handles: Bool) -> CanvasHitTarget? {
+         let selected: (id: UUID, rect: CGRect)? = handles && resizeHandlesActive
+             ? selectedID.flatMap { id in
+-                regions.first { $0.id == id }.map { (id, shownRect(for: $0)) }
++                regions.first { $0.id == id }.map { (id, pdfNormalizedToOverlay($0.normalizedRect)) }
+             }
+             : nil
+         return Self.resolveHitTarget(
+             at: point,
+-            regions: regions.map { ($0.id, shownRect(for: $0)) },
++            regions: regions.map { ($0.id, pdfNormalizedToOverlay($0.normalizedRect)) },
+             selected: selected,
+             halo: 8 * fingerScale,
+             handleSize: ResectaTokens.TouchTarget.minimum * fingerScale,

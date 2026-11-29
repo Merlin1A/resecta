@@ -1,0 +1,19 @@
+Property: The lift's shadow falls down the screen on every page: its offset is turned back through the canvas's map with the page's turn. Planted: the map is called with no turn.
+Area: the editor, a box under the finger
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppTests/DragPlanTests
+Must go red: ResectaAppTests/DragPlanTests movedOnATurnedPage(page:); ResectaAppTests/DragPlanTests liftShadowOffsetTurnsWithThePage(fingerScale:)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/BoxLayers.swift b/Sources/ResectaApp/Overlay/BoxLayers.swift
+index c7175668c..51efc4ca3 100644
+--- a/Sources/ResectaApp/Overlay/BoxLayers.swift
++++ b/Sources/ResectaApp/Overlay/BoxLayers.swift
+@@ -110,7 +110,7 @@ nonisolated enum BoxLayers {
+         let page = CGRect(origin: .zero, size: geometry.cropBox.size)
+         func overlay(_ shown: CGPoint) -> CGPoint {
+             RedactionOverlayView.overlayRect(ofShown: CGRect(origin: shown, size: .zero),
+-                                             rotation: geometry.rotation, page: page).origin
++                                             rotation: 0, page: page).origin
+         }
+         // The shown page's height in points: its top edge to its bottom edge, through the same map.
+         let top = overlay(CGPoint(x: 0.5, y: 1)), bottom = overlay(CGPoint(x: 0.5, y: 0))

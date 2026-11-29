@@ -1,0 +1,19 @@
+Property: The coverage check hands the occurrence rule every painted box, so a piece under a box placed for an addition is covered.
+Area: the coverage check's occurrence rule: the painted boxes
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter OccurrencePaintedBoxesTests
+Must go red: RedactionEngineTests/OccurrencePaintedBoxesTests wrappedNameHeldByALeftOutBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index 9b8e97df3..173fe18aa 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -354,7 +354,7 @@ struct RegionCoverage: Sendable {
+                 unread.formUnion(candidates.filter { $0 >= lastPage - 1 })
+             }
+         }
+-        let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions, painted: painted)
++        let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions)   // mutant: the left-out boxes are not measured
+         var found = occurrences.shortfalls
+         for page in matchesByPage.keys.sorted() {
+             let onPage = matchesByPage[page] ?? []

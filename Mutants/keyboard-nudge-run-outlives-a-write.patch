@@ -1,0 +1,18 @@
+Property: A run of presses ends when anything else writes the regions inside its window (an Undo, a Redo, another edit). Here it outlives them, so the next press writes with no undo step.
+Area: the keyboard's nudge (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KeyboardNudgeAfterUndoTests -only-testing:ResectaAppTests/KeyboardNudgeRunTests -only-testing:ResectaAppTests/KeyboardNudgeFirstEditTests
+Must go red: ResectaAppTests/KeyboardNudgeAfterUndoTests aPressAfterAnUndo; ResectaAppTests/KeyboardNudgeAfterUndoTests aPressAfterARedo; ResectaAppTests/KeyboardNudgeAfterUndoTests aPressAfterAnotherEdit; ResectaAppTests/KeyboardNudgeRunTests aWriteSinceTheRunStartsANewStep
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+index e7f62b0be..3b78f5eb7 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+@@ -74,7 +74,6 @@ struct DocumentEditorKeyboard: ViewModifier {
+                                   regionVersion: Int, now: Date) -> Bool {
+         guard let previous else { return false }
+         return previous.selection == selection && writing.isSubset(of: previous.written)
+-            && previous.regionVersion == regionVersion
+             && now.timeIntervalSince(previous.at) < nudgeRunWindow
+     }
+ 

@@ -200,13 +200,17 @@ struct DocumentEditorHomeCloseTests {
         let park = try #require(parking.range(of: "func parkEditorSheet() {"))
         let parkEnd = try #require(parking.range(of: "\n    }\n", range: park.upperBound..<parking.endIndex))
         let parkBody = parking[park.upperBound..<parkEnd.lowerBound]
-        #expect(parkBody.contains("Self.parkSearchSession(redactionState,"), "the editor's park keeps the session up")
-        #expect(parkBody.contains("parked: &parkedEditorSearch)"), "in the hub's slot")
+        #expect(parkBody.contains("parked: &parkedEditorSearch, stopParked: &stopParkedSession)"), "in the hub's slot")
+        let step = try #require(parking.range(of: "static func parkSlot("))
+        let stepEnd = try #require(parking.range(of: "\n    }\n", range: step.upperBound..<parking.endIndex))
+        #expect(parking[step.upperBound..<stepEnd.lowerBound].contains("parkSearchSession(redactionState, document: document, parked: &parked)"),
+                "the editor's park keeps the session up, in the slot it is handed")
         let keep = try #require(parking.range(of: "static func parkSearchSession("))
         let keepEnd = try #require(parking.range(of: "\n    }\n", range: keep.upperBound..<parking.endIndex))
         let keepBody = parking[keep.upperBound..<keepEnd.lowerBound]
         #expect(keepBody.contains("parked: inout SearchState?"), "the slot is the caller's own")
-        #expect(keepBody.contains("guard let search = redactionState.activeSearch"), "the session kept is the one up")
+        #expect(keepBody.contains("guard parked == nil, let search = redactionState.activeSearch"),
+                "the session kept is the one up, and never over another")
         #expect(keepBody.contains("parked = search"), "kept whole, in that slot")
         #expect(parking.contains("func restoreParkedSearchIfNeeded()"))
         #expect(parking.contains("redactionState.activeSearch = parked"), "Cancel re-presents the same session")
@@ -215,7 +219,7 @@ struct DocumentEditorHomeCloseTests {
                 "the dialog's binding restores it")
         let close = try #require(home.range(of: "func performDoneCloseSession() {"))
         let reset = try #require(home.range(of: "documentState.resetForStartOver(", range: close.upperBound..<home.endIndex))
-        #expect(home[close.upperBound..<reset.lowerBound].contains("parkedEditorSearch = nil"), "Close drops it")
+        #expect(home[close.upperBound..<reset.lowerBound].contains("Self.dropParked(&parkedEditorSearch)"), "Close drops it")
         let hub = try loadRepoFile("Sources/ResectaApp/Views/DocumentEditorView.swift")
         #expect(hub.contains("@State var parkedEditorSearch: SearchState?"))
         let sheet = try loadRepoFile("Sources/ResectaApp/Views/SearchAndRedactSheet.swift")

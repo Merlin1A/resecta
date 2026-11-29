@@ -40,8 +40,8 @@ extension DocumentEditorView {
         // A sheet parked for the close dialog goes down with the
         // session — nothing is re-presented after the teardown.
         homeCloseAwaitsSheetDismissal = false
-        parkedEditorSearch?.cancelSearchWithoutAwait()
-        parkedEditorSearch = nil
+        Self.dropParked(&parkedEditorSearch)
+        Self.dropParked(&stopParkedSession)
         // The one reset Start Over runs — the same fields in the same
         // order, nothing hand-copied; it ends in `.empty`.
         documentState.resetForStartOver(redactionState: redactionState, coordinator: coordinator)

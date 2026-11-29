@@ -279,6 +279,7 @@ extension SearchResult {
             textLayerRect: textLayerRect, inkFitDegraded: inkFitDegraded,
             hasBox: hasBox, liesOffVisiblePage: liesOffVisiblePage)
         result.identityRect = rect == identity ? nil : identity
+        result.isUncorrectedReadingAddition = isUncorrectedReadingAddition
         return result
     }
 }

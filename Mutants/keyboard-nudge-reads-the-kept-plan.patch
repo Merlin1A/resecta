@@ -1,0 +1,19 @@
+Property: With no reader given, a press reads the start from the page's plan made at the press from the stored regions. Here it reads the kept plan, which can be of an earlier page.
+Area: the keyboard's nudge (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KeyboardNudgeFirstEditTests
+Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests aPressReadsThePlanMadeAtThePress
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+index c68ee6380..965801595 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+@@ -106,7 +106,7 @@ struct DocumentEditorKeyboard: ViewModifier {
+             reader = startOf
+         } else {
+             let plan = selected.contains(where: FirstEdit.applies(to:))
+-                ? planAtPress(page: page, regions: state.regions[page] ?? [], document: document, settings: settings)
++                ? state.drawnPlans[page]
+                 : nil
+             reader = FirstEdit.reading { plan }
+         }

@@ -348,17 +348,30 @@ extension RedactionOverlayView {
         return best.map { .region($0.id) }
     }
 
+    /// The rectangle a box's line, handles and touch area stand on, overlay
+    /// points. The only selected box, with Add to Selection off, whose first
+    /// edit starts from its start (`FirstEdit.applies(to:)`) stands on that
+    /// start, so what is grabbed is where the edit starts and nothing steps
+    /// when the drag begins. Every other box, and one whose start cannot be
+    /// read, stands on its own rectangle.
+    func shownRect(for region: RedactionRegion) -> CGRect {
+        let own = pdfNormalizedToOverlay(region.normalizedRect)
+        guard !isMultiSelectActive, selectedID == region.id, FirstEdit.applies(to: region),
+              let start = startReader(region.id) else { return own }
+        return pdfNormalizedToOverlay(start.share)
+    }
+
     /// The touch's target on this overlay: `handles` false asks for a
     /// region only (the menu, hover, the canvas tap).
     func hitTarget(at point: CGPoint, handles: Bool) -> CanvasHitTarget? {
         let selected: (id: UUID, rect: CGRect)? = handles && resizeHandlesActive
             ? selectedID.flatMap { id in
-                regions.first { $0.id == id }.map { (id, pdfNormalizedToOverlay($0.normalizedRect)) }
+                regions.first { $0.id == id }.map { (id, shownRect(for: $0)) }
             }
             : nil
         return Self.resolveHitTarget(
             at: point,
-            regions: regions.map { ($0.id, pdfNormalizedToOverlay($0.normalizedRect)) },
+            regions: regions.map { ($0.id, shownRect(for: $0)) },
             selected: selected,
             halo: 8 * fingerScale,
             handleSize: ResectaTokens.TouchTarget.minimum * fingerScale,

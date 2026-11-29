@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/SearchRuleCaseTests resultLimit; RedactionEngi
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-index 2058d94f..c5d42d3b 100644
+index 0468e7cd..700c1c56 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 @@ -73,7 +73,7 @@ extension DocumentSearcher {
          for result in results {
              let key = Self.occurrenceKey(result)
              if !begun.contains(key) {
--                if total >= Self.maxResults { continue }
-+                if total > Self.maxResults { continue }
+-                if total >= Self.resultCap { continue }
++                if total > Self.resultCap { continue }
                  begun.insert(key)
                  total += 1
              }

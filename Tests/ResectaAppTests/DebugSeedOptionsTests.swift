@@ -111,10 +111,12 @@ struct DebugSeedOptionsTests {
              expected: DebugSeedOptions()),
         Case(name: "the run's quality cap at 150", arguments: ["--uitesting", "--pinRunQualityCap=150"],
              expected: options { $0.runQualityCap = 150 }),
+        Case(name: "pages not read, with no report", arguments: ["--uitesting", "--seedPagesNotRead"],
+             expected: options { $0.pagesNotRead = true }),
     ]
 
     @Test("The table's length is pinned")
-    func tableLength() { #expect(Self.cases.count == 42) }
+    func tableLength() { #expect(Self.cases.count == 43) }
 
     @Test("Each argument seeds its one option; a malformed value seeds nothing", arguments: cases)
     func parsesEachSeedAndIgnoresMalformedOnes(_ c: Case) {

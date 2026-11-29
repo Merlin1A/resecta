@@ -1,0 +1,18 @@
+Property: The share confirm shows the capture cover while the screen is recorded or mirrored.
+Area: capture cover (share confirm)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests -only-testing:ResectaAppUITests/CaptureCoverSheetUITests/testShareConfirmIsCoveredWhenCaptureBegins
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "The views that carry the capture cover are these, and no other file does"; ResectaAppUITests/CaptureCoverSheetUITests testShareConfirmIsCoveredWhenCaptureBegins
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/ShareRiskConfirm.swift b/Sources/ResectaApp/Views/ShareRiskConfirm.swift
+index d5c3b70e..2d009a6a 100644
+--- a/Sources/ResectaApp/Views/ShareRiskConfirm.swift
++++ b/Sources/ResectaApp/Views/ShareRiskConfirm.swift
+@@ -538,7 +538,6 @@ struct ShareRiskConfirmSheet: View {
+             }
+         }
+         .padding(ResectaTokens.Spacing.lg)
+-        .shieldedSheetContent(monitor: captureMonitor)
+     }
+ }
+ 
