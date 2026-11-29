@@ -36,7 +36,12 @@
 #        Scripts/audit-lint.sh --self-test     (the M-1 keyword rule, the M-3
 #                                               whole-tree scanner and the AL-6
 #                                               shorthand rules against synthetic
-#                                               lines; exit 1 on drift)
+#                                               lines; exit 1 on drift). Run it
+#                                               as `/bin/bash Scripts/audit-lint.sh
+#                                               --self-test`: the gate runner's bash
+#                                               is 3.2, the only one under which the
+#                                               two "many files" descriptor tests
+#                                               can drift
 #
 # Override markers (substring on the same line):
 #   LegalPhrases:safe          → exempts a forbidden-phrase hit (M-1)
@@ -52,6 +57,7 @@
 
 set -euo pipefail
 
+SELF="$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")"
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
@@ -64,7 +70,7 @@ while [ $# -gt 0 ]; do
             RANGE="$2"; shift 2 ;;
         --range=*) RANGE="${1#--range=}"; shift ;;
         --self-test) SELF_TEST=1; shift ;;
-        -h|--help) sed -n '2,34p' "$0"; exit 0 ;;
+        -h|--help) awk 'NR > 1 { if (!/^#/) exit; print }' "$0"; exit 0 ;;
         *) echo "audit-lint: unknown option: $1" >&2; exit 64 ;;
     esac
 done
@@ -97,20 +103,36 @@ show_after() { # path
     else git show ":$1"; fi
 }
 
-STAGED=()
-if [ -z "$SELF_TEST" ]; then
-    while IFS= read -r path; do
-        [ -n "$path" ] && STAGED+=("$path")
-    done < <(diff_names AM)
-    # Nothing added or changed at the end: done, unless the range holds a
-    # commit, whose own added lines AL-6's commit pass still reads.
-    if [ "${#STAGED[@]}" -eq 0 ]; then
-        [ -n "$RANGE" ] && [ -n "$(git rev-list --no-merges -n 1 "$RANGE")" ] || exit 0
-    fi
-fi
-
 FAIL=0
 violate() { printf '%s\n' "$1" >&2; FAIL=$((FAIL + 1)); }
+# Runs a check's producer ($2 on, its words) to its end and holds what it
+# printed in READ_OUT, for the check to read once it has ended; a status
+# other than 0 is an offence naming what was not read ($1), never "no
+# offences" (a loop fed by `< <(...)` reads nothing from a producer that
+# died, and the lint passed).
+read_all() {
+    local what="$1" rc
+    shift
+    READ_OUT=$("$@") && rc=0 || rc=$?
+    [ "$rc" -eq 0 ] || violate "audit-lint could not read $what (exit $rc): it was not checked"
+    return 0
+}
+
+STAGED=()
+if [ -z "$SELF_TEST" ]; then
+    read_all "the paths the change adds or changes" diff_names AM
+    while IFS= read -r path; do
+        [ -z "$path" ] || STAGED+=("$path")
+    done <<< "$READ_OUT"
+    # Nothing added or changed at the end: done, unless the range holds a
+    # commit, whose own added lines AL-6's commit pass still reads, or a
+    # path list could not be read.
+    if [ "${#STAGED[@]}" -eq 0 ] && [ "$FAIL" -eq 0 ]; then
+        [ -n "$RANGE" ] || exit 0
+        read_all "the commits of $RANGE" git rev-list --no-merges -n 1 "$RANGE"
+        [ -n "$READ_OUT" ] || [ "$FAIL" -gt 0 ] || exit 0
+    fi
+fi
 
 # The line scanner (perl; env-configured). Reads a unified diff and walks
 # its added (+) lines, or with PLAIN=1 reads plain lines (the self-test).
@@ -813,6 +835,101 @@ AL-6 note: Shorthand:ok exempts this whole message line: commit message C1:3: Sh
         echo "audit-lint --self-test: AL-6 fails closed DRIFTED — expected diff=red message=red clean=green, got: $actual" >&2
         exit 1
     fi
+    # Every check that reads a producer fails closed, AL-6's too. The lint runs
+    # whole on a scratch repository (two Swift files added under Sources/ and
+    # Packages/, project.yml changed), once for each producer, with a shim for
+    # git, perl and awk first on PATH that fails the producer's call (the Nth
+    # call whose words match): each run fails and names what it could not
+    # read; AL-2, which only warns, warns and names it. Unshimmed, the same
+    # range passes; a range that only deletes reads the commit list, and one
+    # that adds project.yml reads it as new, with nothing unread.
+    lp_tmp=$(mktemp -d "${TMPDIR:-/tmp}/lint-producers.XXXXXX")
+    actual=$( (
+        cd "$lp_tmp" && mkdir repo shim && cd repo && git init -q . || exit 1
+        export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+        printf '# x\n' > README.md && mkdir -p Sources/A Packages/RedactionEngine/Sources && printf 'let a = 1\n' > Sources/A/a.swift
+        printf '%s\n' 'name: X' 'targets:' '  ResectaApp:' '    resources:' '      - path: R/known.json' > project.yml
+        git add -A && c0=$(git commit-tree "$(git write-tree)" -m base) || exit 1
+        r0=$(git commit-tree "$(git mktree < /dev/null)" -m empty) || exit 1
+        printf 'let b = 2\n' > Sources/A/b.swift && printf 'let c = 3\n' > Packages/RedactionEngine/Sources/c.swift
+        printf '%s\n' 'name: X' 'targets:' '  ResectaApp:' '    platform: iOS' '    resources:' '      - path: R/known.json' > project.yml
+        git add -A && c1=$(git commit-tree "$(git write-tree)" -p "$c0" -m "Add two files") || exit 1
+        git rm -q --cached Sources/A/a.swift && c2=$(git commit-tree "$(git write-tree)" -p "$c1" -m "Remove a file") || exit 1
+        printf '%s\n' '#!/bin/sh' 'me=${0##*/}' 'real=$(PATH=$SHIM_REAL_PATH command -v "$me")' \
+            'if [ -n "${SHIM_FAIL:-}" ] && printf "%s\n" "$me $* PATTERN=${PATTERN:-} PLAIN=${PLAIN:-} PINS=${PINS:+set}" | /usr/bin/grep -Eq -- "$SHIM_FAIL"; then' \
+            '    n=$(( $(cat "$SHIM_COUNT" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$SHIM_COUNT"' \
+            '    [ "$n" -ne "${SHIM_NTH:-1}" ] || exit 7' 'fi' 'exec "$real" "$@"' > ../shim/git || exit 1
+        cp ../shim/git ../shim/perl && cp ../shim/git ../shim/awk && chmod +x ../shim/git ../shim/perl ../shim/awk || exit 1
+        lp_run() { # name, range, the call's words (ERE), N, the start of the line the lint prints
+            local real_path="$PATH"
+            rm -f "$lp_tmp/count"
+            PATH="$lp_tmp/shim:$real_path" SHIM_REAL_PATH="$real_path" SHIM_FAIL="$3" SHIM_NTH="$4" SHIM_COUNT="$lp_tmp/count" \
+                "$BASH" "$SELF" --range "$2" >/dev/null 2>"$lp_tmp/err" && rc=0 || rc=$?
+            if [ -z "$3" ]; then [ "$rc" -eq 0 ] && printf '%s=green ' "$1" || printf '%s=red(%s) ' "$1" "$rc"
+            elif [ "$rc" -eq 1 ] && /usr/bin/grep -q "^$5" "$lp_tmp/err"; then printf '%s=red ' "$1"
+            elif [ "$rc" -eq 0 ] && /usr/bin/grep -q "^$5" "$lp_tmp/err"; then printf '%s=warned ' "$1"
+            else printf '%s=missed(%s) ' "$1" "$rc"; fi
+        }
+        lp_run clean "$c0..$c1" "" 1 ""
+        lp_run staged "$c0..$c1" '^git diff --name-only --diff-filter=AM ' 1 "audit-lint could not read the paths the change adds or changes"
+        lp_run commits "$c1..$c2" '^git rev-list --no-merges -n 1 ' 1 "audit-lint could not read the commits of"
+        lp_run M-1 "$c0..$c1" 'PATTERN=.*flawlessly' 1 "audit-lint could not read M-1's added lines of"
+        lp_run M-3 "$c0..$c1" 'PATTERN=\\b\(URLSession' 1 "audit-lint could not read M-3's added lines of"
+        lp_run M-3-files "$c0..$c1" '^git ls-files -- Sources/' 1 "audit-lint could not read M-3's list of the shipping Swift files"
+        lp_run M-3-scan "$c0..$c1" 'PATTERN=.*CFSocketCreate' 1 "audit-lint could not read M-3's whole-tree scan of"
+        lp_run M-3-pins "$c0..$c1" 'PINS=set' 1 "audit-lint could not read M-3's pins judged"
+        lp_run M-4 "$c0..$c1" 'waiting = 1' 1 "audit-lint could not read M-4's scan of"
+        lp_run M-5 "$c0..$c1" 'PATTERN=.*PKCanvasView' 1 "audit-lint could not read M-5's added lines of"
+        lp_run M-6 "$c0..$c1" '^git diff --name-only --diff-filter=A ' 1 "audit-lint could not read M-6's list of the files the change adds"
+        lp_run AL-7-files "$c0..$c1" '^git ls-files -- Sources/' 2 "audit-lint could not read AL-7's list of the shipping Swift files"
+        lp_run AL-7-scan "$c0..$c1" '^awk .*characterBounds' 1 "audit-lint could not read AL-7's scan of"
+        lp_run AL-2-before "$c0..$c1" 'intargets' 1 "AL-2 warning: could not read the ResectaApp resources: block of project.yml before the change"
+        lp_run AL-2-after "$c0..$c1" 'intargets' 2 "AL-2 warning: could not read the ResectaApp resources: block of project.yml after the change"
+        lp_run AL-2-new "$r0..$c1" "" 1 ""
+        /usr/bin/grep -q 'AL-2 warning: could not read' "$lp_tmp/err" && printf 'AL-2-new-read=missed '
+        lp_run AL-6-scan "$c0..$c1" 'PATTERN=.*\(D12\|C12' 1 "AL-6 could not read [^ ]*\.swift (AL-6 planning shorthand"
+        lp_run AL-6-commits "$c0..$c1" '^git rev-list --no-merges --reverse ' 1 "AL-6 could not list the commits of .*: none was checked"
+        lp_run AL-6-paths "$c0..$c1" '^git diff-tree --no-commit-id --name-only ' 1 "AL-6 could not list the paths of commit"
+        lp_run AL-6-diff "$c0..$c1" '^git diff-tree -p ' 1 "AL-6 could not read [^ ]*\.swift (in commit"
+        lp_run AL-6-messages "$c0..$c1" '^git rev-list [0-9a-f]{40}\.\.' 1 "AL-6 could not list the commits of .*: no message was checked"
+        lp_run AL-6-message "$c0..$c1" '^git log -1 --format=%B ' 1 "AL-6 could not read the commit message"
+        lp_run AL-6-message-scan "$c0..$c1" 'PLAIN=1 ' 1 "AL-6 could not read commit message"
+    ) )
+    rm -rf "$lp_tmp"
+    expected='clean=green staged=red commits=red M-1=red M-3=red M-3-files=red M-3-scan=red M-3-pins=red M-4=red M-5=red M-6=red AL-7-files=red AL-7-scan=red AL-2-before=warned AL-2-after=warned AL-2-new=green AL-6-scan=red AL-6-commits=red AL-6-paths=red AL-6-diff=red AL-6-messages=red AL-6-message=red AL-6-message-scan=red '
+    if [ "$actual" = "$expected" ]; then
+        echo "audit-lint --self-test: producers fail closed OK (21 producers, 12 outside AL-6 and 7 in it, each made to fail, fail the lint and are named; AL-2's 2 warn and are named; the range passes unshimmed, and a project.yml the range adds reads as new)"
+    else
+        echo "audit-lint --self-test: producers fail closed DRIFTED — expected $expected, got: $actual" >&2
+        exit 1
+    fi
+    # The whole lint on one commit of 180 clean files (60 Swift files under
+    # Sources/, 60 under Packages/, 60 test resources), run with the shell
+    # allowed 24 open descriptors: every loop over files or lines must give
+    # back what it opens, or bash 3.2 runs out partway and the scans after
+    # that read nothing ("Too many open files").
+    lf_tmp=$(mktemp -d "${TMPDIR:-/tmp}/lint-many.XXXXXX")
+    actual=$( (
+        cd "$lf_tmp" && git init -q . || exit 1
+        export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+        printf '# x\n' > README.md && mkdir -p Sources/A Packages/RedactionEngine/Sources Tests/A || exit 1
+        git add -A && c0=$(git commit-tree "$(git write-tree)" -m base) || exit 1
+        for i in $(seq 1 60); do
+            printf 'let a%s = %s\n' "$i" "$i" > "Sources/A/a$i.swift"
+            printf 'let c%s = %s\n' "$i" "$i" > "Packages/RedactionEngine/Sources/c$i.swift"
+            printf '{\n  "case": %s\n}\n' "$i" > "Tests/A/x$i.json"
+        done
+        git add -A && c1=$(git commit-tree "$(git write-tree)" -p "$c0" -m "Add many files") || exit 1
+        ( ulimit -n 24 && "$BASH" "$SELF" --range "$c0..$c1" ) >/dev/null 2>"$lf_tmp/err" && rc=0 || rc=$?
+        echo "rc=$rc out-of-descriptors=$(/usr/bin/grep -c 'Too many open files' "$lf_tmp/err")"
+    ) )
+    rm -rf "$lf_tmp"
+    if [ "$actual" = "rc=0 out-of-descriptors=0" ]; then
+        echo "audit-lint --self-test: many files OK (the whole lint over 180 clean files with 24 descriptors allowed: green, none ran out)"
+    else
+        echo "audit-lint --self-test: many files DRIFTED — expected rc=0 out-of-descriptors=0, got: $actual" >&2
+        exit 1
+    fi
     # AL-5's scanner call fails closed: a missing scanner and a crashing
     # one both return 1; a scanner that reports an offence returns 0 with
     # the offence line.
@@ -837,9 +954,10 @@ for path in ${STAGED[@]+"${STAGED[@]}"}; do
     case "$path" in *.swift|*.xcstrings|*.md) ;; *) continue ;; esac
     keyword=""
     case "$path" in *.swift) keyword=1 ;; esac
+    read_all "M-1's added lines of $path" scan_added "$path" "$M1_RE" "LegalPhrases:safe" "$keyword"
     while IFS= read -r off; do
-        [ -n "$off" ] && violate "M-1 forbidden phrase: $path:$off"
-    done < <(scan_added "$path" "$M1_RE" "LegalPhrases:safe" "$keyword")
+        [ -z "$off" ] || violate "M-1 forbidden phrase: $path:$off"
+    done <<< "$READ_OUT"
 done
 
 # ── M-3 banned networking symbols (Sources/ + Packages/RedactionEngine/) ─
@@ -847,9 +965,10 @@ M3_RE='\b(URLSession|URLRequest|NWConnection|NWPathMonitor|WKWebView)\b'
 for path in ${STAGED[@]+"${STAGED[@]}"}; do
     case "$path" in *.swift) ;; *) continue ;; esac
     case "$path" in Sources/*|Packages/RedactionEngine/*) ;; *) continue ;; esac
+    read_all "M-3's added lines of $path" scan_added "$path" "$M3_RE" "Networking:exempt SafariView"
     while IFS= read -r off; do
-        [ -n "$off" ] && violate "M-3 banned networking symbol: $path:$off"
-    done < <(scan_added "$path" "$M3_RE" "Networking:exempt SafariView")
+        [ -z "$off" ] || violate "M-3 banned networking symbol: $path:$off"
+    done <<< "$READ_OUT"
 done
 
 # ── M-3 (whole tree): the call-shaped networking surface of the shipping source ─
@@ -862,18 +981,21 @@ done
 # or a second hit on one pin is an offence, and a pinned site that no longer
 # matches is reported so the pin is removed.
 m3_tree_hits=""
+read_all "M-3's list of the shipping Swift files" git ls-files -- 'Sources/*.swift' 'Packages/RedactionEngine/*.swift' ':(exclude)Packages/RedactionEngine/Tests/*'
 while IFS= read -r path; do
     [ -f "$path" ] || continue
+    read_all "M-3's whole-tree scan of $path" m3_tree_scan < "$path"
     while IFS= read -r hit; do
-        [ -n "$hit" ] && m3_tree_hits="$m3_tree_hits$path:$hit"$'\n'
-    done < <(m3_tree_scan < "$path")
-done < <(git ls-files -- 'Sources/*.swift' 'Packages/RedactionEngine/*.swift' ':(exclude)Packages/RedactionEngine/Tests/*')
+        [ -z "$hit" ] || m3_tree_hits="$m3_tree_hits$path:$hit"$'\n'
+    done <<< "$READ_OUT"
+done <<< "$READ_OUT"
+read_all "M-3's pins judged against the whole-tree hits" m3_tree_judge "$m3_tree_hits" "$M3_TREE_PINNED"
 while IFS= read -r verdict; do
     case "$verdict" in
         "OFFENCE "*) violate "M-3 networking symbol in the shipping source (whole tree): ${verdict#OFFENCE }" ;;
         "STALE "*) echo "audit-lint: M-3 pinned site no longer matches (${verdict#STALE }) — remove its pin" >&2 ;;
     esac
-done < <(m3_tree_judge "$m3_tree_hits" "$M3_TREE_PINNED")
+done <<< "$READ_OUT"
 
 # ── M-4 @AppStorage inside @Observable (whole-file state machine) ──────
 # Walks each staged .swift file. Tracks @Observable class bodies via brace
@@ -883,9 +1005,7 @@ done < <(m3_tree_judge "$m3_tree_hits" "$M3_TREE_PINNED")
 for path in ${STAGED[@]+"${STAGED[@]}"}; do
     case "$path" in *.swift) ;; *) continue ;; esac
     [ -f "$path" ] || continue
-    while IFS= read -r off; do
-        [ -n "$off" ] && violate "M-4 @AppStorage inside @Observable class: $path:$off"
-    done < <(perl -e '
+    read_all "M-4's scan of $path" perl -e '
         my $waiting = 0; my $in_obs = 0; my $depth = 0;
         while (<>) {
             chomp;
@@ -911,7 +1031,10 @@ for path in ${STAGED[@]+"${STAGED[@]}"}; do
                 $in_obs = 0 if $depth <= 0;
             }
         }
-    ' "$path")
+    ' "$path"
+    while IFS= read -r off; do
+        [ -z "$off" ] || violate "M-4 @AppStorage inside @Observable class: $path:$off"
+    done <<< "$READ_OUT"
 done
 
 # ── M-5 banned APIs (Sources/ + Packages/) ─────────────────────────────
@@ -919,9 +1042,10 @@ M5_RE='\b(PKCanvasView)\b|\bPDFPage\.draw\b'
 for path in ${STAGED[@]+"${STAGED[@]}"}; do
     case "$path" in *.swift) ;; *) continue ;; esac
     case "$path" in Sources/*|Packages/*) ;; *) continue ;; esac
+    read_all "M-5's added lines of $path" scan_added "$path" "$M5_RE" ""
     while IFS= read -r off; do
-        [ -n "$off" ] && violate "M-5 banned API: $path:$off"
-    done < <(scan_added "$path" "$M5_RE" "")
+        [ -z "$off" ] || violate "M-5 banned API: $path:$off"
+    done <<< "$READ_OUT"
 done
 
 # ── M-6 LOC ceilings ────────────────────────────────────────────────────
@@ -933,9 +1057,10 @@ HUB_CAP=1500
 NEW_CAP=700
 
 ADDED=()
+read_all "M-6's list of the files the change adds" diff_names A
 while IFS= read -r path; do
-    [ -n "$path" ] && ADDED+=("$path")
-done < <(diff_names A)
+    [ -z "$path" ] || ADDED+=("$path")
+done <<< "$READ_OUT"
 
 for path in ${STAGED[@]+"${STAGED[@]}"}; do
     [ "$path" = "$HUB" ] || continue
@@ -1021,8 +1146,22 @@ resource_entry_known() {
 
 for path in ${STAGED[@]+"${STAGED[@]}"}; do
     [ "$path" = "project.yml" ] || continue
-    head_resources=$(show_before project.yml | list_app_target_resources || true)
-    staged_resources=$(show_after project.yml | list_app_target_resources || true)
+    # A project.yml the change adds had no resources before it; any other
+    # copy that cannot be read is named, and its entries are not compared.
+    before_rev=HEAD; [ -z "$RANGE" ] || before_rev="$RANGE_BASE"
+    head_resources=""
+    if git cat-file -e "$before_rev:project.yml" 2>/dev/null; then
+        head_resources=$(show_before project.yml | list_app_target_resources) && rc=0 || rc=$?
+        if [ "$rc" -ne 0 ]; then
+            warn "AL-2 warning: could not read the ResectaApp resources: block of project.yml before the change (exit $rc): it was not checked"
+            continue
+        fi
+    fi
+    staged_resources=$(show_after project.yml | list_app_target_resources) && rc=0 || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        warn "AL-2 warning: could not read the ResectaApp resources: block of project.yml after the change (exit $rc): it was not checked"
+        continue
+    fi
     while IFS= read -r entry; do
         [ -n "$entry" ] || continue
         resource_entry_known "$entry" "$head_resources" \
@@ -1119,12 +1258,14 @@ if [ -n "$RANGE" ]; then al6_range_commits; al6_range_messages; fi
 # Every tracked Swift file under Sources/ and Packages/RedactionEngine/, the
 # engine's test tree excluded (its probe of the fault calls it on purpose),
 # is scanned in both modes; a call outside a `//` comment is an offence.
+read_all "AL-7's list of the shipping Swift files" git ls-files -- 'Sources/*.swift' 'Packages/RedactionEngine/*.swift' ':(exclude)Packages/RedactionEngine/Tests/*'
 while IFS= read -r path; do
     [ -f "$path" ] || continue
+    read_all "AL-7's scan of $path" awk '{ code = $0; sub(/\/\/.*/, "", code); if (code ~ /characterBounds\(at:/) print NR }' "$path"
     while IFS= read -r off; do
-        [ -n "$off" ] && violate "AL-7 PDFPage.characterBounds(at:) in the shipping source (read the box from a PDFSelection): $path:$off"
-    done < <(awk '{ code = $0; sub(/\/\/.*/, "", code); if (code ~ /characterBounds\(at:/) print NR }' "$path")
-done < <(git ls-files -- 'Sources/*.swift' 'Packages/RedactionEngine/*.swift' ':(exclude)Packages/RedactionEngine/Tests/*')
+        [ -z "$off" ] || violate "AL-7 PDFPage.characterBounds(at:) in the shipping source (read the box from a PDFSelection): $path:$off"
+    done <<< "$READ_OUT"
+done <<< "$READ_OUT"
 
 # ── Summary ─────────────────────────────────────────────────────────────
 if [ "$FAIL" -gt 0 ]; then
