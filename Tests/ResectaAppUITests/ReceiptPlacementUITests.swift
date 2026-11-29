@@ -155,15 +155,35 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         let strip = element("compactFloatStrip")
         let window = app.windows.firstMatch
         var sheetUp: Bool { dismiss.exists || strip.exists }
-        for _ in 0..<4 where sheetUp {
+        // The notice is a plain receipt: it lives 1 s plus 0.5 s a word, 4 s
+        // for its 6 words. It is looked for straight after each drag, before
+        // the sheet is queried again: asking whether the sheet was still up
+        // after it closed took the first look to 4.2-4.9 s after the closing
+        // drag, and to 5.77 s in one run, after the notice had gone.
+        let notice = labelled("Search closed")
+        var drags = 0
+        while drags < 4, !notice.exists, sheetUp {
+            drags += 1
             let top = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: strip.exists ? 0.86 : 0.45))
             top.press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.995)))
-            sleep(1)
+            if notice.waitForExistence(timeout: 1.5) { break }
         }
-        XCTAssertFalse(sheetUp, "A drag down did not close Search.")
-        let notice = labelled("Search closed")
-        XCTAssertTrue(notice.waitForExistence(timeout: 10), "Closing Search dropped its notice.")
+        // A notice posted a little after the last drag is still seen: its
+        // life starts once it is drawn.
+        let shown = notice.waitForExistence(timeout: 2)
+        guard shown else {
+            XCTAssertFalse(sheetUp, "A drag down did not close Search.")
+            XCTFail("Closing Search dropped its notice.")
+            return
+        }
+        // It slides in first, as the warning in test 4 does, and the sheet may
+        // still be closing over it: hittable within 2 s, inside its life.
+        let deadline = Date().addingTimeInterval(2)
+        while !notice.isHittable, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.25)
+        }
         XCTAssertTrue(notice.isHittable, "The notice is not drawn in the editor.")
+        XCTAssertFalse(sheetUp, "A drag down did not close Search.")
     }
 
     // 6
