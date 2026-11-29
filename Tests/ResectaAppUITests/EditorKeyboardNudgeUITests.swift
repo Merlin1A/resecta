@@ -95,12 +95,13 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
         add(shot)
     }
 
-    /// A run of presses is one undo step in the running editor, and a press
-    /// after its Undo has a step of its own: Undo puts the box back where
-    /// the first Undo left it, and the box drawn stays. Whether that press
-    /// comes inside the run's one-second window rests on how fast the
-    /// driver taps; the case of record for the window is
-    /// `KeyboardNudgeAfterUndoTests`.
+    /// Presses are undone a step at a time in the running editor, and a
+    /// press after the Undo of its run has a step of its own: Undo puts the
+    /// box back where the Undo of the run left it, and the box drawn stays.
+    /// How many steps three presses make, and whether the press after the
+    /// Undo comes inside the run's one-second window, rest on how fast the
+    /// driver taps, so the case asks neither; the case of record for the
+    /// window is `KeyboardNudgeAfterUndoTests`.
     func testAPressAfterAnUndoOfTheRunCanBeUndone() throws {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
         app.launch()
@@ -124,15 +125,25 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["selectionBarDelete"].waitForExistence(timeout: 5), "the tap selected the box")
         let start = box.frame
 
-        // Three left presses: one run, one step.
+        // Three left presses: one step if they land inside one run, up to
+        // three if the driver is slow. Undo, once for each step, brings the
+        // box back to where it was drawn; each Undo moves it right.
         for _ in 0..<3 { app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: []) }
         guard waitFor(box, timeout: 5, { $0.minX < start.minX - 0.5 }) else {
             throw XCTSkip("The simulator delivered no hardware key (the left arrow did not move the box); the nudge is recorded for the device pass.")
         }
         let undo = app.buttons["undoButton"].firstMatch
-        undo.tap()
-        XCTAssertTrue(waitFor(box, timeout: 5, { abs($0.minX - start.minX) < 0.5 }),
-                      "one Undo takes the whole run back: \(box.frame), drawn \(start)")
+        var undos = 0
+        while undos < 3, abs(box.frame.minX - start.minX) >= 0.5 {
+            let before = box.frame
+            undo.tap()
+            undos += 1
+            XCTAssertTrue(waitFor(box, timeout: 5, { $0.minX > before.minX + 0.25 }),
+                          "Undo \(undos) takes a step of the presses back: \(box.frame), before \(before), drawn \(start)")
+        }
+        XCTAssertEqual(box.frame.minX, start.minX, accuracy: 0.5,
+                       "\(undos) Undo(s) take the three presses back: \(box.frame), drawn \(start)")
+        XCTAssertEqual(currentRegionCount(), 1, "the box drawn is still there after the presses are undone")
 
         // A press straight after the Undo moves the box, and its own Undo puts it back.
         app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
@@ -140,7 +151,7 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
                       "the press after the Undo moved the box: \(box.frame), drawn \(start)")
         undo.tap()
         XCTAssertTrue(waitFor(box, timeout: 5, { abs($0.minX - start.minX) < 0.5 }),
-                      "Undo puts the box back where the first Undo left it: \(box.frame), drawn \(start)")
+                      "Undo puts the box back where the Undo of the run left it: \(box.frame), drawn \(start)")
         XCTAssertEqual(currentRegionCount(), 1, "the box drawn is still there: Undo took the press, not the draw")
     }
 
