@@ -19,6 +19,9 @@ import XCTest
 // bar, the drawing caption, the banners, the Search sheet), and an
 // exclusion by the page's frame passes over them as well, so whatever the
 // audit raises on any of these screens counts.
+// The audit does not read the selection bar's Delete, nor its Duplicate:
+// either one faded until it barely shows over the page raises no issue,
+// so a fault in their colour passes this suite.
 //  - systemKeyboard: elements of the system keyboard, all audit types, on the two
 //    Search screens: the keyboard is the system's window, not the app's.
 //
