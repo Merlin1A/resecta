@@ -345,6 +345,49 @@ struct RedactionStateMendTests {
         #expect(desk.redaction.walkFocusBoxes(onPage: 0).isEmpty && desk.redaction.walkFocusPieceIDs(onPage: 0).isEmpty)
     }
 
+    @Test("A mend that pulls the box off its word: the word's highlight and the ring are drawn while the box is selected")
+    func aBoxPulledOffItsWordShowsTheMark() async throws {
+        let one = Self.line(0.1, 0.8)
+        let desk = Desk([one])
+        desk.current(one)
+        await desk.cardApply(one)
+        let own = try #require(desk.region(of: one))
+        typealias View = RedactionOverlayView
+        /// [the word's highlight drawn, the ring drawn]
+        func drawn() -> [Bool] {
+            let boxes = desk.redaction.walkFocusBoxes(onPage: 0)
+            let selected = desk.redaction.selectedRegionIDs
+            return [!View.searchFocusSkipsHighlight(pieceID: one.id, focusedPieceBoxes: boxes, selectedIDs: selected),
+                    !View.searchFocusSkipsRing(focusedPieceIDs: desk.redaction.walkFocusPieceIDs(onPage: 0),
+                                               focusedPieceBoxes: boxes, selectedIDs: selected)]
+        }
+        #expect(desk.redaction.selectedRegionIDs == [own])
+        #expect(desk.redaction.walkFocusBoxes(onPage: 0) == [one.id: own])
+        #expect(drawn() == [false, false], "the selected box stands in while it covers its word")
+
+        // Pulled half off: the box no longer holds the whole word.
+        let word = one.normalizedRect
+        desk.redaction.resizeRegion(own, page: 0, newRect: CGRect(x: word.minX, y: word.minY, width: word.width / 2,
+                                                                 height: word.height), undoManager: nil)
+        #expect(desk.redaction.selectedRegionIDs == [own], "the pulled box stays selected")
+        #expect(desk.redaction.walkFocusBoxes(onPage: 0).isEmpty, "the pulled box is no longer the word's box")
+        #expect(drawn() == [true, true], "half off: the highlight and the ring are drawn")
+
+        // Moved clear of the word.
+        desk.redaction.resizeRegion(own, page: 0, newRect: CGRect(x: 0.5, y: 0.2, width: 0.2, height: 0.03), undoManager: nil)
+        #expect(drawn() == [true, true], "clear of the word: the highlight and the ring are drawn")
+
+        // A box drawn over the word covers it, and it is not the selected one.
+        let drawnOver = desk.box(Self.around(one))
+        #expect(desk.redaction.walkFocusBoxes(onPage: 0) == [one.id: drawnOver])
+        #expect(drawn() == [true, true], "the covering box is not selected: the highlight and the ring are drawn")
+
+        // Back over the word: the own box is the word's box again.
+        desk.redaction.resizeRegion(own, page: 0, newRect: Self.around(one, by: 0.005), undoManager: nil)
+        #expect(desk.redaction.walkFocusBoxes(onPage: 0) == [one.id: own])
+        #expect(drawn() == [false, false], "back over the word: the selected box stands in again")
+    }
+
     // MARK: - Host 7: the hold
 
     @Test("The hold is written only when the count changes")

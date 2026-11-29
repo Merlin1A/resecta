@@ -7,23 +7,27 @@ import RedactionEngine
 // the box it made, and every focus that parks the sheet selects the
 // current result's boxes on the page in view (or nothing), so the person
 // can move or resize the box under the card and step on. A result's boxes
-// are found piece by piece: an applied piece's own region, else the
-// region the app's coverage rule says covers it.
+// are found piece by piece: an applied piece's own region while it still
+// covers the piece, else the region the app's coverage rule says covers it.
 
 extension RedactionState {
 
     // MARK: - A result's boxes
 
     /// Each piece of the result `id` on `page` that has a box, mapped to
-    /// that box: the region its own Apply made while that region is alive,
-    /// else its covering region. A piece with neither is left out.
+    /// that box: the region its own Apply made while that region still
+    /// covers it by the app's rule, else its covering region. A piece with
+    /// neither is left out. A mend that pulls the own box off its word
+    /// leaves the word to a box that still covers it, or to none, so while
+    /// the pulled box is selected the word's highlight and the ring are drawn.
     func walkPieceBoxes(forResult id: UUID, in search: SearchState, onPage page: Int) -> [UUID: UUID] {
         let pageRegions = regions[page] ?? []
-        let alive = Set(pageRegions.map(\.id))
         var boxes: [UUID: UUID] = [:]
         for piece in search.pieces(of: id) where piece.pageIndex == page && piece.hasBox {
             let own = pageRegions.first { region in
-                appliedMatchAudit[region.id]?.resultID == piece.id && alive.contains(region.id)
+                appliedMatchAudit[region.id]?.resultID == piece.id
+                    && resultIsCovered(piece, paints: [region.normalizedRect],
+                                       strips: region.textLayerRect.map { [$0] } ?? [])
             }
             if let box = own?.id ?? coveringRegionID(of: piece, onPage: page) {
                 boxes[piece.id] = box
