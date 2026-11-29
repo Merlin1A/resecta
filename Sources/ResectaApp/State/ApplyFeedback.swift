@@ -58,9 +58,10 @@ enum ApplyFeedback {
         case let .post(applied, alreadyCovered):
             let event = MessageEvent()
             search.reminderEvent = event
-            toasts.post(
-                .marked(applied: applied, alreadyCovered: alreadyCovered), event: event,
-                onFirstShown: { [weak search] shown in search?.reminderDrawn(shown) })
+            let drawn: @MainActor (MessageEvent) -> Void = { [weak search] shown in
+                search?.reminderDrawn(shown)
+            }
+            toasts.post(.marked(applied: applied, alreadyCovered: alreadyCovered), event: event, onFirstShown: drawn)
             if fromCard, !search.reminderShownForResultSet { haptic() }
         }
         return answer

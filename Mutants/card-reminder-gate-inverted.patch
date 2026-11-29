@@ -5,7 +5,7 @@ Must go red: ResectaAppTests/CompactCardSaysItOnceTests answerTable(); ResectaAp
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/ApplyFeedback.swift b/Sources/ResectaApp/State/ApplyFeedback.swift
-index 9439a4956..1d7516718 100644
+index 6c86cce6b..275ccb876 100644
 --- a/Sources/ResectaApp/State/ApplyFeedback.swift
 +++ b/Sources/ResectaApp/State/ApplyFeedback.swift
 @@ -26,7 +26,7 @@ enum ApplyFeedback {

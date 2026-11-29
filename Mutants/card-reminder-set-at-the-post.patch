@@ -5,13 +5,13 @@ Must go red: ResectaAppTests/CompactCardSaysItOnceTests waitingReceipt(); Resect
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/ApplyFeedback.swift b/Sources/ResectaApp/State/ApplyFeedback.swift
-index 9439a4956..cb98a40e5 100644
+index 6c86cce6b..c048299a1 100644
 --- a/Sources/ResectaApp/State/ApplyFeedback.swift
 +++ b/Sources/ResectaApp/State/ApplyFeedback.swift
-@@ -61,6 +61,7 @@ enum ApplyFeedback {
-             toasts.post(
-                 .marked(applied: applied, alreadyCovered: alreadyCovered), event: event,
-                 onFirstShown: { [weak search] shown in search?.reminderDrawn(shown) })
+@@ -62,6 +62,7 @@ enum ApplyFeedback {
+                 search?.reminderDrawn(shown)
+             }
+             toasts.post(.marked(applied: applied, alreadyCovered: alreadyCovered), event: event, onFirstShown: drawn)
 +            search.reminderShownForResultSet = true
              if fromCard, !search.reminderShownForResultSet { haptic() }
          }

@@ -242,7 +242,8 @@ struct CompactCardSaysItOnceTests {
                               haptic: { record.taps += 1 })
         #expect(search.reminderShownForResultSet)
         undo.undo()
-        #expect(state.regions.values.allSatisfy(\.isEmpty), "precondition: Undo took the box back")
+        let boxesLeft = state.regions.values.reduce(0) { $0 + $1.count }
+        #expect(boxesLeft == 0, "precondition: Undo took the box back")
         #expect(search.reminderShownForResultSet, "Undo does not reset the flag")
     }
 
