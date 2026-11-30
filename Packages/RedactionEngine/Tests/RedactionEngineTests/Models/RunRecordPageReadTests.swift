@@ -180,4 +180,75 @@ import Testing
         #expect(Self.noReadSites(planted).count == 1 && !Self.noReadSites(planted).contains(where: Self.besideNoWords),
                 "a no-read beside read words is caught")
     }
+
+    // MARK: - The page's drawing
+
+    /// One page drawing `content`, its crop box and rotation set on the page.
+    static func drawn(_ content: String, resources: String = "", objects: [PiecewiseScan.Object] = [],
+                      crop: CGRect? = nil, rotation: Int = 0) throws -> (PDFDocument, PDFPage) {
+        let data = PiecewiseScan.document([PiecewiseScan.Page(content, resources: resources, objects: objects)])
+        let document = try #require(PDFDocument(data: data))
+        let page = try #require(document.page(at: 0))
+        if let crop { page.setBounds(crop, for: .cropBox) }
+        page.rotation = rotation
+        return (document, page)
+    }
+
+    @Test("The page's drawing gives each picture in the page's frame as rasterised: crop-local, turned by the rotation, in sixty-fourths")
+    func drawingInTheRasterFrame() throws {
+        let dot = PiecewiseScan.image(PiecewiseScan.Gray(width: 2, height: 2, value: 0))
+        let picture = "q 30 0 0 40 100 200 cm /I0 Do Q"
+        let crop = CGRect(x: 50, y: 100, width: 450, height: 500)
+        // The picture is (100, 200)-(130, 240) on the page: (50, 100)-(80, 140)
+        // in the crop box. Turned 90 degrees clockwise, a crop-local (x, y)
+        // shows at (y, 450 - x).
+        let rows: [(Int, PageRect64)] = [
+            (0, PageRect64(minX: 50 * 64, minY: 100 * 64, maxX: 80 * 64, maxY: 140 * 64)),
+            (90, PageRect64(minX: 100 * 64, minY: 370 * 64, maxX: 140 * 64, maxY: 400 * 64)),
+        ]
+        for (rotation, expected) in rows {
+            let (document, page) = try Self.drawn(picture, resources: "/XObject << /I0 @0@ >>", objects: [dot],
+                                                  crop: crop, rotation: rotation)
+            let drawing = withExtendedLifetime(document) {
+                RunRecord.PageRead.drawing(of: page, cgPage: page.pageRef!)
+            }
+            #expect(drawing.read, "\(rotation): read")
+            #expect(!drawing.drawsLinesOrShading, "\(rotation): no path")
+            #expect(drawing.objects == [expected], "\(rotation): \(drawing.objects)")
+        }
+    }
+
+    @Test("A page that paints a path is read with its mark; a page whose painting is not followed is not read")
+    func drawingMarksAndRefusals() throws {
+        let (pathDocument, pathPage) = try Self.drawn("0 0 10 10 re f")
+        let path = withExtendedLifetime(pathDocument) { RunRecord.PageRead.drawing(of: pathPage, cgPage: pathPage.pageRef!) }
+        #expect(path.read && path.drawsLinesOrShading && path.objects.isEmpty)
+        // More operators than the walk's limit: the painting is not followed.
+        let (longDocument, longPage) = try Self.drawn("BT " + String(repeating: "T* ", count: 1_000_000) + "ET")
+        let long = withExtendedLifetime(longDocument) { RunRecord.PageRead.drawing(of: longPage, cgPage: longPage.pageRef!) }
+        #expect(long == .notRead)
+    }
+
+    @Test("A page's read carries its drawing, and the plan made through the record reads it")
+    func readCarriesTheDrawing() async throws {
+        let (document, page) = try Self.drawn("0 0 10 10 re f")
+        let read = try #require(await RunRecord.PageRead.reads(of: SendablePDFDocument(document), pages: [0], hasHiddenOCG: false)[0])
+        #expect(read.drawing == RunRecord.PageRead.drawing(of: page, cgPage: page.pageRef!))
+        #expect(read.drawing.read && read.drawing.drawsLinesOrShading)
+    }
+
+    @Test("Through the record, with the switch off, a Search box alone on its line on a page that draws nothing else takes its default band")
+    func recordHandsThePlanTheDrawing() async throws {
+        let lines = [String(repeating: "a", count: 60), "Quentin", String(repeating: "a", count: 60)]
+        let document = try MatchCharactersTests.document(lines)
+        let found = try await MatchCharactersTests.results(.text("Quentin", options: SearchOptions()), in: document)
+        let region = RunRecord.DrawnRegion(region: RedactionRegion(placing: try #require(found.first)))
+        let other = SendablePDFDocument(try MatchCharactersTests.document(lines))
+        let read = try #require(await RunRecord.PageRead.reads(of: other, pages: [0], hasHiddenOCG: false)[0])
+        #expect(read.drawing.read && !read.drawing.drawsLinesOrShading, "\(read.drawing)")
+        let page = RunRecord.Page(pageIndex: 0, regions: [region], cropBox: CGSize(width: 612, height: 792), rotation: 0,
+                                  switchOn: false, read: read, source: .switchPolicy)
+        let box = try #require(page.plan?.boxes.first)
+        #expect(box.defaultWidth == .taken, "\(box.defaultWidth)")
+    }
 }

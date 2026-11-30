@@ -317,6 +317,103 @@ struct OverlayDrawnPlanTests {
         #expect(kept.boxes.count == 1)
     }
 
+    @Test("A change of the switch while a page's read is asked for keeps the plan made as placed again under the new switch, still marked; when the read is held the plan is made with it under the switch now")
+    func aSwitchChangeBeforeTheRead() async throws {
+        let pdf = try Self.document()
+        let documentState = DocumentState()
+        documentState.sourceDocument = pdf
+        let suite = "OverlayDrawnPlanTests.aSwitchChangeBeforeTheRead"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let settings = SettingsState(defaults: defaults)
+        settings.exportDPI = 300
+        let state = RedactionState()
+        let region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.5, y: 0.6, width: 0.2, height: 0.03), source: .manual)
+        state.addRegion(region, page: 0, undoManager: nil)
+        let coordinator = PDFViewCoordinator()
+        coordinator.documentState = documentState
+        coordinator.redactionState = state
+        coordinator.settingsState = settings
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 300, height: 420))
+        view.document = pdf
+        let page = try #require(pdf.page(at: 0))
+        let overlay = try #require(coordinator.pdfView(view, overlayViewFor: page) as? RedactionOverlayView)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 420))
+        overlay.frame = window.bounds
+        window.addSubview(overlay)
+        window.isHidden = false
+        overlay.configure(with: [region], selectedIDs: [])
+        try #require(documentState.pageReads[0] == nil, "precondition: the page's read is not held")
+        let cropBox = page.bounds(for: .cropBox).size
+        func beforeRead(_ switchOn: Bool) -> DrawnPlan {
+            DrawnPlan.beforeRead(pageIndex: 0, regions: [region], cropBox: cropBox, rotation: page.rotation,
+                                 switchOn: switchOn, exportDPI: 300, fillColor: settings.fillColor)
+                .stamped(pageVersion: 1, fromStoredRegions: true)
+        }
+
+        overlay.setNeedsDisplay()
+        overlay.boxLayers.applyPendingPass()
+        #expect(state.drawnPlans[0] == beforeRead(false))
+
+        // No wait between: the read cannot be held before the switch changes.
+        settings.boxesAcrossColumn = true
+        coordinator.switchOn = true
+        let switched = try #require(state.drawnPlans[0])
+        #expect(switched.madeWithoutRead, "the read is still asked for: the plan is still the one made without it")
+        #expect(switched == beforeRead(true), "the plan made as placed is kept again under the switch now")
+        #expect(switched != beforeRead(false))
+
+        for _ in 0..<400 where documentState.pageReads[0] == nil {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let read = try #require(documentState.pageReads[0], "the page's read was asked for, and it is held")
+        overlay.boxLayers.applyPendingPass()
+        let kept = try #require(state.drawnPlans[0])
+        #expect(!kept.madeWithoutRead, "the plan is made again with the read")
+        #expect(kept == DrawnPlan(pageIndex: 0, regions: [region], cropBox: cropBox, rotation: page.rotation,
+                                  switchOn: true, exportDPI: 300, fillColor: settings.fillColor, read: read)
+            .stamped(pageVersion: 1, fromStoredRegions: true))
+        withExtendedLifetime((coordinator, window)) {}
+    }
+
+    @Test("A change of the switch keeps each page's plan again under the new switch, on screen or not")
+    func aSwitchChangeKeepsThePlansAgain() async throws {
+        let pdf = try Self.document()
+        let state = RedactionState()
+        let region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.5, y: 0.6, width: 0.2, height: 0.03), source: .manual)
+        state.regions[0] = [region]
+        let coordinator = try await Self.coordinator(pdf, state, suite: "OverlayDrawnPlanTests.aSwitchChange")
+        let settings = try #require(coordinator.settingsState)
+        let read = try #require(coordinator.documentState?.pageReads[0])
+        let page = try #require(pdf.page(at: 0))
+        func expected(_ switchOn: Bool) -> DrawnPlan {
+            DrawnPlan(pageIndex: 0, regions: [region], cropBox: page.bounds(for: .cropBox).size,
+                      rotation: page.rotation, switchOn: switchOn, exportDPI: 300, fillColor: settings.fillColor,
+                      read: read)
+                .stamped(pageVersion: state.pageVersion(0), fromStoredRegions: true)
+        }
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 300, height: 420))
+        view.document = pdf
+        let overlay = try #require(coordinator.pdfView(view, overlayViewFor: page))
+        coordinator.noteDrawn(pageIndex: 0, regions: [region])
+        #expect(state.drawnPlans[0] == expected(false))
+        settings.boxesAcrossColumn = true
+        coordinator.switchOn = true
+        #expect(state.drawnPlans[0] == expected(true), "the page on screen keeps its plan under the switch now")
+        coordinator.pdfView(view, willEndDisplayingOverlayView: overlay, for: page)
+        settings.boxesAcrossColumn = false
+        coordinator.switchOn = false
+        #expect(state.drawnPlans[0] == expected(false), "a page off screen is kept under the switch now too")
+    }
+
+    @Test("Source pin: the editor's view hands the coordinator the switch on each update")
+    func theViewHandsOnTheSwitch() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ResectaApp/Views/PDFDocumentView.swift"), encoding: .utf8)
+        #expect(source.contains("coordinator.switchOn = settingsState.boxesAcrossColumn"))
+    }
+
     @Test("Source pin: the editor's view hands the coordinator the run's cap")
     func theViewHandsOnTheCap() throws {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()

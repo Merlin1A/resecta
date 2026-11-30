@@ -5,17 +5,17 @@ Must go red: RedactionEngineTests/DrawnPlanTests asPlacedDrawsTheRegion
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
-index c037955cc..53c7fa9f4 100644
+index db674c8c6..03cc4a980 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
-@@ -201,8 +201,8 @@ public struct DrawnPlan: Equatable, Sendable {
-         self.starts = starts.mapValues { Self.firstEditStart($0, plan: plan) }
-         let w = Double(plan.widthSixtyFourths), h = Double(plan.heightSixtyFourths)
+@@ -239,8 +239,8 @@ public struct DrawnPlan: Equatable, Sendable {
+         let drawn = shown ?? plan
+         let w = Double(drawn.widthSixtyFourths), h = Double(drawn.heightSixtyFourths)
          func share(_ r: PageRect64) -> CGRect {
 -            CGRect(x: Double(r.minX) / w, y: Double(r.minY) / h,
 -                   width: Double(r.maxX - r.minX) / w, height: Double(r.maxY - r.minY) / h)
 +            CGRect(x: Double(r.minX) / h, y: Double(r.minY) / h,
 +                   width: Double(r.maxX - r.minX) / h, height: Double(r.maxY - r.minY) / h)
          }
-         boxes = plan.boxes.enumerated().map { i, box in
+         boxes = drawn.boxes.enumerated().map { i, box in
              Box(regionIDs: box.regionIDs, paint: share(box.paint), outline: share(box.tight),

@@ -46,6 +46,14 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         didSet { if chosenQuality != oldValue { keepPlansAtTheRunQuality() } }
     }
 
+    /// The Cover Other Words switch (`SettingsState.boxesAcrossColumn`), set
+    /// by the view on each update. A change keeps every kept page's plan
+    /// under the new switch, as a change of the cap does, and redraws the
+    /// pages on screen, so no page stays shown as the old switch paints it.
+    var switchOn: Bool = false {
+        didSet { if switchOn != oldValue { keepPlansAtTheRunQuality() } }
+    }
+
     private func keepPlansAtTheRunQuality() {
         guard let state = redactionState else { return }
         for (pageIndex, kept) in state.drawnPlans
@@ -485,48 +493,6 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         // selection bar: the cut is said by the warning.
         state.applyBatch(batch, barShowing: !isMultiSelectActive, toastManager: toastManager)
         refreshAllOverlays()
-    }
-
-    /// What a commit announces to VoiceOver.
-    enum CommitAnnouncement {
-        case resized
-        case deleted
-    }
-
-    static func commitAnnouncement(_ kind: CommitAnnouncement) -> String {
-        switch kind {
-        case .resized: return "Region resized"
-        case .deleted: return "Region deleted"
-        }
-    }
-
-    /// Post the too-small draw's notice as a toast. False when no toast
-    /// queue is attached, so the overlay speaks it instead.
-    @discardableResult
-    func noteRegionTooSmall(forPage: Bool = false) -> Bool {
-        guard let toastManager else { return false }
-        toastManager.post(forPage ? .boxTooSmallForPage : .boxTooSmall)
-        return true
-    }
-
-    /// Delete a specific region by ID: the long-press menu's Delete and
-    /// the VoiceOver custom action. It registers on the window's undo
-    /// manager, the one the canvas gestures use, so the delete is its own
-    /// undoable step; the rest of a multi-selection stays selected.
-    func deleteRegion(_ id: UUID, page: Int) {
-        redactionState?.removeRegion(id, page: page, undoManager: pdfView?.window?.undoManager)
-        refreshOverlay(for: page)
-        UIAccessibility.post(notification: .announcement, argument: Self.commitAnnouncement(.deleted))
-    }
-
-    /// The long-press menu's Delete N Regions: the one delete rule, on the
-    /// window's undo manager, with its notice for several. The one door for
-    /// the menu's selection delete.
-    func deleteSelection() {
-        guard let state = redactionState else { return }
-        let outcome = RegionDeleteRule.deleteSelection(
-            redactionState: state, undoManager: pdfView?.window?.undoManager, toastManager: toastManager)
-        for page in outcome.pages { refreshOverlay(for: page) }
     }
 
     // MARK: - The plan a page is drawn from

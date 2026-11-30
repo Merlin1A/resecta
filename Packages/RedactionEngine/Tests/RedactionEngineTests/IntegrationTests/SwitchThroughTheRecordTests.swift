@@ -125,8 +125,61 @@ struct SwitchThroughTheRecordTests {
         #expect(!fromCropBox.inkCheckInputs.isEmpty, "the page has inputs to carry, so the case means something")
         #expect(atEntry.plan == fromCropBox.plan)
         #expect(atEntry.inkCheckInputs == fromCropBox.inkCheckInputs)
-        // The record's plan is made with the page's drawing not read, so no
-        // default band is taken and no fallback made yet: equal, and empty.
+        // The record's plan reads the page's drawing, so with the switch off
+        // a default band is taken and its line margin kept as its fallback:
+        // the page from its geometry carries the same fallbacks.
+        if !switchOn {
+            #expect(!fromCropBox.defaultFallbacks.isEmpty, "the page has fallbacks to carry, so the case means something")
+        }
         #expect(atEntry.defaultFallbacks == fromCropBox.defaultFallbacks)
+    }
+
+    @Test("With the switch off, the editor's kept plan draws each box painted with its default band with the line margin kept as its fallback")
+    func keptPlanDrawsTheLineMargin() async throws {
+        let document = try M.document(Self.lines)
+        let data = try #require(document.dataRepresentation())
+        let reopened = try #require(PDFDocument(data: data))
+        defer { withExtendedLifetime(reopened) {} }
+        let page = try #require(reopened.page(at: 0))
+        var found = try await M.results(.text("Quentin Ashby", options: SearchOptions()), in: reopened)
+        found += try await M.results(.text("Mara Lindqvist", options: SearchOptions()), in: reopened)
+        let regions = found.map { RedactionRegion(placing: $0) }
+        let read = try await RunRecordPageReadTests.read(data)
+        let cropBox = page.bounds(for: .cropBox).size
+        let made = try #require(RunRecord.Page.makePlanAndInputs(
+            regions: regions.map(RunRecord.DrawnRegion.init(region:)), cropBox: cropBox, rotation: page.rotation,
+            switchOn: false, read: read, source: RunRecord.planSource))
+        let taken = made.fallbacks.keys.filter { made.plan.boxes[$0].defaultWidth == .taken }
+        try #require(!taken.isEmpty, "the page has a band taken, so the case means something")
+        let kept = DrawnPlan(pageIndex: 0, regions: regions, cropBox: cropBox, rotation: page.rotation,
+                             switchOn: false, exportDPI: 300, fillColor: .black, read: read)
+        #expect(kept.plan == made.plan, "the kept plan is the run's plan; only what is drawn of it differs")
+        let w = Double(made.plan.widthSixtyFourths), h = Double(made.plan.heightSixtyFourths)
+        func share(_ r: PageRect64) -> CGRect {
+            CGRect(x: Double(r.minX) / w, y: Double(r.minY) / h,
+                   width: Double(r.maxX - r.minX) / w, height: Double(r.maxY - r.minY) / h)
+        }
+        try #require(kept.boxes.count == made.plan.boxes.count)
+        for (index, box) in made.plan.boxes.enumerated() {
+            let drawn = taken.contains(index) ? try #require(made.fallbacks[index]) : box
+            #expect(kept.boxes[index].paint == share(drawn.paint), "box \(index)")
+            #expect(kept.boxes[index].outline == share(box.tight), "box \(index)")
+            #expect(kept.boxes[index].regionIDs == box.regionIDs, "box \(index)")
+        }
+        #expect(taken.contains { kept.boxes[$0].paint != share(made.plan.boxes[$0].paint) },
+                "a taken band reaches past its line margin, so what is drawn moved")
+        // What is drawn is filled as it is shown: each box's pixels are the
+        // run's fill of the box shown, so a taken band is filled to its line
+        // margin, not to the band.
+        let shownFills = DrawnPlan.boxFills(plan: DrawnPlan.shown(made.plan, fallbacks: made.fallbacks),
+                                            regions: regions, cropBox: cropBox, rotation: page.rotation, dpi: 300)
+        let bandFills = DrawnPlan.boxFills(plan: made.plan, regions: regions, cropBox: cropBox,
+                                           rotation: page.rotation, dpi: 300)
+        try #require(shownFills.count == made.plan.boxes.count)
+        for index in made.plan.boxes.indices {
+            #expect(kept.boxes[index].fill == shownFills[index], "box \(index)")
+        }
+        #expect(taken.contains { shownFills[$0] != bandFills[$0] },
+                "a taken band's fill reaches past its line margin's, so the case means something")
     }
 }

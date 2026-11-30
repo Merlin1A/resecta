@@ -5,14 +5,15 @@ Must go red: RedactionCoreTests/PaintPlanDefaultBandTests aloneOnLineAlreadyAsWi
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+index 8760204..1ea778a 100644
 --- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
-@@ -319,7 +319,7 @@ private struct Maker {
+@@ -378,7 +378,7 @@ private struct Maker {
              let band = self.band(tight: tight, rows: rows)
              // "Widened" compares with the paint the switch-off row gives:
              // the default band where it is taken, else the line margin.
 -            let off = defaultPaint(tight: tight, rows: rows, regions: regions.map(\.rect), letters: letters)
-+            let off = marginPaint(inner: tight, rows: rows)
++            let off = { let m = marginPaint(inner: tight, rows: rows); return (inner: tight, paint: m.paint, above: m.above, below: m.below) }()
              // The one place a band is made: it must hold every covered region
              // and every selected letter, or the box falls back.
              let holds = regions.allSatisfy { band.contains($0.rect) } && letters.allSatisfy { band.contains($0) }

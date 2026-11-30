@@ -1,0 +1,19 @@
+Property: The editor's kept plan fills each box as it is shown: a box painted with its default band is filled to the line margin kept as its fallback, the pixels the run paints whether its net withdraws the band or not. Here the fills are taken from the plan as made, so the canvas fills the band again.
+Area: the editor's kept plan (DrawnPlan.boxFills)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'SwitchThroughTheRecordTests'
+Must go red: RedactionEngineTests/SwitchThroughTheRecordTests keptPlanDrawsTheLineMargin
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
+index db674c8c6..abd92fa1e 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
+@@ -136,7 +136,7 @@ public struct DrawnPlan: Equatable, Sendable {
+                   plan: made?.plan, shown: shown,
+                   filledPixels: Self.filledPixels(regions: regions, cropBox: cropBox, rotation: rotation,
+                                                   dpi: exportDPI),
+-                  boxFills: shown.map { Self.boxFills(plan: $0, regions: regions, cropBox: cropBox,
++                  boxFills: made.map { Self.boxFills(plan: $0.plan, regions: regions, cropBox: cropBox,
+                                                       rotation: rotation, dpi: exportDPI) } ?? [],
+                   starts: made?.starts ?? [:], wordsGiven: read != nil)
+     }

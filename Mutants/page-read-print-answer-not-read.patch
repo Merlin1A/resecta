@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/RunRecordPageReadTests pictureRead; RedactionE
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift
-index edd74b96..83ce942d 100644
+index 42ed14f73..0f6196716 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RunRecord+PageRead.swift
-@@ -30,7 +30,7 @@ extension RunRecord {
+@@ -33,7 +33,7 @@ extension RunRecord {
                  .extractCharacters(from: page, hasHiddenOCG: hasHiddenOCG) else { return nil }
              let invisible = DocumentSearcher.showsInvisibleText(cgPage)
              let facts = PageTextFacts(showsInvisibleText: invisible,
 -                                      carriesPageScaleImage: DocumentSearcher.printIsAPicture(page, cgPage: cgPage))
 +                                      carriesPageScaleImage: false)
-             return PageRead(words: PageWordReader.words(text: text, characters: characters), text: text, facts: facts)
+             return PageRead(words: PageWordReader.words(text: text, characters: characters), text: text, facts: facts,
+                             drawing: drawing(of: page, cgPage: cgPage))
          }
- 

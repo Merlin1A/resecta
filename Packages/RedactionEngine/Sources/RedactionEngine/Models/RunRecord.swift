@@ -199,6 +199,7 @@ public struct RunRecord: Equatable, Sendable {
             if let read {
                 let made = PaintPlan.make(
                     regions: planRegions, words: read.words, text: read.text, facts: read.facts,
+                    drawing: read.drawing,
                     widthSixtyFourths: width, heightSixtyFourths: height,
                     policy: .release, source: choice.source, switchOn: choice.switchOn)
                 guard choice.source == .switchPolicy else { return (made.plan, [:], [:], made.facts.firstEditStarts) }

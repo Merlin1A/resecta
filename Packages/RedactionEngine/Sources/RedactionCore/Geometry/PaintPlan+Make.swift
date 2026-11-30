@@ -223,11 +223,13 @@ private struct Maker {
     /// box's whole paint for one placed from a picture (which never joins),
     /// none for a region drawn or edited by hand. Whether the box stands on
     /// one line is read only for a box that joins regions, the one case the
-    /// rule reads it.
+    /// rule reads it. The rule reads the paint the box is shown with: for a
+    /// box painted with its default band, the line margin kept as its
+    /// fallback, which the editor shows and a run paints at the least.
     func withStarts(_ made: Made) -> Made {
         var made = made
         let members = made.regions
-        let paint = made.box.paint
+        let paint = made.box.defaultWidth == .taken ? made.fallback?.paint ?? made.box.paint : made.box.paint
         let oneLine = members.count > 1
             && FirstEditStartRule.oneLineBox(rows: made.rowTights, paint: paint, pageLetters: pageLetters)
         let tights = members.map { i in letterRects(placed[i].region.selected).reduce(placed[i].rect) { $0.union($1) } }
@@ -438,15 +440,47 @@ private struct Maker {
                            treatment: .fellBack, band: false, asDrawn: false)
             }
             let on = marginPaint(inner: band, rows: rows)
+            // The switch-on paint never stands short of the switch-off paint on
+            // any side. Where the band does not hold the switch-off paint, the
+            // box paints the rectangle that holds both, unless that rectangle
+            // holds the middle of an unselected letter, or shares area with an
+            // object, that neither paint reached: then it paints the switch-off
+            // box. "Widened" is a paint that holds the switch-off paint and
+            // differs from it.
+            var paint = (rect: on.paint, above: on.above, below: on.below)
+            var inner = band
+            if !on.paint.contains(off.paint) {
+                let both = on.paint.union(off.paint)
+                let unselected = complement.lines.flatMap { $0.words.flatMap(\.letters) }.map(\.rect)
+                let reachesALetter = unselected.contains {
+                    Self.holdsMiddle(both, $0) && !Self.holdsMiddle(on.paint, $0) && !Self.holdsMiddle(off.paint, $0)
+                }
+                let reachesAnObject = drawing.objects.contains {
+                    both.sharesArea(with: $0) && !on.paint.sharesArea(with: $0) && !off.paint.sharesArea(with: $0)
+                }
+                if reachesALetter || reachesAnObject {
+                    // The switch-off box whole, its inner rectangle with its
+                    // paint, so its pixels reach no further than the switch-off
+                    // box's. That rectangle, the tight one or the default band,
+                    // holds every covered region and selected letter.
+                    paint = (off.paint, off.above, off.below)
+                    inner = off.inner
+                } else {
+                    // On each side the looser of the two limits, as the
+                    // switch-off paint takes them, so the pixels are the
+                    // rectangle that holds both.
+                    paint = (both, Self.looserAbove(on.above, off.above), Self.looserBelow(on.below, off.below))
+                }
+            }
             let treatment: SwitchTreatment
-            if on.paint != off.paint {
+            if paint.rect != off.paint {
                 treatment = .widened
             } else if rows.allSatisfy({ $0.roomLeft == nil && $0.roomRight == nil }) || rows.contains(where: \.columnInsideRoom) {
                 treatment = .alreadyAsWide
             } else {
                 treatment = .couldNotWiden(.noColumn)
             }
-            return box(inner: band, paint: on.paint, tight: tight, above: on.above, below: on.below,
+            return box(inner: inner, paint: paint.rect, tight: tight, above: paint.above, below: paint.below,
                        treatment: treatment, band: true, asDrawn: false)
         }
     }

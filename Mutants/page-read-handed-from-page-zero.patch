@@ -1,7 +1,7 @@
 Property: The run's record hands each page the read held for that page.
 Area: the run's record (RunInputs.confirmedRecord)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/DocumentPageReadsTests
-Must go red: ResectaAppTests/DocumentPageReadsTests runHandsEachPageItsRead
+Must go red: ResectaAppTests/DocumentPageReadsTests recordHandsEachPageItsRead
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RunInputs.swift b/Sources/ResectaApp/State/RunInputs.swift

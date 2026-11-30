@@ -306,6 +306,48 @@ struct PagePictureMapTests {
         #expect(Map.textStartLimit == 16_384)
     }
 
+    static let shading = "<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 10 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> >>"
+
+    @Test("A page that paints a path or a shading, or sets a shading pattern, is marked; text, pictures and a clip are not")
+    func linesOrShadingMarked() throws {
+        let marked: [(String, Map)] = [
+            ("a filled rectangle", try Self.read("0 0 10 10 re f")),
+            ("a stroked line", try Self.read("0 0 m 10 10 l S")),
+            ("a closed stroke", try Self.read("0 0 m 10 10 l s")),
+            ("F", try Self.read("0 0 10 10 re F")),
+            ("f*", try Self.read("0 0 10 10 re f*")),
+            ("B", try Self.read("0 0 10 10 re B")),
+            ("B*", try Self.read("0 0 10 10 re B*")),
+            ("b", try Self.read("0 0 10 10 re b")),
+            ("b*", try Self.read("0 0 10 10 re b*")),
+            ("a shading", try Self.read("/Sh0 sh", resources: "/Shading << /Sh0 \(Self.shading) >>")),
+            ("a shading pattern set", try Self.read("/Pattern cs /P0 scn", resources: "/Pattern << /P0 << /PatternType 2 /Shading \(Self.shading) >> >>")),
+            ("a path inside a form", try Self.read("/X0 Do", resources: "/XObject << /X0 @0@ >>",
+                                                   objects: [S.form("0 0 5 5 re f", resources: "")])),
+        ]
+        #expect(marked.count == 12)
+        for (key, map) in marked {
+            #expect(map.drawsLinesOrShading, "\(key): marked")
+            #expect(map.followed, "\(key): followed")
+        }
+        let unmarked: [(String, Map)] = [
+            ("text only", try Self.read("BT 72 72 Td (Hi) Tj ET")),
+            ("a picture", try Self.read("q 10 0 0 10 0 0 cm /I0 Do Q", resources: Self.dotNames, objects: [Self.dot])),
+            ("an inline image", try Self.read("q 20 0 0 10 300 400 cm \(Self.inline) Q")),
+            ("a clip ended with n", try Self.read("q 0 0 10 10 re W n Q")),
+        ]
+        for (key, map) in unmarked {
+            #expect(!map.drawsLinesOrShading, "\(key): not marked")
+            #expect(map.followed, "\(key): followed")
+        }
+        // The marks are not counted against the operation limit: the map's
+        // other answers read as they did before the mark was kept.
+        let atTheLimit = "BT " + String(repeating: "T* ", count: 999_999) + "ET " + String(repeating: "0 0 1 1 re f ", count: 10)
+        let read = try Self.read(atTheLimit)
+        #expect(read.followed, "1,000,000 counted operators and ten fills are followed")
+        #expect(read.drawsLinesOrShading)
+    }
+
     @Test("More operators than the limit on one page and the painting is not followed")
     func operatorsAreBounded() throws {
         // BT and each T* are read: 1 + 999,999 is the limit.

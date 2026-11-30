@@ -24,7 +24,9 @@ public struct DrawnPlan: Equatable, Sendable {
     /// a side of the page cannot be read; the page then has no boxes.
     package let plan: PaintPlan?
     /// The rectangles the overlay draws, one for each box of the plan, in
-    /// the plan's order.
+    /// the plan's order. A box painted with its default band is drawn with
+    /// the line margin kept as its fallback (`shown(_:fallbacks:)`), the
+    /// least the run paints it with.
     public let boxes: [Box]
     /// The pixels each admitted region is filled with on the page's raster
     /// at `exportDPI`, by region id, in the fill bitmap's frame (origin
@@ -129,12 +131,13 @@ public struct DrawnPlan: Equatable, Sendable {
         let made = RunRecord.Page.makePlanAndInputs(regions: regions.map(RunRecord.DrawnRegion.init(region:)),
                                                     cropBox: cropBox, rotation: rotation, switchOn: switchOn,
                                                     read: read, source: source)
-        let plan = made?.plan
-        self.init(pageIndex: pageIndex, switchOn: switchOn, exportDPI: exportDPI, fillColor: fillColor, plan: plan,
+        let shown = made.map { Self.shown($0.plan, fallbacks: $0.fallbacks) }
+        self.init(pageIndex: pageIndex, switchOn: switchOn, exportDPI: exportDPI, fillColor: fillColor,
+                  plan: made?.plan, shown: shown,
                   filledPixels: Self.filledPixels(regions: regions, cropBox: cropBox, rotation: rotation,
                                                   dpi: exportDPI),
-                  boxFills: plan.map { Self.boxFills(plan: $0, regions: regions, cropBox: cropBox,
-                                                     rotation: rotation, dpi: exportDPI) } ?? [],
+                  boxFills: shown.map { Self.boxFills(plan: $0, regions: regions, cropBox: cropBox,
+                                                      rotation: rotation, dpi: exportDPI) } ?? [],
                   starts: made?.starts ?? [:], wordsGiven: read != nil)
     }
 
@@ -149,6 +152,20 @@ public struct DrawnPlan: Equatable, Sendable {
                                          side: plan.heightSixtyFourths)
         return FirstEditStart(share: CGRect(x: x.origin, y: y.origin, width: x.length, height: y.length),
                               clause: start.clause)
+    }
+
+    /// The plan as the editor shows it: a box painted with its default band
+    /// shows the line margin kept as its fallback. The run's net
+    /// (`PageRasterizer`, 4b') paints that line margin instead of the band
+    /// where the page's picture shows ink in the band, and the band where it
+    /// does not; the band holds the line margin, so what is shown is painted
+    /// either way. Every other box is shown as made.
+    package static func shown(_ plan: PaintPlan, fallbacks: [Int: PaintedBox]) -> PaintPlan {
+        var shown = plan
+        for (index, fallback) in fallbacks where index < shown.boxes.count && shown.boxes[index].defaultWidth == .taken {
+            shown.boxes[index] = fallback
+        }
+        return shown
     }
 
     /// The plan a page drawn before its read is held keeps: the same regions
@@ -205,8 +222,10 @@ public struct DrawnPlan: Equatable, Sendable {
         return filled
     }
 
+    /// `shown` is the plan as the overlay draws it (`shown(_:fallbacks:)`);
+    /// nil draws `plan` as made.
     package init(pageIndex: Int, switchOn: Bool, exportDPI: Int, fillColor: FillColor, plan: PaintPlan?,
-                 filledPixels: [UUID: CGRect] = [:], boxFills: [[CGRect]] = [],
+                 shown: PaintPlan? = nil, filledPixels: [UUID: CGRect] = [:], boxFills: [[CGRect]] = [],
                  starts: [UUID: PlannedStart] = [:], wordsGiven: Bool = false) {
         self.pageIndex = pageIndex
         self.switchOn = switchOn
@@ -217,12 +236,13 @@ public struct DrawnPlan: Equatable, Sendable {
         self.wordsGiven = wordsGiven
         guard let plan else { boxes = []; self.starts = [:]; return }
         self.starts = starts.mapValues { Self.firstEditStart($0, plan: plan) }
-        let w = Double(plan.widthSixtyFourths), h = Double(plan.heightSixtyFourths)
+        let drawn = shown ?? plan
+        let w = Double(drawn.widthSixtyFourths), h = Double(drawn.heightSixtyFourths)
         func share(_ r: PageRect64) -> CGRect {
             CGRect(x: Double(r.minX) / w, y: Double(r.minY) / h,
                    width: Double(r.maxX - r.minX) / w, height: Double(r.maxY - r.minY) / h)
         }
-        boxes = plan.boxes.enumerated().map { i, box in
+        boxes = drawn.boxes.enumerated().map { i, box in
             Box(regionIDs: box.regionIDs, paint: share(box.paint), outline: share(box.tight),
                 fill: i < boxFills.count ? boxFills[i] : [])
         }

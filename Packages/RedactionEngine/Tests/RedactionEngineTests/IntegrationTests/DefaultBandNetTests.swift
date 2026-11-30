@@ -30,6 +30,10 @@ struct DefaultBandNetTests {
         let reported: PixelPlan.PixelRect
         let band: PixelPlan.PixelRect
         let margin: PixelPlan.PixelRect
+        /// The box's fill as the editor's kept plan draws it, and as the plan
+        /// makes it, in the fill bitmap's frame (origin bottom-left).
+        let shownFill: CGRect
+        let bandFill: CGRect
     }
 
     static func run(marks: [CGRect]) async throws -> Painted {
@@ -57,10 +61,36 @@ struct DefaultBandNetTests {
                                            limitBelow: b.limitBelow, raster: raster)).painted
         }
         let p = try #require(result.paintedBoxes[0])
+        let cropBox = page.bounds(for: .cropBox).size
+        let shown = DrawnPlan.boxFills(plan: DrawnPlan.shown(plan, fallbacks: [0: lineMargin]), regions: [region],
+                                       cropBox: cropBox, rotation: page.rotation, dpi: S.dpi)
+        let made = DrawnPlan.boxFills(plan: plan, regions: [region], cropBox: cropBox, rotation: page.rotation,
+                                      dpi: S.dpi)
         return Painted(result: result,
                        reported: PixelPlan.PixelRect(minX: p.firstColumn, minY: p.firstRowFromBottom,
                                                      maxX: p.firstColumn + p.columns, maxY: p.firstRowFromBottom + p.rows),
-                       band: try projected(banded), margin: try projected(lineMargin))
+                       band: try projected(banded), margin: try projected(lineMargin),
+                       shownFill: try #require(shown.first?.first), bandFill: try #require(made.first?.first))
+    }
+
+    /// The pixels of `rect` (fill bitmap frame, origin bottom-left) that the
+    /// run's output does not fill black.
+    static func unpainted(_ rect: CGRect, in image: CGImage) -> Int {
+        let w = image.width, h = image.height
+        var buffer = [UInt8](repeating: 0, count: w * h * 4)
+        buffer.withUnsafeMutableBytes { raw in
+            let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        let cut = rect.integral.intersection(CGRect(x: 0, y: 0, width: w, height: h))
+        var bare = 0
+        for y in Int(cut.minY)..<Int(cut.maxY) {
+            let row = h - 1 - y // memory rows run from the top
+            for x in Int(cut.minX)..<Int(cut.maxX) where buffer[(row * w + x) * 4] >= 64 { bare += 1 }
+        }
+        return bare
     }
 
     @Test("A blank slot keeps the default band")
@@ -97,5 +127,22 @@ struct DefaultBandNetTests {
         let withdrawn = RunRecord(confirmed: RunRecord.Confirmed(fillColor: .black, exportDPI: S.dpi, pages: [page]),
                                   produced: produced)
         #expect(try #require(BoxCheckInput(record: withdrawn)).pages[0].boxes == [lineMargin])
+    }
+
+    @Test("What the editor shows of a box painted with its default band is painted, the band withdrawn or not",
+          arguments: [false, true])
+    func shownBandIsPainted(markInSlot: Bool) async throws {
+        var marks = [CGRect(x: 44, y: 41, width: 12, height: 6)]
+        if markInSlot { marks.append(CGRect(x: 120, y: 42, width: 2, height: 4)) }
+        let painted = try await Self.run(marks: marks)
+        let image = painted.result.pageOutput.image
+        #expect(painted.result.defaultBandsWithdrawn == (markInSlot ? [0] : []))
+        #expect(!painted.shownFill.isEmpty)
+        #expect(Self.unpainted(painted.shownFill, in: image) == 0, "every pixel the editor shows is filled")
+        if markInSlot {
+            // The case means something: the band as made is not all painted,
+            // so a kept plan drawing it would show more than the run fills.
+            #expect(Self.unpainted(painted.bandFill, in: image) > 0)
+        }
     }
 }
