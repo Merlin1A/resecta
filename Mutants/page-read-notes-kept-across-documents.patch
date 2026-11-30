@@ -1,0 +1,17 @@
+Property: The pages noted as coming back without a read are dropped once another document's page is asked for, or an ask ends with another document open. Here they are kept across documents.
+Area: the editor's page read asks for its kept plans (PageReadAsks)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageReadAsksTests
+Must go red: ResectaAppTests/PageReadAsksTests notesDroppedWithTheDocument()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PageReadAsks.swift b/Sources/ResectaApp/Overlay/PageReadAsks.swift
+index fbf081d4c..e4b225c5d 100644
+--- a/Sources/ResectaApp/Overlay/PageReadAsks.swift
++++ b/Sources/ResectaApp/Overlay/PageReadAsks.swift
+@@ -44,6 +44,5 @@ struct PageReadAsks {
+ 
+     /// Drops the pages noted for any document but `document`.
+     private mutating func forgetOtherThan(_ document: UUID) {
+-        cameBackWithout = cameBackWithout.filter { $0.document == document }
+     }
+ }

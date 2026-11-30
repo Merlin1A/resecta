@@ -1,0 +1,36 @@
+Property: The editor's coordinator asks for a page's read through its asks, under the open document's token, so the same page of the next document is asked for while the first document's ask is still out. Here the coordinator keeps its asks by the page alone, as it did before the asks.
+Area: the editor's page read asks for its kept plans (PDFViewCoordinator.askPageRead)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageReadAsksWiringTests
+Must go red: ResectaAppTests/PageReadAsksWiringTests theCoordinatorAsksByTheOpenDocument()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index 3957a1ec9..8a51fa919 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+@@ -85,6 +85,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+     private var activeOverlays: [Int: RedactionOverlayView] = [:]
+     /// The page reads a kept plan waits on (`noteDrawn`), by document and page.
+     private(set) var pageReadAsks = PageReadAsks()
++    private var pageReadsAsked: Set<Int> = []
+ 
+     /// O(1) dirty-checking via version counter + selection snapshot.
+     /// Replaces O(n) deep dictionary comparison.
+@@ -573,13 +574,12 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+ 
+     /// Reads one page for its kept plan under `PageReadAsks`' rule, and redraws the page when its read is held.
+     private func askPageRead(_ pageIndex: Int, of documentState: DocumentState) {
+-        let page = PageReadAsks.Page(document: documentState.sourceDocumentToken, index: pageIndex)
+-        guard pageReadAsks.begin(page) else { return }
++        guard pageReadsAsked.insert(pageIndex).inserted else { return }
+         Task { @MainActor [weak self] in
+             await documentState.fillPageReads(for: [pageIndex])
+-            guard let self, self.pageReadAsks.end(page, now: documentState.sourceDocumentToken,
+-                                                  held: documentState.pageReads[pageIndex] != nil) else { return }
+-            self.activeOverlays[pageIndex]?.setNeedsDisplay()
++            guard let self else { return }
++            self.pageReadsAsked.remove(pageIndex)
++            if documentState.pageReads[pageIndex] != nil { self.activeOverlays[pageIndex]?.setNeedsDisplay() }
+         }
+     }
+ 

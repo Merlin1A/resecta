@@ -84,7 +84,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// Active overlays keyed by page index, for targeted refresh.
     private var activeOverlays: [Int: RedactionOverlayView] = [:]
     /// The page reads a kept plan waits on (`noteDrawn`), by document and page.
-    private var pageReadAsks = PageReadAsks()
+    private(set) var pageReadAsks = PageReadAsks()
 
     /// O(1) dirty-checking via version counter + selection snapshot.
     /// Replaces O(n) deep dictionary comparison.
