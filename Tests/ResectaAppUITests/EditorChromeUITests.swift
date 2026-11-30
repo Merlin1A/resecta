@@ -441,7 +441,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         let bar = element("pageNav")
         XCTAssertTrue(bar.waitForExistence(timeout: 60), "The page bar never appeared.")
         raiseDeletedTwoRegions()
-        // "Deleted 2 regions." offers Undo, so its receipt carries the
+        // "Deleted 2 boxes." offers Undo, so its receipt carries the
         // with-action identifier; its frame is the capsule either way.
         let message = element("toastMessageWithAction")
         XCTAssertTrue(message.waitForExistence(timeout: 10), "The bottom message never appeared.")
@@ -453,7 +453,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
             if next == frame { break }
             frame = next
         }
-        let words = message.staticTexts["Deleted 2 regions."]
+        let words = message.staticTexts["Deleted 2 boxes."]
         XCTAssertTrue(words.exists, "The receipt's words are missing.")
         let read = BottomReading(message: frame, words: words.frame, bar: bar.frame)
         let reading = XCTAttachment(string: "gap \(read.gap) pt; message \(read.message); words \(read.words); page bar \(read.bar)")
@@ -464,7 +464,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         return read
     }
 
-    /// Raises "Deleted 2 regions." with its Undo, as the shipped
+    /// Raises "Deleted 2 boxes." with its Undo, as the shipped
     /// `EditorToolbarUITests.testDeleteTwoRegions_noticeUndoRestoresThem`
     /// does: page 1 marked whole, a second box drawn, both selected and
     /// deleted. The message stays at least 8 s.
@@ -473,7 +473,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         let mark = app.buttons["pageNavMarkWholePage"]
         XCTAssertTrue(mark.waitForExistence(timeout: 30), "The page bar's whole-page control never appeared.")
         mark.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "1 region"), "Marking the page did not add a region.")
+        XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "Marking the page did not add a region.")
         let draw = app.buttons["drawTool"].firstMatch
         XCTAssertTrue(draw.waitForExistence(timeout: 10), "The Rectangle tool is missing.")
         draw.tap()
@@ -481,15 +481,15 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.40))
             .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.45)))
         draw.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "The drawn box did not count.")
-        openOverflowAndTap("Select Regions")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The drawn box did not count.")
+        openOverflowAndTap("Select Boxes")
         let selectAll = app.buttons["Select All on Page"].firstMatch
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "Select All on Page is missing.")
         selectAll.tap()
-        openOverflowAndTap("Delete 2 Regions")
-        XCTAssertTrue(waitForLabel(counter, containing: "0 regions"), "Both regions must go at once.")
+        openOverflowAndTap("Delete 2 Boxes")
+        XCTAssertTrue(waitForLabel(counter, containing: "0 boxes"), "Both regions must go at once.")
         let notice = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 2 regions.'")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 2 boxes.'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5), "Deleting two did not show its message.")
     }
 
