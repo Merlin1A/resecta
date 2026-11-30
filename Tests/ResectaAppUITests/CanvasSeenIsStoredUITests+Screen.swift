@@ -255,21 +255,26 @@ nonisolated extension CanvasSeenIsStoredUITests {
     /// the range from either side (a pinch of 2 lands near 1.8, and three of them
     /// overshoot). With `shownHeight`, the floor is also the scale that shows
     /// `rect` that many screen points high (a found box's tag on a turned page).
-    /// No view zooms past `pinchCeiling`: a floor above it fails, naming the ceiling.
+    /// No view zooms past its ceiling (`ceiling(_:)`): a floor above it fails, naming the ceiling.
     /// A pinch loses the first part of its scale before the view
     /// follows, about 0.1 of the scale's log, and a pinch asked for less moves
     /// nothing: each asks for that much more, as the pinch before it lost. A
     /// finger that lands on a box selects it, so in the editor each pinch is
     /// followed by a tap on the paper while a box is selected. It prints the
     /// scales the pinches reached.
+    /// The most a view zooms in at its read-out's fit: the app's ceiling, 8 times the fit,
+    /// or PDFKit's default where that is lower.
+    static func ceiling(_ readOut: ReadOut) -> CGFloat { min(pinchCeiling, ceilingMultiple * readOut.fit) }
+
     func zoom(_ view: View, keeping rect: CGRect, shownHeight: CGFloat = 0) throws -> ReadOut {
         var readOut = try readOutNow(view)
         let band = visibleBand(view)
         let low = max(readOut.fit * Self.zoom, shownHeight / rect.height)
+        let ceiling = Self.ceiling(readOut)
         let high = min((band.width - 2 * Self.windowMargin) / rect.width,
-                       (band.height - 2 * Self.windowMargin) / rect.height, Self.pinchCeiling)
-        guard low * 1.03 < Self.pinchCeiling else {
-            throw failure("\(rect) needs scale \(low) in the \(view), past the ceiling \(Self.pinchCeiling)")
+                       (band.height - 2 * Self.windowMargin) / rect.height, ceiling)
+        guard low * 1.03 < ceiling else {
+            throw failure("\(rect) needs scale \(low) in the \(view), past the ceiling \(ceiling)")
         }
         guard high > low * 1.03 else {
             throw failure("\(rect) with its margin does not fit the \(view)'s band \(band) at \(low / readOut.fit) x fit")

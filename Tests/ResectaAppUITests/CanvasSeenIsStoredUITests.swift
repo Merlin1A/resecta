@@ -30,11 +30,15 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     static let deviceScale: CGFloat = 3
     /// Each view is read at this many times its fit, or more.
     static let zoom: CGFloat = 4
-    /// The most either view zooms in: PDFKit's default `maxScaleFactor`. The app sets none
-    /// (PDFDocumentView.swift:209-210, where `FitFlooredPDFView` pins only the floor;
-    /// CanvasFraming.swift:46 caps its own zoom by it). A lower default on a later iOS turns
-    /// a case that needs more red; it never lets one pass unread.
+    /// The most either view zooms in, as an absolute scale: PDFKit's default `maxScaleFactor`,
+    /// the ceiling where the app sets none. A lower default on a later iOS turns a case that
+    /// needs more red; it never lets one pass unread.
     static let pinchCeiling: CGFloat = 5
+    /// The app's own ceiling, as a multiple of each view's fit: `FitFlooredPDFView` sets
+    /// `maxScaleFactor` to 8 times the fit (`CanvasZoom.ceilingMultiple`), in the editor and in
+    /// the Preview, which opens the same view. A view zooms to the lower of the two
+    /// (`ceiling(_:)`), so a case reads true with the app's ceiling and without it.
+    static let ceilingMultiple: CGFloat = 8
     /// The tolerance, for boxes drawn as layers: two device pixels in each view, at the scale read.
     static let tolerancePixels: CGFloat = 2
     /// Paper, and the step from it: 20 of 255 in the editor (the veil over white
@@ -67,24 +71,25 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     /// box: the rows at 25, 50 and 75 % and the columns at 50, 70 and 90 % of its
     /// width. Turned a quarter, the tag stands beside the box's right side from
     /// its top; turned three quarters, beside its left side from its bottom. There
-    /// the box is read so high on screen that the tag ends by 60 % of its height
-    /// (`shownHeight(found:)`), and the rows stand at 70, 80 and 90 % of its height
+    /// the box is read so high on screen that the tag ends by 70 % of its height
+    /// (`shownHeight(found:)`), and the rows stand at 80, 85 and 90 % of its height
     /// from the tag's end, past the tag; the columns at 25, 50 and 75 %.
     static func foundScans(on page: Page) -> Scans {
         switch page.turn {
-        case 90: Scans(rows: [0.7, 0.8, 0.9], columns: [0.25, 0.5, 0.75])
-        case 270: Scans(rows: [0.3, 0.2, 0.1], columns: [0.25, 0.5, 0.75])
+        case 90: Scans(rows: [0.8, 0.85, 0.9], columns: [0.25, 0.5, 0.75])
+        case 270: Scans(rows: [0.2, 0.15, 0.1], columns: [0.25, 0.5, 0.75])
         default: Scans(rows: [0.25, 0.5, 0.75], columns: [0.5, 0.7, 0.9])
         }
     }
 
     /// The height on screen, in points, a found box is read at in the editor. On a turned
-    /// page, the height at which the tag ends by 60 % of it, a tenth short of the first row
-    /// (57 points); unturned, the zoom's own floor. The turned cases' words are 12 page points
-    /// high, so `pinchCeiling` shows them 60 points high: 3 points to spare.
-    /// `tagClearOfTheRows` reads the tag's end on every run, so a tag that takes those
-    /// 3 points turns the case red.
-    static func shownHeight(found page: Page) -> CGFloat { page.turn == 0 ? 0 : tagReach / 0.6 }
+    /// page, the height at which the tag ends by 70 % of it, a tenth short of the first row
+    /// (49 points); unturned, the zoom's own floor. The turned cases' words are 12 page points
+    /// high, so the app's ceiling of 8 times the fit (`ceilingMultiple`) shows them 54 to 55
+    /// points high, 7.05 to 7.17 times the fit being the least: about 4 points to spare at
+    /// the ceiling. `tagClearOfTheRows` reads the tag's end on every run, so a tag that
+    /// reaches past the first row's tenth turns the case red.
+    static func shownHeight(found page: Page) -> CGFloat { page.turn == 0 ? 0 : tagReach / 0.7 }
 
     // MARK: - The fixtures' literals (pinned by the fixtures' and the edges' host tests)
 
