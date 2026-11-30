@@ -61,7 +61,8 @@ struct BoxLayerSpecTests {
             ids[name] = id
             let fills = try (b["fills"] as? [Any])?.map { try rect($0) }
             boxes.append(InkBox(id: id, tight: try rect(b["line"]), fill: try fills ?? [rect(b["paint"])],
-                                isSelected: b["selected"] as? Bool ?? false, tag: b["tagWord"] as? String))
+                                isSelected: b["selected"] as? Bool ?? false, tag: b["tagWord"] as? String,
+                                isWholePage: b["whole"] as? Bool ?? false))
         }
         return (boxes, names, ids)
     }
@@ -97,8 +98,8 @@ struct BoxLayerSpecTests {
         .line: "line", .cueUnder: "cueUnder", .cue: "cue", .handles: "handle", .dots: "dot",
     ]
 
-    /// The rows the app's own step maker can make: every row but the whole
-    /// page's, which no step maker of the app makes yet.
+    /// The rows the app's own step maker can make for the boxes' own marks
+    /// (the whole page's rows are `wholePageRows`).
     static let madeByTheApp = [
         "b1-at-rest-fit", "b2-at-rest-zoom-2", "b2-at-rest-zoom-5.12", "b3-two-overlapping-paints",
         "b4-selected-handle-scale-1", "b4-selected-handle-scale-0.5", "b6-quarter-turn", "two-regions-one-paint",
@@ -492,6 +493,43 @@ struct BoxLayerSpecTests {
                                spec, "\(id) (the app's steps)")
             }
         }
+    }
+
+    /// The rows of the whole page marked.
+    static let wholePageRows = ["b5-whole-page-rest", "b5-whole-page-selected", "b5-whole-page-ic"]
+
+    @Test("The app's own steps for the whole page marked give the table's steps' keys and the table's layers")
+    func wholePageMadeByTheApp() throws {
+        var ran = 0
+        for id in Self.wholePageRows {
+            let row = try Self.row(id)
+            let inputs = try #require(row["inputs"] as? [String: Any])
+            let expected = try #require(row["expected"] as? [String: Any])
+            let made = try Self.boxes(inputs)
+            let allWhole = made.boxes.allSatisfy { $0.isWholePage }
+            #expect(allWhole, "\(id): the row's box is the whole page")
+            let steps = try Self.appSteps(inputs, boxes: made.boxes, ids: made.ids)
+            let table = try #require(expected["steps"] as? [[String: Any]])
+            let given = steps.flatMap(\.keys).map { Self.named($0, made.names) }
+            let want = table.compactMap { $0["key"] as? String }
+            #expect(given.filter { $0.hasPrefix("whole") } == want.filter { $0.hasPrefix("whole") },
+                    "\(id): the whole page's keys, in the table's order")
+            let app = BoxLayers.specs(steps: steps, toDevice: try Self.transform(inputs["transform"]),
+                                      clip: try Self.rect(inputs["clip"])).specs
+            let specs = try #require(expected["specs"] as? [[String: Any]])
+            var checked = 0
+            for spec in specs {
+                let key = try #require(spec["key"] as? String)
+                guard key.hasPrefix("whole") else { continue }
+                var got = try #require(app.first { Self.named($0.key, made.names) == key }, "\(id): no \(key)")
+                got.key = key
+                try Self.check(got, spec, "\(id) (the app's steps)")
+                checked += 1
+            }
+            #expect(checked == 5, "\(id): the five layers of the whole page")
+            ran += 1
+        }
+        #expect(ran == 3)
     }
 
     @Test("The line of a found box selected alone is laid on its start, grown by half the line's width")

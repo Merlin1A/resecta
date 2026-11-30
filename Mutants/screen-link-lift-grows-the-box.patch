@@ -5,18 +5,18 @@ Must go red: ResectaAppTests/ScreenLinkTests liftAtRest()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
-index 3b75e2987..9056f3bde 100644
+index 18df415a5..674870a5d 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
-@@ -154,7 +154,10 @@ extension RedactionOverlayView {
+@@ -158,7 +158,10 @@ extension RedactionOverlayView {
          handleScale: CGFloat = 1, geometry: RunRecord.PageGeometry? = nil
      ) -> [InkStep] {
          let resting = boxes.filter { !moving.contains($0.id) }
 -        let lifted = boxes.filter { moving.contains($0.id) }
 +        let lifted = boxes.filter { moving.contains($0.id) }.map {
 +            InkBox(id: $0.id, tight: $0.tight.insetBy(dx: -3, dy: -3), fill: $0.fill.map { $0.insetBy(dx: -3, dy: -3) },
-+                   isSelected: $0.isSelected, tag: $0.tag)
++                   isSelected: $0.isSelected, tag: $0.tag, isWholePage: $0.isWholePage)
 +        }
-         let steps = look(for: resting, settings: settings, fingerScale: fingerScale)
-             + tagSteps(for: resting, page: page, fingerScale: fingerScale)
-             + marks(for: resting, selectionCount: selectionCount, handlesActive: handlesActive,
+         let boxesAtRest = resting.filter { !$0.isWholePage }
+         let liftedBoxes = lifted.filter { !$0.isWholePage }
+         let steps = look(for: boxesAtRest, settings: settings, fingerScale: fingerScale)

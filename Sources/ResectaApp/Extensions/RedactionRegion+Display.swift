@@ -27,3 +27,12 @@ extension RedactionRegion.PIIKind {
         }
     }
 }
+
+extension RedactionRegion {
+    /// Whether this is the page marked whole: a box drawn by hand over the
+    /// page's whole rectangle, to the stored share's slack, as the page
+    /// bar's control makes and counts it.
+    nonisolated var isWholePage: Bool {
+        source == .manual && RedactionState.isWholePage(normalizedRect)
+    }
+}

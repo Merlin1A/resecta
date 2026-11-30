@@ -13,7 +13,7 @@ import XCTest
 nonisolated struct CanvasPixelProbe {
 
     enum Tint {
-        case red, blue, green, teal, softTeal, veil, tagFill
+        case red, blue, green, teal, softTeal, veil, tagFill, inkLine
 
         func matches(_ r: Int, _ g: Int, _ b: Int) -> Bool {
             switch self {
@@ -32,6 +32,9 @@ nonisolated struct CanvasPixelProbe {
             case .veil: return [r, g, b].allSatisfy { (205...224).contains($0) } && max(r, g, b) - min(r, g, b) <= 8
             // A tag's opaque ink fill, 20, 34, 43; black text never matches.
             case .tagFill: return abs(r - 20) <= 10 && abs(g - 34) <= 10 && abs(b - 43) <= 10 && b - r >= 15
+            // The whole page's ink frame over its veil, about 38, 50, 59;
+            // black text, with no spread, never matches.
+            case .inkLine: return r <= 70 && (6...25).contains(g - r) && (12...35).contains(b - r)
             }
         }
     }

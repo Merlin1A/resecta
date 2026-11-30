@@ -264,12 +264,11 @@ extension PageNavigationBar {
         )
     }
 
-    /// The page's whole-page region: a `.manual` region covering the
-    /// page's unit rectangle.
+    /// The page's whole-page region: the region the canvas draws as the
+    /// page marked whole (`RedactionRegion.isWholePage`), so the bar and
+    /// the canvas agree on one predicate.
     private static func wholePageRegion(on page: Int, in redactionState: RedactionState) -> RedactionRegion? {
-        redactionState.regions[page]?.first {
-            $0.source == .manual && RedactionState.isWholePage($0.normalizedRect)
-        }
+        redactionState.regions[page]?.first { $0.isWholePage }
     }
 
     /// Whether `page` holds the whole-page region — the control's state.

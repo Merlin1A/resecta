@@ -1,0 +1,19 @@
+Property: The results screen opens What Boxes Can Show in the page sheet that carries the capture cover, and hands that sheet the monitor.
+Area: capture cover (results page)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "Each covered presenter opens the view it lists, once, and hands it the monitor"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/VerificationResultsView.swift b/Sources/ResectaApp/Views/VerificationResultsView.swift
+index 9afa6cdc9..7c7d3b727 100644
+--- a/Sources/ResectaApp/Views/VerificationResultsView.swift
++++ b/Sources/ResectaApp/Views/VerificationResultsView.swift
+@@ -144,7 +144,7 @@ struct VerificationResultsView: View {
+             findings = ResultsFindings.derive(documentState: documentState, redactionState: redactionState)
+         }
+         .sheet(item: $presentedPage) { page in
+-            ResultsPageSheet(document: page, captureMonitor: captureMonitor)
++            LegalDocumentView(document: page)
+                 .messageLayer(toastManager, role: .holdsOnly)
+         }
+         // VerificationActionBar is placed by the phase router in

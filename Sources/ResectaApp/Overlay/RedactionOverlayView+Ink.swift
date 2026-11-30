@@ -30,6 +30,9 @@ nonisolated struct InkBox: Equatable, Sendable {
     let fill: [CGRect]
     let isSelected: Bool
     var tag: String? = nil
+    /// True for the page marked whole, which is drawn as a page, after every
+    /// other box and every tag.
+    var isWholePage = false
 }
 
 /// The groups a page's box layers stack in, bottom to top: every box's edge
@@ -142,8 +145,9 @@ extension RedactionOverlayView {
     /// each `tight`, the veil over the fills, the faint edges round each
     /// rectangle of a fill, the ink lines where they are shown, the lines
     /// round each `tight` (heavier when selected), then the tags of the boxes
-    /// at rest, then the Differentiate Without Color cue, then handles or
-    /// corner dots. Each different rectangle of a fill is drawn once. No colour depends on where a box came
+    /// at rest, then the whole page marked (`wholePageSteps`), then the
+    /// Differentiate Without Color cue, then handles or corner dots. Each
+    /// different rectangle of a fill is drawn once. No colour depends on where a box came
     /// from. The boxes being moved (`moving`) are drawn last, whole, with
     /// neither tags, handles nor dots. `page` is the page in overlay points:
     /// a tag stays inside it. `geometry` turns the shadow of the boxes being
@@ -155,11 +159,15 @@ extension RedactionOverlayView {
     ) -> [InkStep] {
         let resting = boxes.filter { !moving.contains($0.id) }
         let lifted = boxes.filter { moving.contains($0.id) }
-        let steps = look(for: resting, settings: settings, fingerScale: fingerScale)
-            + tagSteps(for: resting, page: page, fingerScale: fingerScale)
+        let boxesAtRest = resting.filter { !$0.isWholePage }
+        let liftedBoxes = lifted.filter { !$0.isWholePage }
+        let steps = look(for: boxesAtRest, settings: settings, fingerScale: fingerScale)
+            + tagSteps(for: boxesAtRest, page: page, fingerScale: fingerScale)
+            + wholePageSteps(for: resting.filter(\.isWholePage), settings: settings, fingerScale: fingerScale)
             + marks(for: resting, selectionCount: selectionCount, handlesActive: handlesActive,
                     settings: settings, fingerScale: fingerScale)
-            + look(for: lifted, settings: settings, fingerScale: fingerScale)
+            + (look(for: liftedBoxes, settings: settings, fingerScale: fingerScale)
+                + wholePageSteps(for: lifted.filter(\.isWholePage), settings: settings, fingerScale: fingerScale))
                 .map { var s = $0; s.lifted = true; return s }
         return steps.map { step in
             var step = step
@@ -274,6 +282,45 @@ extension RedactionOverlayView {
             }
         }
         return steps.compactMap { $0 }
+    }
+
+    // MARK: - The whole page
+
+    /// The whole page marked, in this order: the second hatch, the inner
+    /// keyline, the veil, the hatch and the frame, each keyed by its mark's
+    /// name and the box's id (`wholeVeil:<id>`). The hatches are lines at
+    /// 45°, rising to the right, `hatchSpacing` apart, the ink hatch's first
+    /// through the overlay's origin and the white one `hatchKeyBeside` beside
+    /// it. The frame is page teal at the selected line's width when the page
+    /// is selected, opaque ink under Increase Contrast.
+    private static func wholePageSteps(
+        for boxes: [InkBox], settings: CanvasDisplaySettings, fingerScale f: CGFloat
+    ) -> [InkStep] {
+        typealias C = ResectaTokens.Canvas
+        let W = C.wholePage
+        var steps: [InkStep] = []
+        for box in boxes {
+            let page = box.tight
+            let frame = page.insetBy(dx: W.frameInset * f, dy: W.frameInset * f)
+            let keyline = frame.insetBy(dx: W.innerKeylineInset * f, dy: W.innerKeylineInset * f)
+            let frameTone = box.isSelected ? C.lineSelected.tone : settings.increaseContrast ? C.ink : W.frame.tone
+            let frameWidth = (box.isSelected ? C.lineSelected.width : W.frame.width) * f
+            func key(_ mark: String) -> [String] { ["\(mark):\(box.id)"] }
+            steps += [
+                InkStep(layer: .wholeHatchKey, rects: [page], tone: W.hatchKey.tone, width: W.hatchKey.width * f,
+                        keys: key("wholeHatchKey"),
+                        hatch: InkStep.Hatch(angle: 45, spacing: W.hatchSpacing * f, phase: W.hatchKeyBeside * f)),
+                InkStep(layer: .wholeKeyline, rects: [keyline], tone: C.keyline.tone, width: C.keyline.width * f,
+                        keys: key("wholeKeyline")),
+                InkStep(layer: .wholeVeil, rects: [page], tone: W.veil, width: 0, keys: key("wholeVeil")),
+                InkStep(layer: .wholeHatch, rects: [page], tone: W.hatch.tone, width: W.hatch.width * f,
+                        keys: key("wholeHatch"),
+                        hatch: InkStep.Hatch(angle: 45, spacing: W.hatchSpacing * f, phase: 0)),
+                InkStep(layer: .wholeFrame, rects: [frame], tone: frameTone, width: frameWidth,
+                        keys: key("wholeFrame")),
+            ]
+        }
+        return steps
     }
 
     /// How much wider than the dashed cue its white under-stroke is, in
@@ -430,7 +477,7 @@ extension RedactionOverlayView {
         func box(_ i: Int, fill: [CGRect]) -> InkBox {
             let id = regions[i].id
             return InkBox(id: id, tight: shown[id] ?? outlines[i], fill: fill, isSelected: selectedIDs.contains(id),
-                          tag: tags[id])
+                          tag: tags[id], isWholePage: regions[i].isWholePage)
         }
         let lineOnly = regions.indices.map { box($0, fill: []) }
         guard placed, let plan else { return (lineOnly, .unchecked) }
