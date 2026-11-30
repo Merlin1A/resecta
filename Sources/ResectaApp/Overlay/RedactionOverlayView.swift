@@ -228,6 +228,11 @@ class RedactionOverlayView: UIView {
     // the floor, since the floor is in screen points.
     static let subThresholdRejectionAnnouncement =
         "Region too small. Zoom in to draw a smaller region."
+    // The notice when a drawn band clears the screen floor but not the page
+    // floor (`RedactionRegion.editFloor`, a share of the page): zooming in
+    // does not help, so it names the other remedy.
+    static let pageFloorRejectionAnnouncement =
+        "Box too small for this page, so it was not added. Draw a larger box."
 
     // The move-drag's pure helper, `clampedDragOrigin(…)`, lives in the
     // sibling extension file `RedactionOverlayView+CanvasPolish.swift`.

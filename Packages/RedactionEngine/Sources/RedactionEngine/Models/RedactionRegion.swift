@@ -214,4 +214,30 @@ extension RedactionRegion {
     public static func isAdmitted(normalizedRect: CGRect) -> Bool {
         admission(normalizedRect: normalizedRect) == nil
     }
+
+    /// The edit floor as a share of the page side: drawing, resizing and
+    /// applying a found box hold every side of the box at least this long
+    /// (`RegionAdmission.editFloor`). It is above admission's floor.
+    public static let editFloor = CGFloat(RegionAdmission.editFloor)
+
+    /// Whether `normalizedRect`'s part on the page is at least the edit floor
+    /// on each side. A rectangle that meets it is admitted.
+    public static func meetsEditFloor(normalizedRect r: CGRect) -> Bool {
+        RegionAdmission.meetsEditFloor(minX: Double(r.minX), minY: Double(r.minY),
+                                       maxX: Double(r.maxX), maxY: Double(r.maxY))
+    }
+
+    /// A found box grown to the edit floor: each side whose part on the page
+    /// is under the floor becomes the floor long, centred on that part and
+    /// slid onto the page. A side already at the floor keeps its edges.
+    public static func grownToEditFloor(_ r: CGRect) -> CGRect {
+        let s = r.standardized
+        let x = RegionAdmission.grownToEditFloor(origin: Double(s.origin.x), length: Double(s.size.width))
+        let y = RegionAdmission.grownToEditFloor(origin: Double(s.origin.y), length: Double(s.size.height))
+        // A box the floor leaves alone comes back as the same rectangle.
+        let keepsX = x.origin == Double(s.origin.x) && x.length == Double(s.size.width)
+        let keepsY = y.origin == Double(s.origin.y) && y.length == Double(s.size.height)
+        guard !(keepsX && keepsY) else { return r }
+        return CGRect(x: x.origin, y: y.origin, width: x.length, height: y.length)
+    }
 }

@@ -50,6 +50,11 @@ extension RedactionOverlayView {
         // Clamp to the page as PDFKit places it, which the maps divide by
         newRect = newRect.intersection(pageRectOnCanvas)
         guard !newRect.isNull else { return }
+        // Then the page floor, after the clamp, so a box held at the page's
+        // edge is not cut under it. It is a share of the same page, held in
+        // it: the canvas's rounded bounds would store a box past the page's
+        // edge, or a hair under the floor.
+        newRect = Self.pageFlooredRect(newRect, handle: resized.handle, page: pageRectOnCanvas)
 
         storeFromGesture(idx, overlayRect: newRect)
         // The touch's redraw (`redrawGesture`) marks the top canvas and the
@@ -138,6 +143,32 @@ extension RedactionOverlayView {
             floored.size.height = heightFloor
         }
         return floored
+    }
+
+    /// Hold the page floor on the axes `handle` moves: each moved side is at
+    /// least `RedactionRegion.editFloor` of the page's side on that axis
+    /// (overlay points are page points, as shown), keeping the anchored edge,
+    /// and slid back onto `page` where the hold would push it past an edge.
+    /// A quarter-turned page shows its stored sides swapped, and the floor is
+    /// the same share on both, so the hold is the same share of the stored side.
+    static func pageFlooredRect(_ rect: CGRect, handle: ResizeHandle, page: CGRect) -> CGRect {
+        let edges = movingEdges(handle)
+        var (minX, maxX, minY, maxY) = (rect.minX, rect.maxX, rect.minY, rect.maxY)
+        func hold(_ lo: inout CGFloat, _ hi: inout CGFloat, movesLow: Bool, floor: CGFloat, from start: CGFloat, to end: CGFloat) {
+            guard hi - lo < floor else { return }
+            if movesLow { lo = hi - floor } else { hi = lo + floor }
+            if lo < start { hi += start - lo; lo = start }
+            if hi > end { lo -= hi - end; hi = end }
+        }
+        if edges.left || edges.right {
+            hold(&minX, &maxX, movesLow: edges.left, floor: RedactionRegion.editFloor * page.width,
+                 from: page.minX, to: page.maxX)
+        }
+        if edges.top || edges.bottom {
+            hold(&minY, &maxY, movesLow: edges.top, floor: RedactionRegion.editFloor * page.height,
+                 from: page.minY, to: page.maxY)
+        }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 
     /// The one size floor, in screen points (overlay points are page

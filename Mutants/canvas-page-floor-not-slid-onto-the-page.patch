@@ -1,0 +1,17 @@
+Property: A box held at the page floor stays on the page.
+Area: the canvas resize
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageFloorTests
+Must go red: ResectaAppTests/PageFloorTests resizeHeldAtThePageEdge(); ResectaAppTests/PageFloorTests pageFloorOnATurnedPage(); ResectaAppTests/PageFloorTests resizeFlippedPastThePageEdge()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -148,7 +148,6 @@ extension RedactionOverlayView {
+             guard hi - lo < floor else { return }
+             if movesLow { lo = hi - floor } else { hi = lo + floor }
+             if lo < start { hi += start - lo; lo = start }
+-            if hi > end { lo -= hi - end; hi = end }
+         }
+         if edges.left || edges.right {
+             hold(&minX, &maxX, movesLow: edges.left, floor: RedactionRegion.editFloor * page.width,

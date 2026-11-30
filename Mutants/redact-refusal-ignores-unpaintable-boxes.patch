@@ -1,0 +1,17 @@
+Property: Redact refuses while a box the run cannot paint remains, naming its pages and why.
+Area: the Redact refusal
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageFloorTests
+Must go red: ResectaAppTests/PageFloorTests thinBesideNormalRefuses(); ResectaAppTests/PageFloorTests loneThinRefuses(); ResectaAppTests/PageFloorTests severalBoxesNamed(); ResectaAppTests/PageFloorTests offThePageNamed(); ResectaAppTests/PageFloorTests funnelRefuses(); ResectaAppTests/PageFloorTests offThePageNamesTheLowestPage()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+--- a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
++++ b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+@@ -74,7 +74,6 @@ extension DocumentState {
+         pagesToName: Set<RedactStop.Page>
+     ) -> RedactRefusal? {
+         if unappliedSelections { return .selectedMatches }
+-        if let unpaintable { return unpaintable }
+         if !hasRegions { return .noRegions }
+         if !canStart { return .busy }
+         if !pagesToName.isEmpty { return .pagesNotRead(pagesToName) }

@@ -26,15 +26,16 @@ struct DebugLaunchHookTests {
         "redactionError.bitmapCreationFailed", "redactionError.fillVerificationFailed",
         "redactionError.boxPlaceUnconfirmed",
         "redactionError.renderTimeout", "redactionError.pageTooLarge",
-        "redactionError.reconstructionFailed", "redactionError.pageSidesNotAsRecorded",
+        "redactionError.boxesNotPainted", "redactionError.reconstructionFailed",
+        "redactionError.pageSidesNotAsRecorded",
         "verificationError.engineCrash",
         "exportError.diskFull", "exportError.writeFailed", "exportError.filePurged",
     ]
 
-    @Test("Each of the 24 failure names parses to its own case, failing from the editor by default",
+    @Test("Each of the 25 failure names parses to its own case, failing from the editor by default",
           arguments: failureNames)
     func failureNameParses(name: String) {
-        #expect(ResectaApp.seedFailureErrors.count == 24)
+        #expect(ResectaApp.seedFailureErrors.count == 25)
         guard case .seed(let error, let phase, let report) =
                 ResectaApp.seedFailureHook(for: ["--seedFailure=\(name)"]) else {
             Issue.record("\(name) did not parse to a failure")

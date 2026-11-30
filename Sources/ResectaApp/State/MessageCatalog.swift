@@ -24,6 +24,8 @@ enum MessageID: Equatable {
     case applyOrClearSelectedMatchesBeforeVerify
     case drawOrApplyFirst
     case boxTooSmall
+    case boxTooSmallForPage
+    case regionsCannotBePainted(count: Int, pages: [Int], reason: RegionAdmission.Refusal)
     case deletedBoxes(count: Int)
     case selectionLimit
     case nearbyMatch
@@ -63,6 +65,8 @@ enum MessageID: Equatable {
         case applyOrClearSelectedMatchesBeforeVerify
         case drawOrApplyFirst
         case boxTooSmall
+        case boxTooSmallForPage
+        case regionsCannotBePainted
         case deletedBoxes
         case selectionLimit
         case nearbyMatch
@@ -100,6 +104,8 @@ enum MessageID: Equatable {
         case .applyOrClearSelectedMatchesBeforeVerify: .applyOrClearSelectedMatchesBeforeVerify
         case .drawOrApplyFirst: .drawOrApplyFirst
         case .boxTooSmall: .boxTooSmall
+        case .boxTooSmallForPage: .boxTooSmallForPage
+        case .regionsCannotBePainted: .regionsCannotBePainted
         case .deletedBoxes: .deletedBoxes
         case .selectionLimit: .selectionLimit
         case .nearbyMatch: .nearbyMatch
@@ -140,6 +146,8 @@ enum MessageID: Equatable {
         case .applyOrClearSelectedMatchesBeforeVerify: .applyOrClearSelectedMatchesBeforeVerify
         case .drawOrApplyFirst: .drawOrApplyFirst
         case .boxTooSmall: .boxTooSmall
+        case .boxTooSmallForPage: .boxTooSmallForPage
+        case .regionsCannotBePainted: .regionsCannotBePainted(count: 2, pages: [3], reason: .tooThinToPaint)
         case .deletedBoxes: .deletedBoxes(count: 2)
         case .selectionLimit: .selectionLimit
         case .nearbyMatch: .nearbyMatch
@@ -188,6 +196,13 @@ enum MessageID: Equatable {
             .applyOrClearSelectedMatchesBeforeVerify,
             .drawOrApplyFirst,
             .boxTooSmall,
+            .boxTooSmallForPage,
+            .regionsCannotBePainted(count: 1, pages: [3], reason: .tooThinToPaint),
+            .regionsCannotBePainted(count: 2, pages: [3], reason: .tooThinToPaint),
+            .regionsCannotBePainted(count: 3, pages: [0, 4, 11], reason: .tooThinToPaint),
+            .regionsCannotBePainted(count: 1, pages: [3], reason: .offThePage),
+            .regionsCannotBePainted(count: 2, pages: [3], reason: .offThePage),
+            .regionsCannotBePainted(count: 3, pages: [0, 4, 11], reason: .offThePage),
             .deletedBoxes(count: 2),
             .deletedBoxes(count: 1000),
             .selectionLimit,
@@ -383,6 +398,16 @@ enum MessageCatalog {
                 text: RedactionOverlayView.subThresholdRejectionAnnouncement,
                 todaySeverity: .info, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
+        case .boxTooSmallForPage:
+            return MessageRow(
+                text: RedactionOverlayView.pageFloorRejectionAnnouncement,
+                todaySeverity: .info, kind: .receipt, tone: .caution,
+                phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
+        case .regionsCannotBePainted(let count, let pages, let reason):
+            return MessageRow(
+                text: DocumentState.RedactRefusal.regionsCannotBePainted(count: count, pages: pages, reason: reason).hint,
+                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
         case .deletedBoxes(let count):
             return MessageRow(
                 text: RegionDeleteRule.deletedMessage(count: count),
@@ -526,6 +551,8 @@ extension DocumentState.RedactRefusal {
     var message: MessageID? {
         switch self {
         case .selectedMatches: .applyOrClearSelectedMatchesBeforeRedact
+        case .regionsCannotBePainted(let count, let pages, let reason):
+            .regionsCannotBePainted(count: count, pages: pages, reason: reason)
         case .noRegions: .drawOrApplyFirst
         case .busy, .pagesNotRead: nil
         }

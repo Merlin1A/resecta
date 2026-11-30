@@ -45,7 +45,11 @@ struct RedactGateTests {
 
     @Test("Every gate refuses alone")
     func everyGateRefusesAlone() {
-        let (noRegions, noRegionsState) = states(effective: false)
+        // A lone box too thin to paint is named as such; with no box at all, there is nothing to redact.
+        let (thin, thinState) = states(effective: false)
+        #expect(thin.redactRefusal(with: thinState) == .regionsCannotBePainted(count: 1, pages: [0], reason: .tooThinToPaint))
+        let (noRegions, noRegionsState) = states()
+        noRegionsState.regions = [:]
         #expect(noRegions.redactRefusal(with: noRegionsState) == .noRegions)
         let (busy, busyState) = states()
         busy.phase = .empty
@@ -85,7 +89,7 @@ struct RedactGateTests {
         #expect(DocumentEditorView.redactTapRoute(documentState: ready, redactionState: readyState) == .run)
     }
 
-    @Test("The hint names the selected matches first, then the missing regions, else nothing")
+    @Test("The hint names the selected matches first, then a box too thin to paint, then the missing regions, else nothing")
     func hint() {
         let (documentState, redactionState) = states(effective: false)
         let touched = SearchState(defaults: makeScratchDefaults().0)
@@ -96,6 +100,9 @@ struct RedactGateTests {
         #expect(documentState.redactRefusal(with: redactionState)?.hint
                 == "Apply or clear the selected matches first")
         redactionState.activeSearch = nil
+        #expect(documentState.redactRefusal(with: redactionState)?.hint
+                == "A box on page 1 is too small to redact. Make it larger or delete it.")
+        redactionState.regions = [:]
         #expect(documentState.redactRefusal(with: redactionState)?.hint
                 == "Draw regions or apply Scan or Search results first")
         #expect(DocumentState.RedactRefusal.busy.hint == "")

@@ -190,7 +190,7 @@ struct RedactStopRefusalTests {
         var rows = 0
         for waiting in [false, true] {
             for (index, unanswered) in pagesToName.enumerated() {
-                let refusal = DocumentState.refusal(unappliedSelections: waiting, hasRegions: true, canStart: true,
+                let refusal = DocumentState.refusal(unappliedSelections: waiting, unpaintable: nil, hasRegions: true, canStart: true,
                                                     pagesToName: unanswered ? Self.somePages : [])
                 let expected: Refusal? = waiting ? .selectedMatches : unanswered ? .pagesNotRead(Self.somePages) : nil
                 #expect(refusal == expected, "row \(rows): waiting \(waiting), pages \(index)")
@@ -202,8 +202,25 @@ struct RedactStopRefusalTests {
 
     @Test("No regions, and a page not read: the notice, and no sheet; a run that cannot start comes first too")
     func noRegionsWins() {
-        #expect(DocumentState.refusal(unappliedSelections: false, hasRegions: false, canStart: true, pagesToName: Self.somePages) == .noRegions)
-        #expect(DocumentState.refusal(unappliedSelections: false, hasRegions: true, canStart: false, pagesToName: Self.somePages) == .busy)
+        #expect(DocumentState.refusal(unappliedSelections: false, unpaintable: nil, hasRegions: false, canStart: true, pagesToName: Self.somePages) == .noRegions)
+        #expect(DocumentState.refusal(unappliedSelections: false, unpaintable: nil, hasRegions: true, canStart: false, pagesToName: Self.somePages) == .busy)
+    }
+
+    @Test("Boxes the run cannot paint refuse behind the selected matches and ahead of no regions, a run that cannot start and the stop")
+    func unpaintableInTheOrder() {
+        let thin = Refusal.regionsCannotBePainted(count: 1, pages: [0], reason: .tooThinToPaint)
+        let offPage = Refusal.regionsCannotBePainted(count: 2, pages: [1, 4], reason: .offThePage)
+        for unpaintable in [thin, offPage] {
+            #expect(DocumentState.refusal(unappliedSelections: true, unpaintable: unpaintable, hasRegions: true, canStart: true,
+                                          pagesToName: Self.somePages) == .selectedMatches)
+            #expect(DocumentState.refusal(unappliedSelections: false, unpaintable: unpaintable, hasRegions: false, canStart: true,
+                                          pagesToName: []) == unpaintable)
+            #expect(DocumentState.refusal(unappliedSelections: false, unpaintable: unpaintable, hasRegions: true, canStart: false,
+                                          pagesToName: []) == unpaintable)
+            #expect(DocumentState.refusal(unappliedSelections: false, unpaintable: unpaintable, hasRegions: true, canStart: true,
+                                          pagesToName: Self.somePages) == unpaintable)
+            #expect(unpaintable.presentation == .notice)
+        }
     }
 
     @Test("The stop is a sheet that needs an answer, with no notice and no hint; the others stay notices")

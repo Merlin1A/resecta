@@ -5,7 +5,7 @@ Must go red: ResectaAppTests/WholePageFitTests doorsStoreOnThePage; ResectaAppTe
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
-index f4a9f223..57c41205 100644
+index f4a9f2232..57c412053 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
 @@ -96,7 +96,7 @@ extension RedactionOverlayView {
@@ -36,7 +36,7 @@ index f4a9f223..57c41205 100644
                                   y: max(page.minY, min(newRect.minY, page.maxY - newRect.height)))
  
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
-index a5d7e843..17c1ddc9 100644
+index 59e86a29a..bf4954d4e 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
 @@ -42,7 +42,7 @@ extension RedactionOverlayView {
@@ -46,13 +46,13 @@ index a5d7e843..17c1ddc9 100644
 -        newRect = newRect.intersection(pageRectOnCanvas)
 +        newRect = newRect.intersection(bounds)
          guard !newRect.isNull else { return }
- 
-         storeFromGesture(idx, overlayRect: newRect)
+         // Then the page floor, after the clamp, so a box held at the page's
+         // edge is not cut under it. It is a share of the same page, held in
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
-index 99882227..b7a01bb4 100644
+index 74ed6fdf0..26b095a97 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
-@@ -182,7 +182,7 @@ extension RedactionOverlayView {
+@@ -185,7 +185,7 @@ extension RedactionOverlayView {
                  // A band entirely off-page leaves the last rect in place.
                  // The page is where PDFKit puts it (`pageRectOnCanvas`),
                  // which the maps divide by, not the overlay's rounded bounds.
