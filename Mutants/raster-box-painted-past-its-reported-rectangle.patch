@@ -1,0 +1,20 @@
+Property: Every pixel the run paints for a box lies in the rectangle it reports for that box; the screen test's file check allows no more than that report.
+Area: the screen test's file check against the run's per-box report
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase4SearchBoxAt300; ResectaAppUITests/CanvasSeenIsStoredUITests testCases13And14PairAndWrapAt300
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+index 68d303cf8..2ea128326 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -500,7 +500,8 @@ extension PageRasterizer {
+ 
+         // 5. The fills.
+         for (_, rect) in rects {
+-            try fillInBands(context: ctx, rect: rect, fillColor: page.fillColor)
++            try fillInBands(context: ctx, rect: rect.union(rect.offsetBy(dx: -24, dy: 0)).intersection(bitmap),
++                            fillColor: page.fillColor)
+         }
+         try applyRedactionFills(context: ctx, regions: strays, fillColor: page.fillColor, content: content)
+         for rect in strayGrowth + strayShown {
