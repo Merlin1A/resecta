@@ -10,6 +10,8 @@ import RedactionEngine
 
 struct RegionRationaleSheet: View {
     let rationale: MatchRationale
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
     let onDismiss: () -> Void
 
     var body: some View {
@@ -57,6 +59,7 @@ struct RegionRationaleSheet: View {
                 }
             }
         }
+        .shieldedSheetContent(monitor: captureMonitor)
     }
 
     private func scoreRow(label: String, value: Double) -> some View {

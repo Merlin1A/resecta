@@ -1,0 +1,18 @@
+Property: When the finger lifts, a pass runs, so the page's kept plan is the stored regions' again and the moved box loses its lifted look. Planted: the lift asks no pass.
+Area: the editor, a box under the finger
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppTests/DragPlanTests
+Must go red: ResectaAppTests/DragPlanTests liftKeepsTheStoredPlan
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+index 301d39d71..f28a89f92 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+@@ -363,7 +363,6 @@ extension RedactionOverlayView {
+         // unchanged (the overlay already holds the final rect) — so this
+         // is the only repaint that erases a rejected rubber band and its
+         // guides, or drops the lifted look after a move/resize.
+-        setNeedsDisplay()
+     }
+ 
+     /// Animate sub-threshold region rejection with shrink-to-center + fade.

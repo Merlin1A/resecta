@@ -531,4 +531,16 @@ struct BoxLayerSpecTests {
         }
         #expect(ran == 3)
     }
+
+    @Test("The line of a found box selected alone is laid on its start, grown by half the line's width")
+    func theExceptionsLineSpec() throws {
+        let start = CGRect(x: 95, y: 98, width: 132, height: 25)
+        let id = UUID()
+        let box = InkBox(id: id, tight: start, fill: [CGRect(x: 90, y: 95, width: 140, height: 30)], isSelected: true)
+        let steps = RedactionOverlayView.inkSteps(boxes: [box], selectionCount: 1, handlesActive: true, settings: .init())
+        let specs = BoxLayers.specs(steps: steps, toDevice: .identity, clip: CGRect(x: 0, y: 0, width: 612, height: 792)).specs
+        let w = ResectaTokens.Canvas.lineSelected.width
+        let line = try #require(specs.first { $0.key.hasPrefix("line:\(id)") }, "the line's spec: \(specs.map(\.key))")
+        #expect(line.frame == start.insetBy(dx: -w / 2, dy: -w / 2))
+    }
 }

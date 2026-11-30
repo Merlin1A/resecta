@@ -1,0 +1,19 @@
+Property: The app makes one capture monitor, and Custom Terms covers on it.
+Area: capture cover (Settings lists)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests -only-testing:ResectaAppUITests/CaptureCoverSheetUITests/testSettingsStaysReadableAndItsListsAreCoveredUnderCapture
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "The app makes one capture monitor"; ResectaAppUITests/CaptureCoverSheetUITests testSettingsStaysReadableAndItsListsAreCoveredUnderCapture
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SettingsView.swift b/Sources/ResectaApp/Views/SettingsView.swift
+index 21a5f520..f7d5b5e5 100644
+--- a/Sources/ResectaApp/Views/SettingsView.swift
++++ b/Sources/ResectaApp/Views/SettingsView.swift
+@@ -315,7 +315,7 @@ struct SettingsView: View {
+ 
+             // Always-flag / never-flag custom keyword lists.
+             NavigationLink("Custom Terms") {
+-                CustomTermsView(toastManager: toastManager, captureMonitor: captureMonitor)
++                CustomTermsView(toastManager: toastManager, captureMonitor: ScreenCaptureMonitor())
+             }
+             .accessibilityHint("Add always-flag or never-flag terms applied during scans.")
+ 

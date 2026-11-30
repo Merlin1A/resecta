@@ -1,0 +1,20 @@
+Property: Only a box still anchored to its text takes its first-edit start, and the reader is asked for no other. Here every selected box asks the reader and takes the start it has.
+Area: the keyboard's nudge (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KeyboardNudgeFirstEditTests
+Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests handBox; ResectaAppTests/KeyboardNudgeFirstEditTests handBoxAtTheEdge; ResectaAppTests/KeyboardNudgeFirstEditTests anchoredAndHand; ResectaAppTests/KeyboardNudgeFirstEditTests undoBoth; ResectaAppTests/KeyboardNudgeFirstEditTests oneHeldAtTheEdge; ResectaAppTests/KeyboardNudgeFirstEditTests heldThenBackInTheRun
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+index c68ee6380..8ecc941f7 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+@@ -112,8 +112,7 @@ struct DocumentEditorKeyboard: ViewModifier {
+         }
+         let shown = source.map { RunRecord.PageGeometry(page: $0, box: .cropBox).displayedSize } ?? .zero
+         let moves: [(id: UUID, newRect: CGRect)] = selected.compactMap { region in
+-            let base = FirstEdit.applies(to: region)
+-                ? reader(region.id)?.share ?? region.normalizedRect : region.normalizedRect
++            let base = reader(region.id)?.share ?? region.normalizedRect
+             let target = DocumentEditorView.nudgedRect(base, dx: dx, dy: dy)
+             let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
+             return held ? nil : (id: region.id, newRect: target)

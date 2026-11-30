@@ -95,6 +95,66 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
         add(shot)
     }
 
+    /// Presses are undone a step at a time in the running editor, and a
+    /// press after the Undo of its run has a step of its own: Undo puts the
+    /// box back where the Undo of the run left it, and the box drawn stays.
+    /// How many steps three presses make, and whether the press after the
+    /// Undo comes inside the run's one-second window, rest on how fast the
+    /// driver taps, so the case asks neither; the case of record for the
+    /// window is `KeyboardNudgeAfterUndoTests`.
+    func testAPressAfterAnUndoOfTheRunCanBeUndone() throws {
+        app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
+        app.launch()
+        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 60), "the editor never appeared")
+        let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Text layer detected'")).firstMatch
+        if toast.waitForExistence(timeout: 4) { _ = toast.waitForNonExistence(timeout: 20) }
+        sleep(1)
+        let page = try XCTUnwrap(try probe().fitPage(), "the page at fit is measurable")
+
+        // A box well inside the page, so no press is held at an edge.
+        setDrawTool("Drawing mode active")
+        let top = page.minY + page.height * 0.45
+        point(CGPoint(x: page.midX - 60, y: top)).press(
+            forDuration: 0.05, thenDragTo: point(CGPoint(x: page.midX + 30, y: top + 30)),
+            withVelocity: .slow, thenHoldForDuration: 0.2)
+        setDrawTool("Tap to enter drawing mode")
+        XCTAssertTrue(waitForRegionCount(1), "the box drew; the page bar read \(currentRegionCount())")
+        let box = app.buttons.matching(NSPredicate(format: "label == %@", "Redaction region 1")).firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 5), "the box is in the tree")
+        tap(CGPoint(x: box.frame.midX, y: box.frame.midY))
+        XCTAssertTrue(app.buttons["selectionBarDelete"].waitForExistence(timeout: 5), "the tap selected the box")
+        let start = box.frame
+
+        // Three left presses: one step if they land inside one run, up to
+        // three if the driver is slow. Undo, once for each step, brings the
+        // box back to where it was drawn; each Undo moves it right.
+        for _ in 0..<3 { app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: []) }
+        guard waitFor(box, timeout: 5, { $0.minX < start.minX - 0.5 }) else {
+            throw XCTSkip("The simulator delivered no hardware key (the left arrow did not move the box); the nudge is recorded for the device pass.")
+        }
+        let undo = app.buttons["undoButton"].firstMatch
+        var undos = 0
+        while undos < 3, abs(box.frame.minX - start.minX) >= 0.5 {
+            let before = box.frame
+            undo.tap()
+            undos += 1
+            XCTAssertTrue(waitFor(box, timeout: 5, { $0.minX > before.minX + 0.25 }),
+                          "Undo \(undos) takes a step of the presses back: \(box.frame), before \(before), drawn \(start)")
+        }
+        XCTAssertEqual(box.frame.minX, start.minX, accuracy: 0.5,
+                       "\(undos) Undo(s) take the three presses back: \(box.frame), drawn \(start)")
+        XCTAssertEqual(currentRegionCount(), 1, "the box drawn is still there after the presses are undone")
+
+        // A press straight after the Undo moves the box, and its own Undo puts it back.
+        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
+        XCTAssertTrue(waitFor(box, timeout: 5, { $0.minX < start.minX - 0.5 }),
+                      "the press after the Undo moved the box: \(box.frame), drawn \(start)")
+        undo.tap()
+        XCTAssertTrue(waitFor(box, timeout: 5, { abs($0.minX - start.minX) < 0.5 }),
+                      "Undo puts the box back where the Undo of the run left it: \(box.frame), drawn \(start)")
+        XCTAssertEqual(currentRegionCount(), 1, "the box drawn is still there: Undo took the press, not the draw")
+    }
+
     // MARK: - Helpers
 
     private var window: XCUIElement { app.windows.firstMatch }
@@ -108,6 +168,15 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
     }
 
     private func tap(_ p: CGPoint) { point(p).tap() }
+
+    private func waitFor(_ element: XCUIElement, timeout: TimeInterval, _ holds: (CGRect) -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.exists, holds(element.frame) { return true }
+            usleep(250_000)
+        }
+        return element.exists && holds(element.frame)
+    }
 
     private func setDrawTool(_ value: String) {
         let tool = app.buttons["drawTool"]

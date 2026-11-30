@@ -24,10 +24,12 @@ extension RedactionOverlayView {
             if let label = metadata?[region.id]?.badgeLabel { tags[region.id] = label }
         }
         let page = pageRectOnCanvas
+        var shown: [UUID: CGRect] = [:]
+        if let id = selectedID, let region = regions.first(where: { $0.id == id }) { shown[id] = shownRect(for: region) }
         let made = Self.inkBoxes(
             regions: regions, plan: plan, pageIndex: pageIndex, geometry: geometry,
             placed: isPlacedOnItsPage, page: page, clip: page.intersection(bounds),
-            selectedIDs: selectedIDs, tags: tags, map: pdfNormalizedToOverlay)
+            selectedIDs: selectedIDs, tags: tags, shown: shown, map: pdfNormalizedToOverlay)
         noteFillCheck(made.check)
         // Perf: skip boxes entirely outside the dirty rect. The margin covers
         // the shadow (20 overlay points), and whichever reaches further of a
@@ -43,7 +45,8 @@ extension RedactionOverlayView {
         let moving: Set<UUID> = isDraggingExistingRegion ? selectedIDs : []
         return Self.inkSteps(boxes: boxes, selectionCount: selectedIDs.count,
                              handlesActive: resizeHandlesActive, moving: moving,
-                             settings: .current, fingerScale: fingerScale, page: bounds, handleScale: handleScale)
+                             settings: .current, fingerScale: fingerScale, page: bounds, handleScale: handleScale,
+                             geometry: geometry)
     }
 
     /// Draws one step of the marks of drawing and choosing (the band, the

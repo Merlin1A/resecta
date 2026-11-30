@@ -5,9 +5,10 @@ Must go red: ResectaAppTests/BoxLayerSpecTests layers(); ResectaAppTests/BoxLaye
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/BoxLayers.swift b/Sources/ResectaApp/Overlay/BoxLayers.swift
+index c7175668c..132cad9f8 100644
 --- a/Sources/ResectaApp/Overlay/BoxLayers.swift
 +++ b/Sources/ResectaApp/Overlay/BoxLayers.swift
-@@ -146,7 +146,7 @@
+@@ -172,7 +172,7 @@ nonisolated enum BoxLayers {
                      // and the lift's shadow.
                      specs.append(LayerSpec(
                          key: key, group: group, kind: .fill,
@@ -15,4 +16,4 @@ diff --git a/Sources/ResectaApp/Overlay/BoxLayers.swift b/Sources/ResectaApp/Ove
 +                        frame: rect,
                          fill: opaque(step.tone), opacity: step.tone.alpha,
                          shadow: ShadowSpec(color: liftShadow, blur: liftShadowBlur * f,
-                                            offset: CGSize(width: 0, height: liftShadowDrop * f))))
+                                            offset: step.liftShadowOffset

@@ -75,7 +75,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         drawBoxes([boxA, boxB])
         tap(CGPoint(x: boxA.midX, y: boxA.midY))
         sleep(1)
-        XCTAssertTrue(try pinchToZoom(above: page), "the pinch zooms the page")
+        XCTAssertTrue(try CanvasPinch.toZoom(in: app, above: page) { try probe().isBackground($0) }, "the pinch zooms the page")
         // Both lines are teal: A is read in the left half of the canvas, B in
         // the right, clear of the bars' teal glyphs.
         let canvas = canvasArea()
@@ -106,7 +106,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         drawBoxes([box])
         tap(CGPoint(x: box.midX, y: box.midY))
         sleep(1)
-        XCTAssertTrue(try pinchToZoom(above: page), "the pinch zooms the page")
+        XCTAssertTrue(try CanvasPinch.toZoom(in: app, above: page) { try probe().isBackground($0) }, "the pinch zooms the page")
         let zoomed = try probe()
         let b = try XCTUnwrap(zoomed.tintBounds(.teal, in: canvasArea()), "the selected box at zoom")
         point(CGPoint(x: b.midX, y: b.midY)).doubleTap()
@@ -126,7 +126,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         drawBoxes([box])
         tap(CGPoint(x: box.midX, y: box.midY))
         sleep(1)
-        XCTAssertTrue(try pinchToZoom(above: page), "the pinch zooms the page")
+        XCTAssertTrue(try CanvasPinch.toZoom(in: app, above: page) { try probe().isBackground($0) }, "the pinch zooms the page")
         let zoomed = try probe()
         XCTAssertNotNil(zoomed.tintBounds(.teal, in: CGRect(origin: .zero, size: window.frame.size)), "the selected box at zoom")
         throw XCTSkip("The line's thickness is read with the pixel probe's line thickness read, which this probe does not have yet.")
@@ -136,7 +136,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         launchMultipage(extra: ["--searchQuery=Amount"])
         let page = try fitPage()
         let above = CGPoint(x: page.midX, y: page.minY - 8)
-        XCTAssertTrue(try pinchToZoom(above: page), "the pinch zooms the page")
+        XCTAssertTrue(try CanvasPinch.toZoom(in: app, above: page) { try probe().isBackground($0) }, "the pinch zooms the page")
         app.buttons["searchRedact"].tap()
         let dismiss = app.buttons["searchDismissButton"].firstMatch
         XCTAssertTrue(dismiss.waitForExistence(timeout: 15), "the search sheet opened")
@@ -628,8 +628,6 @@ private extension CanvasGeometryUITests {
         let dismiss = app.buttons["searchDismissButton"]
         if dismiss.waitForExistence(timeout: 10) { dismiss.tap() }
         _ = dismiss.waitForNonExistence(timeout: 10)
-        let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Text layer detected'")).firstMatch
-        if toast.waitForExistence(timeout: 4) { _ = toast.waitForNonExistence(timeout: 20) }
         sleep(2)
         let page = try XCTUnwrap(try probe().fitPage(), "the page at fit is measurable")
         return Stack(page: page)
@@ -639,8 +637,6 @@ private extension CanvasGeometryUITests {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"] + extra
         app.launch()
         XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 60), "the editor never appeared")
-        let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Text layer detected'")).firstMatch
-        if toast.waitForExistence(timeout: 4) { _ = toast.waitForNonExistence(timeout: 20) }
         sleep(1)
     }
 
@@ -717,19 +713,6 @@ private extension CanvasGeometryUITests {
         sleep(1)
         tap(CGPoint(x: window.frame.width - 16, y: inside.y))
         sleep(1)
-    }
-
-    /// Pinch PDFKit's scroll view (the tallest) 2x, proven by the canvas
-    /// background just above the fit page turning page-white.
-    nonisolated func pinchToZoom(above page: CGRect) throws -> Bool {
-        let probePoint = CGPoint(x: page.midX, y: page.minY - 8)
-        let canvas = app.scrollViews.allElementsBoundByIndex.max { $0.frame.height < $1.frame.height } ?? app.scrollViews.firstMatch
-        for _ in 1...2 {
-            canvas.pinch(withScale: 2.0, velocity: 1.0)
-            sleep(3)
-            if try !probe().isBackground(probePoint) { return true }
-        }
-        return false
     }
 
     nonisolated func openOverflow() {

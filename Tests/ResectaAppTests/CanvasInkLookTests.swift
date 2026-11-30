@@ -1,5 +1,6 @@
 import Testing
 import UIKit
+@testable import RedactionEngine
 @testable import ResectaApp
 
 // The canvas's resize handles and corner dots: the tokens they are drawn
@@ -267,5 +268,29 @@ struct CanvasInkLookTests {
             #expect(count == 1, "\(name) is read once under Overlay/, not \(count) times")
             #expect(ink[reader..<readerEnd].contains(name), "\(name) is read inside CanvasDisplaySettings")
         }
+    }
+
+    @Test("A found box selected alone: its line, keyline and handles on its start; its veil, faint edge and edge keyline still on its paint")
+    func theExceptionsSteps() throws {
+        let paint = CGRect(x: 90, y: 95, width: 140, height: 30)
+        let own = CGRect(x: 100, y: 100, width: 120, height: 20)
+        let start = CGRect(x: 95, y: 98, width: 132, height: 25)
+        let id = UUID()
+        let region = RedactionRegion(id: id, normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.05),
+                                     source: .searchMatch(term: "found"), textAnchored: true)
+        // The box maker stands the box on the rectangle it is handed to show.
+        let made = RedactionOverlayView.inkBoxes(
+            regions: [region], plan: nil, pageIndex: 0, geometry: .testUnturned, placed: false, page: .zero,
+            clip: .zero, selectedIDs: [id], tags: [:], shown: [id: start], map: { _ in own })
+        #expect(made.boxes.map(\.tight) == [start])
+        let atStart = Self.steps([InkBox(id: id, tight: start, fill: [paint], isSelected: true)])
+        let onOwn = Self.steps([InkBox(id: id, tight: own, fill: [paint], isSelected: true)])
+        let painted: [InkStep.Layer] = [.edgeKeyline, .veil, .edge]
+        #expect(atStart.filter { painted.contains($0.layer) } == onOwn.filter { painted.contains($0.layer) },
+                "the paint's steps are unchanged")
+        #expect(atStart.first { $0.layer == .line }?.rects == [start], "the line on the start")
+        #expect(atStart.first { $0.layer == .keyline }?.rects == [Self.out(start, 1.6)], "its keyline 1.6 out")
+        #expect(atStart.first { $0.layer == .handles }?.rects.count == RedactionOverlayView.handleCentres(for: start).count,
+                "the handles on the start")
     }
 }

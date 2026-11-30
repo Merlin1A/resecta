@@ -13,7 +13,7 @@ import XCTest
 nonisolated struct CanvasPixelProbe {
 
     enum Tint {
-        case red, blue, green, teal, veil, tagFill, inkLine
+        case red, blue, green, teal, softTeal, veil, tagFill, inkLine
 
         func matches(_ r: Int, _ g: Int, _ b: Int) -> Bool {
             switch self {
@@ -23,6 +23,11 @@ nonisolated struct CanvasPixelProbe {
             // The brand teal of an active tool glyph (ResultWalkUITests' ring rule).
             // Page teal (11, 100, 111) passes it too: every box's line.
             case .teal: return b - r > 50 && g - r > 50 && r < 90 && (70...175).contains(g) && (80...190).contains(b)
+            // A box's teal line however soft: the hue alone, at any lightness
+            // short of paper. A line drawn into a bitmap and scaled up 6 x is
+            // no darker than 137, 173, 176 at its middle, which `.teal` misses;
+            // the veil (213, 215, 217) and grey ink never pass.
+            case .softTeal: return b - r > 25 && g - r > 20 && max(r, g, b) < 235
             // The veil over white is 213, 215, 217.
             case .veil: return [r, g, b].allSatisfy { (205...224).contains($0) } && max(r, g, b) - min(r, g, b) <= 8
             // A tag's opaque ink fill, 20, 34, 43; black text never matches.

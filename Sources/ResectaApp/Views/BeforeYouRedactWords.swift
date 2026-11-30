@@ -1,9 +1,9 @@
 import Foundation
 import RedactionEngine
 
-// The stop's own words: its name line and its "not reached" and "searched in
-// part" rows. The rows for the other reasons are the Search sheet's lines,
-// given by its own words; until they are wired the stop's case is not returned.
+// The stop's own words: its name line and a row for every reason. A typed or
+// pattern search's row is the Search sheet's line for that reason, word for
+// word; a Scan's and a mixed group's change only the verb.
 
 extension BeforeYouRedactWords {
 
@@ -12,7 +12,7 @@ extension BeforeYouRedactWords {
             let line = StopWords.nameLine(names, withOptions: withOptions, allUnits: allUnits)
             return NotSearchedListContent.NameLine(shown: line, spoken: line)
         },
-        row: { group, names in StopWords.row(group, names: names) ?? "" })
+        row: { group, names in StopWords.row(group, names: names) })
 }
 
 enum StopWords {
@@ -71,38 +71,72 @@ enum StopWords {
         }
     }
 
-    // MARK: - The stop's own rows
+    // MARK: - The stop's rows
 
-    /// The row for "not reached" and "searched in part"; nil for the reasons
-    /// whose rows are the Search sheet's lines.
-    static func row(_ group: RedactStop.Group, names: [RedactStopUnit]) -> String? {
+    /// The row for every reason, for a group that names searches, a Scan, or
+    /// both. Pages follow the strings table's rule: a run of three or more
+    /// as "3–9".
+    static func row(_ group: RedactStop.Group, names: [RedactStopUnit]) -> String {
         let scans = names.contains { $0.kind == .scan }
         let searches = names.contains { $0.kind != .scan }
-        let oneBased = group.pages.map { $0 + 1 }
-        // The strings table's page rule: a run of three or more as "3–9".
-        let pageList = list(VerificationResultsView.pageRanges(group.pages.sorted()))
-        let one = oneBased.count == 1
+        let mixed = scans && searches
+        let pages = list(VerificationResultsView.pageRanges(group.pages.sorted()))
+        let one = group.pages.count == 1
+        // The verb of a negative row: Search before Scan, "or" in the negative.
+        let not = mixed ? "searched or scanned" : scans ? "scanned" : "searched"
+        let page = one ? "Page \(pages)" : "Pages \(pages)"
+        let onPage = one ? "page \(pages)" : "pages \(pages)"
+        let was = one ? "was" : "were"
+        let has = one ? "has" : "have"
+        let itWas = one ? "it was" : "they were"
+        let it = one ? "it" : "them"
         switch group.reason {
         case .searchedInPart:
-            guard let page = oneBased.first else { return nil }
-            let verb = scans && searches ? "searched and scanned" : scans ? "scanned" : "searched"
-            return "Page \(page) was \(verb) in part."
+            let verb = mixed ? "searched and scanned" : scans ? "scanned" : "searched"
+            return "Page \(group.pages.sorted().first.map { $0 + 1 } ?? 0) was \(verb) in part."
         case .line(.notReached):
-            let verb = scans && searches ? "searched and scanned" : scans ? "scanned" : "searched"
-            let subject = scans && searches ? "the search and the Scan" : scans ? "the Scan" : "the search"
-            let they = scans && searches ? "they" : "it"
-            let limit = scans && searches ? "their limit" : "its limit"
+            let subject = mixed ? "the search and the Scan" : scans ? "the Scan" : "the search"
+            let they = mixed ? "they" : "it"
             let cause: String
             switch group.notReachedEnding {
-            case .stopped?: cause = "\(subject) stopped before \(they) reached"
-            case .atResultLimit?: cause = "\(subject) reached \(limit) of 1,000 results before \(they) reached"
-            case .differs?, nil: cause = "\(subject) ended before \(they) reached"
+            case .stopped?: cause = "\(subject) stopped before \(they) reached \(it)"
+            case .atResultLimit?: cause = "\(subject) reached \(mixed ? "their" : "its") limit of 1,000 results first"
+            case .differs?, nil: cause = "\(subject) ended before \(they) reached \(it)"
             }
+            return "\(page) \(was) not \(not), because \(cause)."
+        case .line(.couldNotBeOpened):
+            return "\(page) could not be opened, so \(itWas) not \(not)."
+        case .line(.recognitionFailed):
+            return "Text recognition could not read \(onPage), so \(itWas) not \(not)."
+        case .line(.recognitionFoundNoText):
             return one
-                ? "Page \(pageList) was not \(verb), because \(cause) it."
-                : "Pages \(pageList) were not \(verb), because \(cause) them."
-        case .line:
-            return nil
+                ? "Text recognition found no text on \(onPage), but the page may not be blank. Check it by eye."
+                : "Text recognition found no text on \(onPage), but the pages may not be blank. Check them by eye."
+        case .line(.tooLarge):
+            return "\(page) \(was) too large for text recognition, so \(itWas) not \(not)."
+        case .line(.recognitionOff):
+            return "\(page) \(has) little or no typed text and \(was) not \(not), because Include OCR Pages was off."
+        case .line(.picturesNotRead(let cause)):
+            switch cause {
+            case .recognitionOff:
+                return "The pictures on \(onPage) were not \(not), because Include OCR Pages was off."
+            case .recognitionFailed:
+                return "The pictures on \(onPage) were not \(not), because text recognition could not read "
+                    + (one ? "the page." : "those pages.")
+            case .recognitionFoundNoText:
+                return "Text recognition found no text in the pictures on \(onPage), but they may still hold text. Check them by eye."
+            case .tooLarge:
+                return "The pictures on \(onPage) were not \(not), because "
+                    + (one ? "the page was" : "the pages were") + " too large for text recognition."
+            case .notReported:
+                return "The pictures on \(onPage) have no record of being \(not). Check them by eye."
+            }
+        case .line(.patternTimedOut):
+            let part = mixed ? "searched and scanned" : scans ? "scanned" : "searched"
+            let who = mixed ? "the search and a custom term in the Scan" : scans ? "a custom term" : "the search"
+            return "\(page) \(was) \(part) in part, because \(who) ran out of time there."
+        case .line(.noReport):
+            return "\(page) \(has) no record of being \(not). Check \(it) by eye."
         }
     }
 }

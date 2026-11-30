@@ -5,10 +5,11 @@ Must go red: ResectaAppTests/ScreenLinkTests liftAtRest()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
+index 18df415a5..674870a5d 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
-@@ -154,7 +154,10 @@ extension RedactionOverlayView {
-         handleScale: CGFloat = 1
+@@ -158,7 +158,10 @@ extension RedactionOverlayView {
+         handleScale: CGFloat = 1, geometry: RunRecord.PageGeometry? = nil
      ) -> [InkStep] {
          let resting = boxes.filter { !moving.contains($0.id) }
 -        let lifted = boxes.filter { moving.contains($0.id) }

@@ -297,7 +297,7 @@ struct OutputRecheck: Sendable {
             }
             observation.counts[requestIndex] = RecheckObservation.Count(
                 remaining: remaining,
-                hitCap: matches.count >= DocumentSearcher.maxResults,
+                hitCap: matches.count >= DocumentSearcher.resultCap,
                 perTerm: perTerm,
                 rejected: rejection.value,
                 timedOut: timeout.value,

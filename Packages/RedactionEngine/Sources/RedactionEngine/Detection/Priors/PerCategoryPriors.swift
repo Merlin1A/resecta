@@ -4,7 +4,7 @@ import Foundation
 // Sendable value type. Priors update on triage accept/reject (never during
 // detection). Passed by value.
 //
-// G10 hardening invariants (defend against prior poisoning on adversarial
+// Hardening invariants (defend against prior poisoning on adversarial
 // streams):
 //   • α ≥ 1.0 floor (never let the accept arm collapse to zero).
 //   • α + β ≤ 50 ESS cap (scaled proportionally when exceeded; prevents a
@@ -56,7 +56,7 @@ public struct PerCategoryPriors: Sendable, Equatable {
     }
 
     /// Return a new priors value with the decision applied to the given
-    /// category. Enforces all G10 invariants.
+    /// category. Enforces all the hardening invariants above.
     public func updated(category: PIICategory, decision: Decision) -> PerCategoryPriors {
         var current = byCategory[category] ?? .initial
         let dir: Int8 = decision == .accepted ? 1 : -1

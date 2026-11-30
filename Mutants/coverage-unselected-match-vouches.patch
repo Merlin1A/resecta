@@ -1,0 +1,19 @@
+Property: A match the user left unselected speaks for no search-placed box in the coverage check's neighbour excuse or drifted test.
+Area: the coverage check's excuses
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter RegionCoverageUnselectedTests
+Must go red: RedactionEngineTests/RegionCoverageUnselectedTests tightLinesUntickedPhone; RedactionEngineTests/RegionCoverageUnselectedTests unselectedResultOnTheRequest
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index ac3e778f..009459f7 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -110,7 +110,7 @@ struct RegionCoverage: Sendable {
+     /// or keeps it from reading as drifted; a manual or face box records no
+     /// term and any match it covers speaks for it.
+     static func vouches(_ match: PageMatch, for region: RedactionRegion) -> Bool {
+-        isSearchPlaced(region) ? placed(region, forTerm: match.term) && !match.unselected : true
++        isSearchPlaced(region) ? placed(region, forTerm: match.term) /* mutant: an unselected match vouches */ : true
+     }
+ 
+     /// Marks, one to one, the re-run matches the request's unselected Scan

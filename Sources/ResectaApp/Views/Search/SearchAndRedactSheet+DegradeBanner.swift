@@ -43,7 +43,7 @@ extension SearchAndRedactSheet {
     @ViewBuilder
     func rowRationaleSheet(rowID: UUID) -> some View {
         if let result = searchState.results.first(where: { $0.id == rowID }) {
-            MatchRationaleSheet(result: result)
+            MatchRationaleSheet(result: result, captureMonitor: captureMonitor)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         } else {

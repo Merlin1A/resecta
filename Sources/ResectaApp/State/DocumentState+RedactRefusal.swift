@@ -39,10 +39,10 @@ extension DocumentState {
         }
     }
 
-    /// Whether the stop at Redact is returned. Off until the stop's sheet is
-    /// drawn: a refusal with nothing on screen would leave a Redact tap
-    /// silent. The sheet's own change turns it on.
-    static let pagesNotReadReturned = false
+    /// Whether the stop at Redact is returned. On: the editor's sheet slot
+    /// shows the stop's sheet for the case, with a row for every reason, and
+    /// keeps the session it parks in a slot of its own.
+    static let pagesNotReadReturned = true
 
     /// The one order of the refusals: the selected matches, the missing
     /// regions, a run that cannot start, then the cases that need an answer,

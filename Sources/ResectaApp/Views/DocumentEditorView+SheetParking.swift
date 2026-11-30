@@ -77,15 +77,36 @@ extension DocumentEditorView {
     /// results and selections intact, flagged so the sheet's teardown
     /// spares it; a rationale sheet is simply dropped.
     func parkEditorSheet() {
-        if sheetSlotShowsStop {
-            // The stop goes as a Cancel; a Search it parked is left to the
-            // restore of whatever parks the slot now.
-            stopParkedSearch = false
+        Self.parkSlot(stopAwaits: sheetSlotShowsStop, redactionState: redactionState,
+                      document: documentState.sourceDocumentToken,
+                      parked: &parkedEditorSearch, stopParked: &stopParkedSession) {
             Self.applyStopAnswer(.cancel, documentState: documentState, redactionState: redactionState,
                                  coordinator: coordinator, documentOverride: documentOverride)
-        } else if redactionState.activeSearch != nil {
-            _ = Self.parkSearchSession(redactionState, document: documentState.sourceDocumentToken,
-                                       parked: &parkedEditorSearch)
+        }
+    }
+
+    /// The park as a pure step over the two slots. A stop awaiting its
+    /// answer goes as a Cancel. When the stop was shown, the session it
+    /// holds moves to `parked`, so this park's own restore brings it back.
+    /// When the stop waited under a Search session, that session is parked
+    /// in `parked` and the stop's own stays in its slot until the slot is
+    /// free. With no stop, a Search session up is parked, or a rationale
+    /// sheet is dropped.
+    static func parkSlot(stopAwaits: Bool, redactionState: RedactionState, document: UUID,
+                         parked: inout SearchState?, stopParked: inout SearchState?,
+                         answerCancel: () -> Void) {
+        if stopAwaits {
+            answerCancel()
+            guard redactionState.activeSearch != nil else {
+                if parked == nil, let held = stopParked {
+                    stopParked = nil
+                    parked = held
+                }
+                return
+            }
+        }
+        if redactionState.activeSearch != nil {
+            _ = parkSearchSession(redactionState, document: document, parked: &parked)
         } else if redactionState.pendingCanvasRationaleRequest != nil {
             redactionState.pendingCanvasRationaleRequest = nil
         }
@@ -93,15 +114,25 @@ extension DocumentEditorView {
 
     /// Park the Search session that is up, whole: kept in `parked`, its
     /// results and selections intact, flagged so the sheet's teardown spares
-    /// it, and taken out of the slot. False when no session is up.
+    /// it, and taken out of the slot. False when no session is up, or when
+    /// `parked` already holds one: a session is never parked over another,
+    /// which would leave the first parked and never ended.
     static func parkSearchSession(_ redactionState: RedactionState, document: UUID,
                                   parked: inout SearchState?) -> Bool {
-        guard let search = redactionState.activeSearch else { return false }
+        guard parked == nil, let search = redactionState.activeSearch else { return false }
         search.parkedForHomeClose = true
         search.parkedDocument = document
         parked = search
         redactionState.activeSearch = nil
         return true
+    }
+
+    /// End a parked session and empty its slot; nothing when it is empty.
+    static func dropParked(_ slot: inout SearchState?) {
+        guard let parked = slot else { return }
+        slot = nil
+        parked.parkedForHomeClose = false
+        parked.cancelSearchWithoutAwait()
     }
 
     /// Re-present a search session parked for the dialog when it went down
@@ -111,6 +142,12 @@ extension DocumentEditorView {
     func restoreParkedSearchIfNeeded() {
         guard let parked = parkedEditorSearch else { return }
         parkedEditorSearch = nil
+        restoreParked(parked)
+    }
+
+    /// A session taken out of its slot comes back into the sheet slot, or
+    /// goes down when it cannot.
+    func restoreParked(_ parked: SearchState) {
         parked.parkedForHomeClose = false
         guard Self.homeCloseShouldRestoreSearch(
             sheetPresented: editorSheetIsPresented, phaseKind: documentState.phaseKind,

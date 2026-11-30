@@ -33,6 +33,8 @@ struct CustomTermsView: View {
     /// from Settings, never an environment read in a view that re-lays-out
     /// during the sheet's dismissal.
     let toastManager: ToastQueueManager
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
 
     @State private var newAlwaysPattern: String = ""
     @State private var newAlwaysIsRegex: Bool = false
@@ -74,6 +76,7 @@ struct CustomTermsView: View {
         } message: {
             Text("Every always-flag and never-flag term is deleted from this device. Saved Regexes and other settings are not affected.")
         }
+        .shieldedSheetContent(monitor: captureMonitor)
     }
 
     // MARK: - Delete All

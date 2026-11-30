@@ -1,0 +1,19 @@
+Property: With Add to Selection on, a found box selected alone is shown on its own rectangle, with its dots. Here it is shown on its start.
+Area: the selected found box's shown rectangle (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SelectedFoundBoxShownRectTests
+Must go red: ResectaAppTests/SelectedFoundBoxShownRectTests addToSelectionIsNotTheException
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 02a410842..3fa2c97a6 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -356,7 +356,7 @@ extension RedactionOverlayView {
+     /// read, stands on its own rectangle.
+     func shownRect(for region: RedactionRegion) -> CGRect {
+         let own = pdfNormalizedToOverlay(region.normalizedRect)
+-        guard !isMultiSelectActive, selectedID == region.id, FirstEdit.applies(to: region),
++        guard selectedID == region.id, FirstEdit.applies(to: region),
+               let start = startReader(region.id) else { return own }
+         return pdfNormalizedToOverlay(start.share)
+     }

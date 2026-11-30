@@ -37,13 +37,12 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
-    /// Launches the multipage document and waits for the import's own
-    /// message to clear, so the next message is the one under test.
+    /// Launches the multipage document. A document's arrival raises no
+    /// message, so the next message is the one under test.
     private func launchEditor(_ extra: [String] = []) {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"] + extra
         app.launch()
         XCTAssertTrue(app.buttons["pageNavMarkWholePage"].waitForExistence(timeout: 30), "The page bar never appeared.")
-        XCTAssertTrue(labelled("Text layer detected").waitForNonExistence(timeout: 20), "The import message never cleared.")
     }
 
     /// Two boxes on page 1 (the whole page marked, one drawn), both
@@ -156,15 +155,35 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         let strip = element("compactFloatStrip")
         let window = app.windows.firstMatch
         var sheetUp: Bool { dismiss.exists || strip.exists }
-        for _ in 0..<4 where sheetUp {
+        // The notice is a plain receipt: it lives 1 s plus 0.5 s a word, 4 s
+        // for its 6 words. It is looked for straight after each drag, before
+        // the sheet is queried again: asking whether the sheet was still up
+        // after it closed took the first look to 4.2-4.9 s after the closing
+        // drag, and to 5.77 s in one run, after the notice had gone.
+        let notice = labelled("Search closed")
+        var drags = 0
+        while drags < 4, !notice.exists, sheetUp {
+            drags += 1
             let top = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: strip.exists ? 0.86 : 0.45))
             top.press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.995)))
-            sleep(1)
+            if notice.waitForExistence(timeout: 1.5) { break }
         }
-        XCTAssertFalse(sheetUp, "A drag down did not close Search.")
-        let notice = labelled("Search closed")
-        XCTAssertTrue(notice.waitForExistence(timeout: 10), "Closing Search dropped its notice.")
+        // A notice posted a little after the last drag is still seen: its
+        // life starts once it is drawn.
+        let shown = notice.waitForExistence(timeout: 2)
+        guard shown else {
+            XCTAssertFalse(sheetUp, "A drag down did not close Search.")
+            XCTFail("Closing Search dropped its notice.")
+            return
+        }
+        // It slides in first, as the warning in test 4 does, and the sheet may
+        // still be closing over it: hittable within 2 s, inside its life.
+        let deadline = Date().addingTimeInterval(2)
+        while !notice.isHittable, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.25)
+        }
         XCTAssertTrue(notice.isHittable, "The notice is not drawn in the editor.")
+        XCTAssertFalse(sheetUp, "A drag down did not close Search.")
     }
 
     // 6
@@ -214,8 +233,7 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["pageNavMarkWholePage"].waitForExistence(timeout: 30), "The page bar never appeared.")
         XCTAssertGreaterThan(counter.frame.height, 40, "The largest text size did not take.")
-        // It may wait behind the import's own message: read the receipt while
-        // its words are the truncation's.
+        // Read the receipt while its words are the truncation's.
         let words = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Search results truncated")).firstMatch
         XCTAssertTrue(words.waitForExistence(timeout: 30), "The truncation message never showed.")
         let receipt = element("toastMessage")
@@ -243,9 +261,11 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         app.launch()
         let field = app.textFields["Search text"]
         XCTAssertTrue(field.waitForExistence(timeout: 30), "Search never opened.")
+        // The image note is drawn in the editor's band, not queued as a
+        // message, so it holds back no warning; with Search at its large
+        // height the band is hidden.
         let imageNote = labelled("Image pages are read")
-        _ = imageNote.waitForExistence(timeout: 10)
-        XCTAssertTrue(imageNote.waitForNonExistence(timeout: 30), "The image import's message never cleared.")
+        XCTAssertFalse(imageNote.exists && imageNote.isHittable, "The image note shows over Search at its large height.")
         let options = app.buttons["Options"].firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 10), "Search's options are missing.")
         options.tap()

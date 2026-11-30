@@ -13,7 +13,8 @@ extension RedactionOverlayView {
     // MARK: - Resize
 
     /// Begin a resize on the selected region's `handle`: the rect it starts
-    /// from is the drag's anchor and the cancel's restore.
+    /// from is the cancel's restore, and the drag's anchor unless the region
+    /// takes a first-edit start at the start slop.
     func beginResize(_ handle: ResizeHandle, at point: CGPoint) {
         activeResizeHandle = handle
         preResizeNormalizedRect = selectedID.flatMap { id in regions.first { $0.id == id }?.normalizedRect }
@@ -28,10 +29,15 @@ extension RedactionOverlayView {
     /// edges that now move, and the size floor holds after it, on those
     /// axes only.
     func updateSelectedRegionForResize(handle: ResizeHandle, to point: CGPoint) {
+        let crossing = !hasPassedStartSlop
         guard passStartSlop(to: point), let selectedID,
               let idx = regions.firstIndex(where: { $0.id == selectedID }),
-              let start = preResizeNormalizedRect, let touchDown = dragStartPoint
+              let restore = preResizeNormalizedRect, let touchDown = dragStartPoint
         else { return }
+        if crossing { takeFirstEditStarts(for: [selectedID]) }
+        // A first edit anchors on the box's start; the rect the resize began
+        // with stays the cancel's restore.
+        let start = firstEditStarts[selectedID] ?? restore
 
         let startRect = pdfNormalizedToOverlay(start)
         let grabbed = Self.handlePoint(handle, in: startRect)
@@ -342,17 +348,30 @@ extension RedactionOverlayView {
         return best.map { .region($0.id) }
     }
 
+    /// The rectangle a box's line, handles and touch area stand on, overlay
+    /// points. The only selected box, with Add to Selection off, whose first
+    /// edit starts from its start (`FirstEdit.applies(to:)`) stands on that
+    /// start, so what is grabbed is where the edit starts and nothing steps
+    /// when the drag begins. Every other box, and one whose start cannot be
+    /// read, stands on its own rectangle.
+    func shownRect(for region: RedactionRegion) -> CGRect {
+        let own = pdfNormalizedToOverlay(region.normalizedRect)
+        guard !isMultiSelectActive, selectedID == region.id, FirstEdit.applies(to: region),
+              let start = startReader(region.id) else { return own }
+        return pdfNormalizedToOverlay(start.share)
+    }
+
     /// The touch's target on this overlay: `handles` false asks for a
     /// region only (the menu, hover, the canvas tap).
     func hitTarget(at point: CGPoint, handles: Bool) -> CanvasHitTarget? {
         let selected: (id: UUID, rect: CGRect)? = handles && resizeHandlesActive
             ? selectedID.flatMap { id in
-                regions.first { $0.id == id }.map { (id, pdfNormalizedToOverlay($0.normalizedRect)) }
+                regions.first { $0.id == id }.map { (id, shownRect(for: $0)) }
             }
             : nil
         return Self.resolveHitTarget(
             at: point,
-            regions: regions.map { ($0.id, pdfNormalizedToOverlay($0.normalizedRect)) },
+            regions: regions.map { ($0.id, shownRect(for: $0)) },
             selected: selected,
             halo: 8 * fingerScale,
             handleSize: ResectaTokens.TouchTarget.minimum * fingerScale,

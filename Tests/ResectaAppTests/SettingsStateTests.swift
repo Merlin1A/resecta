@@ -283,10 +283,13 @@ final class SettingsStateTests {
         #expect(view.contains("get: { settingsState.boxesAcrossColumn }"))
         // The screen reads the settings state; the run takes the switch from
         // its snapshot of the settings state (the pipeline's snapshot, the
-        // plan made from it). Each reads the property, and only the settings
-        // state names the key.
+        // plan made from it), and the editor's kept plan from the settings
+        // state, as the run makes it. The keyboard nudge's plan reads the
+        // switch from the settings state too. Each reads the property, and
+        // only the settings state names the key.
         #expect(Set(readers) == ["SettingsState.swift", "SettingsView.swift",
-                                 "PipelineCoordinator.swift", "RunInputs.swift"])
+                                 "PipelineCoordinator.swift", "RunInputs.swift", "PDFViewCoordinator.swift",
+                                 "DocumentEditorKeyboard.swift"])
         #expect(keyReaders == ["SettingsState.swift"])
     }
 }

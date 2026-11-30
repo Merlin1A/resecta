@@ -51,15 +51,21 @@ struct BoxLayerHostTests {
     }
 
     /// A canvas placed by PDFKit on a one-page Letter document, in a window,
-    /// with the coordinator keeping plans as the editor does.
-    static func placed(_ regions: [RedactionRegion], selected: Set<UUID>, suite: String) throws -> Canvas {
-        let data = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize)).pdfData { $0.beginPage() }
-        let document = try #require(PDFDocument(data: data))
+    /// with the coordinator keeping plans as the editor does. With no
+    /// `documentState` the document is a blank page; with one, its document
+    /// and the page reads it holds.
+    static func placed(_ regions: [RedactionRegion], selected: Set<UUID>, suite: String,
+                       documentState given: DocumentState? = nil) throws -> Canvas {
+        let documentState: DocumentState
+        if let given { documentState = given } else {
+            let data = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize)).pdfData { $0.beginPage() }
+            documentState = DocumentState()
+            documentState.sourceDocument = try #require(PDFDocument(data: data))
+        }
+        let document = try #require(documentState.sourceDocument)
         let state = RedactionState()
         for r in regions { state.addRegion(r, page: 0, undoManager: nil) }
         state.selectedRegionIDs = selected
-        let documentState = DocumentState()
-        documentState.sourceDocument = document
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         let settings = SettingsState(defaults: defaults)
@@ -331,9 +337,10 @@ struct BoxLayerHostTests {
 
     @Test("c9: a touch on which another box's plan box changes, as when a join breaks, applies that box's keys on that touch")
     func breakingAJoinAppliesTheOther() throws {
-        // The canvas's plan reads no page text, so no plan box on it holds
-        // two regions; the change a broken join makes to the other member's
-        // plan box is given by a scripted source.
+        // A blank page has no words, so no plan box on it holds two
+        // regions; the change a broken join makes to the other member's
+        // plan box is given by a scripted source. The join on a page with
+        // words is c9's real case, below.
         let a = Self.region(CGRect(x: 80, y: 120, width: 200, height: 120))
         let b = Self.region(CGRect(x: 80, y: 560, width: 200, height: 100))
         let c = try Self.placed([a, b], selected: [a.id], suite: "BoxLayerHostTests.c9")
@@ -360,6 +367,49 @@ struct BoxLayerHostTests {
         #expect(Self.ids(c.host.lastAppliedKeys) == [a.id.uuidString], "with its plan box unchanged, the touched box's keys alone")
         c.host.source = c.overlay
         withExtendedLifetime((c.window, source)) {}
+    }
+
+    @Test("c9, the real join: on the sample's first page, with its read held, two matches on one line share a plan box, and a first edit of one breaks the join and applies the other's keys on that touch")
+    func breakingARealJoinAppliesTheOther() async throws {
+        typealias S = FirstEditSamplePageTests
+        let pdf = try S.samplePDF()
+        // The page's read handed in before the first touch, as the run's
+        // entry hands it.
+        let documentState = try await S.documentState(pdf)
+        // The pair on one line, at the gesture table's rectangles (rows
+        // J-B-personal-* and J-B-checking-*): the page has a second
+        // "Personal", in its heading, on a line of its own.
+        let found = await S.placed(pdf, S.modes(.pair))
+        let pair = (personal: S.Rect64(minX: 31338, minY: 40124, maxX: 33613, maxY: 40783),
+                    checking: S.Rect64(minX: 33758, minY: 40124, maxX: 36224, maxY: 40783))
+        let personal = try #require(S.at(pair.personal, in: found).first,
+                                    "a box at \(pair.personal); on its line \(S.onTheLine(pair.personal, found))")
+        let checking = try #require(S.at(pair.checking, in: found).first,
+                                    "a box at \(pair.checking); on its line \(S.onTheLine(pair.checking, found))")
+        let c = try Self.placed([personal, checking], selected: [personal.id], suite: "BoxLayerHostTests.c9real",
+                                documentState: documentState)
+        // The switch as the app ships it: boxes are not joined across a column.
+        #expect(c.coordinator.settingsState?.boxesAcrossColumn == false)
+        let kept = try #require(c.state.drawnPlans[0], "a pass kept the page's plan")
+        try #require(kept.madeWithoutRead == false, "precondition: the kept plan is made with the page's read")
+        let joined = kept.boxes.filter { $0.regionIDs.contains(personal.id) || $0.regionIDs.contains(checking.id) }
+        try #require(joined.count == 1 && Set(joined[0].regionIDs) == [personal.id, checking.id],
+                     "precondition: one plan box holds both matches, not \(joined.map(\.regionIDs))")
+        let start = Self.centre(c, personal)
+        let touch = StubTouch(location: start, view: c.overlay)
+        c.overlay.touchesBegan([touch], with: nil)
+        touch.move(to: CGPoint(x: start.x - 12, y: start.y))
+        c.overlay.touchesMoved([touch], with: nil)
+        c.flush()
+        let applied = Self.ids(c.host.lastAppliedKeys)
+        #expect(applied.contains(checking.id.uuidString),
+                "the other match's keys were applied on the touch that broke the join, not only \(applied)")
+        let moved = try #require(c.state.drawnPlans[0])
+        #expect(moved.boxes.first { $0.regionIDs.contains(checking.id) }?.regionIDs == [checking.id],
+                "the first edit broke the join: the other match's plan box holds it alone")
+        c.overlay.touchesEnded([touch], with: nil)
+        c.flush()
+        withExtendedLifetime(c.window) {}
     }
 
     // MARK: - c10 to c15: groups, settings, windows

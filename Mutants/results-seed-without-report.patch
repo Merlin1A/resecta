@@ -5,20 +5,19 @@ Must go red: ResectaAppUITests/SeededStatesUITests testASeedWithoutAReportLeaves
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/App/ResectaApp.swift b/Sources/ResectaApp/App/ResectaApp.swift
-index 4f6dacb0f..4158e1c11 100644
 --- a/Sources/ResectaApp/App/ResectaApp.swift
 +++ b/Sources/ResectaApp/App/ResectaApp.swift
-@@ -544,6 +544,9 @@ struct ResectaApp: App {
-                                     if let cap = editorSeeds.runQualityCap {
-                                         ws.coordinator.dpiCap = cap
+@@ -546,6 +546,9 @@ struct ResectaApp: App {
                                      }
+                                     if editorSeeds.pagesNotRead, let pages = ws.documentState.sourceDocument?.pageCount {
+                                         DebugSeedOptions.recordRunWithRecognitionOff(pageCount: pages, in: ws.redactionState)
++                                    }
 +                                    if let count = DebugSeedOptions.parse(arguments: launchArguments).formValues {
 +                                        ws.documentState.sourceFilledFormFieldCount = count
-+                                    }
+                                     }
                                      // `--seedVerifiedReport=<name>`: the results
                                      // screen on a forged report
-                                     // (`VerificationDebugFixtures`), reached by
-@@ -562,9 +565,6 @@ struct ResectaApp: App {
+@@ -565,9 +568,6 @@ struct ResectaApp: App {
                                          // does not carry and the change deletes
                                          // nothing.
                                          let seeds = DebugSeedOptions.parse(arguments: launchArguments)
