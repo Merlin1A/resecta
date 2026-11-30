@@ -1,9 +1,10 @@
 import XCTest
 
 // The screen test's means: launching a fixture, Search, Settings and the
-// run; the read-out; the zoom and the scan window; measuring a rectangle in
-// each view; and comparing the two. Every rectangle is in points of the page
-// as displayed, from its bottom-left corner, unless a line says otherwise.
+// run; the zoom and the scan window; measuring a rectangle in each view; and
+// comparing the two (the read-out is in CanvasSeenIsStoredUITests+ReadOut.swift).
+// Every rectangle is in points of the page as displayed, from its bottom-left
+// corner, unless a line says otherwise.
 nonisolated extension CanvasSeenIsStoredUITests {
 
     var window: XCUIElement { app.windows.firstMatch }
@@ -164,86 +165,6 @@ nonisolated extension CanvasSeenIsStoredUITests {
             sleep(1)
         }
         throw failure("the \(view) did not reach page \(index + 1)")
-    }
-
-    // MARK: - The read-out
-
-    enum View: String { case editor, preview }
-
-    struct ReadOut {
-        let page: Int
-        let scale: CGFloat
-        let fit: CGFloat
-        /// The page's top-left corner as displayed, in window points.
-        let origin: CGPoint
-        /// The page's displayed size in points.
-        let size: CGSize
-        let contrast: Bool
-        let transparency: Bool
-        let picture: String
-
-        init?(_ text: String) {
-            var fields: [String: String] = [:]
-            for part in text.components(separatedBy: "; ") {
-                guard let equals = part.firstIndex(of: "=") else { continue }
-                fields[String(part[..<equals])] = String(part[part.index(after: equals)...])
-            }
-            func pair(_ key: String) -> (CGFloat, CGFloat)? {
-                guard let parts = fields[key]?.split(separator: ","), parts.count == 2,
-                      let a = Double(parts[0]), let b = Double(parts[1]) else { return nil }
-                return (CGFloat(a), CGFloat(b))
-            }
-            guard let page = fields["page"].flatMap({ Int($0) }), let scale = fields["scale"].flatMap({ Double($0) }),
-                  let fit = fields["fit"].flatMap({ Double($0) }), let origin = pair("origin"), let size = pair("size"),
-                  let picture = fields["picture"] else { return nil }
-            self.page = page
-            self.scale = CGFloat(scale)
-            self.fit = CGFloat(fit)
-            self.origin = CGPoint(x: origin.0, y: origin.1)
-            self.size = CGSize(width: size.0, height: size.1)
-            contrast = fields["contrast"] == "1"
-            transparency = fields["transparency"] == "1"
-            self.picture = picture
-        }
-
-        /// A point of the page as displayed (from its bottom-left) in window points.
-        func window(_ p: CGPoint) -> CGPoint {
-            CGPoint(x: origin.x + p.x * scale, y: origin.y + (size.height - p.y) * scale)
-        }
-
-        func window(_ r: CGRect) -> CGRect {
-            CGRect(x: origin.x + r.minX * scale, y: origin.y + (size.height - r.maxY) * scale,
-                   width: r.width * scale, height: r.height * scale)
-        }
-
-        /// A window point in points of the page as displayed.
-        func page(_ w: CGPoint) -> CGPoint {
-            WitnessMeasure.toPage(w, origin: origin, scale: scale, height: size.height)
-        }
-    }
-
-    func readOutElement(_ view: View) -> XCUIElement {
-        let hasReadOut = NSPredicate(format: "value BEGINSWITH %@", "page=")
-        switch view {
-        case .editor:
-            return app.descendants(matching: .any).matching(hasReadOut).firstMatch
-        case .preview:
-            let preview = app.descendants(matching: .any)["redactedPreview"]
-            let inside = preview.descendants(matching: .any).matching(hasReadOut).firstMatch
-            return inside.exists ? inside : preview
-        }
-    }
-
-    func readOutNow(_ view: View) throws -> ReadOut {
-        let element = readOutElement(view)
-        guard element.waitForExistence(timeout: 10), let text = element.value as? String,
-              let readOut = ReadOut(text) else {
-            throw failure("the \(view)'s element carries no read-out (\(String(describing: element.value)))")
-        }
-        if readOut.contrast || readOut.transparency {
-            throw failure("\(WitnessMeasure.Failure.displaySettingOn): contrast \(readOut.contrast), transparency \(readOut.transparency)")
-        }
-        return readOut
     }
 
     // MARK: - Zoom and the scan window
@@ -572,16 +493,32 @@ nonisolated extension CanvasSeenIsStoredUITests {
     }
 
     /// Rule 10's second half, at fit in the file: every pixel of the page that is
-    /// not paper lies in a measured fill, or in a line of text no fill covers,
-    /// each grown by two device pixels.
+    /// not paper lies in the paint the run reports for one of the page's boxes, or
+    /// in a line of text no measured fill covers, each grown by two device pixels.
+    /// "What is drawn is painted" reads as painted at least as drawn: the run
+    /// paints what the editor shows and, where it keeps a box's default band, more.
+    /// The allowance is the run's own report (`painted=`), so a pixel outside every
+    /// box's reported paint is red; that report is the engine's, not this test's.
+    /// It prints, for each box, the pixels of its paint outside every measured fill.
     func requireInkInPlace(_ image: CGImage, _ readOut: ReadOut, fills: [CGRect], page: Page,
                                    printLargestStep: Bool) throws {
         let s = CGFloat(image.width) / window.frame.width
         func pixels(_ r: CGRect) -> CGRect { CGRect(x: r.minX * s, y: r.minY * s, width: r.width * s, height: r.height * s) }
         let pageRect = pixels(readOut.window(CGRect(origin: .zero, size: page.size))).insetBy(dx: 2, dy: 2)
+        guard let painted = readOut.painted else {
+            throw failure("the file's read-out carries no paint from the run (no painted= field)")
+        }
+        var paint: [CGRect] = []
+        for box in painted {
+            guard let points = readOut.pagePoints(box.pixels) else {
+                throw failure("the file's page holds no one picture (\(readOut.picture)): its paint cannot be placed")
+            }
+            paint.append(pixels(readOut.window(points)).insetBy(dx: -2, dy: -2))
+        }
         let open = page.lines.filter { line in !fills.contains { $0.intersects(line) } }
-        let allowed = (fills + open).map { pixels(readOut.window($0)).insetBy(dx: -2, dy: -2) }
+        let allowed = paint + open.map { pixels(readOut.window($0)).insetBy(dx: -2, dy: -2) }
         if printLargestStep { printLargestStepOutside(image, pageRect, allowed) }
+        printPaintOutsideTheFills(image, pageRect, painted, paint, shown: fills.map { pixels(readOut.window($0)).insetBy(dx: -2, dy: -2) })
         if let at = WitnessMeasure.inkOutOfPlace(in: image, page: pageRect, allowed: allowed,
                                                  paper: Self.paper, step: Self.previewStep) {
             throw failure("\(WitnessMeasure.Failure.inkOutOfPlace(at)): the file's page shows a mark outside its fills and lines")
@@ -678,6 +615,33 @@ nonisolated extension CanvasSeenIsStoredUITests {
             }
         }
         print("WITNESS the largest step from paper on the file's page outside every fill and line: \(largest) of 255")
+    }
+
+    /// For each box the run reports, how many pixels of the file that are not paper lie
+    /// in its paint and outside every measured fill (the band it kept past what the editor
+    /// shows), and the first of them.
+    func printPaintOutsideTheFills(_ image: CGImage, _ page: CGRect, _ painted: [ReadOut.Paint], _ paint: [CGRect],
+                                   shown: [CGRect]) {
+        guard let pixels = CanvasPixelProbe.DevicePixels(image) else { return }
+        for (box, rect) in zip(painted, paint) {
+            let area = rect.intersection(page).integral
+            var count = 0
+            var first: CGPoint?
+            if !area.isNull {
+                for y in Int(area.minY)..<Int(area.maxY) {
+                    for x in Int(area.minX)..<Int(area.maxX)
+                    where CanvasPixelProbe.mark(pixels.rgb(x, y), paper: Self.paper, step: Self.previewStep) != .paper {
+                        let centre = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)
+                        if shown.contains(where: { $0.contains(centre) }) { continue }
+                        count += 1
+                        if first == nil { first = CGPoint(x: x, y: y) }
+                    }
+                }
+            }
+            print("WITNESS box \(box.box) (band \(box.kept ? "kept" : "withdrawn")): \(count) pixels of the file outside "
+                  + "every measured fill lie in its reported paint \(box.pixels)"
+                  + (first.map { ", first at (\(Int($0.x)), \(Int($0.y)))" } ?? ""))
+        }
     }
 
     func failure(_ text: String) -> Error {

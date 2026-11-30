@@ -111,6 +111,23 @@ struct DefaultBandNetTests {
         #expect(produced.defaultBandsWithdrawn == [RunRecord.BoxPosition(pageIndex: 2, box: 0)])
     }
 
+    #if DEBUG
+    @Test("The record's screen read-out gives each box the rectangle the producer reports, and whether its band was kept")
+    func screenPaintReadsTheReport() async throws {
+        let blank = [CGRect(x: 44, y: 41, width: 12, height: 6)]
+        for marks in [blank, blank + [CGRect(x: 120, y: 42, width: 2, height: 4)]] {
+            let painted = try await Self.run(marks: marks)
+            var produced = RunRecord.Produced()
+            produced.record(painted.result, pageIndex: 2)
+            let r = painted.reported
+            #expect(produced.screenPaint(onPage: 2) == [RunRecord.Produced.ScreenPaint(
+                box: 0, firstColumn: r.minX, firstRowFromBottom: r.minY, columns: r.maxX - r.minX, rows: r.maxY - r.minY,
+                bandWithdrawn: marks.count == 2)])
+            #expect(produced.screenPaint(onPage: 1).isEmpty)
+        }
+    }
+    #endif
+
     @Test("The box check judges a withdrawn box by the line margin the record made with its plan, and any other by its band")
     func boxCheckReadsTheWithdrawal() throws {
         let id = UUID()
