@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/OverlayDrawnPlanTests aSwitchChangeKeepsThePlansAga
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 0d5493850..146395af6 100644
+index b4f908b44..f9f96eee6 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 @@ -51,7 +51,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
      /// under the new switch, as a change of the cap does, and redraws the
      /// pages on screen, so no page stays shown as the old switch paints it.
      var switchOn: Bool = false {
--        didSet { if switchOn != oldValue { keepPlansAtTheRunQuality() } }
+-        didSet { if switchOn != oldValue { drawThePlanAgain() } }
 +        didSet { }
      }
  
-     private func keepPlansAtTheRunQuality() {
+     /// The run's refusals that drew the plan again, as far as handled

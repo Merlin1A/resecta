@@ -4,7 +4,7 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/OverlayDrawnPlanTests theViewHandsOnTheSettings
 Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
-index ddad28102..103fa7530 100644
+index fc846ec49..4b66311b7 100644
 --- a/Sources/ResectaApp/Views/PDFDocumentView.swift
 +++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
 @@ -39,7 +39,6 @@ struct PDFDocumentView: UIViewRepresentable {
@@ -22,4 +22,4 @@ index ddad28102..103fa7530 100644
 -        coordinator.settingsState = settingsState
          coordinator.qualityCap = pipelineCoordinator.dpiCap
          coordinator.chosenQuality = settingsState.exportDPI
-         // A run refused for a plan the preview had not drawn: draw it again.
+         coordinator.switchOn = settingsState.boxesAcrossColumn

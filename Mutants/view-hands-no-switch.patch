@@ -5,7 +5,7 @@ Must go red: ResectaAppTests/OverlayDrawnPlanTests theViewHandsOnTheSwitch, Rese
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
-index 58b247ccb..3c4cfee5e 100644
+index fc846ec49..ddad28102 100644
 --- a/Sources/ResectaApp/Views/PDFDocumentView.swift
 +++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
 @@ -168,7 +168,6 @@ struct PDFDocumentView: UIViewRepresentable {
@@ -13,6 +13,6 @@ index 58b247ccb..3c4cfee5e 100644
          coordinator.qualityCap = pipelineCoordinator.dpiCap
          coordinator.chosenQuality = settingsState.exportDPI
 -        coordinator.switchOn = settingsState.boxesAcrossColumn
-         coordinator.toastManager = toastManager
-         let isEditing = documentState.phaseKind == .editing
-         coordinator.updateDrawingMode(isEditing, isDrawing: isEditing && isDrawingMode)
+         // A run refused for a plan the preview had not drawn: draw it again.
+         if coordinator.lastHandledPlanRedrawRequest != documentState.planRedrawRequest {
+             coordinator.lastHandledPlanRedrawRequest = documentState.planRedrawRequest
