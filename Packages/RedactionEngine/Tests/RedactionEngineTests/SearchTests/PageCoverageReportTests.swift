@@ -283,10 +283,12 @@ struct PageCoverageReportTests {
             let scan = try #require(PDFDocument(data: try Self.scannedPage)?.page(at: 0))
             let picture = try #require(scan.thumbnail(of: CGSize(width: 1275, height: 1650), for: .cropBox).cgImageForTest)
             #if canImport(UIKit)
-            let page = try #require(NoPicturePage(image: UIImage(cgImage: picture)))
+            let page = try #require(NoPicturePage(image: UIImage(cgImage: picture),
+                                                  options: [.mediaBox: CGRect(origin: .zero, size: Self.page)]))
             #else
             let page = try #require(NoPicturePage(image: NSImage(cgImage: picture, size: Self.page)))
             #endif
+            #expect(page.bounds(for: .cropBox).size == Self.page, "the page is a Letter page, so its render is under the recognition caps")
             let document = PDFDocument()
             document.insert(page, at: 0)
             let pageText = page.string ?? ""
