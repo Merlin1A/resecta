@@ -25,9 +25,9 @@ extension PDFViewCoordinator {
     /// Post the too-small draw's notice as a toast. False when no toast
     /// queue is attached, so the overlay speaks it instead.
     @discardableResult
-    func noteRegionTooSmall() -> Bool {
+    func noteRegionTooSmall(forPage: Bool = false) -> Bool {
         guard let toastManager else { return false }
-        toastManager.post(.boxTooSmall)
+        toastManager.post(forPage ? .boxTooSmallForPage : .boxTooSmall)
         return true
     }
 
