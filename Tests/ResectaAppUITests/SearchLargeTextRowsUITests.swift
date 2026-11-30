@@ -92,6 +92,32 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(total, 3,
                                     "The fixture gives \(total) results for \"Amount\"; these cases need three.",
                                     file: file, line: line)
+        if detent == "medium" { drawBackToMedium(file: file, line: line) }
+    }
+
+    /// The medium cases launch at the medium detent, but the sheet rises
+    /// to large when the first results arrive
+    /// (`shouldRaiseDetentForArrivedResults`), so without this they read
+    /// the large detent. Once the results are in (the rise fires only on
+    /// their arrival) the sheet is drawn down by its grabber to the
+    /// medium detent, and the Dismiss button's place, in the window's
+    /// middle band, says it stands there.
+    private func drawBackToMedium(file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch
+        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "No Dismiss button on the sheet.", file: file, line: line)
+        let atMedium = {
+            dismiss.frame.minY > window.frame.height * 0.3 && dismiss.frame.minY < window.frame.height * 0.7
+        }
+        for _ in 0..<2 where !atMedium() {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+                .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+            RunLoop.current.run(until: Date().addingTimeInterval(2))
+        }
+        if !atMedium() { attachScreenshot(named: "largest-size-not-at-medium") }
+        XCTAssertTrue(atMedium(),
+                      "The sheet is not at the medium detent: Dismiss at \(dismiss.frame.minY) of \(window.frame.height).",
+                      file: file, line: line)
     }
 
     private func hittableRowCount() -> Int {
@@ -224,6 +250,26 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         }
     }
 
+    /// The page header left out at this size leaves nothing for
+    /// VoiceOver to stop on: no "Page N" text in the list, and the list's
+    /// first element starts where the first result row starts, so no
+    /// empty header element stands above it.
+    private func assertNoPageHeaderElement(file: StaticString = #filePath, line: UInt = #line) {
+        let list = searchResultsList
+        let names = list.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Page '")).count
+        let children = list.children(matching: .any).allElementsBoundByIndex
+        let report = children.prefix(4).map { "\($0.elementType.rawValue) '\($0.identifier)' '\($0.label)' y \($0.frame.minY)" }
+            .joined(separator: "; ")
+        print("LARGEST SIZE LIST CHILDREN \(report)")
+        XCTAssertEqual(names, 0, "The list names \(names) pages at this size, where the header is left out.", file: file, line: line)
+        let firstRow = rows.firstMatch
+        XCTAssertTrue(firstRow.exists && !children.isEmpty, "No result row or no list element to compare.", file: file, line: line)
+        let firstTop = children.first?.frame.minY ?? 0
+        XCTAssertLessThanOrEqual(abs(firstTop - firstRow.frame.minY), 1,
+                                 "The list's first element starts at \(firstTop), not at the first row (\(firstRow.frame.minY)): \(report).",
+                                 file: file, line: line)
+    }
+
     private func assertNoClippedText() throws {
         try app.performAccessibilityAudit(for: .textClipped)
     }
@@ -236,6 +282,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(hittable, 2, "At the large detent \(hittable) result rows are hittable; two are needed.")
         assertResultChevronsShowWithoutAScroll()
         assertTwoRowsDrawnWhole()
+        assertNoPageHeaderElement()
     }
 
     func testLargestSize_mediumDetent_oneResultRowHittable() {
