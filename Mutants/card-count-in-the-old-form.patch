@@ -5,7 +5,7 @@ Must go red: ResectaAppTests/CompactCardSaysItOnceTests counterText()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
-index e6f5f182a..63dfe827c 100644
+index 54ee7733a..90bb4a7c7 100644
 --- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
 +++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
 @@ -80,7 +80,7 @@ extension SearchAndRedactSheet {

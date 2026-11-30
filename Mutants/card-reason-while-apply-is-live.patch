@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/CompactCardSaysItOnceTests reasonAndHint()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift
-index 779f5665a..8e977219a 100644
+index 2d3d86033..4efc5d928 100644
 --- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift
 +++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift
-@@ -121,7 +121,7 @@ extension SearchAndRedactSheet {
-     /// Why Apply is dimmed, drawn under the row: only with no current
+@@ -123,7 +123,7 @@ extension SearchAndRedactSheet {
      /// match, and not from xxxLarge.
-     nonisolated static func dimmedReason(hasCurrent: Bool, size: DynamicTypeSize) -> String? {
+     nonisolated static func dimmedReason(hasCurrent: Bool, left: SearchState.WalkLeft,
+                                          size: DynamicTypeSize) -> String? {
 -        guard !hasCurrent, size < .xxxLarge else { return nil }
 +        guard size < .xxxLarge else { return nil }
-         return dimmedReasonText
+         return reasonText(left)
      }
  
