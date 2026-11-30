@@ -321,6 +321,18 @@ struct FirstEditGestureTests {
         return Rect64(minX: max(r.minX, 0), minY: max(r.minY, 0), maxX: min(r.maxX, w), maxY: min(r.maxY, h))
     }
 
+    /// The rows whose resize the table ends under the page floor
+    /// (`RedactionRegion.editFloor` of the page's side). The canvas holds a
+    /// resized side at the floor, keeping the edge it anchors: on the Letter
+    /// page the floor is 76 sixty-fourths tall. These rows' boxes are held to
+    /// the table's rectangle so grown, with the row's other three edges, and
+    /// so never smaller than the row's.
+    static let heldAtTheFloor = ["J-class-partial-1395"]
+
+    static func atTheFloor(_ r: Rect64) -> Rect64 {
+        Rect64(minX: r.minX, minY: r.maxY - 76, maxX: r.maxX, maxY: r.maxY)
+    }
+
     @Test("Every gesture row's box ends where the row says, from its start, with its anchoring, step and undo")
     func everyGestureRowFromItsStart() throws {
         let rows = try Self.table().cases.filter { $0.inputs.gesture != nil }
@@ -330,9 +342,19 @@ struct FirstEditGestureTests {
             return r.minX < page.minX || r.minY < page.minY || r.maxX > page.maxX || r.maxY > page.maxY
         }
         #expect(past.map(\.id) == Self.pastThePage, "the rows past the page")
+        let floor = (width: Double(RedactionRegion.editFloor) * Double(page.maxX),
+                     height: Double(RedactionRegion.editFloor) * Double(page.maxY))
+        #expect(floor.height > 76 && floor.height < 77, "the page floor's height is 76 sixty-fourths: \(floor.height)")
+        let underTheFloor = rows.filter {
+            let r = $0.expected.rect
+            return Double(min(r.maxX, page.maxX) - max(r.minX, page.minX)) < floor.width
+                || Double(min(r.maxY, page.maxY) - max(r.minY, page.minY)) < floor.height
+        }
+        #expect(underTheFloor.map(\.id) == Self.heldAtTheFloor, "the rows under the page floor")
         for row in rows {
             let expectedRect = Self.pastThePage.contains(row.id)
-                ? Self.onThePage(row.expected.rect, move: row.inputs.gesture?.type == "move") : row.expected.rect
+                ? Self.onThePage(row.expected.rect, move: row.inputs.gesture?.type == "move")
+                : Self.heldAtTheFloor.contains(row.id) ? Self.atTheFloor(row.expected.rect) : row.expected.rect
             let (id, c) = try runGesture(row)
             // After the lift the canvas shows the stored box: no configure
             // follows a drag that wrote nothing.

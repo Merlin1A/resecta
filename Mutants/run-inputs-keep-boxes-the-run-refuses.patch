@@ -1,0 +1,18 @@
+Property: The run's inputs hand the run, and so its checks, only the regions admission admits, clamped to the page; a region under the size floor or wholly off the page is dropped there.
+Area: the run's inputs
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunInputsTests
+Must go red: ResectaAppTests/RunInputsTests secureModePages(); ResectaAppTests/RunInputsTests boxesAtThePageEdge()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RunInputs.swift b/Sources/ResectaApp/State/RunInputs.swift
+index 84588cc8e..4f9ba84fc 100644
+--- a/Sources/ResectaApp/State/RunInputs.swift
++++ b/Sources/ResectaApp/State/RunInputs.swift
+@@ -101,7 +101,6 @@ enum RunInputs {
+                 // before the clamp, a box of full size off the page passed
+                 // the floor and reached the pipeline with no area. The run's
+                 // record admits by the same test.
+-                guard RedactionRegion.isAdmitted(normalizedRect: region.normalizedRect) else { return nil }
+                 return clamped
+             } ?? []
+ 
