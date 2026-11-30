@@ -1,7 +1,7 @@
 Property: A selected box's page-teal line is rimmed by its white keyline, as a box at rest is, so it shows on a dark page.
 Area: canvas overlay (the Ink box)
 Test command: xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasInkLookTests -only-testing:ResectaAppUITests/CanvasGeometryUITests/testOnADarkPageTheKeylineRimsTheBox
-Must go red: ResectaAppTests/CanvasInkLookTests stepsForOneBox (The steps for one box); ResectaAppUITests/CanvasGeometryUITests testOnADarkPageTheKeylineRimsTheBox (selected half)
+Must go red: ResectaAppTests/CanvasInkLookTests stepsForOneBox (The steps for one box); ResectaAppUITests/CanvasGeometryUITests testOnADarkPageTheKeylineRimsTheBox (selected half); ResectaAppTests/CanvasInkLookTests theExceptionsSteps (the keyline on its start)
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
