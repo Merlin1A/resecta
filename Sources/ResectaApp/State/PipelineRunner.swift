@@ -166,6 +166,14 @@ struct PipelineRunner {
                 progress: .init(currentPage: 0, totalPages: pages.count,
                                 currentStep: "Starting\u{2026}")
             )))
+            // Every region drawn is in the run's plan, or the run stops here,
+            // before any file is written, naming the first page where one is
+            // not (`RunRecord.Confirmed.pagesWithBoxesNotPainted`, read at the
+            // entry). It is thrown once the run is redacting: editing has no
+            // way to a failure.
+            if let page = entry.confirmed.pagesWithBoxesNotPainted.first {
+                throw PipelineError.redactionError(.boxesNotPainted(pageIndex: page))
+            }
             // The box-place check refuses here: the phase table leaves
             // editing only for redacting, and no page has been drawn yet.
             if let page = entry.unconfirmedBoxPage {

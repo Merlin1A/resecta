@@ -5,13 +5,12 @@ Must go red: ResectaAppTests/RedactStopRefusalTests noRegionsWins
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
-index 6ec7bf61..3ec91d07 100644
 --- a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
 +++ b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
-@@ -51,6 +51,7 @@ extension DocumentState {
-         unappliedSelections: Bool, hasRegions: Bool, canStart: Bool, pagesToName: Set<RedactStop.Page>
+@@ -75,6 +75,7 @@ extension DocumentState {
      ) -> RedactRefusal? {
          if unappliedSelections { return .selectedMatches }
+         if let unpaintable { return unpaintable }
 +        if !pagesToName.isEmpty { return .pagesNotRead(pagesToName) }
          if !hasRegions { return .noRegions }
          if !canStart { return .busy }

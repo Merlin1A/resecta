@@ -72,6 +72,12 @@ struct MessageCatalogTests {
         .boxTooSmall: Frozen(
             severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
+        .boxTooSmallForPage: Frozen(
+            severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
+            coalescesRepeats: true, showsInRemainingLayer: false),
+        .regionsCannotBePainted: Frozen(
+            severity: .warning, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
+            coalescesRepeats: true, showsInRemainingLayer: false),
         .deletedBoxes: Frozen(
             severity: .info, kind: .receipt, tone: .done, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: false),
@@ -134,13 +140,14 @@ struct MessageCatalogTests {
             coalescesRepeats: true, showsInRemainingLayer: false),
     ]
 
-    /// The 33 names, in the table's order: what `--showToast=<name>` takes
+    /// The 35 names, in the table's order: what `--showToast=<name>` takes
     /// (the hook's post of a notice drawn in its place stops a debug build).
     nonisolated static let messageNames: [String] = [
         "imagePagesNote", "encryptedSource", "droppedFilesFirstOpened",
         "unsupportedFormatDropped", "importBlockedDuringRun", "importBlockedOnThisScreen", "outputReclaimed",
         "shared", "shareSheetUnavailable", "applyOrClearSelectedMatchesBeforeRedact",
-        "applyOrClearSelectedMatchesBeforeVerify", "drawOrApplyFirst", "boxTooSmall", "deletedBoxes",
+        "applyOrClearSelectedMatchesBeforeVerify", "drawOrApplyFirst", "boxTooSmall", "boxTooSmallForPage",
+        "regionsCannotBePainted", "deletedBoxes",
         "selectionLimit", "nearbyMatch", "marked", "searchClosedCleared", "searchRerunCleared",
         "modeSwitchCleared", "modeSwitchClearedAllApplied", "recallCleared", "searchResultsTruncated",
         "savedRegexSaved", "detectionDegraded", "customTermTimeout", "scannedRegionsNotAnalyzed",
@@ -177,6 +184,10 @@ struct MessageCatalogTests {
             return DocumentState.RedactRefusal.noRegions.hint
         case .boxTooSmall:
             return RedactionOverlayView.subThresholdRejectionAnnouncement
+        case .boxTooSmallForPage:
+            return "Box too small for this page, so it was not added. Draw a larger box."
+        case .regionsCannotBePainted(let count, let pages, let reason):
+            return DocumentState.RedactRefusal.regionsCannotBePainted(count: count, pages: pages, reason: reason).hint
         case .deletedBoxes(let count):
             return RegionDeleteRule.deletedMessage(count: count)
         case .selectionLimit:
@@ -228,9 +239,9 @@ struct MessageCatalogTests {
 
     // MARK: - The table
 
-    @Test("Every message has an example, and there are 33")
+    @Test("Every message has an example, and there are 35")
     func everyMessageHasAnExample() {
-        #expect(MessageID.Name.allCases.count == 33)
+        #expect(MessageID.Name.allCases.count == 35)
         #expect(Set(MessageID.examples.map(\.name)) == Set(MessageID.Name.allCases))
         for name in MessageID.Name.allCases {
             #expect(MessageID.example(named: name).name == name)
@@ -239,7 +250,7 @@ struct MessageCatalogTests {
 
     @Test("Each row has the kind, tone, today's severity, phases and must-be-seen of the frozen table")
     func rowsMatchTheFrozenTable() {
-        #expect(Self.frozen.count == 33)
+        #expect(Self.frozen.count == 35)
         for id in MessageID.examples {
             guard let want = Self.frozen[id.name] else {
                 Issue.record("\(id.name) is not in the frozen table")
@@ -255,13 +266,13 @@ struct MessageCatalogTests {
             #expect(row.showsInRemainingLayer == want.showsInRemainingLayer, "\(id)")
         }
         let rows = MessageID.Name.allCases.map { MessageCatalog.row(for: .example(named: $0)) }
-        #expect(rows.filter { $0.todaySeverity == .info }.count == 9)
-        #expect(rows.filter { $0.todaySeverity == .warning }.count == 13)
+        #expect(rows.filter { $0.todaySeverity == .info }.count == 10)
+        #expect(rows.filter { $0.todaySeverity == .warning }.count == 14)
         #expect(rows.filter { $0.todaySeverity == .success }.count == 3)
         #expect(rows.filter { $0.todaySeverity == nil }.count == 8)
-        #expect(rows.filter { $0.kind == .receipt }.count == 21)
+        #expect(rows.filter { $0.kind == .receipt }.count == 23)
         #expect(rows.filter { $0.kind == .notice }.count == 12)
-        #expect(rows.filter { $0.tone == .caution }.count == 24)
+        #expect(rows.filter { $0.tone == .caution }.count == 26)
         #expect(rows.filter { $0.tone == .done }.count == 4)
         #expect(rows.filter { $0.tone == .note }.count == 3)
         #expect(rows.filter { $0.tone == .stop }.count == 2)
@@ -269,12 +280,12 @@ struct MessageCatalogTests {
         #expect(rows.filter(\.showsInRemainingLayer).count == 2)
     }
 
-    @Test("Every row is either one message while it is up or a new event each time, and the split is 23 and 10")
+    @Test("Every row is either one message while it is up or a new event each time, and the split is 25 and 10")
     func everyRowCoalescesOrNot() {
         let rows = MessageID.Name.allCases.map { (name: $0, row: MessageCatalog.row(for: .example(named: $0))) }
         let oneWhileUp = Set(rows.filter { $0.row.coalescesRepeats }.map { $0.name })
         let newEachTime = Set(rows.filter { !$0.row.coalescesRepeats }.map { $0.name })
-        #expect(oneWhileUp.count == 23)
+        #expect(oneWhileUp.count == 25)
         #expect(newEachTime.count == 10)
         // Each post of these reports one thing the person did or lost.
         #expect(newEachTime == [
@@ -371,7 +382,17 @@ struct MessageCatalogTests {
     @Test("A receipt is at most 75 characters, except the reclaimed-output message and the unsupported-format refusal")
     func receiptsAreShort() {
         let exceptions: Set<MessageID.Name> = [.outputReclaimed, .unsupportedFormatDropped]
-        for id in MessageID.examples where MessageCatalog.row(for: id).kind == .receipt {
+        // The longest each refusal for boxes that cannot be painted can be: pages
+        // run 1 to 500, and the boxes are not counted in the plural forms.
+        let worst: [MessageID] = [
+            .regionsCannotBePainted(count: 1, pages: [499], reason: .tooThinToPaint),
+            .regionsCannotBePainted(count: 2, pages: [499], reason: .tooThinToPaint),
+            .regionsCannotBePainted(count: 9999, pages: Array(0...499), reason: .tooThinToPaint),
+            .regionsCannotBePainted(count: 1, pages: [499], reason: .offThePage),
+            .regionsCannotBePainted(count: 2, pages: [499], reason: .offThePage),
+            .regionsCannotBePainted(count: 9999, pages: Array(99...499), reason: .offThePage),
+        ]
+        for id in MessageID.examples + worst where MessageCatalog.row(for: id).kind == .receipt {
             let length = MessageCatalog.row(for: id).text.count
             if exceptions.contains(id.name) {
                 #expect(length > 75, "\(id) is no longer an exception")
@@ -518,9 +539,9 @@ struct MessageCatalogTests {
         #expect(MessageID.example(named: parsed).name == parsed)
     }
 
-    @Test("The hook takes the table's 33 names")
+    @Test("The hook takes the table's 35 names")
     func hookTakesEveryName() {
-        #expect(Self.messageNames.count == 33)
+        #expect(Self.messageNames.count == 35)
         #expect(Set(Self.messageNames) == Set(MessageID.Name.allCases.map(\.rawValue)))
     }
 }

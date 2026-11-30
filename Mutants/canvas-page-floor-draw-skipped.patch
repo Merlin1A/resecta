@@ -1,0 +1,18 @@
+Property: A drawn box under the page floor is refused with the page notice.
+Area: the canvas draw
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageFloorTests
+Must go red: ResectaAppTests/PageFloorTests drawUnderThePageFloorIsRefused(); ResectaAppTests/PageFloorTests drawAlongThePageEdgeIsRefused()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+@@ -259,7 +259,7 @@ extension RedactionOverlayView {
+         // The page floor, judged on the box as it would be stored (after the
+         // guides and the page clamp): a share of the page on each side, so a
+         // box over the screen floor on a very large page can still be under it.
+-        if !RedactionRegion.meetsEditFloor(normalizedRect: normalizedRect) {
++        if false {
+             rejectSubThresholdRegion(rect, forPage: true)
+             return
+         }

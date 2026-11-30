@@ -344,9 +344,13 @@ nonisolated func prepareApply(
         // the region's Source so downstream surfaces (RegionInfoPopover
         // disclosure, canvas long-press action sheet) can
         // read it without re-querying MatchAuditSnapshot.
-        let region = RedactionRegion(placing: result)
+        // A found box under the page floor is grown to it, centred on the
+        // match and kept on the page, so the run paints it
+        // (`RedactionRegion.grownToEditFloor`).
+        var region = RedactionRegion(placing: result)
+        region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect)
         createdRegions[result.pageIndex, default: []].append(region)
-        coveringRectsByPage[result.pageIndex, default: []].append(result.normalizedRect)
+        coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
         if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }
         appliedResultIDs.insert(result.id)
 

@@ -96,6 +96,9 @@ struct EnginePublicSurfaceTests {
         _ = try DocumentSearcher.validateRegexPatternWithError("x")
         _ = page.confirmedPage
         _ = RedactionRegion.isAdmitted(normalizedRect: .zero)
+        _ = RedactionRegion.meetsEditFloor(normalizedRect: .zero)
+        _ = RedactionRegion.grownToEditFloor(.zero)
+        _ = RedactionRegion.editFloor
         _ = RunRecord.Page(pageIndex: 0, regions: [], cropBox: .zero, rotation: 0, switchOn: false)
         let read = await RunRecord.PageRead.reads(of: document, pages: [0], hasHiddenOCG: false)[0]
         _ = RunRecord.Page(pageIndex: 0, regions: [], cropBox: .zero, rotation: 0, switchOn: false, read: read)

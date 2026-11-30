@@ -35,6 +35,23 @@ public struct RunRecord: Equatable, Sendable {
         /// no region too.
         public let pages: [Page]
 
+        /// The pages, in page order, where a region drawn is not in the run's
+        /// plan: admission refuses one, or the regions the plan's boxes hold,
+        /// by id, are not the regions drawn (a region the plan holds no box
+        /// for, or a box for a region not drawn). One box may hold several
+        /// regions, so ids are counted, not boxes. A page with no plan is read
+        /// by admission alone. The run reads this once at its entry and stops
+        /// on the first page, before any file is written. It checks the plan
+        /// against the regions drawn; it does not read the paint.
+        public var pagesWithBoxesNotPainted: [Int] {
+            pages.compactMap { page in
+                if !page.refusedRegions.isEmpty { return page.pageIndex }
+                guard let plan = page.plan else { return nil }
+                let planned = Set(plan.boxes.flatMap(\.regionIDs))
+                return planned == Set(page.regions.map(\.id)) ? nil : page.pageIndex
+            }
+        }
+
         public init(fillColor: FillColor, exportDPI: Int, pages: [Page]) {
             self.fillColor = fillColor
             self.exportDPI = exportDPI

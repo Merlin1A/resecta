@@ -1,0 +1,20 @@
+Property: The resize's page floor holds the box in the page as PDFKit places it on the canvas, not in the canvas's rounded bounds.
+Area: the canvas resize
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WholePageFitTests
+Must go red: ResectaAppTests/WholePageFitTests theFloorHoldsOnThePage(pageIndex:) [5]; ResectaAppTests/WholePageFitTests theFloorHoldsOnPage6(); ResectaAppTests/WholePageFitTests theFloorHoldsOnPage7(); ResectaAppTests/WholePageFitTests theFloorHoldsOnPage9()
+Note: in a Debug build a page's red can be the app's own check on a resize, assert(RedactionState.admitsEditorShare(newRect)) in PDFViewCoordinator.commitResize, which stops the run at that page; each page has a function of its own, so the next page is still read. In a Release build there is no such check.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 6045de612..229b3a9df 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -54,7 +54,7 @@ extension RedactionOverlayView {
+         // edge is not cut under it. It is a share of the same page, held in
+         // it: the canvas's rounded bounds would store a box past the page's
+         // edge, or a hair under the floor.
+-        newRect = Self.pageFlooredRect(newRect, handle: resized.handle, page: pageRectOnCanvas)
++        newRect = Self.pageFlooredRect(newRect, handle: resized.handle, page: bounds)
+ 
+         storeFromGesture(idx, overlayRect: newRect)
+         // The touch's redraw (`redrawGesture`) marks the top canvas and the

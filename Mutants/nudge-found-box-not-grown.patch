@@ -1,0 +1,18 @@
+Property: The nudge's accept grows a found box under the page floor to it.
+Area: the nearby-match nudge
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageFloorTests
+Must go red: ResectaAppTests/PageFloorTests nudgeGrowsAFoundBox()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
+index 7d678ab7f..89f81749e 100644
+--- a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
++++ b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
+@@ -75,7 +75,6 @@ extension RedactionState {
+         if let documentState, !documentState.canMutateRegions { return nil }
+         // Grown to the page floor, as the sheet's Apply grows a found box.
+         var region = RedactionRegion(placing: nudge)
+-        region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect)
+         // Category stamp — mirrors `prepareApply` so a nudge-accepted
+         // region stays indistinguishable from a sheet-applied region.
+         let nudgeKind: DetectionResult.Kind = nudge.piiCategory
