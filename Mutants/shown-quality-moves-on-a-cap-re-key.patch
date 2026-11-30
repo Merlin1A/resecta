@@ -3,15 +3,14 @@ Area: the run never paints less than was shown (the editor's kept plans)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
 Must go red: ResectaAppTests/OverlayDrawnPlanTests aCapDropKeepsTheShownQuality()
 Apply in a scratch worktree with `git apply`; discard after.
-
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 80f9c73f7..77bf1420e 100644
+index b131e2cc4..14dd98f0a 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -552,7 +552,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
-               let page = documentState.sourceDocument?.page(at: pageIndex) else { return }
-         let cropBox = page.bounds(for: .cropBox).size
-         let quality = keptQuality(of: page, settings: settings)
+@@ -568,7 +568,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+         let drawnUnder = PlanShown.Settings(switchOn: settings.boxesAcrossColumn, chosenDPI: settings.exportDPI,
+                                             fillColor: settings.fillColor, qualityCap: qualityCap)
+         let quality = PlanShown.quality(of: page, settings: drawnUnder)
 -        if isDrawn, state.shownDPIs[pageIndex] != quality { state.shownDPIs[pageIndex] = quality }
 +        if state.shownDPIs[pageIndex] != quality { state.shownDPIs[pageIndex] = quality }
          let read = documentState.pageReads[pageIndex]

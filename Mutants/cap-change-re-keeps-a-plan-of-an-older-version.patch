@@ -3,13 +3,13 @@ Area: kept plan
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
 Must go red: ResectaAppTests/OverlayDrawnPlanTests aCapChangeKeepsOnlyWhatWasDrawn
 Apply in a scratch worktree with `git apply`; discard after.
-
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index b131e2cc4..cc03555df 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -48,8 +48,7 @@
- 
-     private func keepPlansAtTheRunQuality() {
+@@ -61,8 +61,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+     /// they draw.
+     func drawThePlanAgain() {
          guard let state = redactionState else { return }
 -        for (pageIndex, kept) in state.drawnPlans
 -        where kept.pageVersion == state.pageVersion(pageIndex) && kept.fromStoredRegions == true {

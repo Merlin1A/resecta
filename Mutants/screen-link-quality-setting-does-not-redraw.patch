@@ -3,17 +3,16 @@ Area: canvas overlay (the screen link)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ScreenLinkTests
 Must go red: ResectaAppTests/ScreenLinkTests qualityRedraws()
 Apply in a scratch worktree with `git apply`; discard after.
-
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 0d5493850..921f25d60 100644
+index b131e2cc4..9609def02 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 @@ -43,7 +43,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
      /// plan and redraws the pages on screen as a change of `qualityCap`
      /// does, so the canvas fills at the quality a run started now uses.
      var chosenQuality: Int = 300 {
--        didSet { if chosenQuality != oldValue { keepPlansAtTheRunQuality() } }
+-        didSet { if chosenQuality != oldValue { drawThePlanAgain() } }
 +        didSet { _ = oldValue }
      }
  
-     /// The Cover Other Words switch (`SettingsState.boxesAcrossColumn`), set
+     /// The run's refusals that drew the plan again, as far as handled
