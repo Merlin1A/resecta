@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/RedactStopRefusalTests returned; ResectaAppTests/Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
-index 255b4e934..e7d2508ce 100644
+index ac5fa21e0..29ee6bbce 100644
 --- a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
 +++ b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
-@@ -42,7 +42,7 @@ extension DocumentState {
+@@ -65,7 +65,7 @@ extension DocumentState {
      /// Whether the stop at Redact is returned. On: the editor's sheet slot
      /// shows the stop's sheet for the case, with a row for every reason, and
      /// keeps the session it parks in a slot of its own.
 -    static let pagesNotReadReturned = true
 +    static let pagesNotReadReturned = false
  
-     /// The one order of the refusals: the selected matches, the missing
-     /// regions, a run that cannot start, then the cases that need an answer,
+     /// The one order of the refusals: the selected matches, boxes the run
+     /// cannot paint, the missing regions, a run that cannot start, then the
