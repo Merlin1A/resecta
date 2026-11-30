@@ -370,6 +370,86 @@ struct CaptureCoverPlacementTests {
         }
     }
 
+    /// The view each covered presenter opens, by the presenter and the file it
+    /// lists, with how that view gets the monitor: as a value at the call, or,
+    /// for Search alone, from the environment it reads.
+    struct Opening {
+        let presenter: String
+        let file: String
+        let view: String
+        let monitorAtTheCall: Bool
+    }
+
+    static let openings: [Opening] = [
+        Opening(presenter: "DocumentEditorView.swift", file: "SearchAndRedactSheet.swift",
+                view: "SearchAndRedactSheet", monitorAtTheCall: false),
+        Opening(presenter: "DocumentEditorView.swift", file: "RegionRationaleSheet.swift",
+                view: "RegionRationaleSheet", monitorAtTheCall: true),
+        Opening(presenter: "DocumentEditorView.swift", file: "BeforeYouRedactSheet.swift",
+                view: "BeforeYouRedactSheet", monitorAtTheCall: true),
+        Opening(presenter: "SearchAndRedactSheet.swift", file: "SavedSearchListSheet.swift",
+                view: "SavedSearchListSheet", monitorAtTheCall: true),
+        Opening(presenter: "SearchAndRedactSheet.swift", file: "MatchRationaleSheet.swift",
+                view: "MatchRationaleSheet", monitorAtTheCall: true),
+        Opening(presenter: "SearchAndRedactSheet.swift", file: "ReverseRationalePopover.swift",
+                view: "ReverseRationalePopover", monitorAtTheCall: true),
+        Opening(presenter: "SearchAndRedactSheet.swift", file: "NotSearchedDetailsSheet.swift",
+                view: "NotSearchedDetailsSheet", monitorAtTheCall: true),
+        Opening(presenter: "ShareRiskConfirm.swift", file: "ShareRiskConfirm.swift",
+                view: "ShareRiskConfirmSheet", monitorAtTheCall: true),
+        Opening(presenter: "EditorAnnouncementObservers.swift", file: "RegionInfoPopover.swift",
+                view: "RegionInfoPopover", monitorAtTheCall: true),
+        Opening(presenter: "VerificationResultsView.swift", file: "ResultsPageSheet.swift",
+                view: "ResultsPageSheet", monitorAtTheCall: true),
+    ]
+
+    /// The calls that make `view`, in each file, each joined to its closing parenthesis.
+    static func calls(of view: String, in lines: [String: [String]]) throws -> [(file: String, call: String)] {
+        let pattern = try NSRegularExpression(pattern: "(^|[^A-Za-z0-9_.])\(NSRegularExpression.escapedPattern(for: view))\\(")
+        var found: [(file: String, call: String)] = []
+        for (name, text) in lines {
+            for (i, line) in text.enumerated()
+            where pattern.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
+                var call = ""
+                var depth = 0
+                for next in text[i...] {
+                    call += next + " "
+                    depth += next.filter { $0 == "(" }.count - next.filter { $0 == ")" }.count
+                    if depth <= 0 { break }
+                }
+                found.append((name, call))
+            }
+        }
+        return found
+    }
+
+    @Test("Each covered presenter opens the view it lists, once, and hands it the monitor")
+    func eachPresenterOpensItsCoveredView() throws {
+        let lines = try Self.sourceLines()
+        let listed = Self.presenters.flatMap { presenter -> [String] in
+            guard case .covered(let files) = presenter.cover else { return [] }
+            return files.map { "\(presenter.file) \($0)" }
+        }
+        #expect(Self.openings.map { "\($0.presenter) \($0.file)" }.sorted() == listed.sorted(),
+                "the openings and the covered presenters disagree")
+        for opening in Self.openings {
+            let declaring = try #require(lines[opening.file], "\(opening.file) is not in the sources")
+            #expect(Self.count("struct \(opening.view):", in: declaring) == 1,
+                    "\(opening.view) is not declared in \(opening.file)")
+            let stem = String(opening.presenter.dropLast(".swift".count))
+            let calls = try Self.calls(of: opening.view, in: lines)
+            #expect(calls.count == 1 && calls.allSatisfy { $0.file == opening.presenter || $0.file.hasPrefix(stem + "+") },
+                    "\(opening.view) is made at \(calls.map(\.file).sorted()), not once by \(opening.presenter)")
+            for call in calls where opening.monitorAtTheCall {
+                #expect(call.call.contains("captureMonitor: captureMonitor"),
+                        "\(call.file) makes \(opening.view) without the monitor")
+            }
+        }
+        let search = try #require(lines["SearchAndRedactSheet.swift"])
+        #expect(Self.count("@Environment(ScreenCaptureMonitor.self)", in: search) == 1,
+                "Search does not read the monitor it covers on")
+    }
+
     @Test("The app makes one capture monitor")
     func oneMonitor() throws {
         let lines = try Self.sourceLines()
