@@ -76,10 +76,10 @@ struct OverlayDrawnPlanTests {
         #expect(state.drawnPlans[0]?.fillColor == .black)
     }
 
-    /// A coordinator wired to `pdf` and `state`, with the chosen quality 300.
-    /// A coordinator on `pdf` whose document holds each page's read, as the
-    /// run's entry does: for a page whose read it does not hold yet, the
-    /// editor keeps only the plan made without it (`aPageDrawnBeforeItsRead`).
+    /// A coordinator on `pdf` and `state`, at the chosen quality 300, whose
+    /// document holds each page's read, as the run's entry does: for a page
+    /// whose read it does not hold yet, the editor keeps only the plan made
+    /// without it (`aPageDrawnBeforeItsRead`).
     static func coordinator(_ pdf: PDFDocument, _ state: RedactionState, suite: String) async throws -> PDFViewCoordinator {
         let documentState = DocumentState()
         documentState.sourceDocument = pdf

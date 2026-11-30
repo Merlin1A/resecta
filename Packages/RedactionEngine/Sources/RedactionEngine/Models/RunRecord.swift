@@ -278,8 +278,9 @@ public struct RunRecord: Equatable, Sendable {
         /// holds, by page index: painted on their own, and read by the box
         /// check (`ExactFillCheck`), each as its own unit it cannot judge.
         package var regionsPaintedOutsideThePlan: [Int: Set<UUID>] = [:]
-        /// The ink check's verdict for each box it ran on, by box. A box the
-        /// check did not run on has none.
+        /// The ink check's verdict for each box it was asked about, by box: a
+        /// box it could not judge (no inputs, or no grey grid) is recorded as
+        /// indeterminate. A box it was not asked about has none.
         package var inkVerdicts: [BoxPosition: InkCheck.Verdict] = [:]
         /// The boxes painted with their line margin in place of their default
         /// band, because the page's picture showed ink in the band's slot.

@@ -1,0 +1,19 @@
+Property: Asks are kept by the open document and the page, so an ask of another document never holds a page back. Here they are kept by the page alone.
+Area: the editor's page read asks for its kept plans (PageReadAsks)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageReadAsksTests
+Must go red: ResectaAppTests/PageReadAsksTests aReadThatComesBackWithoutOne(); ResectaAppTests/PageReadAsksTests anAskOfAnotherDocument()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PageReadAsks.swift b/Sources/ResectaApp/Overlay/PageReadAsks.swift
+index 945614fa3..d1207da5d 100644
+--- a/Sources/ResectaApp/Overlay/PageReadAsks.swift
++++ b/Sources/ResectaApp/Overlay/PageReadAsks.swift
+@@ -11,6 +11,8 @@ struct PageReadAsks {
+     struct Page: Hashable {
+         let document: UUID
+         let index: Int
++        static func == (a: Page, b: Page) -> Bool { a.index == b.index }
++        func hash(into hasher: inout Hasher) { hasher.combine(index) }
+     }
+ 
+     private var asked: Set<Page> = []
