@@ -1,0 +1,13 @@
+diff --git a/Sources/ResectaApp/Design/ResectaTokens.swift b/Sources/ResectaApp/Design/ResectaTokens.swift
+index 926d6f1b7..2b6836bb4 100644
+--- a/Sources/ResectaApp/Design/ResectaTokens.swift
++++ b/Sources/ResectaApp/Design/ResectaTokens.swift
+@@ -429,7 +429,7 @@ enum ResectaTokens {
+         /// dead code (never read). This is a deliberate re-introduction
+         /// of the same idea under a new name for a new, now-referenced
+         /// purpose.
+-        static let minimum: CGFloat = 46
++        static let minimum: CGFloat = 44
+     }
+ 
+     // MARK: - Verification results

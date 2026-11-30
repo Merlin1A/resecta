@@ -135,6 +135,29 @@ struct CanvasHitTargetTests {
         withExtendedLifetime(m) {}
     }
 
+    @Test("On a selected one-line box, a touch in the strip under its middle handles, on a smaller box there, picks the smaller box and no handle")
+    func aSmallerBoxUnderTheMiddleHandlesTakesTheTouch() {
+        // 120 by 20 on screen: its two middle handles' cores cover a strip 22
+        // points wide across the whole depth of its body, 5 to 15 points down.
+        // There the handle rule decides as if the line were alone and gives its
+        // body, so no handle; the region is the smallest body under the touch.
+        let s = 1 / Self.fitScale
+        let line = Self.region(CGRect(x: 100, y: 300, width: 120 * s, height: 20 * s))
+        let small = Self.region(CGRect(x: 100 + 52 * s, y: 300 + 4 * s, width: 16 * s, height: 12 * s))
+        let m = mounted([line, small], selectedIDs: [line.id])
+        let alone = mounted([line], selectedIDs: [line.id])
+        for (x, y) in [(56.0, 6.0), (60, 9), (60, 11), (64, 14)] {
+            let p = CGPoint(x: 100 + x * s, y: 300 + y * s)
+            #expect(m.overlay.hitTarget(at: p, handles: true) == .region(line.id), "\(x), \(y)")
+            #expect(m.overlay.hitTestResizeHandle(at: p) == nil, "\(x), \(y)")
+            #expect(m.overlay.hitTestRegion(at: p)?.id == small.id, "\(x), \(y)")
+            #expect(alone.overlay.hitTestRegion(at: p)?.id == line.id, "\(x), \(y)")
+        }
+        // Just above the line, in the same strip, the core gives the handle.
+        #expect(m.overlay.hitTestResizeHandle(at: CGPoint(x: 100 + 60 * s, y: 300 - 6 * s)) == .topCenter)
+        withExtendedLifetime((m, alone)) {}
+    }
+
     // MARK: - Through the touch and the menu
 
     @Test("A tap on line 1 selects line 1")
