@@ -302,19 +302,18 @@ struct SearchResultsSection: View {
                     let pages = searchState.rowsByPage.keys.sorted()
                     ForEach(pages, id: \.self) { page in
                         let pageResults = searchState.rowsByPage[page] ?? []
-                        if showsPageHeaders {
-                            Section {
-                                ForEach(pageResults) { result in
-                                    resultRow(for: result, showTermLabel: isMultiTerm, showsPageLabel: false)
-                                }
-                            } header: {
-                                pageHeader(page: page, rowCount: pageResults.count)
+                        // One section in every case, its header left
+                        // empty where it is not shown: the rows keep their
+                        // identity when the text size or the detent
+                        // changes, rather than being rebuilt as another
+                        // section.
+                        Section {
+                            ForEach(pageResults) { result in
+                                resultRow(for: result, showTermLabel: isMultiTerm, showsPageLabel: false)
                             }
-                        } else {
-                            Section {
-                                ForEach(pageResults) { result in
-                                    resultRow(for: result, showTermLabel: isMultiTerm, showsPageLabel: false)
-                                }
+                        } header: {
+                            if showsPageHeaders {
+                                pageHeader(page: page, rowCount: pageResults.count)
                             }
                         }
                     }
