@@ -96,6 +96,30 @@ nonisolated enum BoxLayers {
     static let liftShadow = ResectaTokens.Canvas.Tone(red: 0, green: 0, blue: 0, alpha: 0.2)
     static let liftShadowBlur: CGFloat = 12
     static let liftShadowDrop: CGFloat = 4
+
+    /// The lift's shadow's offset in the overlay's points: `liftShadowDrop`
+    /// on-screen points down the screen, on every page. PDFKit turns the
+    /// overlay with a page stored turned, so the step down the screen is
+    /// carried back through the overlay's own map
+    /// (`RedactionOverlayView.overlayRect(ofShown:rotation:page:)`, which
+    /// turns through `CanvasTurn`): the difference of a shown point and the
+    /// point `liftShadowDrop × fingerScale` shown points below it. The
+    /// overlay's points are the page's, so the difference has that length.
+    /// A page with no size gives the unturned page's offset.
+    static func liftShadowOffset(fingerScale f: CGFloat, geometry: RunRecord.PageGeometry) -> CGSize {
+        let page = CGRect(origin: .zero, size: geometry.cropBox.size)
+        func overlay(_ shown: CGPoint) -> CGPoint {
+            RedactionOverlayView.overlayRect(ofShown: CGRect(origin: shown, size: .zero),
+                                             rotation: geometry.rotation, page: page).origin
+        }
+        // The shown page's height in points: its top edge to its bottom edge, through the same map.
+        let top = overlay(CGPoint(x: 0.5, y: 1)), bottom = overlay(CGPoint(x: 0.5, y: 0))
+        let shownHeight = hypot(bottom.x - top.x, bottom.y - top.y)
+        guard shownHeight > 0 else { return CGSize(width: 0, height: liftShadowDrop * f) }
+        let from = overlay(CGPoint(x: 0.5, y: 0.5))
+        let below = overlay(CGPoint(x: 0.5, y: 0.5 - liftShadowDrop * f / shownHeight))
+        return CGSize(width: below.x - from.x, height: below.y - from.y)
+    }
     /// A tag's words' baseline below the tag's top, in on-screen points.
     static let tagBaseline: CGFloat = 10.9
     /// The tag's font weight on the CSS scale (semibold).
@@ -151,7 +175,8 @@ nonisolated enum BoxLayers {
                         frame: ScreenLink.fillRect(rect, toDevice: toDevice, clip: clip),
                         fill: opaque(step.tone), opacity: step.tone.alpha,
                         shadow: ShadowSpec(color: liftShadow, blur: liftShadowBlur * f,
-                                           offset: CGSize(width: 0, height: liftShadowDrop * f))))
+                                           offset: step.liftShadowOffset
+                                               ?? CGSize(width: 0, height: liftShadowDrop * f))))
                 case .wholeVeil:
                     specs.append(LayerSpec(key: key, group: group, kind: .fill,
                                            frame: ScreenLink.fillRect(rect, toDevice: toDevice, clip: clip),

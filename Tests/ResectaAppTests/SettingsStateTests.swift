@@ -285,11 +285,12 @@ final class SettingsStateTests {
         // its snapshot of the settings state (the pipeline's snapshot, the
         // plan made from it), and the editor's kept plan from the settings
         // state, as the run makes it; the document view hands the switch to
-        // the editor, so a change makes each kept plan again. Each reads the
-        // property, and only the settings state names the key.
+        // the editor, so a change makes each kept plan again. The keyboard
+        // nudge's plan reads the switch from the settings state too. Each
+        // reads the property, and only the settings state names the key.
         #expect(Set(readers) == ["SettingsState.swift", "SettingsView.swift",
                                  "PipelineCoordinator.swift", "RunInputs.swift", "PDFViewCoordinator.swift",
-                                 "PDFDocumentView.swift"])
+                                 "PDFDocumentView.swift", "DocumentEditorKeyboard.swift"])
         #expect(keyReaders == ["SettingsState.swift"])
     }
 }

@@ -1,0 +1,19 @@
+Property: Touched down on and held before the slop, the box stays shown on its start. Here a move under way shows the box on its own rectangle.
+Area: the selected found box's shown rectangle (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SelectedFoundBoxShownRectTests
+Must go red: ResectaAppTests/SelectedFoundBoxShownRectTests noJumpAtTouchDown
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 02a410842..e1cbc2144 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -356,7 +356,7 @@ extension RedactionOverlayView {
+     /// read, stands on its own rectangle.
+     func shownRect(for region: RedactionRegion) -> CGRect {
+         let own = pdfNormalizedToOverlay(region.normalizedRect)
+-        guard !isMultiSelectActive, selectedID == region.id, FirstEdit.applies(to: region),
++        guard !isMultiSelectActive, !isDraggingExistingRegion, selectedID == region.id, FirstEdit.applies(to: region),
+               let start = startReader(region.id) else { return own }
+         return pdfNormalizedToOverlay(start.share)
+     }

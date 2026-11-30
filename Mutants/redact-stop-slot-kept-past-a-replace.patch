@@ -1,0 +1,19 @@
+Property: A document replacing the open one ends the session the stop parked, at once: the stop's slot is emptied when the parked session's document is not the open one, so the old document's matched text is not held past it and the new document's session parks at the next stop.
+Area: the stop at Redact
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BeforeYouRedactSheetTests
+Must go red: ResectaAppTests/BeforeYouRedactSheetTests aReplacedDocumentEndsTheStopsSession
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
+index dd3bcadd4..c3c38aa1e 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
+@@ -121,7 +121,7 @@ extension DocumentEditorView {
+     /// the slot is free for the new document's session at the next stop.
+     /// Nothing when the slot is empty or holds this document's session.
+     static func dropStopParkedOnReplace(document: UUID, stopParked: inout SearchState?) {
+-        guard let held = stopParked, held.parkedDocument != document else { return }
++        guard let held = stopParked, held.parkedDocument == nil else { return }
+         dropParked(&stopParked)
+     }
+ 

@@ -38,26 +38,124 @@ extension DocumentEditorView {
 struct DocumentEditorKeyboard: ViewModifier {
     @Environment(DocumentState.self) private var documentState
     @Environment(RedactionState.self) private var redactionState
+    @Environment(SettingsState.self) private var settingsState
     @Environment(\.undoManager) private var undoManager
     @Binding var activeTool: DocumentEditorView.DrawingTool?
     @Binding var isMultiSelectActive: Bool
-    /// The nudge run in progress: its selection and its last key press.
+    /// The nudge run in progress: its selection, its last key press and the
+    /// regions it has written.
     @State private var nudgeRun: NudgeRun?
 
     struct NudgeRun: Equatable {
         let selection: Set<UUID>
         let at: Date
+        /// The regions the run's presses have written: its undo step puts
+        /// back these and no others.
+        let written: Set<UUID>
+        /// `RedactionState.regionVersion` as the run's last press left it.
+        /// Every write to the regions bumps it, an Undo and a Redo included,
+        /// so a version moved since says the run's step may no longer be the
+        /// last on the undo stack.
+        let regionVersion: Int
     }
 
     /// How long after one nudge the next still belongs to its run.
     static let nudgeRunWindow: TimeInterval = 1.0
 
     /// A nudge continues the run, and registers no undo step of its own,
-    /// when it moves the same selection within the window: the run's first
-    /// step undoes to where the run began and redoes to where it ended.
-    static func nudgeContinuesRun(previous: NudgeRun?, selection: Set<UUID>, now: Date) -> Bool {
+    /// when it moves the same selection within the window and writes only
+    /// regions the run has written: the run's first step undoes to where the
+    /// run began and redoes to where it ended. A press that writes a region
+    /// for the first time starts a run of its own, so that region's move has
+    /// an undo step. So does a press after anything else wrote the regions
+    /// (an Undo, a Redo, a drag, a draw, a delete): its move would land under
+    /// that write's step, or under none once an Undo has taken the run's.
+    static func nudgeContinuesRun(previous: NudgeRun?, selection: Set<UUID>, writing: Set<UUID>,
+                                  regionVersion: Int, now: Date) -> Bool {
         guard let previous else { return false }
-        return previous.selection == selection && now.timeIntervalSince(previous.at) < nudgeRunWindow
+        return previous.selection == selection && writing.isSubset(of: previous.written)
+            && previous.regionVersion == regionVersion
+            && now.timeIntervalSince(previous.at) < nudgeRunWindow
+    }
+
+    /// What an arrow-key press did. `ignored`: not editing, or no selected
+    /// region on the page in view, and the press is not taken. `held`: every
+    /// selected region is at the page's edge that way; the press is taken
+    /// and nothing is written. `moved`: the regions that could move were
+    /// written.
+    enum NudgeResult: Equatable {
+        case ignored, held, moved
+    }
+
+    /// One arrow-key press on the selected regions of `page`, by the step
+    /// `dx`, `dy` as `nudgedRect` takes it.
+    ///
+    /// Each region moves from its base: its first-edit start (`startOf`)
+    /// while `FirstEdit.applies` to it and the reader has a start for it,
+    /// else its stored rectangle. A region whose target is its base, in
+    /// sixty-fourths of the page as shown, is held at the page's edge: it is
+    /// not written, and keeps its anchoring. The write is `moveRegion` or
+    /// `moveRegions`, with an undo step unless the press continues `run`.
+    ///
+    /// `startOf` nil reads the page's plan made now, from its stored regions
+    /// and its read (`planAtPress`), never the kept plan: a press need not
+    /// follow a drawing pass, and the press before it changed the regions.
+    /// The plan is made once, and only when a selected region is anchored.
+    static func performNudge(on state: RedactionState, document: DocumentState, settings: SettingsState,
+                             page: Int, dx: CGFloat, dy: CGFloat, run: inout NudgeRun?,
+                             undoManager: UndoManager?, now: Date,
+                             startOf: FirstEdit.StartReader? = nil) -> NudgeResult {
+        let selection = state.selectedRegionIDs
+        let selected = (state.regions[page] ?? []).filter { selection.contains($0.id) }
+        guard !selected.isEmpty else { return .ignored }
+        let source = document.sourceDocument?.page(at: page)
+        let reader: FirstEdit.StartReader
+        if let startOf {
+            reader = startOf
+        } else {
+            let plan = selected.contains(where: FirstEdit.applies(to:))
+                ? planAtPress(page: page, regions: state.regions[page] ?? [], document: document, settings: settings)
+                : nil
+            reader = FirstEdit.reading { plan }
+        }
+        let shown = source.map { RunRecord.PageGeometry(page: $0, box: .cropBox).displayedSize } ?? .zero
+        let moves: [(id: UUID, newRect: CGRect)] = selected.compactMap { region in
+            let base = FirstEdit.applies(to: region)
+                ? reader(region.id)?.share ?? region.normalizedRect : region.normalizedRect
+            let target = DocumentEditorView.nudgedRect(base, dx: dx, dy: dy)
+            let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
+            return held ? nil : (id: region.id, newRect: target)
+        }
+        guard !moves.isEmpty else { return .held }
+        for move in moves { assert(RedactionState.admitsEditorShare(move.newRect)) }
+        let writing = Set(moves.map(\.id))
+        let continues = nudgeContinuesRun(previous: run, selection: selection, writing: writing,
+                                          regionVersion: state.regionVersion, now: now)
+        let undo = continues ? nil : undoManager
+        let moved = moves.count == 1
+            ? state.moveRegion(moves[0].id, page: page, newRect: moves[0].newRect, undoManager: undo)
+            : state.moveRegions(moves, page: page, undoManager: undo)
+        if moved {
+            run = NudgeRun(selection: selection, at: now, written: continues ? run?.written ?? writing : writing,
+                           regionVersion: state.regionVersion)
+        }
+        return .moved
+    }
+
+    /// The page's plan made now from `regions`, by the one maker the kept
+    /// plan and the run's entry use (`DrawnPlan`), with the page's crop box
+    /// (through its geometry, as the step reads it) and rotation, the user's switch and the page's read
+    /// (`DocumentState.pageReads`): with no read held it has no words, and
+    /// gives no start. A start does not depend on the quality or the fill,
+    /// so the chosen ones are passed. Kept nowhere.
+    static func planAtPress(page: Int, regions: [RedactionRegion], document: DocumentState,
+                            settings: SettingsState) -> DrawnPlan? {
+        guard let source = document.sourceDocument?.page(at: page) else { return nil }
+        let geometry = RunRecord.PageGeometry(page: source, box: .cropBox)
+        return DrawnPlan(pageIndex: page, regions: regions, cropBox: geometry.cropBox.size,
+                         rotation: source.rotation, switchOn: settings.boxesAcrossColumn,
+                         exportDPI: settings.exportDPI, fillColor: settings.fillColor,
+                         read: document.pageReads[page])
     }
 
     func body(content: Content) -> some View {
@@ -127,25 +225,12 @@ struct DocumentEditorKeyboard: ViewModifier {
     }
 
     private func nudgeSelection(dx: CGFloat, dy: CGFloat) -> KeyPress.Result {
-        guard documentState.runChromePhaseKind == .editing,
-              !redactionState.selectedRegionIDs.isEmpty else { return .ignored }
-        let page = documentState.currentPageIndex
-        let moves: [(id: UUID, newRect: CGRect)] = redactionState.selectedRegionIDs.compactMap { id in
-            guard let regions = redactionState.regions[page],
-                  let region = regions.first(where: { $0.id == id }) else { return nil }
-            return (id: id, newRect: DocumentEditorView.nudgedRect(region.normalizedRect, dx: dx, dy: dy))
-        }
-        guard !moves.isEmpty else { return .ignored }
-        for move in moves { assert(RedactionState.admitsEditorShare(move.newRect)) }
-        let now = Date()
-        let selection = redactionState.selectedRegionIDs
-        let undo = Self.nudgeContinuesRun(previous: nudgeRun, selection: selection, now: now) ? nil : undoManager
-        let moved = moves.count == 1
-            ? redactionState.moveRegion(moves[0].id, page: page, newRect: moves[0].newRect, undoManager: undo)
-            : redactionState.moveRegions(moves, page: page, undoManager: undo)
+        guard documentState.runChromePhaseKind == .editing else { return .ignored }
         // A press held at the page edge moves nothing, so it neither starts
         // nor extends a run: the next real move still records its step.
-        if moved { nudgeRun = NudgeRun(selection: selection, at: now) }
-        return .handled
+        let result = Self.performNudge(on: redactionState, document: documentState, settings: settingsState,
+                                       page: documentState.currentPageIndex, dx: dx, dy: dy, run: &nudgeRun,
+                                       undoManager: undoManager, now: Date())
+        return result == .ignored ? .ignored : .handled
     }
 }

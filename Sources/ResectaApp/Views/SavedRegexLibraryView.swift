@@ -15,6 +15,8 @@ struct SavedRegexLibraryView: View {
     /// The message queue, held while the clear-all confirm is up; a `let`
     /// from Settings (see `CustomTermsView`).
     let toastManager: ToastQueueManager
+    /// The app's one capture monitor, passed down as a value (`ShieldedSheetContent`).
+    let captureMonitor: ScreenCaptureMonitor
 
     @State private var newLabel: String = ""
     @State private var newPattern: String = ""
@@ -53,6 +55,7 @@ struct SavedRegexLibraryView: View {
         } message: {
             Text("Every user-saved pattern is deleted from this device. Built-in patterns and other settings are not affected.")
         }
+        .shieldedSheetContent(monitor: captureMonitor)
     }
 
     // MARK: - Delete All

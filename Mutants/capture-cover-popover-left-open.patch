@@ -1,0 +1,23 @@
+Property: The capture cover going up closes a region popover left open.
+Area: capture cover (region popover)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "The cover going up closes the region popover"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift b/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift
+index 619c21be..39b7b9be 100644
+--- a/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift
++++ b/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift
+@@ -97,12 +97,6 @@ struct EditorAnnouncementObservers: ViewModifier {
+                     showHoverPopover = false
+                 }
+             }
+-            // The cover going up closes a popover left open over the editor.
+-            .onChange(of: captureMonitor.isShielded) { _, shielded in
+-                guard shielded else { return }
+-                showHoverPopover = false
+-                redactionState.hoveredRegionID = nil
+-            }
+             // [R-20]: manual-draw nearby-PII nudge observer. `addRegion`'s post-add
+             // hook sets `pendingManualDrawNudge` after a `.manual` region commits
+             // adjacent (≤ 50 pt normalized) to an unapplied high-confidence

@@ -16,7 +16,7 @@ private final class HandleCoreCasesBundle: NSObject {}
 @Suite("Canvas handle core")
 @MainActor
 struct CanvasHandleCoreTests {
-    static let tableSHA256 = "ea4021e6a6b9213e7fca37878ea54c7c45231604e41fb0a4ba465549721d98e6"
+    static let tableSHA256 = "3a2d624642e78c361b3fea4968b95df2421d2c5b63447886b73755657b88e610"
 
     struct Table: Decodable {
         let rule: String
@@ -179,7 +179,7 @@ struct CanvasHandleCoreTests {
         typealias C = ResectaTokens.Canvas
         for row in table.cases {
             let sizes = row.inputs.sizes
-            #expect(sizes.handleModel == "ub14", "\(row.id)")
+            #expect(sizes.handleModel == "handle-tokens", "\(row.id)")
             #expect(sizes.handleCore == C.handleCore, "\(row.id)")
             #expect(sizes.handleStepBelow == C.handlesStepOutBelow, "\(row.id)")
             #expect(sizes.handleStepMax == C.handleLargestStep, "\(row.id)")

@@ -1,0 +1,19 @@
+Property: A box is held at the page's edge when its target is its base. Here the target is compared with the stored rectangle, so a found box whose start touches the edge is written at its start and loses its anchoring.
+Area: the keyboard's nudge (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KeyboardNudgeFirstEditTests
+Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests heldAtTheEdge; ResectaAppTests/KeyboardNudgeFirstEditTests oneHeldAtTheEdge; ResectaAppTests/KeyboardNudgeFirstEditTests heldThenBackInTheRun
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+index c68ee6380..35d15a4c5 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
+@@ -115,7 +115,7 @@ struct DocumentEditorKeyboard: ViewModifier {
+             let base = FirstEdit.applies(to: region)
+                 ? reader(region.id)?.share ?? region.normalizedRect : region.normalizedRect
+             let target = DocumentEditorView.nudgedRect(base, dx: dx, dy: dy)
+-            let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
++            let held = shown == .zero ? target == region.normalizedRect : FirstEdit.samePlace(target, region.normalizedRect, displayedSize: shown)
+             return held ? nil : (id: region.id, newRect: target)
+         }
+         guard !moves.isEmpty else { return .held }

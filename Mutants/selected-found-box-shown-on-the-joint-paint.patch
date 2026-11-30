@@ -1,0 +1,29 @@
+Property: A box sharing a fill is shown on its start by its clause, its part of that fill, on the page's real plan where that plan joins it. Here a box the drawn plan joins is shown on the whole joint paint.
+Area: the selected found box's shown rectangle (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SelectedFoundBoxShownRectTests
+Must go red: ResectaAppTests/SelectedFoundBoxShownRectTests onTheSamplePageShownOnTheRealStart; ResectaAppTests/SelectedFoundBoxShownRectTests sharedFillByClause; ResectaAppTests/SelectedFoundBoxShownRectTests everyRowIsShownWhereItSays
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 02a410842..853961414 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -358,6 +358,18 @@ extension RedactionOverlayView {
+         let own = pdfNormalizedToOverlay(region.normalizedRect)
+         guard !isMultiSelectActive, selectedID == region.id, FirstEdit.applies(to: region),
+               let start = startReader(region.id) else { return own }
++        if let plan = coordinator?.redactionState?.drawnPlans[pageIndex],
++           let planned = plan.boxes.first(where: { $0.regionIDs.contains(region.id) }), planned.regionIDs.count > 1,
++           let w64 = plan.widthSixtyFourths, let h64 = plan.heightSixtyFourths {
++            let size = CGSize(width: CGFloat(w64) / 64, height: CGFloat(h64) / 64)
++            let paint = planned.fill.map { p in
++                ScreenLink.share(
++                    pixel: ScreenLink.PixelBox(minX: Int(p.minX.rounded()), minY: Int(p.minY.rounded()),
++                                               maxX: Int(p.maxX.rounded()), maxY: Int(p.maxY.rounded())),
++                    quality: plan.exportDPI, displayedSize: size)
++            }.reduce(CGRect.null) { $0.union($1) }
++            if !paint.isNull { return pdfNormalizedToOverlay(paint) }
++        }
+         return pdfNormalizedToOverlay(start.share)
+     }
+ 

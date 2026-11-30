@@ -1,0 +1,19 @@
+Property: A page whose recognition fails is reported as not read by recognition.
+Area: the searcher's coverage reports
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/PageCoverageReportTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter 'PageCoverageReportTests')
+Must go red: RedactionEngineTests/PageCoverageReportTests notRead(_:) [C-03 a scanned page whose recognition fails is not read: recognition failed]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRPages.swift
+index a73fc162..8adbcc3b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRPages.swift
+@@ -109,7 +109,7 @@ extension DocumentSearcher {
+                 ocrPageCache.insert(lines, fast: fast, for: pageIndex, picture: (cgImage, pixelsPerInch))
+                 textLines = lines
+             } catch { // LegalPhrases:safe (Swift keyword)
+-                Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .ocrUnavailable))
++                Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .ocr))
+                 return []
+             }
+         }

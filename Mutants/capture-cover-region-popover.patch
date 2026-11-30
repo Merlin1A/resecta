@@ -1,0 +1,18 @@
+Property: The region popover shows the capture cover while the screen is recorded or mirrored.
+Area: capture cover (region popover)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "The views that carry the capture cover are these, and no other file does"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/RegionInfoPopover.swift b/Sources/ResectaApp/Views/RegionInfoPopover.swift
+index 3e9ba77a..f1e43d91 100644
+--- a/Sources/ResectaApp/Views/RegionInfoPopover.swift
++++ b/Sources/ResectaApp/Views/RegionInfoPopover.swift
+@@ -87,7 +87,6 @@ struct RegionInfoPopover: View {
+             }
+         }
+         .padding(ResectaTokens.Spacing.sm)
+-        .shieldedSheetContent(monitor: captureMonitor)
+     }
+ 
+     /// Compact percentage formatter for the forward-rationale row.

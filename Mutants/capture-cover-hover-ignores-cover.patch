@@ -1,0 +1,19 @@
+Property: The region popover is not opened while the capture cover is up.
+Area: capture cover (region popover)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/EditorAnnouncementObserversTests
+Must go red: ResectaAppTests/EditorAnnouncementObserversTests "The region popover is not shown under the cover"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift b/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift
+index 619c21be..e6d90292 100644
+--- a/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift
++++ b/Sources/ResectaApp/Views/EditorAnnouncementObservers.swift
+@@ -47,7 +47,7 @@ struct EditorAnnouncementObservers: ViewModifier {
+     /// The hover popover opens for a region with metadata, never over the
+     /// search sheet and never under the capture cover.
+     static func showsHoverPopover(hasMetadata: Bool, searchSheetUp: Bool, shielded: Bool) -> Bool {
+-        hasMetadata && !searchSheetUp && !shielded
++        hasMetadata && !searchSheetUp
+     }
+ 
+     /// The selection size and the document's region count, observed

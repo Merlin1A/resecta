@@ -60,7 +60,7 @@ extension DocumentSearcher {
                 scannedRegionNotAnalyzedSink?(pageIndex)
             }
 
-            if totalYielded >= Self.maxResults { break }
+            if totalYielded >= Self.resultCap { break }
         }
 
         continuation.finish()
@@ -119,7 +119,7 @@ extension DocumentSearcher {
                         regex: regex, options: options
                     )
                     emitCapped(ocrResults, into: continuation, total: &totalYielded)
-                    if totalYielded >= Self.maxResults { break }
+                    if totalYielded >= Self.resultCap { break }
                 } else if !pageHasRichTextLayer(pageIndex) {
                     // Scanned region with OCR disabled: not
                     // analyzed. Surface the signal.
@@ -148,7 +148,7 @@ extension DocumentSearcher {
             let (yielded, _) = SearchCore.enumerateRegexMatches(
                 in: searchText, regex: regex,
                 wholeWord: options.wholeWord, unconvertibleRangePasses: false,
-                cap: Self.maxResults - totalYielded,
+                cap: Self.resultCap - totalYielded,
                 timeout: effectiveTimeout, startTime: startTime,
                 onTimeout: {
                     // Search-path timeout branch.
@@ -191,7 +191,7 @@ extension DocumentSearcher {
             emitCapped(await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: pageRects, includeOCR: options.includeOCR) {
                 await self.searchPageViaOCRFallback_regex(page: page, pageIndex: pageIndex, regex: regex, options: options) }, into: continuation, total: &totalYielded)
 
-            if totalYielded >= Self.maxResults { break }
+            if totalYielded >= Self.resultCap { break }
         }
 
         continuation.finish()
@@ -232,7 +232,7 @@ extension DocumentSearcher {
             var seam: SeamPage? = nil
 
             for pageIndex in 0..<pageCount {
-                if Task.isCancelled || totalYielded >= Self.maxResults { break }
+                if Task.isCancelled || totalYielded >= Self.resultCap { break }
                 // Per-page yield (mirrors searchRegex) so
                 // queued actor setters drain on each page boundary; the .rich
                 // text-layer arm otherwise holds the actor for the whole document.
@@ -289,7 +289,7 @@ extension DocumentSearcher {
         // Page-first iteration: load each page once, search all terms.
         // Fixes progress resetting per-term and improves text locality.
         for pageIndex in 0..<pageCount {
-            if Task.isCancelled || totalYielded >= Self.maxResults { break }
+            if Task.isCancelled || totalYielded >= Self.resultCap { break }
             // Per-page yield (mirrors searchRegex) so
             // queued actor setters drain on each page boundary.
             await Task.yield()
@@ -306,7 +306,7 @@ extension DocumentSearcher {
             if useTextLayer { Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .textLayer)) }
 
             for term in terms {
-                if Task.isCancelled || totalYielded >= Self.maxResults { break }
+                if Task.isCancelled || totalYielded >= Self.resultCap { break }
 
                 if useTextLayer {
                     let results = await withInkFitRead(page) { findTextMatches(

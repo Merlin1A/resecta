@@ -111,6 +111,9 @@ nonisolated struct InkStep: Equatable, Sendable {
     var wordsTransforms: [WordsTransform] = []
     /// For the whole page's hatches.
     var hatch: Hatch? = nil
+    /// For the box being moved, its shadow's offset in the overlay's points
+    /// (`BoxLayers.liftShadowOffset`); nil gives the unturned page's.
+    var liftShadowOffset: CGSize? = nil
 
     /// The group the step's layers stack in, in the boxes' order; nil for
     /// the marks of drawing and choosing, which are not a box's.
@@ -143,11 +146,12 @@ extension RedactionOverlayView {
     /// corner dots. Each different rectangle of a fill is drawn once. No colour depends on where a box came
     /// from. The boxes being moved (`moving`) are drawn last, whole, with
     /// neither tags, handles nor dots. `page` is the page in overlay points:
-    /// a tag stays inside it.
+    /// a tag stays inside it. `geometry` turns the shadow of the boxes being
+    /// moved with the page (`BoxLayers.liftShadowOffset`).
     static func inkSteps(
         boxes: [InkBox], selectionCount: Int, handlesActive: Bool, moving: Set<UUID> = [],
         settings: CanvasDisplaySettings, fingerScale: CGFloat = 1, page: CGRect = .infinite,
-        handleScale: CGFloat = 1
+        handleScale: CGFloat = 1, geometry: RunRecord.PageGeometry? = nil
     ) -> [InkStep] {
         let resting = boxes.filter { !moving.contains($0.id) }
         let lifted = boxes.filter { moving.contains($0.id) }
@@ -161,6 +165,9 @@ extension RedactionOverlayView {
             var step = step
             step.fingerScale = fingerScale
             if step.layer == .handles { step.handleScale = handleScale }
+            if step.lifted, let geometry {
+                step.liftShadowOffset = BoxLayers.liftShadowOffset(fingerScale: fingerScale, geometry: geometry)
+            }
             return step
         }
     }
@@ -410,15 +417,20 @@ extension RedactionOverlayView {
     /// canvas not yet placed, or a page with no plan, gives no fill and
     /// checks nothing. A region the plan holds no box for has no fill: the
     /// run does not paint it.
+    ///
+    /// A box's line and handles stand on its rectangle in `shown` when it has
+    /// one there (`shownRect(for:)`), else on its own outline; its fill is
+    /// checked against its own outline either way.
     static func inkBoxes(
         regions: [RedactionRegion], plan: DrawnPlan?, pageIndex: Int, geometry: RunRecord.PageGeometry,
         placed: Bool, page: CGRect, clip: CGRect, selectedIDs: Set<UUID>, tags: [UUID: String],
-        map: (CGRect) -> CGRect
+        shown: [UUID: CGRect] = [:], map: (CGRect) -> CGRect
     ) -> (boxes: [InkBox], check: CanvasFillCheck) {
         let outlines = regions.map { map($0.normalizedRect) }
         func box(_ i: Int, fill: [CGRect]) -> InkBox {
             let id = regions[i].id
-            return InkBox(id: id, tight: outlines[i], fill: fill, isSelected: selectedIDs.contains(id), tag: tags[id])
+            return InkBox(id: id, tight: shown[id] ?? outlines[i], fill: fill, isSelected: selectedIDs.contains(id),
+                          tag: tags[id])
         }
         let lineOnly = regions.indices.map { box($0, fill: []) }
         guard placed, let plan else { return (lineOnly, .unchecked) }

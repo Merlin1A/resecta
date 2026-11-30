@@ -5,30 +5,30 @@ Must go red: ResectaAppTests/SearchListLimitOccurrenceTests listLimit (the rows 
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-index 6a60ba24..9435aac8 100644
+index 19d8652c..2e5ed923 100644
 --- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
 +++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-@@ -154,18 +154,15 @@ extension SearchState {
-         // Matches never outnumber rows, so they are counted only once
-         // the rows reach the limit.
-         if results.count + pendingResults.count >= DocumentSearcher.maxResults {
--            let listed = listedMatchKeys()
--            if listed.count >= DocumentSearcher.maxResults, !listed.contains(Self.occurrenceKey(result)) {
--                markCapReached()  // a new match past the limit is dropped
--                return
--            }
-+            markCapReached()  // a result past the cap is dropped
-+            return
-         }
-         pendingResults.append((run: runToken, result: result))
-         // A match with no box is a row of the stop at Redact: the account keeps its text.
-         if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
--        if !resultsAtCap, results.count + pendingResults.count >= DocumentSearcher.maxResults,
--           listedMatchKeys().count >= DocumentSearcher.maxResults {
--            noteCapReached()  // the match that reaches the limit is kept, with its later lines
-+        if results.count + pendingResults.count >= DocumentSearcher.maxResults {
-+            markCapReached()  // the result that reaches the cap is kept
-+            return
+@@ -178,18 +178,15 @@ extension SearchState {
+             // Matches never outnumber rows, so they are counted only once
+             // the rows reach the limit.
+             if results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults {
+-                let listed = listedMatchKeys(additions: false)
+-                if listed.count >= DocumentSearcher.maxResults, !listed.contains(Self.occurrenceKey(result)) {
+-                    markCapReached()  // a new match past the limit is dropped
+-                    return
+-                }
++                markCapReached()  // a result past the cap is dropped
++                return
+             }
+             pendingResults.append((run: runToken, result: result))
+             // A match with no box is a row of the stop at Redact: the account keeps its text.
+             if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
+-            if !resultsAtCap, results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults,
+-               listedMatchKeys(additions: false).count >= DocumentSearcher.maxResults {
+-                noteCapReached()  // the match that reaches the limit is kept, with its later lines
++            if results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults {
++                markCapReached()  // the result that reaches the cap is kept
++                return
+             }
          }
          if pendingResults.count >= Self.batchFlushSize {
-             flushPendingResults()

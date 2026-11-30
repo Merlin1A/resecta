@@ -1,0 +1,20 @@
+Property: While a finger moves or resizes boxes, the page's kept plan is made from the boxes on screen, so each moving box is drawn with the fill the run makes for it there. Planted: while a touch is held the plan is made from the stored regions.
+Area: the editor, a box under the finger
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppTests/DragPlanTests
+Must go red: ResectaAppTests/DragPlanTests resizeIsDrawnAsPlanned; ResectaAppTests/DragPlanTests movedAloneIsTrueSize; ResectaAppTests/DragPlanTests movedOnATurnedPage(page:); ResectaAppTests/DragPlanTests foundBoxMovedIsPlannedAsDrawn; ResectaAppTests/DragPlanTests groupMoveIsDrawnAsPlanned; ResectaAppTests/DragPlanTests foundBoxResizedIsDrawnAsPlanned; ResectaAppTests/DragPlanTests liftKeepsTheStoredPlan; ResectaAppTests/DragPlanTests cancelLeavesTheStoredPlan(_:)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift
+index 50afbbcef..a688572a5 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift
+@@ -12,7 +12,8 @@ extension RedactionOverlayView: BoxLayerSource {
+     /// drawn from is kept with its settings first, and the boxes are made
+     /// from it.
+     func boxLayerPass(toDevice: CGAffineTransform) -> BoxLayerPass {
+-        coordinator?.noteDrawn(pageIndex: pageIndex, regions: regions)
++        coordinator?.noteDrawn(pageIndex: pageIndex, regions: holdsATouch
++            ? (coordinator?.redactionState?.regions[pageIndex] ?? regions) : regions)
+         let plan = coordinator?.redactionState?.drawnPlans[pageIndex]
+         let steps = committedSteps(in: bounds, plan: plan)
+         let made = BoxLayers.specs(steps: steps, toDevice: toDevice, clip: pageRectOnCanvas.intersection(bounds))

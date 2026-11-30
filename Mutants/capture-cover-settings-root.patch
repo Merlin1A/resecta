@@ -1,0 +1,18 @@
+Property: Settings' own page stays readable under a capture; its two list pages are covered.
+Area: capture cover (Settings lists)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests -only-testing:ResectaAppUITests/CaptureCoverSheetUITests/testSettingsStaysReadableAndItsListsAreCoveredUnderCapture
+Must go red: ResectaAppTests/CaptureCoverPlacementTests "The views that carry the capture cover are these, and no other file does"; ResectaAppUITests/CaptureCoverSheetUITests testSettingsStaysReadableAndItsListsAreCoveredUnderCapture
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SettingsView.swift b/Sources/ResectaApp/Views/SettingsView.swift
+index 21a5f520..b6cd15c0 100644
+--- a/Sources/ResectaApp/Views/SettingsView.swift
++++ b/Sources/ResectaApp/Views/SettingsView.swift
+@@ -114,6 +114,7 @@ struct SettingsView: View {
+             .navigationTitle("Settings")
+             .navigationBarTitleDisplayMode(.inline)
+             .accessibilityIdentifier("settingsView")
++            .shieldedSheetContent(monitor: captureMonitor)
+             .toolbar {
+                 ToolbarItem(placement: .confirmationAction) {
+                     Button("Done") { dismiss() }

@@ -1,0 +1,19 @@
+Property: A box placed for an addition of the uncorrected reading is left out of the coverage check only while it is the box placed: a box moved or resized since is checked.
+Area: the run's re-check requests: the boxes placed for additions
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AdditionBoxEditTests
+Must go red: ResectaAppTests/AdditionBoxEditTests movedAdditionBoxIsChecked; ResectaAppTests/AdditionBoxEditTests resizedLargerAdditionBoxIsChecked; ResectaAppTests/AdditionBoxEditTests undoOfTheEditLeavesTheBoxOutAgain
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunSupport.swift b/Sources/ResectaApp/State/PipelineRunSupport.swift
+index f78c668c0..d63d94777 100644
+--- a/Sources/ResectaApp/State/PipelineRunSupport.swift
++++ b/Sources/ResectaApp/State/PipelineRunSupport.swift
+@@ -306,7 +306,7 @@ extension PipelineCoordinator {
+     /// moved or resized since: its rect is still the one placed. Only such a
+     /// box is left out of the coverage check.
+     nonisolated static func isLeftOutAsAddition(_ region: RedactionRegion, _ snapshot: MatchAuditSnapshot) -> Bool {
+-        snapshot.uncorrectedReadingAddition && snapshot.additionPlacedRect == region.normalizedRect
++        snapshot.uncorrectedReadingAddition   // mutant: an edited box is still left out
+     }
+ 
+     // MARK: - The sweep request

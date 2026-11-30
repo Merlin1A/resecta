@@ -57,6 +57,12 @@ extension DocumentSearcher {
     /// word it does not name. A text-layer match whose box grew to its own
     /// glyphs is told by its box before that growth (`mergeIdentity`), so a
     /// box grown for cover never widens what counts as a repeat along its line.
+    /// The text-layer rects go first to the OCR results of the corrected
+    /// reading, in their order, exactly as if Scan had read no other way; a
+    /// result its uncorrected reading added (Scan's
+    /// `isUncorrectedReadingAddition`) meets only the rects they left, so an
+    /// addition never takes the rect a corrected result would have taken and
+    /// keeps that result listed.
     static func mergeHybridResults(textLayerRects: [CGRect], ocr: [SearchResult]) -> [SearchResult] {
         func area(_ rect: CGRect) -> CGFloat { rect.isNull ? 0 : rect.width * rect.height }
         func repeats(_ rect: CGRect, _ ocrRect: CGRect) -> Bool {
@@ -65,12 +71,14 @@ extension DocumentSearcher {
             return !rect.isEmpty && ocrRect.contains(CGPoint(x: rect.midX, y: rect.midY))
         }
         var unmatched = textLayerRects
-        return ocr.filter { result in
+        func repeatsAnUnmatchedRect(_ result: SearchResult) -> Bool {
             let identity = result.identityRect ?? result.normalizedRect
-            guard let index = unmatched.firstIndex(where: { repeats($0, identity) }) else { return true }
+            guard let index = unmatched.firstIndex(where: { repeats($0, identity) }) else { return false }
             unmatched.remove(at: index)
-            return false
+            return true
         }
+        let corrected = ocr.filter { $0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
+        return corrected.filter { !$0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
     }
 
     /// Yields `results` until the result cap: the one capped emission every
@@ -90,7 +98,7 @@ extension DocumentSearcher {
         for result in results {
             let key = Self.occurrenceKey(result)
             if !begun.contains(key) {
-                if total >= Self.maxResults { continue }
+                if total >= Self.resultCap { continue }
                 begun.insert(key)
                 total += 1
             }
@@ -102,5 +110,33 @@ extension DocumentSearcher {
     /// a piece with a box by its occurrence, a piece with no box on its own.
     static func occurrenceKey(_ result: SearchResult) -> UUID {
         result.hasBox ? (result.occurrenceID ?? result.id) : result.id
+    }
+
+    /// Scan's capped emission: as `emitCapped`, counting occurrences, except
+    /// that an occurrence the uncorrected reading added counts toward a limit
+    /// of its own (`additions`), never toward `total`, so an addition never
+    /// takes the place of a result the corrected reading gives on this page
+    /// or a later one. A new addition past its own limit is dropped and the
+    /// page goes on; a piece of an occurrence this call has begun is always
+    /// yielded.
+    func emitCappedScan(
+        _ results: [SearchResult], into continuation: AsyncStream<SearchResult>.Continuation,
+        total: inout Int, additions: inout Int
+    ) {
+        var begun = Set<UUID>()
+        for result in results {
+            let key = Self.occurrenceKey(result)
+            if !begun.contains(key) {
+                if result.isUncorrectedReadingAddition {
+                    if additions >= Self.resultCap { continue }
+                    additions += 1
+                } else {
+                    if total >= Self.resultCap { continue }
+                    total += 1
+                }
+                begun.insert(key)
+            }
+            continuation.yield(result)
+        }
     }
 }
