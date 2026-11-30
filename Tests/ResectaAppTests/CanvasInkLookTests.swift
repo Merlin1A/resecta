@@ -155,6 +155,7 @@ struct CanvasInkLookTests {
         let rest = Self.box(100, 100, 120, 20, paint: paint)
         let a = Self.steps([rest])
         #expect(Self.layers(a) == [.edgeKeyline, .keyline, .veil, .edge, .line], "R1's order")
+        try #require(a.count == 5, "five steps before any is read by its place")
         #expect(a[0].rects == [Self.out(paint, 0.5)] && a[0].tone == C.edgeKeyline.tone && a[0].width == 0.5)
         #expect(a[1].rects == [Self.out(rest.tight, 1.1)] && a[1].tone == C.keyline.tone && a[1].width == 0.8,
                 "the keyline outside the line by half its width plus 0.4")
@@ -167,6 +168,7 @@ struct CanvasInkLookTests {
         let sel = Self.box(100, 100, 120, 20, paint: paint, selected: true)
         let b = Self.steps([sel])
         #expect(Self.layers(b) == [.edgeKeyline, .keyline, .veil, .edge, .line, .handles])
+        try #require(b.count == 6, "six steps before any is read by its place")
         #expect(b[1].rects == [Self.out(sel.tight, 1.6)], "the selected line's keyline: 1.2 + 0.4 out")
         #expect(b[4].tone == C.pageTeal && b[4].width == 2.4)
         #expect(b[5].rects.count == RedactionOverlayView.handleCentres(for: sel.tight).count)
