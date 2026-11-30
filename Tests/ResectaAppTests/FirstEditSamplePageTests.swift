@@ -71,12 +71,16 @@ struct FirstEditSamplePageTests {
         case pair
         /// One box drawn by hand at the row's rectangle.
         case hand
+        /// One box placed from the page's picture at the row's rectangle: a
+        /// match read by recognition.
+        case picture
     }
 
     static func recipe(_ id: String) -> Recipe {
         if id.hasPrefix("J-B-sample-boxes-") { return .statement }
         if id.hasPrefix("J-B-personal-") || id.hasPrefix("J-B-checking-") { return .pair }
         if id == "B-group-move-hand" { return .hand }
+        if id.hasSuffix("-picture-box") { return .picture }
         return .name
     }
 
@@ -87,7 +91,7 @@ struct FirstEditSamplePageTests {
              .piiScan(categories: Set(PIICategory.allCases), options: SearchOptions())]
         case .name: [.text("Delia R. Hartwell", options: SearchOptions())]
         case .pair: [.text("Personal", options: SearchOptions()), .text("Checking", options: SearchOptions())]
-        case .hand: []
+        case .hand, .picture: []
         }
     }
 
@@ -155,7 +159,7 @@ struct FirstEditSamplePageTests {
         let pdf = try Self.samplePDF()
         let documentState = try await Self.documentState(pdf)
         let rows = try G.table().cases.filter { $0.inputs.text == "sample-p1" }
-        #expect(rows.count == 22)
+        #expect(rows.count == 24)
         let letters = try Self.pageLetters(pdf)
         #expect(letters.count > 100, "the page's text gives \(letters.count) letters")
         #expect(Set(rows.map(\.id)).isSuperset(of: Self.aloneOnThePage + Self.placedByNoSearch))
@@ -168,10 +172,10 @@ struct FirstEditSamplePageTests {
             let recipe = Self.recipe(row.id)
             var regions: [RedactionRegion]
             let id: UUID
-            if recipe == .hand {
-                let hand = G.hand(G.share(asPlaced))
-                regions = [hand]
-                id = hand.id
+            if recipe == .hand || recipe == .picture {
+                let alone = recipe == .hand ? G.hand(G.share(asPlaced)) : G.picture(G.share(asPlaced))
+                regions = [alone]
+                id = alone.id
             } else {
                 if placed[recipe] == nil { placed[recipe] = await Self.placed(pdf, Self.modes(recipe)) }
                 regions = try #require(placed[recipe])
@@ -198,8 +202,15 @@ struct FirstEditSamplePageTests {
             } else {
                 try #require(start != nil, "\(row.id): the real plan gives the found box a start")
             }
-            if Self.aloneOnThePage.contains(row.id) {
+            if Self.aloneOnThePage.contains(row.id) || recipe == .picture {
                 #expect(start?.clause == 1, "\(row.id): the real plan's clause \(String(describing: start?.clause))")
+            }
+            // A selected picture box not yet edited shows its line and handles
+            // on its start, its whole fill, as the table's tap shows it.
+            if recipe == .picture, let start, let box = c.copy(id) {
+                #expect(Self.readBack(c.overlay.overlayToPDFNormalized(c.overlay.shownRect(for: box)))
+                            .elementsEqual(Self.readBack(start.share)) { abs($0 - $1) <= Self.carried },
+                        "\(row.id): shown at \(Self.readBack(c.overlay.overlayToPDFNormalized(c.overlay.shownRect(for: box))))")
             }
             if let first {
                 try G().perform(try #require(first.inputs.gesture), on: id, in: c, group: false, cancel: false)
@@ -211,7 +222,7 @@ struct FirstEditSamplePageTests {
             var startOf: [UUID: [Int]] = [:]
             for s in selected {
                 let stored = try #require(c.stored(s))
-                startOf[s] = s == id && before.textAnchored && start != nil
+                startOf[s] = s == id && FirstEdit.applies(to: before) && start != nil
                     ? Self.readBack(try #require(start).share) : Self.readBack(stored.normalizedRect)
             }
             let addressBefore = row.id == Self.caseTen ? try Self.addressPaint(c, regions) : nil
@@ -234,7 +245,7 @@ struct FirstEditSamplePageTests {
             let expected: [Int]
             if unmoved {
                 expected = G.sixtyFourths(before.normalizedRect)
-            } else if before.textAnchored, let real = start, let tableStart = row.expected.start {
+            } else if FirstEdit.applies(to: before), let real = start, let tableStart = row.expected.start {
                 expected = zip(G.sixtyFourths(real.share), zip(row.expected.rect.edges, tableStart.edges)).map {
                     $0 + $1.0 - $1.1
                 }
@@ -267,6 +278,14 @@ struct FirstEditSamplePageTests {
             }
             if let written = row.expected.written {
                 #expect(c.undo.canUndo == written, "\(row.id): a step recorded \(c.undo.canUndo)")
+            }
+            // A picture box once edited is a box by hand: the page's plan
+            // paints it as it stands, with no margin.
+            if recipe == .picture {
+                #expect(now.editedByHand, "\(row.id): edited by hand")
+                let painted = planAfter.boxes.first { $0.regionIDs == [id] }.map { Self.readBack($0.paint) }
+                #expect(painted.map { Self.distance($0, Self.readBack(now.normalizedRect)) <= Self.carried } == true,
+                        "\(row.id): painted \(String(describing: painted)), as drawn \(Self.readBack(now.normalizedRect))")
             }
             withExtendedLifetime(c) {}
         }

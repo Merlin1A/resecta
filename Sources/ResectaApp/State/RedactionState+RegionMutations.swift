@@ -103,12 +103,15 @@ extension RedactionState {
     /// rect changed.
     ///
     /// An edit leaves the region no longer anchored to the text it was
-    /// placed from (`RedactionRegion.textAnchored`); its Undo puts the whole
-    /// region back (`restoreRegions`), the anchoring with the rect.
+    /// placed from (`RedactionRegion.textAnchored`) and marks it edited by
+    /// hand (`RedactionRegion.editedByHand`), but with `marks` false, the
+    /// first edit of a picture box that took no start (`FirstEdit.marks`),
+    /// which leaves its mark as it was; its Undo puts the whole region
+    /// back (`restoreRegions`), the anchoring and the mark with the rect.
     @discardableResult
     func resizeRegion(
         _ id: UUID, page: Int,
-        newRect: CGRect, undoManager: UndoManager?, drawnPageRect: CGRect? = nil
+        newRect: CGRect, undoManager: UndoManager?, drawnPageRect: CGRect? = nil, marks: Bool = true
     ) -> Bool {
         guard var pageRegions = regions[page],
               let index = pageRegions.firstIndex(where: { $0.id == id }),
@@ -117,6 +120,7 @@ extension RedactionState {
         let old = pageRegions[index]
         pageRegions[index].normalizedRect = newRect
         pageRegions[index].textAnchored = false
+        if marks { pageRegions[index].editedByHand = true }
         pageRegions[index].drawnPageRect = drawnPageRect
         regions[page] = pageRegions
         markRegionsModified()
@@ -128,11 +132,12 @@ extension RedactionState {
 
     // Move region to new position. Follows resizeRegion undo pattern. A
     // move with no page rectangle from a gesture (an arrow step) clears the
-    // box's `drawnPageRect`, so it never describes an older place.
+    // box's `drawnPageRect`, so it never describes an older place. It
+    // marks the box as the resize does.
     @discardableResult
     func moveRegion(
         _ id: UUID, page: Int,
-        newRect: CGRect, undoManager: UndoManager?, drawnPageRect: CGRect? = nil
+        newRect: CGRect, undoManager: UndoManager?, drawnPageRect: CGRect? = nil, marks: Bool = true
     ) -> Bool {
         guard var pageRegions = regions[page],
               let index = pageRegions.firstIndex(where: { $0.id == id }),
@@ -141,6 +146,7 @@ extension RedactionState {
         let old = pageRegions[index]
         pageRegions[index].normalizedRect = newRect
         pageRegions[index].textAnchored = false
+        if marks { pageRegions[index].editedByHand = true }
         pageRegions[index].drawnPageRect = drawnPageRect
         regions[page] = pageRegions
         markRegionsModified()
@@ -151,11 +157,13 @@ extension RedactionState {
     }
 
     /// Batch move multiple regions on the same page. Single undo action
-    /// over the regions whose rect changed; none changed is a no-op.
+    /// over the regions whose rect changed; none changed is a no-op. Each
+    /// is marked as the resize marks, a box of `unmarked` as with `marks`
+    /// false.
     @discardableResult
     func moveRegions(
         _ moves: [(id: UUID, newRect: CGRect)], page: Int, undoManager: UndoManager?,
-        drawnPageRects: [UUID: CGRect] = [:]
+        drawnPageRects: [UUID: CGRect] = [:], unmarked: Set<UUID> = []
     ) -> Bool {
         guard var pageRegions = regions[page] else { return false }
         var olds: [RedactionRegion] = []
@@ -165,6 +173,7 @@ extension RedactionState {
             olds.append(pageRegions[index])
             pageRegions[index].normalizedRect = move.newRect
             pageRegions[index].textAnchored = false
+            if !unmarked.contains(move.id) { pageRegions[index].editedByHand = true }
             pageRegions[index].drawnPageRect = drawnPageRects[move.id]
         }
         guard !olds.isEmpty else { return false }

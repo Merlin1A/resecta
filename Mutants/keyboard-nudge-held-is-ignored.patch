@@ -5,12 +5,12 @@ Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests heldAtTheEdge; ResectaA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-index e7f62b0be..378931642 100644
+index 9a4f1d0f2..e26a31b4d 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-@@ -126,7 +126,7 @@ struct DocumentEditorKeyboard: ViewModifier {
-             let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
-             return held ? nil : (id: region.id, newRect: target)
+@@ -130,7 +130,7 @@
+             if !FirstEdit.marks(region, tookStart: start != nil) { unmarked.insert(region.id) }
+             return (id: region.id, newRect: target)
          }
 -        guard !moves.isEmpty else { return .held }
 +        guard !moves.isEmpty else { return .ignored }

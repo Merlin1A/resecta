@@ -1,0 +1,18 @@
+Property: A group that comes back to its place after the start slop is a tap: nothing is written, and each copy's mark is put back as the stored boxes are. Planted: the tap leaves the copies marked.
+Area: the first edit's gesture (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasResizeOutcomeTests
+Must go red: ResectaAppTests/CanvasResizeOutcomeTests handGroupBackToItsPlaceIsATap
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+index 2e8b86d01..8cc817dd4 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+@@ -136,7 +136,6 @@
+             }
+         } else if let touchedID = groupMoveTouchedID,
+            members.allSatisfy({ preDragGroupRects[$0.id] == $0.normalizedRect }) {
+-            restoreEditedMarks()
+             coordinator?.selectRegion(touchedID)
+             return
+         }

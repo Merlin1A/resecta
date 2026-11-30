@@ -256,3 +256,91 @@ struct CanvasResizeOutcomeTests {
         withExtendedLifetime((c, d)) {}
     }
 }
+
+// A box placed from the page's picture, on the first-edit canvas: past the
+// start slop its copy is edited by hand, so a plan made from the copy holds
+// it as drawn; a drag that comes back to its start writes nothing and
+// leaves the copy not edited, as the stored box is.
+extension CanvasResizeOutcomeTests {
+
+    private typealias G = FirstEditGestureTests
+
+    @Test("A picture box's resize past the slop and back to its start writes nothing; the copy is not edited")
+    func pictureBoxThereAndBackWritesNothing() async throws {
+        let box = G.picture(G.share(G.pictureBox))
+        let start = try await G.start(of: box)
+        let c = try G().mount([box], selected: [box.id], starts: [box.id: start.share])
+        let down = RedactionOverlayView.handlePoint(.rightCenter, in: c.overlay.shownRect(for: box))
+        G().drag(c, from: down, through: [CGPoint(x: down.x + 4, y: down.y), down], grab: .resize(.rightCenter))
+        #expect(c.undo.canUndo == false, "nothing written")
+        let copy = try #require(c.copy(box.id)), stored = try #require(c.stored(box.id))
+        #expect(G.sixtyFourths(copy.normalizedRect) == G.pictureBox.edges, "the copy is the stored box")
+        #expect(!copy.editedByHand && !stored.editedByHand, "neither is edited")
+        withExtendedLifetime(c) {}
+    }
+
+    @Test("Between the slop and the lift a picture box's copy is edited by hand, and the plan made from it holds it as drawn")
+    func pictureBoxCopyIsEditedFromTheSlop() async throws {
+        let box = G.picture(G.share(G.pictureBox))
+        let start = try await G.start(of: box)
+        let c = try G().mount([box], selected: [box.id], starts: [box.id: start.share])
+        let down = RedactionOverlayView.handlePoint(.rightCenter, in: c.overlay.shownRect(for: box))
+        let touch = StubTouch(location: down, view: c.overlay)
+        c.overlay.touchesBegan([touch], with: nil)
+        #expect(c.copy(box.id)?.editedByHand == false, "before the slop the copy is not edited")
+        touch.move(to: CGPoint(x: down.x + 5, y: down.y))
+        c.overlay.touchesMoved([touch], with: nil)
+        let copy = try #require(c.copy(box.id))
+        #expect(copy.editedByHand, "past the slop it is")
+        #expect(c.stored(box.id)?.editedByHand == false, "the stored box is unchanged until the lift")
+        #expect(G.paint(of: box.id, in: G.plan(c.overlay.regions)) == G.asDrawn(copy.normalizedRect),
+                "a plan made from the copy paints it as drawn, with no margin")
+        c.overlay.touchesEnded([touch], with: nil)
+        #expect(c.stored(box.id)?.editedByHand == true, "written edited by hand")
+        withExtendedLifetime(c) {}
+    }
+
+    @Test("Between the slop and the lift a box by hand's copy is edited by hand, as the stored box is once the resize is written")
+    func handBoxCopyIsEditedFromTheSlop() throws {
+        let hand = G.hand(G.share(G.Rect64(minX: 19000, minY: 30000, maxX: 20000, maxY: 30600)))
+        let c = try G().mount([hand], selected: [hand.id], starts: [:])
+        let down = RedactionOverlayView.handlePoint(.rightCenter, in: c.overlay.shownRect(for: hand))
+        let touch = StubTouch(location: down, view: c.overlay)
+        c.overlay.touchesBegan([touch], with: nil)
+        touch.move(to: CGPoint(x: down.x + 5, y: down.y))
+        c.overlay.touchesMoved([touch], with: nil)
+        #expect(c.copy(hand.id)?.editedByHand == true, "past the slop the copy is edited")
+        #expect(c.stored(hand.id)?.editedByHand == false, "the stored box is unchanged until the lift")
+        c.overlay.touchesEnded([touch], with: nil)
+        let copy = try #require(c.copy(hand.id)), stored = try #require(c.stored(hand.id))
+        #expect(stored.editedByHand, "written edited by hand")
+        #expect(copy.editedByHand == stored.editedByHand, "the copy's mark is the stored one")
+        withExtendedLifetime(c) {}
+    }
+
+    @Test("A group of boxes by hand moved past the slop and back to where it was is a tap: nothing written, each copy's mark put back")
+    func handGroupBackToItsPlaceIsATap() throws {
+        // Shares whose edges are whole halves of a point on this canvas, so
+        // the canvas's round trip gives each member back exactly.
+        let a = G.hand(CGRect(x: 0.125, y: 0.25, width: 0.125, height: 0.0625))
+        let b = G.hand(CGRect(x: 0.625, y: 0.75, width: 0.125, height: 0.0625))
+        let c = try G().mount([a, b], selected: [a.id, b.id], starts: [:])
+        let down = G.body(c.overlay.pdfNormalizedToOverlay(a.normalizedRect))
+        let touch = StubTouch(location: down, view: c.overlay)
+        c.overlay.touchesBegan([touch], with: nil)
+        touch.move(to: CGPoint(x: down.x + 20, y: down.y))
+        c.overlay.touchesMoved([touch], with: nil)
+        #expect(c.overlay.isGroupMoving, "a group move began")
+        #expect(c.copy(a.id)?.editedByHand == true && c.copy(b.id)?.editedByHand == true, "past the slop each copy is edited")
+        touch.move(to: down)
+        c.overlay.touchesMoved([touch], with: nil)
+        c.overlay.touchesEnded([touch], with: nil)
+        #expect(c.undo.canUndo == false, "back where it was: a tap, nothing written")
+        for r in [a, b] {
+            let copy = try #require(c.copy(r.id))
+            #expect(copy.normalizedRect == r.normalizedRect, "each member at its place")
+            #expect(!copy.editedByHand, "each copy's mark put back, as the stored box's is")
+        }
+        withExtendedLifetime(c) {}
+    }
+}

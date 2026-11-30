@@ -1,0 +1,26 @@
+Property: The copy's mark is put back in the one cancel body both entries reach, so the app sent to the background after the start slop puts it back too. Planted: it is put back on a cancelled touch only.
+Area: the first edit's gesture (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayCancelAndHapticTests
+Must go red: ResectaAppTests/OverlayCancelAndHapticTests pictureBoxBackgroundAfterTheSlop
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+index 93cbf61a8..2906f8303 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+@@ -297,6 +297,7 @@
+         // Only the primary touch's cancel discards the gesture;
+         // a system cancel of the primary still cancels.
+         guard let primaryTouch, touches.contains(primaryTouch) else { return }
++        restoreEditedMarks()
+         cancelHeldGesture()
+     }
+ 
+@@ -335,7 +336,6 @@
+             if let before = preGestureDrawnPageRects[regions[i].id] { regions[i].drawnPageRect = before }
+             if firstEditStarts[regions[i].id] != nil { regions[i].textAnchored = true }
+         }
+-        restoreEditedMarks()
+         resetDragState()
+         setNeedsDisplay()
+     }

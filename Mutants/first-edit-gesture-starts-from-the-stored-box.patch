@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/FirstEditGestureTests everyGestureRowFromItsStart; 
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
-index c221528aa..0d6e2f787 100644
+index fcf02e7c5..319e632c4 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
-@@ -64,7 +64,7 @@ extension RedactionOverlayView {
-     func takeFirstEditStarts(for ids: Set<UUID>) {
-         for i in regions.indices where ids.contains(regions[i].id) && FirstEdit.applies(to: regions[i]) {
-             let id = regions[i].id
--            firstEditStarts[id] = startReader(id)?.share ?? regions[i].normalizedRect
-+            firstEditStarts[id] = regions[i].normalizedRect
-             regions[i].textAnchored = false
-         }
-     }
+@@ -72,7 +72,7 @@
+             let start = applies ? startReader(id) : nil
+             let marks = FirstEdit.marks(regions[i], tookStart: start != nil)
+             if applies {
+-                firstEditStarts[id] = start?.share ?? regions[i].normalizedRect
++                firstEditStarts[id] = regions[i].normalizedRect
+                 regions[i].textAnchored = false
+             }
+             if preSlopEditedByHand[id] == nil { preSlopEditedByHand[id] = regions[i].editedByHand }

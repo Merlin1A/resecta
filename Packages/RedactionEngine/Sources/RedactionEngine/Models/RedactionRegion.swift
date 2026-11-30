@@ -52,6 +52,13 @@ public struct RedactionRegion: Sendable, Identifiable, Equatable, Codable {
     /// False for a region drawn, duplicated or read from the page's picture.
     /// An encoded region without it takes it from `textAnchored`.
     public let placedFromPageText: Bool
+    /// Moved or resized by a person since it was made: a move or a resize
+    /// sets it, and the edit's Undo puts back the region as it was before,
+    /// this mark with it. False where a region is made, a duplicate
+    /// included. A region placed from the page's picture with it set is
+    /// planned as a box drawn by hand (`RegionKind(of:)`). An encoded region
+    /// without it decodes as false.
+    public var editedByHand = false
     /// For one run only: the hidden glyphs' boxes of the words whose printed
     /// ink this region covers on a page whose text is a hidden layer over a
     /// picture of the page (`InkStripPlan`), wherever they sit. A Searchable
@@ -90,7 +97,7 @@ public struct RedactionRegion: Sendable, Identifiable, Equatable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, normalizedRect, source, textLayerRect, textAnchored, placedFromPageText, pageCharacters
+        case id, normalizedRect, source, textLayerRect, textAnchored, placedFromPageText, editedByHand, pageCharacters
     }
 
     public init(from decoder: Decoder) throws {
@@ -103,6 +110,7 @@ public struct RedactionRegion: Sendable, Identifiable, Equatable, Codable {
         let placed = try container.decodeIfPresent(Bool.self, forKey: .placedFromPageText) ?? anchored
         placedFromPageText = placed
         textAnchored = anchored && placed
+        editedByHand = try container.decodeIfPresent(Bool.self, forKey: .editedByHand) ?? false
         pageCharacters = try container.decodeIfPresent(Range<Int>.self, forKey: .pageCharacters)
     }
 

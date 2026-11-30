@@ -1,0 +1,19 @@
+Property: A picture box's first edit starts from its start only until it is moved or resized: the guard reads the mark edited by hand. Planted: the guard ignores the mark.
+Area: the first edit's guard (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/FirstEditGuardTests
+Must go red: ResectaAppTests/FirstEditGuardTests overEveryMixOfTheMarks; ResectaAppTests/FirstEditGuardTests theNamedBoxes
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/FirstEdit.swift b/Sources/ResectaApp/State/FirstEdit.swift
+index b6ead89ae..01d360153 100644
+--- a/Sources/ResectaApp/State/FirstEdit.swift
++++ b/Sources/ResectaApp/State/FirstEdit.swift
+@@ -21,7 +21,7 @@
+     /// start, and grow the box, at every edit.
+     static func applies(to region: RedactionRegion) -> Bool {
+         if case .manual = region.source { return false }
+-        return region.textAnchored || !(region.placedFromPageText || region.editedByHand)
++        return region.textAnchored || !region.placedFromPageText
+     }
+ 
+     /// Whether an edit of `region` marks it edited by hand: every edit does

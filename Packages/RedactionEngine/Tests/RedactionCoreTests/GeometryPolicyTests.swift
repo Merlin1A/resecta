@@ -17,7 +17,9 @@ import RedactionCore
     /// line apart from the table.
     static func reasonsHolding(_ key: PolicyKey) -> [WidenReason] {
         var reasons: [WidenReason] = []
-        if key.kind == .drawnByHand || key.kind == .placedFromTextThenEdited { reasons.append(.byHand) }
+        if [.drawnByHand, .placedFromTextThenEdited, .placedFromPictureThenEdited].contains(key.kind) {
+            reasons.append(.byHand)
+        }
         if key.kind == .placedFromPicture || key.reading == .scanOrPicture { reasons.append(.scanOrPicture) }
         if key.reading == .direction { reasons.append(.direction) }
         if key.reading == .noColumn { reasons.append(.noColumn) }
@@ -95,7 +97,7 @@ import RedactionCore
         for key in Self.everyKey {
             let paint = Self.policy.rule(for: key, source: .switchPolicy)?.paint
             switch key.kind {
-            case .drawnByHand, .placedFromTextThenEdited:
+            case .drawnByHand, .placedFromTextThenEdited, .placedFromPictureThenEdited:
                 #expect(paint == .asDrawn, "\(key)")
             case .placedFromPicture:
                 #expect(paint == .placedPlusFixedMargin, "\(key)")
@@ -105,6 +107,21 @@ import RedactionCore
                 case .noColumn: #expect(paint == .lineMargin, "\(key)")
                 case .scanOrPicture, .direction: #expect(paint == .placedPlusFixedMargin, "\(key)")
                 }
+            }
+        }
+    }
+
+    @Test func aPictureBoxEditedByHandHasTheRowsOfATextBoxEditedByHand() {
+        for reading in LineReading.allCases {
+            for switchOn in [false, true] {
+                func rule(_ kind: RegionKind) -> PolicyRule? {
+                    Self.policy.rule(for: PolicyKey(kind: kind, reading: reading, switchOn: switchOn), source: .switchPolicy)
+                }
+                let edited = rule(.placedFromPictureThenEdited)
+                #expect(edited != nil && edited == rule(.placedFromTextThenEdited), "\(reading), switch \(switchOn)")
+                #expect(edited?.paint == .asDrawn, "\(reading), switch \(switchOn): no fixed margin")
+                #expect(edited?.outcome == (switchOn ? .couldNotWiden(reason: .byHand) : .notAsked),
+                        "\(reading), switch \(switchOn)")
             }
         }
     }

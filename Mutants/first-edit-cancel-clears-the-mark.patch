@@ -1,0 +1,19 @@
+Property: A cancel puts back each copy's own mark from before the start slop: a box edited before is still edited, as it is stored. Planted: the cancel clears the mark.
+Area: the first edit's gesture (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayCancelAndHapticTests
+Must go red: ResectaAppTests/OverlayCancelAndHapticTests editedHandBoxCancelKeepsItsMark
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+index 2e8b86d01..e03422f71 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+@@ -80,7 +80,7 @@
+     /// Puts back each copy's edited-by-hand mark from before the start slop.
+     func restoreEditedMarks() {
+         for i in regions.indices {
+-            if let mark = preSlopEditedByHand[regions[i].id] { regions[i].editedByHand = mark }
++            if preSlopEditedByHand[regions[i].id] != nil { regions[i].editedByHand = false }
+         }
+     }
+ 

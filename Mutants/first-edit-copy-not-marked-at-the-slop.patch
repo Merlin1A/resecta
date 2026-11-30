@@ -1,0 +1,18 @@
+Property: Past the start slop, the copy of every box the gesture moves or resizes is edited by hand, as the stored edit at the lift marks each region it edits: a plan made from the copy during the drag holds it as drawn, and at the lift the copy is the stored region. Planted: no copy is marked.
+Area: the first edit's gesture (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasResizeOutcomeTests -only-testing:ResectaAppTests/OverlayCancelAndHapticTests -only-testing:ResectaAppTests/DragPlanTests -only-testing:ResectaAppTests/RunDoorHeldTouchTests -only-testing:ResectaAppTests/FirstEditGestureTests
+Must go red: ResectaAppTests/CanvasResizeOutcomeTests pictureBoxCopyIsEditedFromTheSlop; ResectaAppTests/CanvasResizeOutcomeTests handBoxCopyIsEditedFromTheSlop; ResectaAppTests/OverlayCancelAndHapticTests pictureBoxCancelAfterTheSlop; ResectaAppTests/OverlayCancelAndHapticTests pictureBoxBackgroundAfterTheSlop; ResectaAppTests/OverlayCancelAndHapticTests pictureAndHandGroupCancelAfterTheSlop; ResectaAppTests/DragPlanTests liftKeepsTheStoredPlan; ResectaAppTests/RunDoorHeldTouchTests liftedTouchOpensTheDoor; ResectaAppTests/FirstEditGestureTests everyGestureRowFromItsStart
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+index 556d5f81b..13db7a88b 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+@@ -78,7 +78,6 @@
+             }
+             if preSlopEditedByHand[id] == nil { preSlopEditedByHand[id] = regions[i].editedByHand }
+             if marks {
+-                regions[i].editedByHand = true
+             } else {
+                 unmarkedEdits.insert(id)
+             }

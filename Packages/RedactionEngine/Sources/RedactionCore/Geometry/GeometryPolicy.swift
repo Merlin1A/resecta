@@ -372,5 +372,14 @@ extension GeometryPolicy {
         row(.placedFromPicture, .scanOrPicture, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .scanOrPicture)),
         row(.placedFromPicture, .direction, on: false, .placedPlusFixedMargin, .notAsked),
         row(.placedFromPicture, .direction, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .scanOrPicture)),
+        // Placed from the page's picture, then moved or resized: as drawn, by hand.
+        row(.placedFromPictureThenEdited, .column, on: false, .asDrawn, .notAsked),
+        row(.placedFromPictureThenEdited, .column, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
+        row(.placedFromPictureThenEdited, .noColumn, on: false, .asDrawn, .notAsked),
+        row(.placedFromPictureThenEdited, .noColumn, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
+        row(.placedFromPictureThenEdited, .scanOrPicture, on: false, .asDrawn, .notAsked),
+        row(.placedFromPictureThenEdited, .scanOrPicture, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
+        row(.placedFromPictureThenEdited, .direction, on: false, .asDrawn, .notAsked),
+        row(.placedFromPictureThenEdited, .direction, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
     ]
 }

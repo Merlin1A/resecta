@@ -159,6 +159,16 @@ class RedactionOverlayView: UIView {
     /// the cancel's restore. A box listed here was anchored to its text when
     /// the drag began, and its copy is not until the drag ends.
     var firstEditStarts: [UUID: CGRect] = [:]
+    /// Each box's edited-by-hand mark from before the start slop, by id,
+    /// for every box the gesture moves or resizes: the slop marks each copy
+    /// edited, as the stored edit at the lift marks each region it edits, and
+    /// a cancel or a drag that writes nothing puts each mark back from here.
+    var preSlopEditedByHand: [UUID: Bool] = [:]
+    /// The boxes the gesture moves or resizes whose edit leaves them
+    /// unmarked, taken at the start slop: a picture box whose first edit
+    /// took no start (`FirstEdit.marks`). Neither its copy nor, at the lift,
+    /// its stored box is marked.
+    var unmarkedEdits: Set<UUID> = []
     /// Reads a box's first-edit start. The coordinator sets it to read the
     /// page's plan; with none set, no box has a start.
     var startReader: FirstEdit.StartReader = { _ in nil }

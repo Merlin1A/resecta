@@ -1,0 +1,29 @@
+Property: The start slop marks the copy of every box the gesture edits edited by hand, a box drawn by hand and a box edited before among them, not only a box whose first edit starts from its start: the stored edit marks each one, so at the lift the copy is the stored region. Planted: only a first edit's copy is marked.
+Area: the first edit's gesture (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasResizeOutcomeTests -only-testing:ResectaAppTests/DragPlanTests -only-testing:ResectaAppTests/RunDoorHeldTouchTests -only-testing:ResectaAppTests/FirstEditGestureTests
+Must go red: ResectaAppTests/CanvasResizeOutcomeTests handBoxCopyIsEditedFromTheSlop; ResectaAppTests/DragPlanTests liftKeepsTheStoredPlan; ResectaAppTests/RunDoorHeldTouchTests liftedTouchOpensTheDoor; ResectaAppTests/FirstEditGestureTests everyGestureRowFromItsStart
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+index 556d5f81b..686359cca 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Move.swift
+@@ -75,12 +75,12 @@
+             if applies {
+                 firstEditStarts[id] = start?.share ?? regions[i].normalizedRect
+                 regions[i].textAnchored = false
+-            }
+-            if preSlopEditedByHand[id] == nil { preSlopEditedByHand[id] = regions[i].editedByHand }
+-            if marks {
+-                regions[i].editedByHand = true
+-            } else {
+-                unmarkedEdits.insert(id)
++                if preSlopEditedByHand[id] == nil { preSlopEditedByHand[id] = regions[i].editedByHand }
++                if marks {
++                    regions[i].editedByHand = true
++                } else {
++                    unmarkedEdits.insert(id)
++                }
+             }
+         }
+     }

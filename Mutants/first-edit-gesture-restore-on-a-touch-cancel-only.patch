@@ -5,10 +5,10 @@ Must go red: ResectaAppTests/FirstEditGestureTests backgroundAfterTheSlopRestore
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
-index d4518a50c..7c192449a 100644
+index 93cbf61a8..3a0cf1e09 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
-@@ -290,6 +290,7 @@ extension RedactionOverlayView {
+@@ -297,6 +297,7 @@
          // Only the primary touch's cancel discards the gesture;
          // a system cancel of the primary still cancels.
          guard let primaryTouch, touches.contains(primaryTouch) else { return }
@@ -16,11 +16,11 @@ index d4518a50c..7c192449a 100644
          cancelHeldGesture()
      }
  
-@@ -324,7 +325,6 @@ extension RedactionOverlayView {
-         // never the start.
+@@ -333,7 +334,6 @@
+         // entry.
          for i in regions.indices {
              if let before = preGestureDrawnPageRects[regions[i].id] { regions[i].drawnPageRect = before }
 -            if firstEditStarts[regions[i].id] != nil { regions[i].textAnchored = true }
          }
+         restoreEditedMarks()
          resetDragState()
-         setNeedsDisplay()

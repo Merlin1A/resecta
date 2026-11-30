@@ -436,29 +436,31 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// or on one region of a selected group, ends its "drag" where it
     /// began; the mutators judge that no-op themselves (no step, no Redo
     /// re-armed, the output kept), and the resize is announced only when
-    /// the rect changed.
-    func commitResize(_ id: UUID, page: Int, newRect: CGRect, drawnPageRect: CGRect? = nil,
+    /// the rect changed. `marks` and `unmarked` say which boxes the edit
+    /// marks edited by hand (`FirstEdit.marks`).
+    func commitResize(_ id: UUID, page: Int, newRect: CGRect, drawnPageRect: CGRect? = nil, marks: Bool = true,
                       undoManager: UndoManager?) {
         assert(RedactionState.admitsEditorShare(newRect))
         if redactionState?.resizeRegion(id, page: page, newRect: newRect, undoManager: undoManager,
-                                        drawnPageRect: drawnPageRect) == true {
+                                        drawnPageRect: drawnPageRect, marks: marks) == true {
             UIAccessibility.post(notification: .announcement, argument: Self.commitAnnouncement(.resized))
         }
         refreshOverlay(for: page)
     }
 
     // Commit region move after drag ends.
-    func commitMove(_ id: UUID, page: Int, newRect: CGRect, drawnPageRect: CGRect? = nil,
+    func commitMove(_ id: UUID, page: Int, newRect: CGRect, drawnPageRect: CGRect? = nil, marks: Bool = true,
                     undoManager: UndoManager?) {
         assert(RedactionState.admitsEditorShare(newRect))
         redactionState?.moveRegion(id, page: page, newRect: newRect, undoManager: undoManager,
-                                   drawnPageRect: drawnPageRect)
+                                   drawnPageRect: drawnPageRect, marks: marks)
         refreshOverlay(for: page)
     }
 
     /// Commit a batch move of multiple regions on the same page.
     func commitMoveMultiple(_ moves: [(id: UUID, newRect: CGRect)], page: Int,
-                            drawnPageRects: [UUID: CGRect] = [:], undoManager: UndoManager?) {
+                            drawnPageRects: [UUID: CGRect] = [:], unmarked: Set<UUID> = [],
+                            undoManager: UndoManager?) {
         #if DEBUG
         // A group whose union lay past the page before the move (a member
         // stored past an edge) keeps that excess: each member is held to it.
@@ -467,7 +469,8 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         let excess = before.dropFirst().reduce(before.first) { $0?.union($1) }.map(RedactionState.excessPastThePage) ?? 0
         for move in moves { assert(RedactionState.admitsEditorShare(move.newRect, slack: excess)) }
         #endif
-        redactionState?.moveRegions(moves, page: page, undoManager: undoManager, drawnPageRects: drawnPageRects)
+        redactionState?.moveRegions(moves, page: page, undoManager: undoManager, drawnPageRects: drawnPageRects,
+                                    unmarked: unmarked)
         refreshOverlay(for: page)
     }
 
