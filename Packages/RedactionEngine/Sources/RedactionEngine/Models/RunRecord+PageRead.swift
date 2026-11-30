@@ -11,11 +11,14 @@ extension RunRecord {
         package let words: PageWords
         package let text: String
         package let facts: PageTextFacts
+        /// What the page draws besides its words, read by the default band.
+        package let drawing: RedactionCore.PageDrawing
 
-        package init(words: PageWords, text: String, facts: PageTextFacts) {
+        package init(words: PageWords, text: String, facts: PageTextFacts, drawing: RedactionCore.PageDrawing = .notRead) {
             self.words = words
             self.text = text
             self.facts = facts
+            self.drawing = drawing
         }
 
         /// The page's read: its words filled with the extractor's letter
@@ -31,7 +34,35 @@ extension RunRecord {
             let invisible = DocumentSearcher.showsInvisibleText(cgPage)
             let facts = PageTextFacts(showsInvisibleText: invisible,
                                       carriesPageScaleImage: DocumentSearcher.printIsAPicture(page, cgPage: cgPage))
-            return PageRead(words: PageWordReader.words(text: text, characters: characters), text: text, facts: facts)
+            return PageRead(words: PageWordReader.words(text: text, characters: characters), text: text, facts: facts,
+                            drawing: drawing(of: page, cgPage: cgPage))
+        }
+
+        /// What the page draws besides its words, from its one picture map:
+        /// each picture's rectangle in the page's frame as it is rasterised
+        /// (zero-origin, turned by the page's rotation), in whole
+        /// sixty-fourths rounded outward. Not read when the map did not follow
+        /// the page's painting to its end, or a rectangle is not finite.
+        package static func drawing(of page: PDFPage, cgPage: CGPDFPage) -> RedactionCore.PageDrawing {
+            let map = PagePictureMap.cached(page, cgPage: cgPage)
+            guard map.followed else { return .notRead }
+            let crop = page.bounds(for: .cropBox)
+            let rotation = ((page.rotation % 360) + 360) % 360
+            let turned = rotation == 90 || rotation == 270
+            let frame = PageFrame(rotation: rotation,
+                                  displayedSize: turned ? CGSize(width: crop.height, height: crop.width) : crop.size)
+            var objects: [PageRect64] = []
+            for picture in map.pictures {
+                let r = picture.rect
+                let local = CGRect(x: CGFloat(r.minX) - crop.minX, y: CGFloat(r.minY) - crop.minY,
+                                   width: CGFloat(r.maxX - r.minX), height: CGFloat(r.maxY - r.minY))
+                let shown = frame.displayedRect(local)
+                guard let rect = PageRect64(outward: PointRect(minX: Double(shown.minX), minY: Double(shown.minY),
+                                                               maxX: Double(shown.maxX), maxY: Double(shown.maxY)))
+                else { return .notRead }
+                objects.append(rect)
+            }
+            return RedactionCore.PageDrawing(read: true, drawsLinesOrShading: map.drawsLinesOrShading, objects: objects)
         }
 
         /// Each listed page's read, from a document no view draws (a private

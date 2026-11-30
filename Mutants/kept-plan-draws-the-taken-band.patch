@@ -1,0 +1,23 @@
+Property: The editor's kept plan draws a box painted with its default band with the line margin kept as its fallback, so what it shows is painted whether the run's net withdraws the band or not.
+Area: the editor's kept plan (DrawnPlan.shown)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'DefaultBandNetTests|SwitchThroughTheRecordTests'
+Must go red: RedactionEngineTests/DefaultBandNetTests shownBandIsPainted (the row with a mark in the slot); RedactionEngineTests/SwitchThroughTheRecordTests keptPlanDrawsTheLineMargin
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
+index 749d52d31..c84924908 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/DrawnPlan.swift
+@@ -120,11 +120,7 @@ public struct DrawnPlan: Equatable, Sendable {
+     /// does not; the band holds the line margin, so what is shown is painted
+     /// either way. Every other box is shown as made.
+     package static func shown(_ plan: PaintPlan, fallbacks: [Int: PaintedBox]) -> PaintPlan {
+-        var shown = plan
+-        for (index, fallback) in fallbacks where index < shown.boxes.count && shown.boxes[index].defaultWidth == .taken {
+-            shown.boxes[index] = fallback
+-        }
+-        return shown
++        plan
+     }
+ 
+     /// The plan a page drawn before its read is held keeps: the same regions

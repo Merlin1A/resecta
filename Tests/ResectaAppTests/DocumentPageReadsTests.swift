@@ -67,16 +67,82 @@ struct DocumentPageReadsTests {
         #expect(coord.documentState.pageReads.isEmpty)
     }
 
-    @Test("Source pin: the record hands each page the read held for that page, and the run fills the reads only while the plan reads words")
-    func runHandsEachPageItsRead() throws {
+    /// Pages of a paragraph with a name in its second line, so a Search box
+    /// on the name has a column to read.
+    static func paragraph(pages: Int) -> PDFDocument {
+        let lines = [
+            "The statement below was prepared for the holder named in the second line of this notice and for",
+            "the office that keeps it: Quentin Ashby opened the account on the date shown and signed every",
+            "page of the agreement in the presence of the branch officer, who kept a copy for the records",
+        ]
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792))
+        let data = renderer.pdfData { ctx in
+            for _ in 0..<pages {
+                ctx.beginPage()
+                for (k, line) in lines.enumerated() {
+                    (line as NSString).draw(at: CGPoint(x: 72, y: 72 + CGFloat(k) * 14),
+                                            withAttributes: [.font: UIFont(name: "Times New Roman", size: 11)!])
+                }
+            }
+        }
+        return PDFDocument(data: data)!
+    }
+
+    /// Each page's Search box on the name, as the run's record carries it.
+    static func boxes(on document: PDFDocument) async -> [Int: [RedactionRegion]] {
+        var out: [Int: [RedactionRegion]] = [:]
+        for await result in DocumentSearcher().search(SendablePDFDocument(document), mode: .text("Quentin Ashby", options: SearchOptions()),
+                                                      progress: { _, _ in }) {
+            out[result.pageIndex, default: []].append(RedactionRegion(placing: result))
+        }
+        return out
+    }
+
+    /// One page of the record made straight from its regions, sides, switch
+    /// and read: its plan is made once, here, and the page keeps its sides as
+    /// the run's record does (no geometry noted at store).
+    static func page(_ regions: [RedactionRegion], page: Int, geometry: RunInputs.PageGeometry, switchOn: Bool,
+                     read: RunRecord.PageRead?) -> RunRecord.Page {
+        RunRecord.Page(pageIndex: page, regions: regions.map { RunRecord.DrawnRegion(region: $0) },
+                       geometry: geometry, geometryAtStore: nil, switchOn: switchOn, read: read)
+    }
+
+    @Test("The record hands each page the read held for that page, by the page's own index")
+    func recordHandsEachPageItsRead() async throws {
+        let document = Self.paragraph(pages: 2)
+        let geometry = RunInputs.pageGeometry(of: document)
+        let regions = await Self.boxes(on: document)
+        #expect(regions[0]?.count == 1 && regions[1]?.count == 1)
+        let reads = await RunRecord.PageRead.reads(of: SendablePDFDocument(document), pages: [0, 1], hasHiddenOCG: false)
+        let (defaults, suiteName) = makeScratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = SettingsState(defaults: defaults)
+        settings.boxesAcrossColumn = true
+        let snapshot = PipelineCoordinator.RunSettings.snapshot(from: settings)
+        for held in [0, 1] {
+            let record = RunInputs.confirmedRecord(pageCount: 2, geometry: geometry, shownDPIs: [:], regions: regions,
+                                                   reads: [held: try #require(reads[held])], settings: snapshot)
+            for page in [0, 1] {
+                let read = page == held ? reads[page] : nil
+                let expected = Self.page(regions[page] ?? [], page: page, geometry: try #require(geometry[page]),
+                                         switchOn: true, read: read)
+                #expect(record.pages[page] == expected, "read held for \(held), page \(page)")
+            }
+            let withRead = Self.page(regions[held] ?? [], page: held, geometry: try #require(geometry[held]),
+                                     switchOn: true, read: reads[held])
+            let without = Self.page(regions[held] ?? [], page: held, geometry: try #require(geometry[held]),
+                                    switchOn: true, read: nil)
+            #expect(withRead != without, "the read changes the page's plan, so handing it is seen")
+        }
+    }
+
+    @Test("Source pin: the run fills the reads only while the plan reads words, before it makes the record, and hands the record the reads it holds")
+    func runFillsTheReadsBeforeTheRecord() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
         func file(_ path: String) throws -> String {
             try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
         }
-        let inputs = try file("Sources/ResectaApp/State/RunInputs.swift")
-        #expect(inputs.contains("switchOn: snapshot.boxesAcrossColumn, read: reads[page],"))
-        #expect(inputs.components(separatedBy: "reads[").count == 2, "one read handed, by the page's own index")
         let runner = try file("Sources/ResectaApp/State/PipelineRunner.swift")
         let start = try #require(runner.range(of: "static func captureRunEntry("))
         let body = runner[start.upperBound...]

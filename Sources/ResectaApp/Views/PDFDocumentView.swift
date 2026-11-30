@@ -168,6 +168,7 @@ struct PDFDocumentView: UIViewRepresentable {
         coordinator.settingsState = settingsState
         coordinator.qualityCap = pipelineCoordinator.dpiCap
         coordinator.chosenQuality = settingsState.exportDPI
+        coordinator.switchOn = settingsState.boxesAcrossColumn
         coordinator.toastManager = toastManager
         let isEditing = documentState.phaseKind == .editing
         coordinator.updateDrawingMode(isEditing, isDrawing: isEditing && isDrawingMode)

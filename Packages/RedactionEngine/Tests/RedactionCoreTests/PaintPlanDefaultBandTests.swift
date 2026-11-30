@@ -186,6 +186,21 @@ import RedactionCore
         #expect(Self.plan(mid, [T.matched(mid, lines[1][2])]).facts.defaultFallbacks.isEmpty)
     }
 
+    @Test("A box painted with its default band starts a first edit from its line margin, the paint it is shown with")
+    func aFirstEditStartsFromTheLineMargin() throws {
+        let (sheet, _, value) = Self.labelRow(value: "Smith")
+        let region = T.matched(sheet, value)
+        let made = Self.plan(sheet, [region])
+        let box = made.plan.boxes[0]
+        let fallback = try #require(made.facts.defaultFallbacks[0])
+        #expect(box.defaultWidth == .taken && box.paint != fallback.paint, "the band is wider than its line margin")
+        let start = try #require(made.facts.firstEditStarts[region.id])
+        #expect(start.rect == fallback.paint && start.clause == 1, "the start is \(start.rect), clause \(start.clause)")
+        let on = Self.plan(sheet, [region], on: true)
+        #expect(on.plan.boxes[0].defaultWidth != .taken && on.facts.defaultFallbacks.isEmpty)
+        #expect(on.facts.firstEditStarts[region.id]?.rect == on.plan.boxes[0].paint, "with the switch on, its paint")
+    }
+
     // MARK: - Where it is not taken
 
     @Test("Nothing of the page's drawing read: no default band, the line margin")
@@ -249,6 +264,137 @@ import RedactionCore
         #expect(Self.box(sheet, region, on: true).treatment == .alreadyAsWide)
         #expect(Self.box(sheet, region, on: true, drawing: .notRead).treatment == .widened,
                 "against the line margin, the same box reads widened")
+    }
+
+    // MARK: - The switch on never paints less than the switch off
+
+    /// Sheets where the default band is taken with the switch off: label rows
+    /// at several gaps with a short and a long value, and a value alone on
+    /// its line; and one where it is not, a value in mid-line.
+    static func containmentSheets() -> [(String, Sheet, Set<Int>, Set<Int>)] {
+        var rows: [(String, Sheet, Set<Int>, Set<Int>)] = []
+        for gap in [2.0, 4, 6, 8, 12] {
+            for value in ["Smith", "Smithersonian"] {
+                let (sheet, label, v) = labelRow(value: value, gap: gap)
+                rows.append(("label, gap \(gap), \(value)", sheet, label, v))
+            }
+        }
+        var alone = Sheet()
+        alone.word(String(repeating: "a", count: 18), x: 72, y: 700)
+        let v = alone.word("Smith", x: 110, y: 686)
+        alone.word(String(repeating: "a", count: 18), x: 72, y: 672)
+        rows.append(("alone on its line", alone, [], v))
+        var mid = Sheet()
+        mid.line(count: 14, y: 700)
+        let before = mid.word("abcd", x: 72, y: 686)
+        let m = mid.word("Smith", x: 104, y: 686)
+        mid.word("efgh", x: 140, y: 686)
+        mid.line(count: 14, y: 672)
+        rows.append(("in mid-line", mid, before, m))
+        // A form of two columns: the lines above and below start a run 2 pt
+        // past the label's end, so no line bridges the room and the label is
+        // not the box's own run. The switch-off row starts at that column;
+        // the switch-on band stops a stop past the label, short of it.
+        for value in ["Smith", "Smithersonian"] {
+            var form = Sheet()
+            form.word("aaa", x: 72, y: 700)
+            form.line(count: 12, y: 700, x: 104)
+            let label = form.word("Name:", x: 72, y: 686)
+            let v = form.word(value, x: 112, y: 686)
+            form.word("aaa", x: 72, y: 672)
+            form.line(count: 12, y: 672, x: 104)
+            rows.append(("two-column form, \(value)", form, label, v))
+        }
+        return rows
+    }
+
+    @Test("With the switch on, the paint holds the switch-off paint; it reads widened only when it differs")
+    func switchOnHoldsTheSwitchOffPaint() {
+        let sheets = Self.containmentSheets()
+        #expect(sheets.count == 14)
+        for (key, sheet, _, value) in sheets {
+            let region = T.matched(sheet, value)
+            let off = Self.box(sheet, region)
+            if key.hasPrefix("two-column form") {
+                // The case the union is for: the switch-off row takes its
+                // default band, which starts left of where the switch-on
+                // band stops. The union of the two paints is the switch-off
+                // paint, so the box paints it and does not read widened.
+                #expect(off.defaultWidth == .taken, "\(key): \(off.defaultWidth)")
+                let on = Self.box(sheet, region, on: true)
+                #expect(on.paint == off.paint && on.treatment != .widened, "\(key): \(on.treatment) on \(on.paint) off \(off.paint)")
+            }
+            let on = Self.plan(sheet, [region], on: true).plan.boxes.first { $0.regionIDs.contains(region.id) }!
+            #expect(on.treatment != .fellBack, "\(key): a correct plan never falls back")
+            #expect(on.paint.contains(off.paint), "\(key): on \(on.paint) holds off \(off.paint)")
+            if on.treatment == .widened || on.treatment == .alreadyAsWide {
+                #expect((on.treatment == .widened) == (on.paint != off.paint), "\(key): \(on.treatment)")
+            }
+        }
+    }
+
+    // MARK: - Where the switch-on paint and the switch-off paint each reach past the other
+
+    /// A value with a word of its own run after it, between two lines that
+    /// run to 460 pt, and a short word above the run's end that reaches
+    /// 1.2 pt down into the value's line. With the switch off the default
+    /// band stops at the value's end, short of the short word; with the
+    /// switch on the band takes the run, so its paint reaches under the
+    /// short word and is held at its limit line, lower than the switch-off
+    /// paint's top. `picture` lies in the corner that only the rectangle
+    /// holding both paints reaches: past the switch-off paint's end and
+    /// above the switch-on paint's limit line.
+    static func runUnderAShortWord(picture: Bool) -> (sheet: Sheet, value: Set<Int>, drawing: PageDrawing) {
+        var sheet = Sheet()
+        sheet.line(count: 14, y: 700)
+        let value = sheet.word("Smith", x: 110, y: 686)
+        sheet.word("Jones", x: 144, y: 686)
+        sheet.line(count: 14, y: 672)
+        sheet.word("abc", x: 150, y: 694.8)
+        let corner = PageRect64(minX: T.s(160), minY: T.s(697.3), maxX: T.s(170), maxY: T.s(697.9))
+        return (sheet, value, PageDrawing(read: true, drawsLinesOrShading: false, objects: picture ? [corner] : []))
+    }
+
+    @Test("With the switch on, the rectangle that holds both paints takes the looser limit lines: its pixels hold the switch-off pixels")
+    func unionTakesTheLooserLimits() throws {
+        let (sheet, value, drawing) = Self.runUnderAShortWord(picture: false)
+        let region = T.matched(sheet, value)
+        let off = Self.box(sheet, region, drawing: drawing)
+        let on = Self.box(sheet, region, on: true, drawing: drawing)
+        #expect(off.defaultWidth == .taken)
+        #expect(on.treatment == .widened && on.paint.contains(off.paint) && on.paint.maxX > off.paint.maxX)
+        // The switch-off paint's limit above is the higher (the short word
+        // limits only the switch-on paint): the box takes it.
+        #expect(on.limitAbove == off.limitAbove, "\(String(describing: on.limitAbove)) against \(String(describing: off.limitAbove))")
+        #expect(on.limitBelow == off.limitBelow)
+        for dpi in [72, 150, 300] {
+            let a = try Self.pixels(on, dpi: dpi), b = try Self.pixels(off, dpi: dpi)
+            #expect(a.minX <= b.minX && a.minY <= b.minY && a.maxX >= b.maxX && a.maxY >= b.maxY, "at \(dpi) dpi: \(a) holds \(b)")
+        }
+    }
+
+    @Test("Where the rectangle that holds both paints would reach a picture neither paint reached, the box is the switch-off box whole")
+    func unionGuardPaintsTheSwitchOffBox() throws {
+        let (sheet, value, drawing) = Self.runUnderAShortWord(picture: true)
+        let region = T.matched(sheet, value)
+        let off = Self.box(sheet, region, drawing: drawing)
+        let on = Self.box(sheet, region, on: true, drawing: drawing)
+        #expect(off.defaultWidth == .taken)
+        // Without the picture the same box paints the rectangle that holds both.
+        let clear = Self.runUnderAShortWord(picture: false)
+        #expect(Self.box(clear.sheet, T.matched(clear.sheet, clear.value), on: true, drawing: clear.drawing).treatment == .widened)
+        #expect(on.treatment != .widened, "\(on.treatment)")
+        #expect(on.paint == off.paint && on.limitAbove == off.limitAbove && on.limitBelow == off.limitBelow)
+        #expect(on.inner == off.inner, "the inner rectangle is the switch-off box's")
+        // The inner rectangle still holds the region and every selected letter.
+        #expect(on.inner.contains(T.rect64(sheet, value)))
+        for letter in sheet.boxes where value.contains(letter.offset) {
+            #expect(on.inner.contains(PageRect64(outward: letter.rect)!), "letter at \(letter.offset)")
+        }
+        for dpi in [72, 150, 300] {
+            let a = try Self.pixels(on, dpi: dpi), b = try Self.pixels(off, dpi: dpi)
+            #expect(a == b, "at \(dpi) dpi: \(a) is the switch-off box's \(b)")
+        }
     }
 
     // MARK: - No branch on the selected text

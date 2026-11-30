@@ -64,6 +64,9 @@ struct PagePictureMap: Equatable, Sendable {
     var visibleTextStarts: [TextStart]
     /// False when some of the page's painting could not be read.
     var followed: Bool
+    /// The page paints a path or a shading, or sets a shading pattern: their
+    /// bounds are not read.
+    var drawsLinesOrShading = false
 
     // MARK: - The pure answers
 
@@ -185,7 +188,8 @@ extension PagePictureMap {
         defer { CGPDFContentStreamRelease(content) }
         walk.scan(content)
         return PagePictureMap(cropBox: inward(crop) ?? PictureRect(minX: 0, minY: 0, maxX: 0, maxY: 0),
-                              pictures: walk.pictures, visibleTextStarts: walk.starts, followed: walk.followed)
+                              pictures: walk.pictures, visibleTextStarts: walk.starts, followed: walk.followed,
+                              drawsLinesOrShading: walk.drawsLinesOrShading)
     }
 
     /// A page's map, read once and kept while the page lives.
@@ -246,6 +250,8 @@ final class PictureWalk {
     /// Operators read so far on the page.
     var operations = 0
     var followed = true
+    /// A path was painted, a shading drawn or a shading pattern set.
+    var drawsLinesOrShading = false
     var pictures: [PagePictureMap.Picture] = []
     var starts: [PagePictureMap.TextStart] = []
     private var table: CGPDFOperatorTableRef?
@@ -347,7 +353,10 @@ final class PictureWalk {
     func setPattern(_ name: UnsafePointer<CChar>, content: CGPDFContentStreamRef) {
         guard let object = CGPDFContentStreamGetResource(content, "Pattern", name) else { followed = false; return }
         var stream: CGPDFStreamRef?
-        guard CGPDFObjectGetValue(object, .stream, &stream), let stream else { return } // a shading pattern
+        guard CGPDFObjectGetValue(object, .stream, &stream), let stream else {
+            drawsLinesOrShading = true // a shading pattern
+            return
+        }
         if let known = patterns[stream] {
             if !known { followed = false }
             return
@@ -627,6 +636,13 @@ final class PictureWalk {
         }
         CGPDFOperatorTableSetCallback(table, "scn", pattern)
         CGPDFOperatorTableSetCallback(table, "SCN", pattern)
+        // A path painted or a shading drawn marks the page; these operators
+        // are not counted against `operationLimit`, so the map's other
+        // answers read as they did before the mark was kept.
+        let paints: CGPDFOperatorCallback = { _, info in
+            info.map { Unmanaged<PictureWalk>.fromOpaque($0).takeUnretainedValue() }?.drawsLinesOrShading = true
+        }
+        for op in ["S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "sh"] { CGPDFOperatorTableSetCallback(table, op, paints) }
         CGPDFOperatorTableSetCallback(table, "Tr") { scanner, info in
             var mode: CGPDFInteger = 0
             guard let w = PictureWalk.walk(info, scanner), CGPDFScannerPopInteger(scanner, &mode) else { return }

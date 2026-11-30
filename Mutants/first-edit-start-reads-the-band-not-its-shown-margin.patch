@@ -1,0 +1,19 @@
+Property: A box painted with its default band starts a first edit from the paint it is shown with, its line margin kept as its fallback. Here the start reads the band.
+Area: the first edit's start (engine)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'PaintPlanDefaultBandTests'
+Must go red: RedactionCoreTests/PaintPlanDefaultBandTests aFirstEditStartsFromTheLineMargin
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+index 0b4eae0ce..189527cc8 100644
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+@@ -229,7 +229,7 @@ private struct Maker {
+     func withStarts(_ made: Made) -> Made {
+         var made = made
+         let members = made.regions
+-        let paint = made.box.defaultWidth == .taken ? made.fallback?.paint ?? made.box.paint : made.box.paint
++        let paint = made.box.paint
+         let oneLine = members.count > 1
+             && FirstEditStartRule.oneLineBox(rows: made.rowTights, paint: paint, pageLetters: pageLetters)
+         let tights = members.map { i in letterRects(placed[i].region.selected).reduce(placed[i].rect) { $0.union($1) } }

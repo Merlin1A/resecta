@@ -46,6 +46,14 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         didSet { if chosenQuality != oldValue { keepPlansAtTheRunQuality() } }
     }
 
+    /// The Cover Other Words switch (`SettingsState.boxesAcrossColumn`), set
+    /// by the view on each update. A change keeps every kept page's plan
+    /// under the new switch, as a change of the cap does, and redraws the
+    /// pages on screen, so no page stays shown as the old switch paints it.
+    var switchOn: Bool = false {
+        didSet { if switchOn != oldValue { keepPlansAtTheRunQuality() } }
+    }
+
     private func keepPlansAtTheRunQuality() {
         guard let state = redactionState else { return }
         for (pageIndex, kept) in state.drawnPlans
@@ -75,8 +83,8 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
 
     /// Active overlays keyed by page index, for targeted refresh.
     private var activeOverlays: [Int: RedactionOverlayView] = [:]
-    /// The pages whose read a kept plan waits on (`noteDrawn`).
-    private var pageReadsAsked: Set<Int> = []
+    /// The page reads a kept plan waits on (`noteDrawn`), by document and page.
+    private var pageReadAsks = PageReadAsks()
 
     /// O(1) dirty-checking via version counter + selection snapshot.
     /// Replaces O(n) deep dictionary comparison.
@@ -487,48 +495,6 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         refreshAllOverlays()
     }
 
-    /// What a commit announces to VoiceOver.
-    enum CommitAnnouncement {
-        case resized
-        case deleted
-    }
-
-    static func commitAnnouncement(_ kind: CommitAnnouncement) -> String {
-        switch kind {
-        case .resized: return "Region resized"
-        case .deleted: return "Region deleted"
-        }
-    }
-
-    /// Post the too-small draw's notice as a toast. False when no toast
-    /// queue is attached, so the overlay speaks it instead.
-    @discardableResult
-    func noteRegionTooSmall(forPage: Bool = false) -> Bool {
-        guard let toastManager else { return false }
-        toastManager.post(forPage ? .boxTooSmallForPage : .boxTooSmall)
-        return true
-    }
-
-    /// Delete a specific region by ID: the long-press menu's Delete and
-    /// the VoiceOver custom action. It registers on the window's undo
-    /// manager, the one the canvas gestures use, so the delete is its own
-    /// undoable step; the rest of a multi-selection stays selected.
-    func deleteRegion(_ id: UUID, page: Int) {
-        redactionState?.removeRegion(id, page: page, undoManager: pdfView?.window?.undoManager)
-        refreshOverlay(for: page)
-        UIAccessibility.post(notification: .announcement, argument: Self.commitAnnouncement(.deleted))
-    }
-
-    /// The long-press menu's Delete N Regions: the one delete rule, on the
-    /// window's undo manager, with its notice for several. The one door for
-    /// the menu's selection delete.
-    func deleteSelection() {
-        guard let state = redactionState else { return }
-        let outcome = RegionDeleteRule.deleteSelection(
-            redactionState: state, undoManager: pdfView?.window?.undoManager, toastManager: toastManager)
-        for page in outcome.pages { refreshOverlay(for: page) }
-    }
-
     // MARK: - The plan a page is drawn from
 
     /// Keep the plan `pageIndex` is drawn from: made by the one maker
@@ -605,15 +571,15 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
                          fillColor: settings.fillColor, read: documentState.pageReads[pageIndex])
     }
 
-    /// Reads one page for its kept plan, once at a time, and redraws the page
-    /// when its read is held, so the page keeps a plan of what it draws.
+    /// Reads one page for its kept plan under `PageReadAsks`' rule, and redraws the page when its read is held.
     private func askPageRead(_ pageIndex: Int, of documentState: DocumentState) {
-        guard pageReadsAsked.insert(pageIndex).inserted else { return }
+        let page = PageReadAsks.Page(document: documentState.sourceDocumentToken, index: pageIndex)
+        guard pageReadAsks.begin(page) else { return }
         Task { @MainActor [weak self] in
             await documentState.fillPageReads(for: [pageIndex])
-            guard let self else { return }
-            self.pageReadsAsked.remove(pageIndex)
-            if documentState.pageReads[pageIndex] != nil { self.activeOverlays[pageIndex]?.setNeedsDisplay() }
+            guard let self, self.pageReadAsks.end(page, now: documentState.sourceDocumentToken,
+                                                  held: documentState.pageReads[pageIndex] != nil) else { return }
+            self.activeOverlays[pageIndex]?.setNeedsDisplay()
         }
     }
 

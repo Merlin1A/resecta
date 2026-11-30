@@ -1,7 +1,7 @@
 Property: A drawn page's plan is kept at the quality a run started now uses, the chosen quality under the run's cap. Here the editor keeps it at the chosen quality whatever the cap, so after a memory warning the preview shows rectangles at 300 dpi that the run fills at 150.
 Area: kept plan
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
-Must go red: ResectaAppTests/OverlayDrawnPlanTests keptPlanReadsTheCap
+Must go red: ResectaAppTests/OverlayDrawnPlanTests keptPlanReadsTheCap; ResectaAppTests/OverlayDrawnPlanTests aCapChangeMidDragThenLift; ResectaAppTests/OverlayDrawnPlanTests aCapDropKeepsTheShownQuality; ResectaAppTests/OverlayDrawnPlanTests aCapChangeRedrawsThePagesOnScreen
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift

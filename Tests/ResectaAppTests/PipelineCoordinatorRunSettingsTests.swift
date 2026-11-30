@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import PDFKit
 @testable import ResectaApp
 @testable import RedactionEngine
 
@@ -59,13 +60,27 @@ struct PipelineCoordinatorRunSettingsTests {
         #expect(snapshot.boxesAcrossColumn == true, "the run keeps the switch as it was at entry")
     }
 
-    @Test("The run's record takes the switch from the run's snapshot, not a fixed value")
-    func recordTakesTheSwitchFromTheSnapshot() throws {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("Sources/ResectaApp/State/RunInputs.swift")
-        let source = try String(contentsOf: file, encoding: .utf8)
-        #expect(source.contains("switchOn: snapshot.boxesAcrossColumn"))
-        #expect(!source.contains("switchOn: false"))
+    @Test("The run's record takes the switch from the run's snapshot: on and off give each its own plan")
+    func recordTakesTheSwitchFromTheSnapshot() async throws {
+        let document = DocumentPageReadsTests.paragraph(pages: 1)
+        let geometry = RunInputs.pageGeometry(of: document)
+        let regions = await DocumentPageReadsTests.boxes(on: document)
+        let reads = await RunRecord.PageRead.reads(of: SendablePDFDocument(document), pages: [0], hasHiddenOCG: false)
+        let (defaults, suiteName) = makeScratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = SettingsState(defaults: defaults)
+        var pages: [Bool: RunRecord.Page] = [:]
+        for on in [true, false] {
+            settings.boxesAcrossColumn = on
+            let snapshot = PipelineCoordinator.RunSettings.snapshot(from: settings)
+            let record = RunInputs.confirmedRecord(pageCount: 1, geometry: geometry, shownDPIs: [:], regions: regions, reads: reads,
+                                                   settings: snapshot)
+            let expected = DocumentPageReadsTests.page(regions[0] ?? [], page: 0, geometry: try #require(geometry[0]),
+                                                       switchOn: on, read: reads[0])
+            #expect(record.pages[0] == expected, "switch \(on)")
+            pages[on] = record.pages[0]
+        }
+        #expect(pages[true] != pages[false], "the switch changes the plan, so taking it from the snapshot is seen")
     }
 
     // MARK: - Independence from live SettingsState
