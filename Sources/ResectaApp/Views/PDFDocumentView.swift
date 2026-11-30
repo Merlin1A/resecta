@@ -108,11 +108,15 @@ struct PDFDocumentView: UIViewRepresentable {
         // rect per the request's anchor: `.visible` rect-scrolls through the
         // same `shouldRectScroll` gate below; `.center` (the walk) centres
         // it in the visible canvas, instant, no animation.
-        if target.zoom == .readability, let page = pdfView.document?.page(at: target.pageIndex) {
+        // `.working` takes the same branch with its own scale (the box
+        // framed for a finger to resize it), and the intent rides with the
+        // armed target, so the re-assert keeps it.
+        if target.zoom == .readability || target.zoom == .working,
+           let page = pdfView.document?.page(at: target.pageIndex) {
             pdfView.frameForReadability(
                 share: target.normalizedRect,
                 geometry: RunRecord.PageGeometry(page: page, box: pdfView.displayBox),
-                on: page, anchor: target.anchor)
+                on: page, anchor: target.anchor, zoom: target.zoom)
             return target.token
         }
         pdfView.clearReadabilityFraming()
@@ -208,8 +212,9 @@ struct PDFDocumentView: UIViewRepresentable {
 /// the floor to `scaleFactorForSizeToFit` — best fit in `.singlePage`,
 /// fit width in the continuous modes — after every layout and page
 /// change, so it follows the canvas bounds (the page bar and the parked
-/// search sheet change them) and the current page's size. The ceiling is
-/// left at PDFKit's default: zoom-in is unchanged. Pinching past the
+/// search sheet change them) and the current page's size. The ceiling,
+/// `maxScaleFactor`, is set with it to `CanvasZoom.ceilingMultiple` × fit,
+/// so it moves when the floor moves. Pinching past the
 /// floor keeps the scroll view's rubber band; nothing here runs mid
 /// gesture because the fit does not move while the bounds hold still.
 final class FitFlooredPDFView: PDFView {
@@ -300,7 +305,8 @@ final class FitFlooredPDFView: PDFView {
     /// (animated, so over several layout passes), and the page bar
     /// steps aside in the same step. A framing applied once against the
     /// bounds at consumption is thrown away or lands off-centre.
-    /// Contract: every `.readability` consumption replaces this store;
+    /// Contract: every framed consumption (`.readability` or `.working`)
+    /// replaces this store, the intent with it;
     /// `layoutSubviews`, after `applyFitFloor()`, re-applies the framing
     /// on every pass whose bounds differ from the last applied ones,
     /// until the bounds settle — bounded by `reassertPassCap` passes and
@@ -313,6 +319,7 @@ final class FitFlooredPDFView: PDFView {
         let share: CGRect
         let geometry: RunRecord.PageGeometry
         let anchor: DocumentState.CanvasScrollAnchor
+        let zoom: DocumentState.CanvasZoomIntent
         let armedAt: TimeInterval
         var lastAppliedBounds: CGRect
         var passes: Int
@@ -325,15 +332,17 @@ final class FitFlooredPDFView: PDFView {
 
     private var pendingReadabilityFraming: ReadabilityFramingTarget?
 
-    /// Consume a `.readability` scroll target: normalize + position now,
-    /// and arm the post-layout re-assert.
+    /// Consume a framed scroll target (`.readability`, or `.working` for
+    /// the box walk): normalize + position now, and arm the post-layout
+    /// re-assert with the same intent.
     func frameForReadability(
         share: CGRect, geometry: RunRecord.PageGeometry, on page: PDFPage,
-        anchor: DocumentState.CanvasScrollAnchor
+        anchor: DocumentState.CanvasScrollAnchor,
+        zoom: DocumentState.CanvasZoomIntent = .readability
     ) {
-        applyReadabilityFraming(share: share, geometry: geometry, on: page, anchor: anchor)
+        applyReadabilityFraming(share: share, geometry: geometry, on: page, anchor: anchor, zoom: zoom)
         pendingReadabilityFraming = ReadabilityFramingTarget(
-            page: page, share: share, geometry: geometry, anchor: anchor,
+            page: page, share: share, geometry: geometry, anchor: anchor, zoom: zoom,
             armedAt: CACurrentMediaTime(), lastAppliedBounds: bounds, passes: 0
         )
     }
@@ -357,7 +366,8 @@ final class FitFlooredPDFView: PDFView {
         pending.passes += 1
         pendingReadabilityFraming = pending
         applyReadabilityFraming(
-            share: pending.share, geometry: pending.geometry, on: pending.page, anchor: pending.anchor)
+            share: pending.share, geometry: pending.geometry, on: pending.page, anchor: pending.anchor,
+            zoom: pending.zoom)
     }
 
     /// Write the computed scale up or down when it differs meaningfully
@@ -371,18 +381,20 @@ final class FitFlooredPDFView: PDFView {
     /// and PDFKit centres the page itself).
     private func applyReadabilityFraming(
         share: CGRect, geometry: RunRecord.PageGeometry, on page: PDFPage,
-        anchor: DocumentState.CanvasScrollAnchor
+        anchor: DocumentState.CanvasScrollAnchor,
+        zoom: DocumentState.CanvasZoomIntent
     ) {
         let rectInPage = geometry.pageRect(share: share)
         let fit = scaleFactorForSizeToFit
         // The zoom reads the box as the reader sees it: on a turned page
         // the page rectangle's sides are swapped against the page as shown.
-        if let target = PDFDocumentView.readabilityTargetScale(
-            rectInPage: geometry.displayedRect(share: share),
-            viewportSize: bounds.size,
-            fitScale: fit,
-            maxScale: maxScaleFactor
-        ), abs(target - scaleFactor) > ReadabilityZoom.scaleEpsilon * fit {
+        // `.working` frames it for a finger to resize, every other intent
+        // that reaches here for reading.
+        let scale = zoom == .working
+            ? PDFDocumentView.workingTargetScale
+            : PDFDocumentView.readabilityTargetScale
+        if let target = scale(geometry.displayedRect(share: share), bounds.size, fit, maxScaleFactor),
+           abs(target - scaleFactor) > ReadabilityZoom.scaleEpsilon * fit {
             scaleFactor = target
         }
         switch anchor {
@@ -520,16 +532,25 @@ final class FitFlooredPDFView: PDFView {
 
     /// Pin `minScaleFactor` to the current fit scale. A no-op while the
     /// fit is unchanged, which is every layout pass a pinch triggers.
+    /// Either limit off the fit starts the pass: when the canvas narrows,
+    /// PDFKit's own re-fit lowers `minScaleFactor` to the new fit before
+    /// this runs (measured on iOS 26.4), so the floor alone would read as
+    /// done and leave the ceiling at the wider fit's.
     func applyFitFloor() {
         guard document != nil, bounds.width > 0, bounds.height > 0 else { return }
         let fit = scaleFactorForSizeToFit
         guard fit > 0 else { return }
         let previousFloor = minScaleFactor
-        guard abs(previousFloor - fit) > fit * Self.floorTolerance else { return }
+        let ceiling = CanvasZoom.ceilingMultiple * fit
+        guard abs(previousFloor - fit) > fit * Self.floorTolerance
+            || abs(maxScaleFactor - ceiling) > ceiling * Self.floorTolerance else { return }
         let satAtFloor = floorApplied
             && scaleFactor <= previousFloor * (1 + Self.floorTolerance)
         minScaleFactor = fit
-        // The setter above turns `autoScales` off (PDFView.h); keep
+        // The ceiling moves with the floor, before the lines below put
+        // `autoScales` right for both setters.
+        maxScaleFactor = ceiling
+        // The setters above turn `autoScales` off (PDFView.h); keep
         // PDFKit's own resize re-fit alongside the floor. iOS 27 refits a
         // zoomed-in page the moment `autoScales` turns on, even when only
         // the canvas height moved (the search sheet), which earlier iOS
@@ -542,6 +563,10 @@ final class FitFlooredPDFView: PDFView {
         }
         if !floorApplied || satAtFloor || scaleFactor < fit {
             scaleFactor = fit
+        }
+        // A view zoomed past a ceiling the fit just lowered comes down to it.
+        if scaleFactor > maxScaleFactor {
+            scaleFactor = maxScaleFactor
         }
         floorApplied = true
         floorWidth = bounds.width

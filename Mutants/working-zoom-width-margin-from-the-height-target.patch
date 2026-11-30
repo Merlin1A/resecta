@@ -1,0 +1,19 @@
+Property: The working zoom's width term keeps the margin, 24 pt each side, not the box's height target.
+Area: canvas zoom (working zoom)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WorkingZoomTests
+Must go red: ResectaAppTests/WorkingZoomTests tableCase(_:) [full-width-line]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/CanvasFraming.swift b/Sources/ResectaApp/Views/CanvasFraming.swift
+index 0247cb134..f9d782852 100644
+--- a/Sources/ResectaApp/Views/CanvasFraming.swift
++++ b/Sources/ResectaApp/Views/CanvasFraming.swift
+@@ -68,7 +68,7 @@ extension PDFDocumentView {
+               fitScale > 0, viewportSize.width > 0, viewportSize.height > 0
+         else { return nil }
+         let heightRule = WorkingZoom.boxHeightTarget / rectInPage.height
+-        let widthFit = (viewportSize.width - 2 * WorkingZoom.margin) / rectInPage.width
++        let widthFit = (viewportSize.width - 2 * WorkingZoom.boxHeightTarget) / rectInPage.width
+         let heightFit = (viewportSize.height - 2 * WorkingZoom.margin) / rectInPage.height
+         let target = min(heightRule, widthFit, heightFit)
+         return min(max(target, fitScale), max(fitScale, maxScale))

@@ -5,16 +5,17 @@ Must go red: ResectaAppTests/CanvasRotatedPageTests reassertKeepsTheTurnedFramin
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
-index 881cc28..d4faecf 100644
+index 4e9115ca0..20c3fd5cb 100644
 --- a/Sources/ResectaApp/Views/PDFDocumentView.swift
 +++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
-@@ -327,7 +327,8 @@ final class FitFlooredPDFView: PDFView {
+@@ -354,8 +354,8 @@ final class FitFlooredPDFView: PDFView {
          pending.passes += 1
          pendingReadabilityFraming = pending
          applyReadabilityFraming(
--            share: pending.share, geometry: pending.geometry, on: pending.page, anchor: pending.anchor)
+-            share: pending.share, geometry: pending.geometry, on: pending.page, anchor: pending.anchor,
+-            zoom: pending.zoom)
 +            share: pending.share, geometry: RunRecord.PageGeometry(cropBox: pending.geometry.cropBox, rotation: 0),
-+            on: pending.page, anchor: pending.anchor)
++            on: pending.page, anchor: pending.anchor, zoom: pending.zoom)
      }
  
      /// Write the computed scale up or down when it differs meaningfully

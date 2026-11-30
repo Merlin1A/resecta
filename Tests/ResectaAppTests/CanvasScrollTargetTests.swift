@@ -70,6 +70,16 @@ struct CanvasScrollTargetTests {
         #expect(doc.pendingCanvasScrollTarget?.pageIndex == 2)
         #expect(doc.pendingCanvasScrollTarget?.normalizedRect == rect)
     }
+
+    @Test(".working intent round-trips with page and rect")
+    func workingIntentRoundTrips() {
+        let doc = DocumentState()
+        let rect = CGRect(x: 0.4, y: 0.6, width: 0.13, height: 0.016)
+        doc.requestCanvasScroll(toPageIndex: 4, normalizedRect: rect, zoom: .working)
+        #expect(doc.pendingCanvasScrollTarget?.zoom == .working)
+        #expect(doc.pendingCanvasScrollTarget?.pageIndex == 4)
+        #expect(doc.pendingCanvasScrollTarget?.normalizedRect == rect)
+    }
 }
 
 // The readability formula is pure and

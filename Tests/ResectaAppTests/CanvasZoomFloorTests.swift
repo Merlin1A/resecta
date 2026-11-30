@@ -6,8 +6,9 @@ import RedactionEngine
 
 // The document view's zoom floor. `FitFlooredPDFView`
 // pins `minScaleFactor` to `scaleFactorForSizeToFit` after every layout
-// and page change, so a pinch out stops at the page's fit size; zoom-in
-// keeps PDFKit's default ceiling. Views are hosted in a window so PDFKit
+// and page change, so a pinch out stops at the page's fit size; the pinch
+// ceiling, `maxScaleFactor`, moves with it at `CanvasZoom.ceilingMultiple`
+// × fit. Views are hosted in a window so PDFKit
 // lays the page out the way the editor does; the numbers below are the
 // iPhone 17 editor canvas (402 pt wide) with the Letter sample, where
 // fit is width-bound (≈ 0.64).
@@ -85,14 +86,138 @@ struct CanvasZoomFloorTests {
         }
     }
 
-    @Test("zoom-in is untouched: 2× fit holds and PDFKit's ceiling stays")
-    func zoomInKeepsTheDefaultCeiling() {
+    @Test("zoom-in holds at 2× fit and the ceiling is 8× fit")
+    func zoomInHoldsUnderTheCeiling() {
         let (view, _) = makeView()
         let fit = view.scaleFactorForSizeToFit
         view.scaleFactor = fit * 2
         #expect(near(view.scaleFactor, fit * 2), "2× fit must hold (read \(view.scaleFactor))")
-        #expect(view.maxScaleFactor >= fit * 4, "ceiling \(view.maxScaleFactor) must clear the 4× the draw-tool battery zooms to")
+        #expect(near(view.maxScaleFactor, CanvasZoom.ceilingMultiple * fit, rel: FitFlooredPDFView.floorTolerance),
+                "ceiling \(view.maxScaleFactor) vs \(CanvasZoom.ceilingMultiple) × fit \(fit)")
     }
+
+    // MARK: - The ceiling
+
+    @Test("the ceiling follows the fit when the bounds change")
+    func ceilingFollowsTheFit() {
+        let (view, window) = makeView()
+        window.frame.size.width = 300
+        view.frame = window.bounds
+        settle(view)
+        let narrowFit = view.scaleFactorForSizeToFit
+        #expect(near(view.maxScaleFactor, CanvasZoom.ceilingMultiple * narrowFit, rel: FitFlooredPDFView.floorTolerance),
+                "ceiling \(view.maxScaleFactor) vs \(CanvasZoom.ceilingMultiple) × narrow fit \(narrowFit)")
+        window.frame.size.width = Self.canvas.width
+        view.frame = window.bounds
+        settle(view)
+        let fit = view.scaleFactorForSizeToFit
+        #expect(fit > narrowFit * 1.1, "the full width fits larger (read \(fit) vs \(narrowFit))")
+        #expect(near(view.maxScaleFactor, CanvasZoom.ceilingMultiple * fit, rel: FitFlooredPDFView.floorTolerance),
+                "ceiling \(view.maxScaleFactor) vs \(CanvasZoom.ceilingMultiple) × fit \(fit)")
+    }
+
+    @Test("a view past a lowered ceiling comes down to it")
+    func aViewPastALoweredCeilingComesDown() {
+        let (view, window) = makeView()
+        view.scaleFactor = view.maxScaleFactor
+        let deep = view.scaleFactor
+        #expect(deep > view.scaleFactorForSizeToFit * 7, "zoomed to the ceiling (read \(deep))")
+        // Only the height moves, far enough that the page fits by its
+        // height: the fit and the ceiling come down while the width holds,
+        // the floor move in which iOS 27 keeps a zoomed-in page's zoom.
+        window.frame.size.height = 300
+        view.frame = window.bounds
+        settle(view)
+        let lowFit = view.scaleFactorForSizeToFit
+        let ceiling = CanvasZoom.ceilingMultiple * lowFit
+        #expect(ceiling < deep, "the ceiling came down under the old scale (\(ceiling) vs \(deep))")
+        #expect(near(view.maxScaleFactor, ceiling, rel: FitFlooredPDFView.floorTolerance),
+                "ceiling \(view.maxScaleFactor) vs \(CanvasZoom.ceilingMultiple) × fit \(lowFit)")
+        #expect(view.scaleFactor <= ceiling * (1 + FitFlooredPDFView.floorTolerance),
+                "scale \(view.scaleFactor) at or under the new ceiling \(ceiling)")
+    }
+
+    @Test("autoScales is as it was after the ceiling is set, at fit and zoomed in")
+    func autoScalesIsKeptBesideTheCeiling() {
+        // At fit: a floor move re-fits, so autoScales is on.
+        let (atFit, fitWindow) = makeView()
+        fitWindow.frame.size.width = 300
+        atFit.frame = fitWindow.bounds
+        settle(atFit)
+        #expect(atFit.autoScales, "a view at fit keeps PDFKit's resize re-fit")
+
+        // Zoomed in, only the height moved: autoScales is what
+        // `keepsZoomOnFloorMove` decides, as it was before the ceiling.
+        let (zoomed, zoomWindow) = makeView()
+        let fit = zoomed.scaleFactorForSizeToFit
+        zoomed.scaleFactor = fit * 2
+        zoomWindow.frame.size.height = 300
+        zoomed.frame = zoomWindow.bounds
+        settle(zoomed)
+        let keeps = FitFlooredPDFView.keepsZoomOnFloorMove(
+            floorApplied: true, satAtFloor: false, widthChanged: false, scale: fit * 2,
+            fit: zoomed.scaleFactorForSizeToFit)
+        #expect(zoomed.autoScales == !keeps,
+                "autoScales \(zoomed.autoScales); the floor move keeps the zoom: \(keeps)")
+    }
+
+    // MARK: - The working zoom, hosted
+
+    /// Case 1's box, a one-line name (80.785 × 12.705 pt), as a share of the
+    /// Letter page, off the page's centre.
+    private static let nameBox = CGRect(x: 200 / 612, y: 400 / 792, width: 80.785 / 612, height: 12.705 / 792)
+
+    private func scale(_ zoom: DocumentState.CanvasZoomIntent, for share: CGRect,
+                       geometry: RunRecord.PageGeometry, in view: FitFlooredPDFView) -> CGFloat? {
+        let rule = zoom == .working ? PDFDocumentView.workingTargetScale : PDFDocumentView.readabilityTargetScale
+        return rule(geometry.displayedRect(share: share), view.bounds.size,
+                    view.scaleFactorForSizeToFit, view.maxScaleFactor)
+    }
+
+    /// Case 9: frame the name box with `zoom`, change the canvas's height
+    /// by 100 pt inside the re-assert's window, lay out once.
+    private func reassertKeeps(_ zoom: DocumentState.CanvasZoomIntent) throws {
+        let (view, window) = makeView()
+        let page = try #require(view.document?.page(at: 0))
+        let geometry = RunRecord.PageGeometry(page: page, box: view.displayBox)
+        view.frameForReadability(share: Self.nameBox, geometry: geometry, on: page, anchor: .center, zoom: zoom)
+        window.frame.size.height -= 100
+        view.frame = window.bounds
+        view.layoutIfNeeded()
+        let expected = try #require(scale(zoom, for: Self.nameBox, geometry: geometry, in: view))
+        let other = try #require(scale(zoom == .working ? .readability : .working,
+                                       for: Self.nameBox, geometry: geometry, in: view))
+        #expect(abs(expected - other) > 0.1, "the two zooms differ for this box (\(expected) vs \(other))")
+        #expect(near(view.scaleFactor, expected, rel: 0.005),
+                "\(zoom) after the pass: scale \(view.scaleFactor) vs \(expected) at the new bounds (the other zoom \(other))")
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("case 9: a .working framing re-applied after the canvas changes size keeps the working zoom")
+    func reassertKeepsTheWorkingZoom() throws {
+        try reassertKeeps(.working)
+    }
+
+    @Test("case 9: a .readability framing re-applied after the canvas changes size keeps the readable zoom")
+    func reassertKeepsTheReadableZoom() throws {
+        try reassertKeeps(.readability)
+    }
+
+    @Test("a .working scroll target is framed at the working zoom by the canvas's consumer")
+    func theConsumerFramesAWorkingTarget() throws {
+        let (view, window) = makeView()
+        let page = try #require(view.document?.page(at: 0))
+        let geometry = RunRecord.PageGeometry(page: page, box: view.displayBox)
+        let target = DocumentState.CanvasScrollTarget(
+            pageIndex: 0, normalizedRect: Self.nameBox, zoom: .working, anchor: .center, token: UUID())
+        let handled = PDFDocumentView.consumeCanvasScrollTarget(target, in: view, lastHandledToken: nil)
+        #expect(handled == target.token)
+        let expected = try #require(scale(.working, for: Self.nameBox, geometry: geometry, in: view))
+        #expect(expected > view.scaleFactorForSizeToFit * 5, "case 1 frames past 5× fit (\(expected))")
+        #expect(near(view.scaleFactor, expected, rel: 0.005), "scale \(view.scaleFactor) vs working \(expected)")
+        withExtendedLifetime(window) {}
+    }
+
 
     @Test("the floor follows a canvas resize both ways")
     func floorTracksACanvasResize() {

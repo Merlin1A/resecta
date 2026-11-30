@@ -1,0 +1,19 @@
+Property: The canvas's consumer takes a .working scroll target into the framing branch, at the working zoom, not into the plain scroll.
+Area: canvas zoom (scroll target)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasZoomFloorTests
+Must go red: ResectaAppTests/CanvasZoomFloorTests theConsumerFramesAWorkingTarget()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+index 4e9115ca0..12dfb1c82 100644
+--- a/Sources/ResectaApp/Views/PDFDocumentView.swift
++++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
+@@ -111,7 +111,7 @@ struct PDFDocumentView: UIViewRepresentable {
+         // `.working` takes the same branch with its own scale (the box
+         // framed for a finger to resize it), and the intent rides with the
+         // armed target, so the re-assert keeps it.
+-        if target.zoom == .readability || target.zoom == .working,
++        if target.zoom == .readability,
+            let page = pdfView.document?.page(at: target.pageIndex) {
+             pdfView.frameForReadability(
+                 share: target.normalizedRect,
