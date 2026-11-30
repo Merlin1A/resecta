@@ -1,0 +1,26 @@
+Property: The resize holds the page floor after the cut to the page.
+Area: the canvas resize
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageFloorTests -only-testing:ResectaAppTests/WholePageFitTests
+Must go red: ResectaAppTests/PageFloorTests resizeFlippedPastThePageEdge(); ResectaAppTests/WholePageFitTests theFloorHoldsOnThePage(pageIndex:) [5]; ResectaAppTests/WholePageFitTests theFloorHoldsOnPage6(); ResectaAppTests/WholePageFitTests theFloorHoldsOnPage7(); ResectaAppTests/WholePageFitTests theFloorHoldsOnPage9()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+index 6045de612..26109aaa8 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Resize.swift
+@@ -47,14 +47,10 @@ extension RedactionOverlayView {
+             to: resized.rect, handle: resized.handle, excluding: selectedID, in: snapPage)
+         newRect = Self.flooredRect(newRect, handle: resized.handle, fingerScale: fingerScale)
+ 
++        newRect = Self.pageFlooredRect(newRect, handle: resized.handle, page: pageRectOnCanvas)
+         // Clamp to the page as PDFKit places it, which the maps divide by
+         newRect = newRect.intersection(pageRectOnCanvas)
+         guard !newRect.isNull else { return }
+-        // Then the page floor, after the clamp, so a box held at the page's
+-        // edge is not cut under it. It is a share of the same page, held in
+-        // it: the canvas's rounded bounds would store a box past the page's
+-        // edge, or a hair under the floor.
+-        newRect = Self.pageFlooredRect(newRect, handle: resized.handle, page: pageRectOnCanvas)
+ 
+         storeFromGesture(idx, overlayRect: newRect)
+         // The touch's redraw (`redrawGesture`) marks the top canvas and the

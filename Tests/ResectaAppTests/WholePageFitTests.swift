@@ -147,6 +147,61 @@ struct WholePageFitTests {
         withExtendedLifetime((c.coordinator, c.window)) {}
     }
 
+    // One function a page: under a fault the app's debug check on a resize
+    // may stop the run, and a stop ends the rest of a function's pages, never
+    // the next function. The four together take each page of `pages`.
+    @Test("A box resized flat against either side edge of the page is held at the page floor, on the page",
+          arguments: [5])
+    func theFloorHoldsOnThePage(pageIndex: Int) throws {
+        #expect(Self.pages == [5, 6, 7, 9], "the floor's four functions take each page of pages")
+        try Self.floorHoldsOnThePage(pageIndex)
+    }
+
+    @Test("On page 6, a box resized flat against either side edge of the page is held at the page floor, on the page")
+    func theFloorHoldsOnPage6() throws { try Self.floorHoldsOnThePage(6) }
+
+    @Test("On page 7, a box resized flat against either side edge of the page is held at the page floor, on the page")
+    func theFloorHoldsOnPage7() throws { try Self.floorHoldsOnThePage(7) }
+
+    @Test("On page 9, a box resized flat against either side edge of the page is held at the page floor, on the page")
+    func theFloorHoldsOnPage9() throws { try Self.floorHoldsOnThePage(9) }
+
+    static func floorHoldsOnThePage(_ pageIndex: Int) throws {
+        let c = try BoxPlaceCheckTests.canvas(pageIndex)
+        let p = c.overlay.pageRectOnCanvas
+        // A box against each side edge in turn; the handle on its other side
+        // dragged past that edge flips it about the edge, the cut leaves it
+        // no width, and the page floor holds it. Both sides are taken, since
+        // the canvas's rounded bounds may differ from the page at either.
+        // The box is tall enough on screen for a side's middle handle, which
+        // is drawn only from `edgeHandleShortestSide` on-screen points.
+        let tall = (ResectaTokens.Canvas.edgeHandleShortestSide + 20) * c.overlay.fingerScale
+        let sides: [(box: CGRect, handle: RedactionOverlayView.ResizeHandle, past: CGFloat, name: String)] = [
+            (CGRect(x: p.maxX - 40, y: p.midY - tall / 2, width: 40, height: tall), .leftCenter, p.maxX + 60, "right"),
+            (CGRect(x: p.minX, y: p.midY - tall / 2, width: 40, height: tall), .rightCenter, p.minX - 60, "left"),
+        ]
+        for side in sides {
+            let region = RedactionRegion(id: UUID(), normalizedRect: c.overlay.overlayToPDFNormalized(side.box),
+                                         source: .manual)
+            c.state.addRegion(region, page: pageIndex, undoManager: nil)
+            Self.select(c, [region.id])
+            let handle = RedactionOverlayView.handlePoint(side.handle, in: side.box)
+            try #require(c.overlay.hitTestResizeHandle(at: handle) == side.handle,
+                         "\(BoxPlaceCheckTests.cases[pageIndex]), \(side.name) edge: the touch lands on the middle handle")
+            Self.gesture(c, from: handle, to: CGPoint(x: side.past, y: handle.y))
+            Self.onThePage(c, "a resize flipped past the \(side.name) edge")
+            let stored = try #require(c.state.regions[pageIndex]?.first { $0.id == region.id }?.normalizedRect)
+            // The drag is across the screen; on a turned page the screen's
+            // width is the page's height, so the hold is read there.
+            let turned = BoxPlaceCheckTests.cases[pageIndex].rotation % 180 != 0
+            let held = turned ? stored.height : stored.width
+            #expect(held >= RedactionRegion.editFloor * (1 - 1e-9),
+                    "\(BoxPlaceCheckTests.cases[pageIndex]), \(side.name) edge: held at the page floor: \(stored)")
+            c.state.removeRegion(region.id, page: pageIndex, undoManager: nil)
+        }
+        withExtendedLifetime((c.coordinator, c.window)) {}
+    }
+
     @Test("The whole-page predicate: each edge within the slack of the unit square, and no further")
     func wholePagePredicate() {
         let e = RedactionState.shareSlack

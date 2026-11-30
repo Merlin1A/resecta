@@ -1,0 +1,18 @@
+Property: Boxes the run cannot paint refuse ahead of the stop for pages not read.
+Area: the Redact refusal
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactStopRefusalTests
+Must go red: ResectaAppTests/RedactStopRefusalTests unpaintableInTheOrder()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+--- a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
++++ b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+@@ -75,7 +75,7 @@ extension DocumentState {
+         pagesToName: Set<RedactStop.Page>
+     ) -> RedactRefusal? {
+         if unappliedSelections { return .selectedMatches }
+-        if let unpaintable { return unpaintable }
++        if let unpaintable, pagesToName.isEmpty { return unpaintable }
+         if !hasRegions { return .noRegions }
+         if !canStart { return .busy }
+         if !pagesToName.isEmpty { return .pagesNotRead(pagesToName) }

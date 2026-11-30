@@ -70,6 +70,10 @@ public enum PipelineError: Sendable, LocalizedError {
         // sides the run's record holds (or the record made no plan for it):
         // refused before the page is rendered.
         case pageSidesNotAsRecorded(pageIndex: Int)
+        // At run entry, before any file is written: a page's regions as
+        // drawn are not all in the run's plan or refused by admission, or
+        // admission refused one. The run stops there.
+        case boxesNotPainted(pageIndex: Int)
         case reconstructionFailed
     }
 
@@ -124,6 +128,7 @@ public enum PipelineError: Sendable, LocalizedError {
             case .renderTimeout(let p): "Page \(p + 1) could not be rendered within the time limit."
             case .pageTooLarge(let p): "Page \(p + 1) has dimensions that exceed the safe rendering limit."
             case .pageSidesNotAsRecorded(let p): "Page \(p + 1)'s size could not be confirmed against the run's record. The page was not redacted."
+            case .boxesNotPainted(let p): "A box on page \(p + 1) could not be planned for painting. The run stopped before any file was written."
             case .reconstructionFailed: "The redacted document could not be assembled."
             }
         case .verificationError: "Verification could not be completed."
