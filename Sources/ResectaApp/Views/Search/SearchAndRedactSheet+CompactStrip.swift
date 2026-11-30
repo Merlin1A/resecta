@@ -132,7 +132,8 @@ extension SearchAndRedactSheet {
             resultNavCounter(site: .parked)
                 .lineLimit(1)
         case .reason:
-            if let reason = Self.dimmedReason(hasCurrent: hasCurrent, size: dynamicTypeSize) {
+            if let reason = Self.dimmedReason(hasCurrent: hasCurrent, left: searchState.walkLeft,
+                                              size: dynamicTypeSize) {
                 Text(reason)
                     .font(.footnote)
                     .foregroundStyle(ResectaTokens.SemanticColor.supportText)

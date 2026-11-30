@@ -336,16 +336,25 @@ struct CompactCardSaysItOnceTests {
 
     static let sizes: [DynamicTypeSize] = [.large, .xxLarge, .xxxLarge, .accessibility1]
 
-    @Test("7. The dimmed Apply's reason and its hint")
+    static let reasons: [(SearchState.WalkLeft, String)] = [
+        (.oneToApply, "Step to a match to apply it."),
+        (.noneShown, "Filters hide every match."),
+        (.allApplied, "Every shown match is applied."),
+    ]
+
+    @Test("7. The dimmed Apply's reason and its hint, for each thing the walk leaves")
     func reasonAndHint() {
-        let reason = "Step to a match to apply it."
         let does = "Marks the current match for redaction."
         for size in Self.sizes {
             let big = size >= .xxxLarge
-            #expect(SearchAndRedactSheet.dimmedReason(hasCurrent: true, size: size) == nil, "\(size)")
-            #expect(SearchAndRedactSheet.dimmedReason(hasCurrent: false, size: size) == (big ? nil : reason), "\(size)")
-            #expect(SearchAndRedactSheet.applyHint(hasCurrent: true, size: size) == does, "\(size)")
-            #expect(SearchAndRedactSheet.applyHint(hasCurrent: false, size: size) == (big ? reason : does), "\(size)")
+            for (left, reason) in Self.reasons {
+                #expect(SearchAndRedactSheet.dimmedReason(hasCurrent: true, left: left, size: size) == nil, "\(size) \(left)")
+                #expect(SearchAndRedactSheet.dimmedReason(hasCurrent: false, left: left, size: size) == (big ? nil : reason),
+                        "\(size) \(left)")
+                #expect(SearchAndRedactSheet.applyHint(hasCurrent: true, left: left, size: size) == does, "\(size) \(left)")
+                #expect(SearchAndRedactSheet.applyHint(hasCurrent: false, left: left, size: size) == (big ? reason : does),
+                        "\(size) \(left)")
+            }
         }
     }
 
@@ -363,6 +372,62 @@ struct CompactCardSaysItOnceTests {
         #expect(Self.inOrder(line, ["switch Self.cardLine(", "case .count:", "resultNavCounter(site: .parked)",
                                     ".lineLimit(1)", "case .reason:", "dimmedReason(", ".font(.footnote)",
                                     ".lineLimit(1)", "case nil:"]))
+    }
+
+    // MARK: - 9-11. What the walk leaves, with no current match
+
+    static func line(_ text: String, occurrence: UUID? = nil) -> SearchResult {
+        SearchResult(pageIndex: 0, normalizedRect: CGRect(x: 0.10, y: 0.50, width: 0.20, height: 0.02),
+                     matchedText: text, contextSnippet: "…\(text)…", source: .textLayer,
+                     term: text, isSelected: true, occurrenceID: occurrence)
+    }
+
+    static func reasonWithNoCurrent(_ search: SearchState) -> String? {
+        SearchAndRedactSheet.dimmedReason(hasCurrent: false, left: search.walkLeft, size: .large)
+    }
+
+    @Test("9. Filters hide every match: the line says so, and asks for no step")
+    func walkLeftNoneShown() {
+        let search = SearchState()
+        search.results = [Self.line("Reyes"), Self.line("Ortiz")]
+        search.appliedFilter = .applied
+        let shown = search.filteredResults
+        #expect(shown.isEmpty, "nothing is applied yet, so the Applied filter hides both")
+        #expect(search.walkLeft == .noneShown)
+        #expect(Self.reasonWithNoCurrent(search) == "Filters hide every match.")
+    }
+
+    @Test("10. Every shown match applied, one hidden still to apply: the line reads the shown ones")
+    func walkLeftAllShownApplied() {
+        let search = SearchState()
+        let reyes = Self.line("Reyes")
+        let ortiz = Self.line("Ortiz")
+        search.results = [reyes, ortiz]
+        search.appliedResultIDs = [reyes.id]
+        search.appliedFilter = .applied
+        #expect(search.walkLeft == .allApplied, "Ortiz is hidden and not applied")
+        #expect(Self.reasonWithNoCurrent(search) == "Every shown match is applied.")
+        search.appliedFilter = .all
+        #expect(search.walkLeft == .oneToApply, "shown, Ortiz is still to apply")
+        #expect(Self.reasonWithNoCurrent(search) == "Step to a match to apply it.")
+        search.appliedResultIDs = [reyes.id, ortiz.id]
+        #expect(search.walkLeft == .allApplied)
+    }
+
+    @Test("11. A wrapped match is applied only when both its lines are, as the card's Apply reads it")
+    func walkLeftWrapped() {
+        let occurrence = UUID()
+        let john = Self.line("John Smith", occurrence: occurrence)
+        let smith = Self.line("John Smith", occurrence: occurrence)
+        let search = SearchState()
+        search.results = [john, smith]
+        search.coveredResultIDs = [john.id]
+        #expect(!search.isMatchAppliedOrCovered(john.id))
+        #expect(search.walkLeft == .oneToApply, "an earlier box covers the first line only")
+        #expect(Self.reasonWithNoCurrent(search) == "Step to a match to apply it.")
+        search.appliedResultIDs = [smith.id]
+        #expect(search.isMatchAppliedOrCovered(john.id))
+        #expect(search.walkLeft == .allApplied)
     }
 
     // MARK: - Helpers

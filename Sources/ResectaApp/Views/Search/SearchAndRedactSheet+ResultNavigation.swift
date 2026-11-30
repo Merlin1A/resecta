@@ -3,7 +3,7 @@ import SwiftUI
 extension SearchAndRedactSheet {
     // MARK: - Result Navigation
 
-    /// The ‹ k/N › cluster renders at EITHER site only while a walk is
+    /// The result-nav cluster renders at EITHER site only while a walk is
     /// live — the ONE published predicate (`SearchState.isWalkLive`,
     /// which the editor's page-bar hide reads through
     /// `RedactionState.walkLive`): search results on board. The compact
@@ -27,8 +27,8 @@ extension SearchAndRedactSheet {
         resultNavCluster(site: .searchBar)
     }
 
-    /// The ONE result-nav cluster — the ‹ › pair plus the k/N counter
-    /// — mounted at BOTH sites (the medium+ search bar's trailing edge
+    /// The ONE result-nav cluster — the ‹ › pair, with the k/N counter
+    /// in the search bar only — mounted at BOTH sites (the medium+ search bar's trailing edge
     /// via `resultNavigationControls`, and the parked strip in
     /// `+CompactStrip.swift`). The sites are never co-mounted, so the
     /// ids / labels / ⌘G shortcuts stay unique in the live tree. A
