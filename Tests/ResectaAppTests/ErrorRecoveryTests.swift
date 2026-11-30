@@ -260,7 +260,7 @@ struct ErrorRecoveryTests {
             "PipelineRunSupport.swift": ["nil"],
             "PipelineRunner.swift": ["nil"],
             "PipelineCoordinator.swift": ["nil", "nil"],
-            "ResectaApp.swift": ["nil"],
+            "ResectaApp+SeedFailures.swift": ["nil"],
         ])
     }
 }
