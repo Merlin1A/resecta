@@ -5,9 +5,10 @@ Must go red: ResectaAppTests/RunDoorHeldTouchTests heldTouchRefusesTheRun
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+index 6f4de855b..b2d46a376 100644
 --- a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
 +++ b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
-@@ -115,7 +115,7 @@ extension DocumentState {
+@@ -130,7 +130,7 @@ extension DocumentState {
              unappliedSelections: Self.hasUnappliedSelections(redactionState),
              unpaintable: Self.regionsCannotBePainted(redactionState),
              hasRegions: redactionState.hasEffectiveRegions,
@@ -15,4 +16,4 @@ diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Source
 +            canStart: canStartPipeline,
              pagesToName: Self.pagesNotReadReturned
                  ? RedactStop.namedPages(runs: redactionState.closedSearchRuns, answered: redactionState.redactStopAnswered)
-                 : [])
+                 : [],
