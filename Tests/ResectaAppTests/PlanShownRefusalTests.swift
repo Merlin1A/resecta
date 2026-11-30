@@ -383,6 +383,32 @@ struct PlanShownRefusalTests {
         }
     }
 
+    @Test("Source pin: the run starts under the settings its plan was compared with: nothing waits, hops or writes a setting between the two snapshots")
+    func oneSettingsSnapshot() throws {
+        let text = try BeforeYouRedactSheetTests.source("Sources/ResectaApp/State/PipelineCoordinator.swift")
+        // Both steps are synchronous on the main actor: neither is async.
+        let funnelSignature = "func runFullPipeline(documentOverride: PipelineMode?) {"
+        let startSignature = "func startFullPipeline(documentOverride: PipelineMode?) {"
+        let funnel = try BeforeYouRedactSheetTests.body(of: funnelSignature, in: text)
+        let start = try BeforeYouRedactSheetTests.body(of: startSignature, in: text)
+        let snapshot = "let runSettings = RunSettings.snapshot(from: settingsState)"
+        let compared = try #require(funnel.range(of: snapshot), "the funnel compares the plan under its own snapshot")
+        #expect(funnel.contains("planShown: planShown(under: runSettings)"))
+        let call = try #require(funnel.range(of: "startFullPipeline(documentOverride: documentOverride)"))
+        #expect(compared.upperBound < call.lowerBound)
+        let taken = try #require(start.range(of: snapshot), "the start takes the run's snapshot")
+        #expect(start[taken.upperBound...].contains("launch(.full(effectiveMode: effectiveMode, runSettings: runSettings))"))
+        // Between the funnel's snapshot and the start's, the two are equal
+        // only while nothing waits, hops off the main actor or writes a
+        // setting.
+        let between = String(funnel[compared.upperBound..<call.lowerBound]) + String(start[..<taken.lowerBound])
+        for hop in ["await", "Task", "DispatchQueue", "MainActor.run", "async", "Timer", "perform("] {
+            #expect(!between.contains(hop), "nothing waits or hops between the two snapshots: \(hop)")
+        }
+        let write = try Regex(#"settingsState\.[A-Za-z]+(\s*=[^=]|\.toggle\(\))"#)
+        #expect(between.firstMatch(of: write) == nil, "no setting is written between the two snapshots")
+    }
+
     @Test("Source pin: the four ways a run starts each enter the run funnel")
     func fourCallersEnterTheFunnel() throws {
         let callers = [

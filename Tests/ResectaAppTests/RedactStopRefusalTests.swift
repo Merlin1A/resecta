@@ -105,7 +105,8 @@ struct RedactStopRefusalTests {
         #expect(starts == ["PipelineCoordinator.swift"], "one start, from the funnel")
         let funnel = try BeforeYouRedactSheetTests.source("Sources/ResectaApp/State/PipelineCoordinator.swift")
         let body = try BeforeYouRedactSheetTests.body(of: "func runFullPipeline(documentOverride: PipelineMode?) {", in: funnel)
-        let refusal = try #require(body.range(of: "if let refusal = documentState.redactRefusal(with: redactionState) {"))
+        let refusal = try #require(body.range(
+            of: "if let refusal = documentState.redactRefusal(with: redactionState, planShown: planShown(under: runSettings)) {"))
         let start = try #require(body.range(of: "startFullPipeline(documentOverride: documentOverride)"))
         #expect(refusal.upperBound < start.lowerBound)
     }
