@@ -1,7 +1,7 @@
 Property: Undo of a move or a resize puts the whole region back, every stored field with its share.
 Area: region edits (Undo)
-Test command: xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxPlaceCheckTests
-Must go red: ResectaAppTests/BoxPlaceCheckTests undoRestoresWholeRegions; ResectaAppTests/BoxPlaceCheckTests gestureStepsAndUndo
+Test command: xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxPlaceCheckTests -only-testing:ResectaAppTests/RegionMutationUndoTests
+Must go red: ResectaAppTests/BoxPlaceCheckTests undoRestoresWholeRegions; ResectaAppTests/BoxPlaceCheckTests gestureStepsAndUndo; ResectaAppTests/RegionMutationUndoTests pictureBoxResizeAndItsUndo; ResectaAppTests/RegionMutationUndoTests eachEditMarksAndItsUndoClears
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionState+RegionMutations.swift b/Sources/ResectaApp/State/RedactionState+RegionMutations.swift

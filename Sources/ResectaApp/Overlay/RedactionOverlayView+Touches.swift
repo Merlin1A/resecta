@@ -237,13 +237,15 @@ extension RedactionOverlayView {
             return
         }
 
-        // Commit single move
+        // Commit single move. A box the slop left unmarked
+        // (`unmarkedEdits`) is written unmarked; so for the resize.
         if isDraggingExistingRegion, hasPassedStartSlop, let id = selectedID,
            let region = regions.first(where: { $0.id == id }) {
             moveCommitFeedback.impactOccurred()
             coordinator?.commitMove(id, page: pageIndex,
                                     newRect: region.normalizedRect,
                                     drawnPageRect: drawnPageRects(for: [id])[id],
+                                    marks: !unmarkedEdits.contains(id),
                                     undoManager: window?.undoManager)
             return
         }
@@ -255,6 +257,7 @@ extension RedactionOverlayView {
             coordinator?.commitResize(id, page: pageIndex,
                                       newRect: region.normalizedRect,
                                       drawnPageRect: drawnPageRects(for: [id])[id],
+                                      marks: !unmarkedEdits.contains(id),
                                       undoManager: window?.undoManager)
             return
         }
@@ -327,12 +330,15 @@ extension RedactionOverlayView {
             regions[idx].normalizedRect = preResizeNormalizedRect
         }
         // The page rectangles the gesture's steps took go back with the places,
-        // and a box the start slop un-anchored is anchored again: the restore,
-        // never the start.
+        // a box the start slop un-anchored is anchored again, and each box the
+        // slop marked edited has its mark from before: the restore, never the
+        // start. One body for the group, the move and the resize, from either
+        // entry.
         for i in regions.indices {
             if let before = preGestureDrawnPageRects[regions[i].id] { regions[i].drawnPageRect = before }
             if firstEditStarts[regions[i].id] != nil { regions[i].textAnchored = true }
         }
+        restoreEditedMarks()
         resetDragState()
         setNeedsDisplay()
     }
@@ -360,6 +366,8 @@ extension RedactionOverlayView {
         dragStartPoint = nil
         hasPassedStartSlop = false
         firstEditStarts = [:]
+        preSlopEditedByHand = [:]
+        unmarkedEdits = []
         groupMoveTouchedID = nil
         pendingToggleID = nil
         // Snap state cleanup

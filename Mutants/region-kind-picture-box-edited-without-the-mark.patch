@@ -1,0 +1,19 @@
+Property: A region placed from the page's picture is of the kind "then edited" only when it carries the mark edited by hand. Planted: every one reads as edited.
+Area: the region's kind (engine)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/RunPlanKeptTests (or on the host: cd Packages/RedactionEngine && swift test --filter RunPlanKeptTests)
+Must go red: RedactionEngineTests/RunPlanKeptTests kindsOverEveryMixOfMarks; RedactionEngineTests/RunPlanKeptTests makerSetsBothMarks
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift
+index c0f20a43e..a5bb4ea0b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift
+@@ -40,7 +40,7 @@
+         } else if region.editedByHand {
+             self = .placedFromPictureThenEdited
+         } else {
+-            self = .placedFromPicture
++            self = .placedFromPictureThenEdited
+         }
+     }
+ }

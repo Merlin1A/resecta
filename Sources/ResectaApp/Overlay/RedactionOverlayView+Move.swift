@@ -55,17 +55,40 @@ extension RedactionOverlayView {
         return hasPassedStartSlop
     }
 
-    /// At the start slop's crossing, each of the boxes `ids` that is still
-    /// anchored to its text (`FirstEdit.applies`) takes its start, read once
+    /// At the start slop's crossing, each of the boxes `ids` whose first edit
+    /// starts from its start (`FirstEdit.applies`) takes its start, read once
     /// here and kept for the drag: the plan read now is the one the last
-    /// drawing pass made, with the box still anchored, while a later pass
-    /// holds it as edited and has no start for it. The box's copy is no
-    /// longer anchored from here; the stored region changes at the lift.
+    /// drawing pass made, with the box still as placed, while a later pass
+    /// holds it as edited and has no start for it. Such a box's copy is no
+    /// longer anchored from here. Every box of `ids` has its copy marked
+    /// edited by hand from here, its mark before kept for a restore, as the
+    /// stored edit at the lift marks each region it edits, but a picture box
+    /// that took no start (`FirstEdit.marks`), kept in `unmarkedEdits`: a
+    /// plan made from the copy during the drag holds a marked box as drawn,
+    /// and at the lift the copy is the stored region.
     func takeFirstEditStarts(for ids: Set<UUID>) {
-        for i in regions.indices where ids.contains(regions[i].id) && FirstEdit.applies(to: regions[i]) {
+        for i in regions.indices where ids.contains(regions[i].id) {
             let id = regions[i].id
-            firstEditStarts[id] = startReader(id)?.share ?? regions[i].normalizedRect
-            regions[i].textAnchored = false
+            let applies = FirstEdit.applies(to: regions[i])
+            let start = applies ? startReader(id) : nil
+            let marks = FirstEdit.marks(regions[i], tookStart: start != nil)
+            if applies {
+                firstEditStarts[id] = start?.share ?? regions[i].normalizedRect
+                regions[i].textAnchored = false
+            }
+            if preSlopEditedByHand[id] == nil { preSlopEditedByHand[id] = regions[i].editedByHand }
+            if marks {
+                regions[i].editedByHand = true
+            } else {
+                unmarkedEdits.insert(id)
+            }
+        }
+    }
+
+    /// Puts back each copy's edited-by-hand mark from before the start slop.
+    func restoreEditedMarks() {
+        for i in regions.indices {
+            if let mark = preSlopEditedByHand[regions[i].id] { regions[i].editedByHand = mark }
         }
     }
 
@@ -81,9 +104,10 @@ extension RedactionOverlayView {
         }
     }
 
-    /// Puts the copies of the boxes in `before` back to those rects, and the
-    /// boxes the slop gave a start back to anchored, as the stored regions
-    /// still are: no configure follows a drag that wrote nothing.
+    /// Puts the copies of the boxes in `before` back to those rects, the
+    /// boxes the slop gave a start back to anchored, and every copy's mark
+    /// back to its mark before the slop, as the stored regions still are: no
+    /// configure follows a drag that wrote nothing.
     func restoreFirstEditCopies(_ before: [UUID: CGRect]) {
         for i in regions.indices {
             let id = regions[i].id
@@ -91,6 +115,7 @@ extension RedactionOverlayView {
             if firstEditStarts[id] != nil { regions[i].textAnchored = true }
             if let drawn = preGestureDrawnPageRects[id] { regions[i].drawnPageRect = drawn }
         }
+        restoreEditedMarks()
     }
 
     /// With Add to Selection on, a touch on a region edits the selection
@@ -119,6 +144,7 @@ extension RedactionOverlayView {
             }
         } else if let touchedID = groupMoveTouchedID,
            members.allSatisfy({ preDragGroupRects[$0.id] == $0.normalizedRect }) {
+            restoreEditedMarks()
             coordinator?.selectRegion(touchedID)
             return
         }
@@ -126,6 +152,7 @@ extension RedactionOverlayView {
         coordinator?.commitMoveMultiple(members.map { (id: $0.id, newRect: $0.normalizedRect) },
                                         page: pageIndex,
                                         drawnPageRects: drawnPageRects(for: members.map(\.id)),
+                                        unmarked: unmarkedEdits,
                                         undoManager: window?.undoManager)
     }
 

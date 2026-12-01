@@ -5,14 +5,15 @@ Must go red: RedactionEngineTests/RunPlanKeptTests "Each region's kind, read fro
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift
+index c0f20a43e..42fe8ac1c 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion+Marks.swift
-@@ -31,8 +31,6 @@
+@@ -35,8 +35,6 @@
              self = .drawnByHand
          } else if region.textAnchored {
              self = .placedFromTextAnchored
 -        } else if region.placedFromPageText {
 -            self = .placedFromTextThenEdited
+         } else if region.editedByHand {
+             self = .placedFromPictureThenEdited
          } else {
-             self = .placedFromPicture
-         }

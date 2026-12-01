@@ -219,4 +219,89 @@ struct RegionMutationUndoTests {
         }
         #expect(state.selectedRegionIDs == [copy.id])
     }
+
+    // MARK: - Edited by hand
+
+    /// A box placed from the page's picture: a match read by recognition.
+    private static func pictureBox() -> RedactionRegion {
+        RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.20, y: 0.48, width: 0.098, height: 0.015),
+                        source: .searchMatch(term: "8043"))
+    }
+
+    /// The paint of the editor's plan for the page's one region, in whole
+    /// sixty-fourths of a point of a Letter page (rounded to the nearest).
+    private static func paint(_ state: RedactionState) throws -> [Int] {
+        try paint(of: state.regions[0] ?? [])
+    }
+
+    /// The paint of the editor's plan for the first box of `regions`, as
+    /// `paint(_:)` reads it.
+    private static func paint(of regions: [RedactionRegion]) throws -> [Int] {
+        let size = CGSize(width: 612, height: 792)
+        let plan = DrawnPlan(pageIndex: 0, regions: regions, cropBox: size, rotation: 0,
+                             switchOn: false, exportDPI: 300, fillColor: .black)
+        let box = try #require(plan.boxes.first)
+        return FirstEdit.sixtyFourths(box.paint, displayedSize: size)
+    }
+
+    private static func stored(_ state: RedactionState, _ id: UUID) throws -> RedactionRegion {
+        try #require(state.regions[0]?.first { $0.id == id })
+    }
+
+    @Test("A picture box resized is edited by hand and planned as drawn; its Undo puts back the stored box, not edited, with its margin; Redo the edit")
+    func pictureBoxResizeAndItsUndo() throws {
+        let state = RedactionState()
+        let box = Self.pictureBox()
+        state.addRegion(box, page: 0, undoManager: nil)
+        let margin = try Self.paint(state)
+        let grown = box.normalizedRect.insetBy(dx: -0.01, dy: 0)
+        let mgr = makeUndoManager()
+        withUndoGroup(mgr) { _ = state.resizeRegion(box.id, page: 0, newRect: grown, undoManager: mgr) }
+        let edited = try Self.stored(state, box.id)
+        #expect(edited.editedByHand && edited.normalizedRect == grown)
+        let hand = RedactionRegion(id: UUID(), normalizedRect: grown, source: .manual)
+        #expect(try Self.paint(state) == Self.paint(of: [hand]), "planned as drawn, as a box drawn by hand there is")
+        mgr.undo()
+        #expect(try Self.stored(state, box.id) == box, "the whole stored box, not edited")
+        #expect(try Self.paint(state) == margin, "its rectangle plus 1.5 points again")
+        mgr.redo()
+        #expect(try Self.stored(state, box.id) == edited, "the edit again, edited by hand")
+    }
+
+    @Test("A move, a resize and a group move each mark the box edited by hand, and each one's Undo clears the mark")
+    func eachEditMarksAndItsUndoClears() throws {
+        let state = RedactionState()
+        let box = Self.pictureBox()
+        state.addRegion(box, page: 0, undoManager: nil)
+        let mgr = makeUndoManager()
+        let edits: [(String, () -> Void)] = [
+            ("move", { _ = state.moveRegion(box.id, page: 0, newRect: box.normalizedRect.offsetBy(dx: 0.05, dy: 0), undoManager: mgr) }),
+            ("resize", { _ = state.resizeRegion(box.id, page: 0, newRect: box.normalizedRect.insetBy(dx: -0.01, dy: 0), undoManager: mgr) }),
+            ("group move", { _ = state.moveRegions([(id: box.id, newRect: box.normalizedRect.offsetBy(dx: 0, dy: 0.03))], page: 0, undoManager: mgr) }),
+        ]
+        for (name, edit) in edits {
+            withUndoGroup(mgr, edit)
+            #expect(try Self.stored(state, box.id).editedByHand, "after a \(name)")
+            mgr.undo()
+            #expect(try Self.stored(state, box.id) == box, "after the \(name)'s undo")
+        }
+        withUndoGroup(mgr, edits[0].1)
+        withUndoGroup(mgr, edits[1].1)
+        mgr.undo()
+        #expect(try Self.stored(state, box.id).editedByHand, "a second edit's undo leaves the first edit's mark")
+    }
+
+    @Test("A duplicate of an edited box is a new box by hand, not edited; an edited box keeps its mark through coding")
+    func duplicateAndCodingOfAnEditedBox() throws {
+        let state = RedactionState()
+        let box = Self.pictureBox()
+        state.addRegion(box, page: 0, undoManager: nil)
+        _ = state.moveRegion(box.id, page: 0, newRect: box.normalizedRect.offsetBy(dx: 0.05, dy: 0), undoManager: nil)
+        state.duplicateRegion(box.id, page: 0, undoManager: nil)
+        let copy = try #require(state.regions[0]?.first { $0.id != box.id })
+        #expect(copy.source == .manual && !copy.editedByHand)
+        let edited = try Self.stored(state, box.id)
+        let decoded = try JSONDecoder().decode(RedactionRegion.self, from: JSONEncoder().encode(edited))
+        #expect(decoded.editedByHand && decoded == edited)
+    }
 }

@@ -5,18 +5,18 @@ Must go red: ResectaAppTests/KeyboardNudgeFirstEditTests anchoredAndHand; Resect
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-index c68ee6380..203929d7b 100644
+index 9a4f1d0f2..68e154a48 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-@@ -112,8 +112,9 @@ struct DocumentEditorKeyboard: ViewModifier {
-         }
-         let shown = source.map { RunRecord.PageGeometry(page: $0, box: .cropBox).displayedSize } ?? .zero
+@@ -122,8 +122,9 @@
+         // A picture box whose press took no start is written unmarked.
+         var unmarked: Set<UUID> = []
          let moves: [(id: UUID, newRect: CGRect)] = selected.compactMap { region in
--            let base = FirstEdit.applies(to: region)
--                ? reader(region.id)?.share ?? region.normalizedRect : region.normalizedRect
+-            let start = FirstEdit.applies(to: region) ? reader(region.id) : nil
+-            let base = start?.share ?? region.normalizedRect
 +            let first = selected[0]
-+            let base = FirstEdit.applies(to: first)
-+                ? reader(first.id)?.share ?? first.normalizedRect : first.normalizedRect
++            let start = FirstEdit.applies(to: first) ? reader(first.id) : nil
++            let base = start?.share ?? first.normalizedRect
              let target = DocumentEditorView.nudgedRect(base, dx: dx, dy: dy)
              let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
-             return held ? nil : (id: region.id, newRect: target)
+             if held { return nil }

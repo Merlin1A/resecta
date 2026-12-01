@@ -5,13 +5,13 @@ Must go red: RedactionEngineTests/MatchCharactersTests "A region saved before re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion.swift
-index c0e6a530..c6a70e3c 100644
+index b8c620fdc..f31b83e1d 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/RedactionRegion.swift
-@@ -95,7 +95,7 @@ public struct RedactionRegion: Sendable, Identifiable, Equatable, Codable {
-         let placed = try container.decodeIfPresent(Bool.self, forKey: .placedFromPageText) ?? anchored
+@@ -111,7 +111,7 @@
          placedFromPageText = placed
          textAnchored = anchored && placed
+         editedByHand = try container.decodeIfPresent(Bool.self, forKey: .editedByHand) ?? false
 -        pageCharacters = try container.decodeIfPresent(Range<Int>.self, forKey: .pageCharacters)
 +        pageCharacters = nil
      }

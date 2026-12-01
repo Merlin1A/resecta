@@ -1,0 +1,18 @@
+Property: A gesture cancelled after the start slop puts each box's copy back with its mark from before the slop, as the stored box is, for a resize, a move and a group. Planted: the cancel leaves the copies marked.
+Area: the first edit's gesture (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayCancelAndHapticTests
+Must go red: ResectaAppTests/OverlayCancelAndHapticTests pictureBoxCancelAfterTheSlop; ResectaAppTests/OverlayCancelAndHapticTests pictureBoxBackgroundAfterTheSlop; ResectaAppTests/OverlayCancelAndHapticTests pictureAndHandGroupCancelAfterTheSlop
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+index 93cbf61a8..47ffd58ad 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+@@ -335,7 +335,6 @@
+             if let before = preGestureDrawnPageRects[regions[i].id] { regions[i].drawnPageRect = before }
+             if firstEditStarts[regions[i].id] != nil { regions[i].textAnchored = true }
+         }
+-        restoreEditedMarks()
+         resetDragState()
+         setNeedsDisplay()
+     }

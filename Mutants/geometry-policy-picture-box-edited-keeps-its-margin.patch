@@ -1,0 +1,32 @@
+Property: A box placed from the page's picture and then moved or resized is planned as a box by hand: as drawn, with no margin. Planted: its rows keep the picture box's fixed margin.
+Area: the plan's table (engine) and the first edit (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionCoreTests/GeometryPolicyTests (or on the host: cd Packages/RedactionEngine && swift test --filter GeometryPolicyTests); then DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/FirstEditGestureTests
+Must go red: RedactionCoreTests/GeometryPolicyTests eachKindOfRegionIsPaintedByItsRule; RedactionCoreTests/GeometryPolicyTests aPictureBoxEditedByHandHasTheRowsOfATextBoxEditedByHand; ResectaAppTests/FirstEditGestureTests aPictureBoxFirstAndSecondResize
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
+index 3f7c4fab9..6041e6d03 100644
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
+@@ -373,13 +373,13 @@
+         row(.placedFromPicture, .direction, on: false, .placedPlusFixedMargin, .notAsked),
+         row(.placedFromPicture, .direction, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .scanOrPicture)),
+         // Placed from the page's picture, then moved or resized: as drawn, by hand.
+-        row(.placedFromPictureThenEdited, .column, on: false, .asDrawn, .notAsked),
+-        row(.placedFromPictureThenEdited, .column, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
+-        row(.placedFromPictureThenEdited, .noColumn, on: false, .asDrawn, .notAsked),
+-        row(.placedFromPictureThenEdited, .noColumn, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
+-        row(.placedFromPictureThenEdited, .scanOrPicture, on: false, .asDrawn, .notAsked),
+-        row(.placedFromPictureThenEdited, .scanOrPicture, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
+-        row(.placedFromPictureThenEdited, .direction, on: false, .asDrawn, .notAsked),
+-        row(.placedFromPictureThenEdited, .direction, on: true, .asDrawn, .couldNotWiden(reason: .byHand)),
++        row(.placedFromPictureThenEdited, .column, on: false, .placedPlusFixedMargin, .notAsked),
++        row(.placedFromPictureThenEdited, .column, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .byHand)),
++        row(.placedFromPictureThenEdited, .noColumn, on: false, .placedPlusFixedMargin, .notAsked),
++        row(.placedFromPictureThenEdited, .noColumn, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .byHand)),
++        row(.placedFromPictureThenEdited, .scanOrPicture, on: false, .placedPlusFixedMargin, .notAsked),
++        row(.placedFromPictureThenEdited, .scanOrPicture, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .byHand)),
++        row(.placedFromPictureThenEdited, .direction, on: false, .placedPlusFixedMargin, .notAsked),
++        row(.placedFromPictureThenEdited, .direction, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .byHand)),
+     ]
+ }

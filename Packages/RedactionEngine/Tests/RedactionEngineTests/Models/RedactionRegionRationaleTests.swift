@@ -19,6 +19,22 @@ import Foundation
 @Suite("RedactionRegion rationale Codable")
 struct RedactionRegionRationaleTests {
 
+    @Test("The mark edited by hand: encoded under its key, kept by a round trip, and false for a region encoded without it")
+    func editedByHandCoding() throws {
+        var region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.04),
+                                     source: .detectedFace)
+        #expect(!region.editedByHand, "false where a region is made")
+        region.editedByHand = true
+        let data = try JSONEncoder().encode(region)
+        var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["editedByHand"] as? Bool == true)
+        #expect(try JSONDecoder().decode(RedactionRegion.self, from: data) == region)
+        object.removeValue(forKey: "editedByHand")
+        let older = try JSONDecoder().decode(RedactionRegion.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(!older.editedByHand, "a region encoded without the mark decodes as not edited")
+        #expect(older.id == region.id && older.normalizedRect == region.normalizedRect)
+    }
+
     @Test("Hand-crafted JSON without rationale key decodes with rationale = nil")
     func missingRationaleKeyDecodesAsNil() throws {
         // Load-bearing: synthesized Codable would throw

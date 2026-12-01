@@ -231,3 +231,86 @@ struct OverlayCancelAndHapticTests {
             "contextMenuInteraction:previewForHighlightingMenuWithConfiguration:")))
     }
 }
+
+// A picture box's first edit cancelled after the start slop: the copy goes
+// back to the stored box, not edited, by either entry (a cancelled touch,
+// or the app sent to the background), and for every box of a group.
+extension OverlayCancelAndHapticTests {
+
+    private typealias G = FirstEditGestureTests
+
+    /// A picture box on the first-edit canvas, with the start the page's
+    /// plan gives it, and the touch on its right handle moved past the slop.
+    private func pastTheSlop(_ extra: [RedactionRegion] = [])
+        async throws -> (box: RedactionRegion, c: G.Canvas, touch: StubTouch) {
+        let box = G.picture(G.share(G.pictureBox))
+        let start = try await G.start(of: box)
+        let c = try G().mount([box] + extra, selected: Set(([box] + extra).map(\.id)), starts: [box.id: start.share])
+        let down = extra.isEmpty
+            ? RedactionOverlayView.handlePoint(.rightCenter, in: c.overlay.shownRect(for: box))
+            : G.body(c.overlay.pdfNormalizedToOverlay(box.normalizedRect))
+        let touch = StubTouch(location: down, view: c.overlay)
+        c.overlay.touchesBegan([touch], with: nil)
+        touch.move(to: CGPoint(x: down.x + 5, y: down.y))
+        c.overlay.touchesMoved([touch], with: nil)
+        #expect(c.copy(box.id)?.editedByHand == true, "past the slop the copy is edited")
+        return (box, c, touch)
+    }
+
+    @Test("A picture box's resize cancelled after the slop puts back the stored box, not edited, and writes nothing")
+    func pictureBoxCancelAfterTheSlop() async throws {
+        let (box, c, touch) = try await pastTheSlop()
+        c.overlay.touchesCancelled([touch], with: nil)
+        let copy = try #require(c.copy(box.id))
+        #expect(G.sixtyFourths(copy.normalizedRect) == G.pictureBox.edges, "the stored box, not the start")
+        #expect(!copy.editedByHand, "not edited")
+        #expect(c.undo.canUndo == false, "nothing written")
+        withExtendedLifetime(c) {}
+    }
+
+    @Test("Sent to the background after the slop, a picture box's resize puts back the stored box, not edited")
+    func pictureBoxBackgroundAfterTheSlop() async throws {
+        let (box, c, _) = try await pastTheSlop()
+        c.overlay.cancelHeldGestureForBackground()
+        let copy = try #require(c.copy(box.id))
+        #expect(G.sixtyFourths(copy.normalizedRect) == G.pictureBox.edges, "the stored box, not the start")
+        #expect(!copy.editedByHand, "not edited")
+        #expect(c.undo.canUndo == false, "nothing written")
+        withExtendedLifetime(c) {}
+    }
+
+    @Test("A group of a picture box and a box by hand, cancelled after the slop, puts both back, neither edited")
+    func pictureAndHandGroupCancelAfterTheSlop() async throws {
+        let hand = G.hand(G.share(G.Rect64(minX: 19000, minY: 30000, maxX: 20000, maxY: 30600)))
+        let (box, c, touch) = try await pastTheSlop([hand])
+        #expect(c.overlay.isGroupMoving, "a group move began")
+        c.overlay.touchesCancelled([touch], with: nil)
+        for (r, edges) in [(box, G.pictureBox.edges), (hand, G.Rect64(minX: 19000, minY: 30000, maxX: 20000, maxY: 30600).edges)] {
+            let copy = try #require(c.copy(r.id))
+            #expect(G.sixtyFourths(copy.normalizedRect) == edges, "the stored box")
+            #expect(!copy.editedByHand, "not edited")
+        }
+        #expect(c.undo.canUndo == false, "nothing written")
+        withExtendedLifetime(c) {}
+    }
+
+    @Test("A box by hand edited before, moved past the slop and cancelled, gets back its own mark: still edited")
+    func editedHandBoxCancelKeepsItsMark() throws {
+        var hand = G.hand(G.share(G.Rect64(minX: 19000, minY: 30000, maxX: 20000, maxY: 30600)))
+        hand.editedByHand = true
+        let c = try G().mount([hand], selected: [hand.id], starts: [:])
+        let down = G.body(c.overlay.pdfNormalizedToOverlay(hand.normalizedRect))
+        let touch = StubTouch(location: down, view: c.overlay)
+        c.overlay.touchesBegan([touch], with: nil)
+        touch.move(to: CGPoint(x: down.x + 5, y: down.y))
+        c.overlay.touchesMoved([touch], with: nil)
+        #expect(c.copy(hand.id)?.editedByHand == true, "past the slop the copy is edited")
+        c.overlay.touchesCancelled([touch], with: nil)
+        let copy = try #require(c.copy(hand.id))
+        #expect(G.sixtyFourths(copy.normalizedRect) == G.Rect64(minX: 19000, minY: 30000, maxX: 20000, maxY: 30600).edges,
+                "the stored box")
+        #expect(copy.editedByHand, "its mark from before the slop, not cleared")
+        #expect(c.undo.canUndo == false, "nothing written")
+        withExtendedLifetime(c) {}
+    }
+}
