@@ -14,7 +14,7 @@ import UIKit
 //   page=<index>; scale=<scaleFactor>; fit=<scaleFactorForSizeToFit>;
 //   origin=<x>,<y>; size=<width>,<height>; contrast=<0|1>;
 //   transparency=<0|1>; picture=<width>x<height>|none[; probe=<c>:<n>,...]
-//   [; painted=<box>:<column>,<row>,<columns>,<rows>,<kept|withdrawn>|...|none]
+//   [; painted=<box>:<column>,<row>,<columns>,<rows>,<kept|withdrawn|noBand>|...|none]
 //
 // - origin: the top-left corner, in window points, of the current page as
 //   displayed (its bounds for the display box, through `convert(_:from:)`,
@@ -31,9 +31,10 @@ import UIKit
 // - painted: on the file the last run wrote, the paint the rasterizer
 //   reported for each box of the current page (`screenPaint(onPage:)`): its
 //   rectangle of whole pixels in the page's picture, rows counted from the
-//   picture's bottom edge, and whether its default band was kept or withdrawn
-//   for its line margin; "none" when the run reported no box there. Absent on
-//   any other document.
+//   picture's bottom edge, and what became of its default band: kept,
+//   withdrawn for its line margin, or noBand when the run's plan gave the box
+//   none; "none" when the run reported no box there. Absent on any other
+//   document.
 //
 // Numbers are written in full, as Swift describes a Double.
 
@@ -44,15 +45,16 @@ extension FitFlooredPDFView {
         .first { $0.hasPrefix("--canvasReadOutProbe=") }
         .map { String($0.dropFirst("--canvasReadOutProbe=".count)) }
 
-    /// The file the last run wrote and what its record reports painted there,
-    /// kept only under `--canvasReadOut`.
-    private static var lastRun: (file: URL, produced: RunRecord.Produced)?
+    /// The file the last run wrote and its record: what the run confirmed (each
+    /// page's plan) and what it reports painted there, kept only under
+    /// `--canvasReadOut`.
+    private static var lastRun: (file: URL, record: RunRecord)?
 
     /// Keeps a finished run's record for the read-out's `painted` field; does
     /// nothing without `--canvasReadOut`.
-    static func keepRun(file: URL, produced: RunRecord.Produced) {
+    static func keepRun(file: URL, record: RunRecord) {
         guard readOutIsOn else { return }
-        lastRun = (file.standardizedFileURL, produced)
+        lastRun = (file.standardizedFileURL, record)
     }
 
     func readOut() -> String {
@@ -78,9 +80,9 @@ extension FitFlooredPDFView {
             fields.append("probe=" + counts.joined(separator: ","))
         }
         if let run = Self.lastRun, document.documentURL?.standardizedFileURL == run.file {
-            let boxes = run.produced.screenPaint(onPage: document.index(for: page)).map { b in
+            let boxes = run.record.screenPaint(onPage: document.index(for: page)).map { b in
                 "\(b.box):\(b.firstColumn),\(b.firstRowFromBottom),\(b.columns),\(b.rows),"
-                    + (b.bandWithdrawn ? "withdrawn" : "kept")
+                    + b.band.rawValue
             }
             fields.append("painted=" + (boxes.isEmpty ? "none" : boxes.joined(separator: "|")))
         }

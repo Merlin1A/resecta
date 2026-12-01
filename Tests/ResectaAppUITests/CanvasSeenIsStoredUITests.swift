@@ -174,6 +174,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: Self.f1, quality: 150,
                                                printLargestStep: true)
         try compare(editor, preview[0], seeded: true, page: Self.f1, quality: 150)
+        exactAgreementRan(on: 1)
     }
 
     /// Cases 2 and 3: the same seeded box at 200 and at 300.
@@ -278,6 +279,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let fileCorner = try notPaper(at: Self.wrapCorner, .preview)
         XCTAssertFalse(wrapCorner || fileCorner,
                        "the wrap is drawn (\(wrapCorner)) or painted (\(fileCorner)) as one rectangle across its lines")
+        exactAgreementRan(on: 0)
     }
 
     /// Case 15: the run's quality is not the setting. The setting is 300 and the
@@ -288,6 +290,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let editor = try measureEditor(box, scans: Self.handScans, page: Self.f1)
         let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: Self.f1, quality: 150)
         try compare(editor, preview[0], seeded: true, page: Self.f1, quality: 150)
+        exactAgreementRan(on: 1)
     }
 
     /// How far past its recorded line, plus the line margin and a pixel, a kept band's reported paint may
@@ -305,7 +308,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         guard own.count == 1, let reported = own.first else {
             throw failure("\(own.count) of the run's reported paints hold the found box's middle")
         }
-        guard reported.paint.kept else { return }
+        guard reported.paint.band == .kept else { return }
         let lines = page.lines.filter { $0.contains(middle) }
         guard lines.count == 1, let line = lines.first else {
             throw failure("\(lines.count) recorded lines hold the word's middle \(middle)")
@@ -321,6 +324,18 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
                         + "\(paint.top), the word's line \(line.minY) to \(line.maxY) allows \(floor) to \(ceiling)")
     }
 
+    /// How many boxes of this case the exact editor-to-file agreement ran on: `compare` runs it on
+    /// every box whose band the run did not keep (a box drawn by hand has none).
+    var exactAgreements = 0
+
+    /// The exact agreement ran on as many boxes as the case has with no kept band, so a read-out that
+    /// calls every box kept cannot pass a case with a box drawn by hand. Case 6 compares no box: its
+    /// own check is that the file at 150 and the editor at 300 differ.
+    func exactAgreementRan(on expected: Int) {
+        XCTAssertEqual(exactAgreements, expected, "the exact editor-to-file agreement ran on \(exactAgreements) "
+                         + "box(es); this case has \(expected) with no kept band")
+    }
+
     // MARK: - The shapes of a case
 
     private func seededCase(_ page: Page, _ seed: String, quality: Int, extra: [String] = []) throws {
@@ -329,6 +344,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let editor = try measureEditor(box, scans: Self.handScans, page: page)
         let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: page, quality: quality)
         try compare(editor, preview[0], seeded: true, page: page, quality: quality)
+        exactAgreementRan(on: 1)
     }
 
     private func foundCase(_ words: [CGRect], page: Page, quality: Int) throws {
@@ -345,6 +361,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
             try holdsTheWord(word, editor[i], preview[i])
             try bandOnItsLine(word, preview[i], page: page, quality: quality)
         }
+        exactAgreementRan(on: 0)
     }
 
     private func mixedCase(seeded: CGRect, found: CGRect, page: Page, quality: Int) throws {
@@ -359,6 +376,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         try compare(word, preview[1], seeded: false, page: page, quality: quality)
         try holdsTheWord(found, word, preview[1])
         try bandOnItsLine(found, preview[1], page: page, quality: quality)
+        exactAgreementRan(on: 1)
     }
 
     /// A box drawn by a drag between two page points, measured against the drag
@@ -386,6 +404,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let preview = try runAndMeasurePreview([dragged], scans: [Self.handScans], page: page, quality: quality)
         try compare(editor, preview[0], seeded: false, page: page, quality: quality)
         if let word { try holdsTheWord(word, editor, preview[0]) }
+        exactAgreementRan(on: 1)
     }
 
     // MARK: - Launch, search, settings and the run

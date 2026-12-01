@@ -449,9 +449,10 @@ nonisolated extension CanvasSeenIsStoredUITests {
             let w = preview.readOut.window(p.points)
             return CGRect(x: w.minX * s, y: w.minY * s, width: w.width * s, height: w.height * s)
         }
+        if reported.paint.band != .kept { exactAgreements += 1 }
         for i in 0..<3 {
             let shown = editor.fills[i]!, file = Self.corrected(preview.fills[i]!, page: page, quality: quality)
-            for side in 0..<4 where !reported.paint.kept {
+            for side in 0..<4 where reported.paint.band != .kept {
                 let agrees = seeded
                     ? abs(file.sides[side] - shown.sides[side]) <= tolerance
                     : WitnessMeasure.sideAgrees(editorFill: shown.sides[side], editorLineOuter: editor.lineOuter[i]?.sides[side],
@@ -684,7 +685,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
                     }
                 }
             }
-            print("WITNESS box \(box.box) (band \(box.kept ? "kept" : "withdrawn")): \(count) pixels of the file outside "
+            print("WITNESS box \(box.box) (band \(box.band.rawValue)): \(count) pixels of the file outside "
                   + "every measured fill lie in its reported paint \(box.pixels)"
                   + (first.map { ", first at (\(Int($0.x)), \(Int($0.y)))" } ?? ""))
         }

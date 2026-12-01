@@ -112,7 +112,7 @@ struct DefaultBandNetTests {
     }
 
     #if DEBUG
-    @Test("The record's screen read-out gives each box the rectangle the producer reports, and whether its band was kept")
+    @Test("The record's screen read-out gives each box the rectangle the producer reports, and what became of its band")
     func screenPaintReadsTheReport() async throws {
         let blank = [CGRect(x: 44, y: 41, width: 12, height: 6)]
         for marks in [blank, blank + [CGRect(x: 120, y: 42, width: 2, height: 4)]] {
@@ -120,10 +120,29 @@ struct DefaultBandNetTests {
             var produced = RunRecord.Produced()
             produced.record(painted.result, pageIndex: 2)
             let r = painted.reported
-            #expect(produced.screenPaint(onPage: 2) == [RunRecord.Produced.ScreenPaint(
-                box: 0, firstColumn: r.minX, firstRowFromBottom: r.minY, columns: r.maxX - r.minX, rows: r.maxY - r.minY,
-                bandWithdrawn: marks.count == 2)])
-            #expect(produced.screenPaint(onPage: 1).isEmpty)
+            // The page's plan as confirmed: its one box with the given default width, or no plan at all.
+            func read(_ width: DefaultWidth?, page: Int = 2) -> [RunRecord.ScreenPaint] {
+                let plan = width.map {
+                    PaintPlan(widthSixtyFourths: Int(S.width) * 64, heightSixtyFourths: Int(S.height) * 64,
+                              boxes: [Self.box(UUID(), paint: Self.bandRect, width: $0)])
+                }
+                let confirmed = RunRecord.Page(pageIndex: 2, regions: [], plan: plan, defaultFallbacks: [:])
+                return RunRecord(confirmed: RunRecord.Confirmed(fillColor: .black, exportDPI: S.dpi, pages: [confirmed]),
+                                 produced: produced).screenPaint(onPage: page)
+            }
+            func paint(_ band: RunRecord.ScreenPaint.Band) -> [RunRecord.ScreenPaint] {
+                [RunRecord.ScreenPaint(box: 0, firstColumn: r.minX, firstRowFromBottom: r.minY, columns: r.maxX - r.minX,
+                                       rows: r.maxY - r.minY, band: band)]
+            }
+            if marks.count == 2 {
+                #expect(read(.taken) == paint(.withdrawn))
+            } else {
+                #expect(read(.taken) == paint(.kept))
+                #expect(read(.notAsked) == paint(.noBand))
+                #expect(read(.notTaken(.inkInSlot)) == paint(.noBand))
+                #expect(read(nil) == paint(.noBand))
+            }
+            #expect(read(.taken, page: 1).isEmpty)
         }
     }
     #endif

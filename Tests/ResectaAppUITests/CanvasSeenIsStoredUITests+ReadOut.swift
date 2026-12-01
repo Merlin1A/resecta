@@ -24,11 +24,14 @@ nonisolated extension CanvasSeenIsStoredUITests {
         let painted: [Paint]?
 
         /// One box's paint as the run reports it: whole pixels of the page's picture,
-        /// rows counted from its bottom edge; `kept` when the box kept its default band.
+        /// rows counted from its bottom edge, and what became of its default band.
         struct Paint {
+            /// `kept`: painted with its default band; `withdrawn`: with its line margin in the
+            /// band's place; `noBand`: the run's plan gave the box no band (a box drawn by hand).
+            enum Band: String { case kept, withdrawn, noBand }
             let box: Int
             let pixels: CGRect
-            let kept: Bool
+            let band: Band
         }
 
         init?(_ text: String) {
@@ -61,8 +64,8 @@ nonisolated extension CanvasSeenIsStoredUITests {
                     let values = parts[1].split(separator: ",")
                     guard values.count == 5, let c = Int(values[0]), let r = Int(values[1]),
                           let w = Int(values[2]), let h = Int(values[3]),
-                          values[4] == "kept" || values[4] == "withdrawn" else { return nil }
-                    boxes.append(Paint(box: box, pixels: CGRect(x: c, y: r, width: w, height: h), kept: values[4] == "kept"))
+                          let band = Paint.Band(rawValue: String(values[4])) else { return nil }
+                    boxes.append(Paint(box: box, pixels: CGRect(x: c, y: r, width: w, height: h), band: band))
                 }
                 painted = boxes
             } else {
