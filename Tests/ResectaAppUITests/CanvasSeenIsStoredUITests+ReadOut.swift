@@ -85,6 +85,13 @@ nonisolated extension CanvasSeenIsStoredUITests {
             return CGRect(x: pixels.minX * x, y: pixels.minY * y, width: pixels.width * x, height: pixels.height * y)
         }
 
+        /// Each box's reported paint in points of the page as displayed; nil without the
+        /// `painted=` field or when the page holds no one picture.
+        var paintedPoints: [(paint: Paint, points: CGRect)]? {
+            guard let painted, pictureSize != nil else { return nil }
+            return painted.compactMap { box in pagePoints(box.pixels).map { (paint: box, points: $0) } }
+        }
+
         /// A point of the page as displayed (from its bottom-left) in window points.
         func window(_ p: CGPoint) -> CGPoint {
             CGPoint(x: origin.x + p.x * scale, y: origin.y + (size.height - p.y) * scale)

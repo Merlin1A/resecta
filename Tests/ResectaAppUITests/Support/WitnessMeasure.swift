@@ -83,6 +83,20 @@ nonisolated enum WitnessMeasure {
         }
     }
 
+    /// Where a scan of the file ends when the run's paint is all it meets: of the rectangles
+    /// `paint` (device pixels of the shot) that device row `line` (`row`) or column `line`
+    /// crosses, the outermost ends along it, cut to `window`; nil when none crosses inside it.
+    static func paintEnds(_ paint: [CGRect], at line: Int, row: Bool, window: CGRect) -> (start: CGFloat, end: CGFloat)? {
+        let middle = CGFloat(line) + 0.5
+        let spans: [(CGFloat, CGFloat)] = paint.compactMap { r in
+            let across = row ? (r.minY, r.maxY) : (r.minX, r.maxX), along = row ? (r.minX, r.maxX) : (r.minY, r.maxY)
+            let start = max(along.0, row ? window.minX : window.minY), end = min(along.1, row ? window.maxX : window.maxY)
+            return across.0 <= middle && middle < across.1 && start < end ? (start, end) : nil
+        }
+        guard let start = spans.map({ $0.0 }).min(), let end = spans.map({ $0.1 }).max() else { return nil }
+        return (start, end)
+    }
+
     /// The inside check: whether every device pixel of `row` and of `column` that lies inside `expected`,
     /// inset by `inset` on each side, is not paper.
     static func insideCovered(in shot: CGImage, expected: CGRect, inset: CGFloat, row: Int, column: Int,

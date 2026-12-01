@@ -3,7 +3,8 @@ import XCTest
 /// `WitnessMeasure` on synthetic bitmaps and plain numbers: the three scans,
 /// why the window is cut, the inside check, the comparison where the line
 /// hides an edge, the page's ink, the correction for a page whose size in
-/// pixels is not whole, and the read-out's check against the page's white.
+/// pixels is not whole, the read-out's check against the page's white, and
+/// where the file's fill ends when the run's paint is all a scan meets.
 ///
 /// nonisolated: plain functions of bitmaps and numbers; it touches no @MainActor state.
 nonisolated final class WitnessMeasureTests: XCTestCase {
@@ -192,5 +193,40 @@ nonisolated final class WitnessMeasureTests: XCTestCase {
         let point = Measure.toPage(CGPoint(x: 110, y: 60), origin: CGPoint(x: 10, y: 20), scale: 2, height: 792)
         XCTAssertEqual(point.x, 50, accuracy: 1e-12)
         XCTAssertEqual(point.y, 772, accuracy: 1e-12)
+    }
+
+    // MARK: - Where the file's fill ends: the run's paint, cut to the scan window
+
+    func testPaintInsideTheWindowEndsAtItsOwnEdges() {
+        let paint = [CGRect(x: 30, y: 20, width: 40, height: 10)], window = CGRect(x: 10, y: 0, width: 80, height: 50)
+        let across = Measure.paintEnds(paint, at: 25, row: true, window: window)
+        let down = Measure.paintEnds(paint, at: 50, row: false, window: window)
+        XCTAssertEqual(across?.start, 30)
+        XCTAssertEqual(across?.end, 70)
+        XCTAssertEqual(down?.start, 20)
+        XCTAssertEqual(down?.end, 30)
+    }
+
+    func testPaintPastTheWindowEndsAtTheWindow() {
+        // A box painted with its band as one bar along its line, past the scan window on both sides.
+        let ends = Measure.paintEnds([CGRect(x: 0, y: 20, width: 300, height: 10)], at: 25, row: true,
+                                     window: CGRect(x: 40, y: 0, width: 60, height: 50))
+        XCTAssertEqual(ends?.start, 40)
+        XCTAssertEqual(ends?.end, 100)
+    }
+
+    func testTwoPaintsOnTheRowEndAtTheOutermost() {
+        let paint = [CGRect(x: 30, y: 20, width: 20, height: 10), CGRect(x: 60, y: 22, width: 20, height: 10)]
+        let ends = Measure.paintEnds(paint, at: 25, row: true, window: CGRect(x: 0, y: 0, width: 100, height: 50))
+        XCTAssertEqual(ends?.start, 30)
+        XCTAssertEqual(ends?.end, 80)
+    }
+
+    func testAPaintTheScanDoesNotCrossInsideTheWindowGivesNoEnds() {
+        let paint = [CGRect(x: 30, y: 20, width: 40, height: 10)]
+        XCTAssertNil(Measure.paintEnds(paint, at: 35, row: true, window: CGRect(x: 0, y: 0, width: 100, height: 50)),
+                     "a row below the paint")
+        XCTAssertNil(Measure.paintEnds(paint, at: 25, row: true, window: CGRect(x: 75, y: 0, width: 20, height: 50)),
+                     "a window clear of the paint")
     }
 }

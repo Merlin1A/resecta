@@ -332,6 +332,8 @@ nonisolated extension CanvasSeenIsStoredUITests {
         let fills: [PageEdges?]
         let lineOuter: [PageEdges?]
         let lineInner: [PageEdges?]
+        /// Where the scans read, in the shot's device pixels: each scan's row and column, and the cut window.
+        let scanRows: [Int], scanColumns: [Int], scanCut: CGRect
         /// Device pixels per point of page.
         var pixelsPerPoint: CGFloat { screenScale * readOut.scale }
         var absent: Bool { WitnessMeasure.fillAbsent(scans: scans, covered: covered) }
@@ -394,7 +396,10 @@ nonisolated extension CanvasSeenIsStoredUITests {
         }
         return Measured(view: view, readOut: readOut, shot: image, screenScale: screenScale, expected: expected,
                         scans: scans, covered: covered, fills: scans.map { outer($0.fill) },
-                        lineOuter: scans.map { outer($0.lineOuter) }, lineInner: scans.map { inner($0.lineInner) })
+                        lineOuter: scans.map { outer($0.lineOuter) }, lineInner: scans.map { inner($0.lineInner) },
+                        scanRows: place.rows.map { Int((expected.minY + expected.height * $0).rounded(.down)) },
+                        scanColumns: place.columns.map { Int((expected.minX + expected.width * $0).rounded(.down)) },
+                        scanCut: scanWindow.integral.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height)))
     }
 
     // MARK: - Comparing
@@ -412,6 +417,12 @@ nonisolated extension CanvasSeenIsStoredUITests {
         return PageEdges(left: across(e.left), bottom: up(e.bottom), right: across(e.right), top: up(e.top))
     }
 
+    /// Each scan of a box, between the views. Where the run withdrew the box's default band it
+    /// paints what the editor shows, and the file's fill agrees with the editor's side by side.
+    /// For every box, the one reported paint that holds the box's middle is its own: the editor's
+    /// drawn fill lies inside it (painted at least as drawn), and the file's fill ends where the
+    /// reported paints meet the scan, cut to the scan window, all within the tolerance. Both read
+    /// the run's own report, as the ink check does; `holdsTheWord` keeps the word under the fill.
     func compare(_ editor: Measured, _ preview: Measured, seeded: Bool, page: Page, quality: Int) throws {
         switch (editor.absent, preview.absent) {
         case (true, true): throw failure("\(WitnessMeasure.Failure.boxNotFound): \(editor.expected)")
@@ -423,16 +434,46 @@ nonisolated extension CanvasSeenIsStoredUITests {
             throw failure("\(WitnessMeasure.Failure.scansDisagree(m.view.rawValue)): \(m.fills)")
         }
         let tolerance = Self.tolerance(editor, preview)
-        let outward: [CGFloat] = [-1, -1, 1, 1]
+        let outward: [CGFloat] = [-1, -1, 1, 1], names = ["left", "bottom", "right", "top"]
+        guard let paints = preview.readOut.paintedPoints else {
+            throw failure("the file's read-out carries no paint from the run, or its page holds no one picture")
+        }
+        let middle = CGPoint(x: expectedEdges(preview).rect.midX, y: expectedEdges(preview).rect.midY)
+        let own = paints.filter { $0.points.contains(middle) }
+        guard own.count == 1, let reported = own.first else {
+            throw failure("\(own.count) of the run's reported paints hold the box's middle \(middle)")
+        }
+        let r = reported.points, s = preview.screenScale, tolerancePixels = tolerance * preview.pixelsPerPoint
+        let held = Self.corrected(PageEdges(left: r.minX, bottom: r.minY, right: r.maxX, top: r.maxY), page: page, quality: quality)
+        let inShot = paints.map { p -> CGRect in
+            let w = preview.readOut.window(p.points)
+            return CGRect(x: w.minX * s, y: w.minY * s, width: w.width * s, height: w.height * s)
+        }
         for i in 0..<3 {
             let shown = editor.fills[i]!, file = Self.corrected(preview.fills[i]!, page: page, quality: quality)
-            for side in 0..<4 {
+            for side in 0..<4 where !reported.paint.kept {
                 let agrees = seeded
                     ? abs(file.sides[side] - shown.sides[side]) <= tolerance
                     : WitnessMeasure.sideAgrees(editorFill: shown.sides[side], editorLineOuter: editor.lineOuter[i]?.sides[side],
                                                 preview: file.sides[side], outward: outward[side], tolerance: tolerance)
-                XCTAssertTrue(agrees, "scan \(i + 1), side \(["left", "bottom", "right", "top"][side]): editor \(shown), "
+                XCTAssertTrue(agrees, "scan \(i + 1), side \(names[side]): editor \(shown), "
                                 + "file \(file), line \(String(describing: editor.lineOuter[i])), tolerance \(tolerance)")
+            }
+            for side in 0..<4 {
+                XCTAssertTrue(outward[side] * shown.sides[side] <= outward[side] * held.sides[side] + tolerance,
+                              "painted at least as drawn: scan \(i + 1), side \(names[side]): the editor's fill \(shown) "
+                                + "is not inside box \(reported.paint.box)'s reported paint \(held), tolerance \(tolerance)")
+            }
+            let fill = preview.scans[i].fill!
+            let across = WitnessMeasure.paintEnds(inShot, at: preview.scanRows[i], row: true, window: preview.scanCut)
+            let down = WitnessMeasure.paintEnds(inShot, at: preview.scanColumns[i], row: false, window: preview.scanCut)
+            let read = [fill.left, fill.bottom + 1, fill.right + 1, fill.top].map { CGFloat($0) }
+            let want = [across?.start, down?.end, across?.end, down?.start]
+            for side in 0..<4 {
+                XCTAssertTrue(want[side].map { abs(read[side] - $0) <= tolerancePixels } ?? false,
+                              "the file's fill is the reported paint: scan \(i + 1), side \(names[side]): read at \(read[side]) px, "
+                                + "the paint cut to the scan window ends at \(String(describing: want[side])) px, "
+                                + "tolerance \(tolerancePixels) px")
             }
             if seeded {
                 guard let outerEnds = editor.lineOuter[i], let innerEnds = editor.lineInner[i] else {
