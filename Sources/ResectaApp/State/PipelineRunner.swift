@@ -114,6 +114,29 @@ struct PipelineRunner {
     // MARK: - Full run
 
     /// Redact → Verify → Results.
+    ///
+    /// The stops a run meets from the Redact tap to its first page, in the
+    /// one order they are met; a run that meets two is stopped by the first.
+    /// 1. The funnel (`DocumentState.redactRefusal(with:)`), before a run
+    ///    exists, each mended with no run: the notices (selected matches,
+    ///    boxes the run cannot paint, no boxes, busy), then the sheet (pages
+    ///    not read), then a plan not shown (`planNotShown`: the preview is
+    ///    drawn again, with no notice and no sheet).
+    /// 2. The capture (`captureRunEntry`), still editing: a finger held on
+    ///    the canvas ends the run silently, as busy would; then a plan not
+    ///    shown (`PlanNotShownAtEntry`); then a box the run cannot show at its
+    ///    length (`boxCannotShowLength`).
+    /// 3. No box left once the pages are built: the run ends with nothing to
+    ///    redact (`noEffectiveRegions`), before any output is named.
+    /// 4. Once redacting, before `processDocument`: boxes not in the plan
+    ///    (`boxesNotPainted`), then boxes not where they were drawn
+    ///    (`boxPlaceUnconfirmed`). No page is drawn and no file is written.
+    /// 5. Per page, in its own rasterizing, among that page's own refusals:
+    ///    a page whose sides are not as recorded (`pageSidesNotAsRecorded`);
+    ///    `thePagesStop` only checks that it is thrown there.
+    /// The funnel's order is pinned by `RedactStopRefusalTests`, the place of
+    /// `planNotShown` in it by `PlanShownRefusalTests`, the rest by
+    /// `RunEntryStopOrderTests`.
     private func runFull(
         effectiveMode: PipelineMode, runSettings: PipelineCoordinator.RunSettings
     ) async throws -> PipelineRunOutcome {
