@@ -5,13 +5,13 @@ Must go red: ResectaAppTests/PageReadAsksTests aReadThatComesBackWithoutOne()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PageReadAsks.swift b/Sources/ResectaApp/Overlay/PageReadAsks.swift
-index 945614fa3..915beaecd 100644
+index fbf081d4c..735372348 100644
 --- a/Sources/ResectaApp/Overlay/PageReadAsks.swift
 +++ b/Sources/ResectaApp/Overlay/PageReadAsks.swift
-@@ -19,7 +19,6 @@ struct PageReadAsks {
-     /// Whether `page`'s read is asked for now, noting the ask: not while an
+@@ -25,7 +25,6 @@ struct PageReadAsks {
      /// ask for it is out, nor once its read came back without one.
      mutating func begin(_ page: Page) -> Bool {
+         forgetOtherThan(page.document)
 -        guard !cameBackWithout.contains(page) else { return false }
          return asked.insert(page).inserted
      }

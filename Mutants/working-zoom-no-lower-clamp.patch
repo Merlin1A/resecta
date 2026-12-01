@@ -1,0 +1,19 @@
+Property: The working zoom never goes below fit.
+Area: canvas zoom (working zoom)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WorkingZoomTests
+Must go red: ResectaAppTests/WorkingZoomTests tableCase(_:) [tall-box]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/CanvasFraming.swift b/Sources/ResectaApp/Views/CanvasFraming.swift
+index 0247cb134..7bdd6a445 100644
+--- a/Sources/ResectaApp/Views/CanvasFraming.swift
++++ b/Sources/ResectaApp/Views/CanvasFraming.swift
+@@ -71,7 +71,7 @@ extension PDFDocumentView {
+         let widthFit = (viewportSize.width - 2 * WorkingZoom.margin) / rectInPage.width
+         let heightFit = (viewportSize.height - 2 * WorkingZoom.margin) / rectInPage.height
+         let target = min(heightRule, widthFit, heightFit)
+-        return min(max(target, fitScale), max(fitScale, maxScale))
++        return min(target, max(fitScale, maxScale))
+     }
+ 
+     /// The point that centres `rectInPage` in the visible canvas — the

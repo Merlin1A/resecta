@@ -5,13 +5,13 @@ Must go red: ResectaAppTests/PageReadAsksTests anAskOfAnotherDocument()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PageReadAsks.swift b/Sources/ResectaApp/Overlay/PageReadAsks.swift
-index 945614fa3..1ed665aec 100644
+index fbf081d4c..774545cf7 100644
 --- a/Sources/ResectaApp/Overlay/PageReadAsks.swift
 +++ b/Sources/ResectaApp/Overlay/PageReadAsks.swift
-@@ -30,7 +30,6 @@ struct PageReadAsks {
-     /// still open, is noted so it is not asked for again.
+@@ -37,7 +37,6 @@ struct PageReadAsks {
      mutating func end(_ page: Page, now: UUID, held: Bool) -> Bool {
          asked.remove(page)
+         forgetOtherThan(now)
 -        guard page.document == now else { return false }
          if !held { cameBackWithout.insert(page) }
          return held

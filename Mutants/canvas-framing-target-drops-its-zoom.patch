@@ -1,0 +1,19 @@
+Property: The armed framing target carries the request's zoom, so a layout pass inside the re-assert's window re-applies the working zoom, not the readable one.
+Area: canvas zoom (framing re-assert)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasZoomFloorTests
+Must go red: ResectaAppTests/CanvasZoomFloorTests reassertKeepsTheWorkingZoom()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+index 4e9115ca0..310d194f0 100644
+--- a/Sources/ResectaApp/Views/PDFDocumentView.swift
++++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
+@@ -355,7 +355,7 @@ final class FitFlooredPDFView: PDFView {
+         pendingReadabilityFraming = pending
+         applyReadabilityFraming(
+             share: pending.share, geometry: pending.geometry, on: pending.page, anchor: pending.anchor,
+-            zoom: pending.zoom)
++            zoom: .readability)
+     }
+ 
+     /// Write the computed scale up or down when it differs meaningfully

@@ -221,6 +221,9 @@ class DocumentState {
     enum CanvasZoomIntent: Equatable {
         case none
         case readability
+        /// The box framed for a finger to resize it
+        /// (`PDFDocumentView.workingTargetScale`); the box walk asks for it.
+        case working
     }
 
     var pendingCanvasScrollTarget: CanvasScrollTarget?

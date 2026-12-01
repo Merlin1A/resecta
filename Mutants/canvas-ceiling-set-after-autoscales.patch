@@ -1,0 +1,28 @@
+Property: The ceiling is set before the lines that put autoScales right, so its setter leaves autoScales as the floor move decides.
+Area: canvas zoom (ceiling)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasZoomFloorTests
+Must go red: ResectaAppTests/CanvasZoomFloorTests floorMatchesFitAfterFirstLayout(); ResectaAppTests/CanvasZoomFloorTests autoScalesIsKeptBesideTheCeiling()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+index 0ff908ae1..07e4ce9d8 100644
+--- a/Sources/ResectaApp/Views/PDFDocumentView.swift
++++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
+@@ -535,9 +535,6 @@ final class FitFlooredPDFView: PDFView {
+         let satAtFloor = floorApplied
+             && scaleFactor <= previousFloor * (1 + Self.floorTolerance)
+         minScaleFactor = fit
+-        // The ceiling moves with the floor, before the lines below put
+-        // `autoScales` right for both setters.
+-        maxScaleFactor = ceiling
+         // The setters above turn `autoScales` off (PDFView.h); keep
+         // PDFKit's own resize re-fit alongside the floor. iOS 27 refits a
+         // zoomed-in page the moment `autoScales` turns on, even when only
+@@ -549,6 +546,7 @@ final class FitFlooredPDFView: PDFView {
+                                       widthChanged: widthChanged, scale: scaleFactor, fit: fit) {
+             autoScales = true
+         }
++        maxScaleFactor = ceiling
+         if !floorApplied || satAtFloor || scaleFactor < fit {
+             scaleFactor = fit
+         }

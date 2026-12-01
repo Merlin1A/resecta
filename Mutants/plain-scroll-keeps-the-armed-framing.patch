@@ -5,11 +5,11 @@ Must go red: ResectaAppTests/CanvasRotatedPageTests plainRequestClearsTheFraming
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
-index 881cc28..f71679f 100644
+index 4e9115ca0..d40e29a30 100644
 --- a/Sources/ResectaApp/Views/PDFDocumentView.swift
 +++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
-@@ -105,7 +105,6 @@ struct PDFDocumentView: UIViewRepresentable {
-                 on: page, anchor: target.anchor)
+@@ -119,7 +119,6 @@ struct PDFDocumentView: UIViewRepresentable {
+                 on: page, anchor: target.anchor, zoom: target.zoom)
              return target.token
          }
 -        pdfView.clearReadabilityFraming()
