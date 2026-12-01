@@ -225,13 +225,16 @@ struct WholePageFitTests {
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
             .joined(separator: "\n")
             .replacingOccurrences(of: " ", with: "")
-        let zero = "0(\\.0+)?", one = "1(\\.0+)?"
-        let square = "(CGRect|\\.init)\\((x:\(zero),y:\(zero),width:\(one),height:\(one)"
+            .replacingOccurrences(of: "\t", with: "")
+            .replacingOccurrences(of: "\n", with: "")
+        let zero = "(0(\\.0+)?|\\.zero)", one = "1(\\.0+)?"
+        let square = "(CGRect(\\.init)?|\\.init)\\((x:\(zero),y:\(zero),width:\(one),height:\(one)"
             + "|origin:(\\.zero|CGPoint\\(x:\(zero),y:\(zero)\\)),size:CGSize\\(width:\(one),height:\(one)\\))\\)"
         let patterns = [
             "(==|!=)\(square)", "\(square)(==|!=)",
-            "\\.(width|height|size)(==|!=)(\(one)|CGSize\\(width:\(one),height:\(one)\\))(?![0-9.])",
-            "(?<![0-9.])\(one)(==|!=)[A-Za-z_][A-Za-z0-9_.]*\\.(width|height)\\b",
+            "\\.equalTo\\(\(square)\\)", "\(square)\\.equalTo\\(",
+            "\\.(width|height|maxX|maxY|size)(==|!=)(\(one)|CGSize\\(width:\(one),height:\(one)\\))(?![0-9.])",
+            "(?<![0-9.])\(one)(==|!=)[A-Za-z_][A-Za-z0-9_.]*\\.(width|height|maxX|maxY)\\b",
         ]
         return patterns.flatMap { pattern -> [String] in
             guard let re = try? NSRegularExpression(pattern: pattern) else { return ["bad pattern \(pattern)"] }
@@ -265,6 +268,13 @@ struct WholePageFitTests {
             "r.size == CGSize(width: 1, height: 1)",
             "if r.width == 1 && r.height == 1 {",
             "1 == region.normalizedRect.width",
+            "r == CGRect.init(x: 0, y: 0, width: 1, height: 1)",
+            "r == CGRect(x: .zero, y: .zero, width: 1, height: 1)",
+            "r ==\n    CGRect(x: 0, y: 0,\n           width: 1, height: 1)",
+            "if r.maxX == 1 || r.maxY == 1 {",
+            "1 == r.maxY",
+            "r.equalTo(CGRect(x: 0, y: 0, width: 1, height: 1))",
+            "CGRect(x: 0, y: 0, width: 1, height: 1).equalTo(r)",
         ]
         for line in caught { #expect(!Self.exactUnitSquareComparisons(line).isEmpty, "\(line)") }
         let left = [
@@ -272,6 +282,8 @@ struct WholePageFitTests {
             "// r == CGRect(x: 0, y: 0, width: 1, height: 1)",
             "if r.width == 12 {",
             "if r.width == 1.5 {",
+            "if r.maxX == 12 {",
+            "let mark = CGRect.init(x: 0, y: 0, width: 1, height: 1)",
             "RedactionState.isWholePage(r)",
         ]
         for line in left { #expect(Self.exactUnitSquareComparisons(line).isEmpty, "\(line)") }
