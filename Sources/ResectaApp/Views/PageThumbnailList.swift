@@ -10,7 +10,7 @@ import RedactionEngine
 // Page filter for large documents.
 private enum PageFilter: String, CaseIterable {
     case all = "All Pages"
-    case withRegions = "With Regions"
+    case withRegions = "With Boxes"
     case withText = "With Text"
 }
 
@@ -146,7 +146,7 @@ struct PageThumbnailList: View {
                                     }
 
                                     if regionCount > 0 {
-                                        Text("\(regionCount) region\(regionCount == 1 ? "" : "s")")
+                                        Text("\(regionCount) \(regionCount == 1 ? "box" : "boxes")")
                                             .font(.caption)
                                             .foregroundStyle(ResectaTokens.SemanticColor.supportText)
                                     }
@@ -240,7 +240,7 @@ extension PageThumbnailList {
     fileprivate func thumbnailAccessibilityLabel(index: Int, regionCount: Int) -> String {
         var label = "Page \(index + 1)"
         if regionCount > 0 {
-            label += ", \(regionCount) region\(regionCount == 1 ? "" : "s")"
+            label += ", \(regionCount) \(regionCount == 1 ? "box" : "boxes")"
         }
         if let status = documentState.textLayerStatus[index], status == .rich {
             label += ", has text layer"

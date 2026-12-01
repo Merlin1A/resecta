@@ -23,7 +23,7 @@ extension RedactionOverlayView: UIContextMenuInteractionDelegate {
             case .selectAllOnPage: return "Select All on Page"
             case .deselect: return "Deselect"
             case .deselectAll: return "Deselect All"
-            case .duplicate: return "Duplicate Region"
+            case .duplicate: return "Duplicate Box"
             case .viewRationale: return "View Rationale"
             case .deleteRegion: return DocumentEditorToolbar.deleteLabel(count: 1)
             case .deleteSelection(let count): return DocumentEditorToolbar.deleteLabel(count: count)

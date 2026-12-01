@@ -57,7 +57,7 @@ nonisolated final class SeededStatesUITests: XCTestCase {
 
     func testBoxesChangedWithTheOutputSaysRegionsChanged() {
         launchResults(["--seedOutput", "--seedBoxesChanged"])
-        assertShareDisabled(firstSentence: "Regions changed after this PDF was made.")
+        assertShareDisabled(firstSentence: "Boxes changed after this PDF was made.")
         XCTAssertTrue(previewRow.waitForExistence(timeout: 5), "The Preview row is missing with the output present.")
     }
 

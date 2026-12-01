@@ -56,7 +56,7 @@ extension DocumentState {
                 let page = (pages.first ?? 0) + 1
                 if count == 1 { return "A box lies off page \(page). Select All on Page there, delete, re-add boxes." }
                 return "Boxes lie off page \(page). Select All on Page there, delete, re-add boxes."
-            case .noRegions: return "Draw regions or apply Scan or Search results first"
+            case .noRegions: return "Draw boxes or apply Scan or Search results first"
             case .busy, .pagesNotRead: return ""
             }
         }

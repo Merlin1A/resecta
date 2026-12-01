@@ -329,7 +329,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
     /// The page bar's box count for the current page; 0 when it shows none.
     private func regionCount() -> Int {
         let label = app.staticTexts
-            .matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ regions?$")).firstMatch
+            .matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ (?:box|boxes)$")).firstMatch
         guard label.exists, let head = label.label.split(separator: " ").first else { return 0 }
         return Int(head) ?? 0
     }

@@ -5,7 +5,7 @@ Must go red: ResectaAppUITests/CanvasRegionAccessibilityUITests testABoxsElement
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Accessibility.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Accessibility.swift
-index debecc5a..b43c8b05 100644
+index 3b6e2077..d20c3cc8 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Accessibility.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Accessibility.swift
 @@ -51,7 +51,7 @@ extension RedactionOverlayView {
@@ -15,5 +15,5 @@ index debecc5a..b43c8b05 100644
 -        element.accessibilityFrameInContainerSpace = viewRect
 +        element.accessibilityFrame = UIAccessibility.convertToScreenCoordinates(viewRect, in: self)  // mutant: the box frame fixed in screen coordinates
  
-         // Numbered label — "Redaction region N"
-         element.accessibilityLabel = "Redaction region \(index + 1)"
+         // Numbered label — "Redaction box N"
+         element.accessibilityLabel = "Redaction box \(index + 1)"

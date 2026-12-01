@@ -45,7 +45,7 @@ struct FailedStateView: View {
     // Parallel phrasing with the editor's Close confirm ("Drawn
     // regions and verification results will be cleared.") — the two
     // destructive-clear confirms speak one phrasing family.
-    static let startOverMessage = "The document and drawn regions will be cleared."
+    static let startOverMessage = "The document and drawn boxes will be cleared."
 
     /// True when the session carries at least one drawn region.
     /// Mirrors the predicate in `VerificationActionBar`.

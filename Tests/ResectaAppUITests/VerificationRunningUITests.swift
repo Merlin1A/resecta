@@ -108,7 +108,7 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
         let counter = app.descendants(matching: .any).matching(identifier: "pageNavCounter").firstMatch
         let deadline = Date().addingTimeInterval(8)
         while Date() < deadline {
-            if counter.exists, counter.label.range(of: #"\b1 region\b"#, options: .regularExpression) != nil { return true }
+            if counter.exists, counter.label.range(of: #"\b1 box\b"#, options: .regularExpression) != nil { return true }
             usleep(250_000)
         }
         return false

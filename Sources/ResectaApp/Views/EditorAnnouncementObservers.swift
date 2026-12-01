@@ -32,15 +32,15 @@ struct EditorAnnouncementObservers: ViewModifier {
 
     /// The spoken line for a selection change; a delete of one region names
     /// itself with the coordinator's one delete announcement, and a delete
-    /// of two or more says nothing here: its message ("Deleted N regions.")
+    /// of two or more says nothing here: its message ("Deleted N boxes.")
     /// speaks for it.
     static func selectionAnnouncement(newCount: Int, regionsRemoved: Int) -> String? {
         if regionsRemoved >= 2 { return nil }
         if regionsRemoved == 1 { return PDFViewCoordinator.commitAnnouncement(.deleted) }
         switch newCount {
         case 0: return "Selection cleared"
-        case 1: return "1 region selected"
-        default: return "\(newCount) regions selected"
+        case 1: return "1 box selected"
+        default: return "\(newCount) boxes selected"
         }
     }
 

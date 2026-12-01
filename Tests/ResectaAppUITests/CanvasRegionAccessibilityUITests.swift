@@ -44,7 +44,7 @@ nonisolated final class CanvasRegionAccessibilityUITests: XCTestCase {
         XCTAssertTrue(waitForValue(tool, "Tap to enter drawing mode"))
         XCTAssertTrue(waitForRegionCount(2), "the box drew")
 
-        let regions = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Redaction region'"))
+        let regions = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Redaction box'"))
         XCTAssertTrue(regions.firstMatch.waitForExistence(timeout: 10), "the regions are in the accessibility tree")
         XCTAssertEqual(regions.count, 2, "one element per region")
         let page = window.frame
@@ -151,7 +151,7 @@ private extension CanvasRegionAccessibilityUITests {
         let counter = app.descendants(matching: .any).matching(identifier: "pageNavCounter").firstMatch
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if counter.exists, let match = counter.label.range(of: #"(\d+) regions?"#, options: .regularExpression),
+            if counter.exists, let match = counter.label.range(of: #"(\d+) (?:box|boxes)"#, options: .regularExpression),
                Int(counter.label[match].split(separator: " ").first ?? "") == n { return true }
             usleep(250_000)
         }
@@ -170,7 +170,7 @@ private extension CanvasRegionAccessibilityUITests {
     }
 
     nonisolated var regionElement: XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Redaction region'")).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Redaction box'")).firstMatch
     }
 
     nonisolated func probe() throws -> CanvasPixelProbe {

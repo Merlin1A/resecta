@@ -1,0 +1,23 @@
+Property: A string that keeps the word passes only from the allow-list: the Search sheet's sentence about scanned parts is unlisted.
+Area: the app's words for a drawn box
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppStringsSayBoxTests
+Must go red: ResectaAppTests/AppStringsSayBoxTests appStringsSayBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppTests/AppStringsSayBoxTests.swift b/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
+index ebdc9251..80e55602 100644
+--- a/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
++++ b/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
+@@ -11,11 +11,7 @@ import Testing
+ @Suite struct AppStringsSayBoxTests {
+ 
+     /// The strings that keep the word, each with its reason.
+-    static let allowed: [String: String] = [
+-        // Parts of a scan, not boxes.
+-        "Some pages hold scanned regions that weren't text-analyzed because OCR is off. "
+-            + "Turn on Include OCR Pages to search scanned content.": "parts of a scan",
+-    ]
++    static let allowed: [String: String] = [:]
+ 
+     static var sources: URL {
+         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

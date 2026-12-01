@@ -77,10 +77,10 @@ nonisolated final class FirstDocumentHintUITests: XCTestCase {
 
         launch(["--firstDocumentHintFresh"])
         lineShows()
-        XCTAssertTrue(counter.label.contains("0 regions"), "The page held a box before the touch: \(counter.label)")
+        XCTAssertTrue(counter.label.contains("0 boxes"), "The page held a box before the touch: \(counter.label)")
         line.tap()
         lineLeaves("a touch on the line itself")
-        XCTAssertTrue(counter.label.contains("0 regions"), "A touch on the line reached the page: \(counter.label)")
+        XCTAssertTrue(counter.label.contains("0 boxes"), "A touch on the line reached the page: \(counter.label)")
     }
 
     func testFirstDocument_lineLeavesAtAPageTurn() {

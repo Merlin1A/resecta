@@ -48,7 +48,7 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         let mark = app.buttons["pageNavMarkWholePage"]
         XCTAssertTrue(mark.waitForExistence(timeout: 30), "The page bar never appeared.")
         mark.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "1 region"), "Marking the page did not add a region.")
+        XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "Marking the page did not add a region.")
     }
 
     // MARK: - The … menu's order
@@ -60,7 +60,7 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         overflow.tap()
 
         // The page is marked, so the whole-page row reads Unmark.
-        let expected = ["Select Regions", "Add to Selection", "Unmark Whole Page", "Settings", "Home"]
+        let expected = ["Select Boxes", "Add to Selection", "Unmark Whole Page", "Settings", "Home"]
         var ys: [CGFloat] = []
         for label in expected {
             let row = app.buttons[label].firstMatch.exists ? app.buttons[label].firstMatch
@@ -112,16 +112,16 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         XCTAssertTrue(undoRow.waitForExistence(timeout: 5), "A touch and hold must open the Undo menu with the step's name.")
         attachScreenshot(named: "toolbar-undo-menu")
         undoRow.tap()
-        XCTAssertTrue(waitForLabel(counter, notContaining: "1 region"), "The menu's Undo row must undo the mark.")
+        XCTAssertTrue(waitForLabel(counter, notContaining: "1 box"), "The menu's Undo row must undo the mark.")
 
         undo.press(forDuration: 0.8)
         let redoRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Redo '")).firstMatch
         XCTAssertTrue(redoRow.waitForExistence(timeout: 5), "With a step to redo, the menu must offer Redo with its name.")
         redoRow.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "1 region"), "Redo must bring the region back.")
+        XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "Redo must bring the region back.")
 
         undo.tap()
-        XCTAssertTrue(waitForLabel(counter, notContaining: "1 region"), "A tap on Undo must undo at once.")
+        XCTAssertTrue(waitForLabel(counter, notContaining: "1 box"), "A tap on Undo must undo at once.")
     }
 
     // MARK: - Redact with unapplied matches
@@ -162,9 +162,16 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "The … menu button is missing.")
         overflow.tap()
-        let row = app.buttons[label].firstMatch.exists ? app.buttons[label].firstMatch : app.switches[label].firstMatch
+        let row = menuRow(label).exists ? menuRow(label) : app.switches[label].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The … menu has no '\(label)' row.")
         row.tap()
+    }
+
+    /// A row of the open menu by its label: the selection bar's buttons
+    /// carry the same words, so they are left out by their identifiers.
+    private func menuRow(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
     }
 
     func testAddToSelection_capsuleShowsAndDoneEndsTheMode() {
@@ -209,23 +216,23 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.40))
             .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.45)))
         draw.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "The drawn box did not count.")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The drawn box did not count.")
 
-        openOverflowAndTap("Select Regions")
+        openOverflowAndTap("Select Boxes")
         let selectAll = app.buttons["Select All on Page"].firstMatch
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
         selectAll.tap()
-        openOverflowAndTap("Delete 2 Regions")
-        XCTAssertTrue(waitForLabel(counter, containing: "0 regions"), "Both regions must go at once.")
+        openOverflowAndTap("Delete 2 Boxes")
+        XCTAssertTrue(waitForLabel(counter, containing: "0 boxes"), "Both regions must go at once.")
         let notice = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 2 regions.'")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 2 boxes.'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5), "Deleting two must show the notice.")
         attachScreenshot(named: "toolbar-delete-notice")
         // The notice's button speaks as "Undo action" (the receipt's button).
         let undo = app.buttons["Undo action"].firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "The notice must offer Undo.")
         undo.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "The notice's Undo must restore both.")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The notice's Undo must restore both.")
     }
 
     // MARK: - The selection bar
@@ -237,7 +244,7 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
     /// The page's region count, read from the counter's label.
     private func regionCount() -> Int {
         let label = counter.label
-        guard let match = label.range(of: #"(\d+) regions?"#, options: .regularExpression) else { return 0 }
+        guard let match = label.range(of: #"(\d+) (?:box|boxes)"#, options: .regularExpression) else { return 0 }
         return Int(label[match].split(separator: " ").first ?? "") ?? -1
     }
 
@@ -258,7 +265,7 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.40))
             .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.45)))
         draw.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "1 region"), "The drawn box did not count.")
+        XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "The drawn box did not count.")
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.425)).tap()
         XCTAssertTrue(barPart("selectionBar").waitForExistence(timeout: 5), "Selecting the box must show the selection bar.")
     }
@@ -272,8 +279,8 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.40))
             .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.45)))
         draw.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "The drawn box did not count.")
-        openOverflowAndTap("Select Regions")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The drawn box did not count.")
+        openOverflowAndTap("Select Boxes")
         let selectAll = app.buttons["Select All on Page"].firstMatch
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
         selectAll.tap()
@@ -283,14 +290,14 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         XCTAssertFalse(barPart("selectionBarDuplicate").isEnabled, "Two boxes cannot be duplicated, as in the hold menu.")
         attachScreenshot(named: "selection-bar-two-selected")
         barPart("selectionBarDelete").tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "0 regions"), "The bar's Delete must remove both at once.")
+        XCTAssertTrue(waitForLabel(counter, containing: "0 boxes"), "The bar's Delete must remove both at once.")
         let notice = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 2 regions.'")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 2 boxes.'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5), "Deleting two from the bar must show the notice.")
         let undo = app.buttons["Undo action"].firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "The notice must offer Undo.")
         undo.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "The notice's Undo must restore both.")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The notice's Undo must restore both.")
     }
 
     func testSelectionBar_hitFramesAtTheDefaultSize() {
@@ -309,14 +316,14 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         for dy: CGFloat in [-21, 21] {
             XCTAssertEqual(tapChanges("selectionBarDuplicate", dy: dy), 1, "A tap \(dy) pt from Duplicate's word must duplicate.")
             undo.tap()
-            XCTAssertTrue(waitForLabel(counter, containing: "1 region"))
+            XCTAssertTrue(waitForLabel(counter, containing: "1 box"))
             // The copy was the one selected; Undo removes it, so nothing is
             // selected and the bar leaves. Select the box again.
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.425)).tap()
             XCTAssertTrue(barPart("selectionBar").waitForExistence(timeout: 5))
             XCTAssertEqual(tapChanges("selectionBarDelete", dy: dy), -1, "A tap \(dy) pt from Delete's word must delete.")
             undo.tap()
-            XCTAssertTrue(waitForLabel(counter, containing: "1 region"))
+            XCTAssertTrue(waitForLabel(counter, containing: "1 box"))
             XCTAssertTrue(barPart("selectionBar").waitForExistence(timeout: 5))
         }
         // Midway between the two words: exactly one of the two.

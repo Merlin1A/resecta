@@ -223,7 +223,7 @@ struct MessageCatalogTests {
         case .searchPreparationFailed:
             return "Could not prepare the document for search. Try again."
         case .pausedRun:
-            return "Processing was paused. Your drawn regions are preserved."
+            return "Processing was paused. Your drawn boxes are preserved."
         case .importAnnotations(let annotationCount, let filledFormFieldCount, let carries):
             return ImportAnnotationNoticeBanner.noticeMessage(
                 annotationCount: annotationCount, filledFormFieldCount: filledFormFieldCount,

@@ -16,7 +16,7 @@ struct EditorAnnouncementObserversTests {
         #expect(EditorAnnouncementObservers.selectionAnnouncement(newCount: 0, regionsRemoved: 0)
                 == "Selection cleared")
         #expect(EditorAnnouncementObservers.selectionAnnouncement(newCount: 3, regionsRemoved: 0)
-                == "3 regions selected")
+                == "3 boxes selected")
     }
 
     @Test("Deleting two boxes speaks once")
@@ -53,9 +53,9 @@ struct EditorAnnouncementObserversTests {
     @Test("Undo and Redo name the step with its page, or with its page count")
     func undoRedoAnnouncement() {
         #expect(EditorAnnouncementObservers.undoRedoAnnouncement(
-            .init(pages: [2], name: "Add Region", serial: 1), pageCount: 5) == "Add Region, page 3 of 5")
+            .init(pages: [2], name: "Add Box", serial: 1), pageCount: 5) == "Add Box, page 3 of 5")
         #expect(EditorAnnouncementObservers.undoRedoAnnouncement(
-            .init(pages: [0, 2], name: "Delete Regions", serial: 2), pageCount: 5) == "Delete Regions, on 2 pages")
+            .init(pages: [0, 2], name: "Delete Boxes", serial: 2), pageCount: 5) == "Delete Boxes, on 2 pages")
     }
 
     @Test("The nearby-match nudge reads its copy")

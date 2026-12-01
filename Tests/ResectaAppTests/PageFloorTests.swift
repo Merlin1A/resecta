@@ -122,7 +122,7 @@ struct PageFloorTests {
             == "Box too small for this page, so it was not added. Draw a larger box.")
         #expect(!RedactionOverlayView.pageFloorRejectionAnnouncement.contains("Zoom"))
         #expect(RedactionOverlayView.subThresholdRejectionAnnouncement
-            == "Region too small. Zoom in to draw a smaller region.")
+            == "Box too small. Zoom in to draw a smaller box.")
     }
 
     // MARK: - Resize

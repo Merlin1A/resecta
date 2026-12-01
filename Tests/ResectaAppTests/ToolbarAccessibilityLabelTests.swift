@@ -25,7 +25,7 @@ struct ToolbarAccessibilityLabelTests {
     func hintFollowsLabel() {
         let hint = DocumentState.RedactRefusal.noRegions.hint
         let label = DocumentEditorToolbar.labelWithHint("Redact", hint: hint)
-        #expect(label == (onIOS27 ? "Redact, Draw regions or apply Scan or Search results first" : "Redact"))
+        #expect(label == (onIOS27 ? "Redact, Draw boxes or apply Scan or Search results first" : "Redact"))
     }
 
     @Test("The Rectangle tool's VoiceOver hint follows its label on iOS 27 only")

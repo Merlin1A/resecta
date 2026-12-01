@@ -48,7 +48,7 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
         setDrawTool("Tap to enter drawing mode")
         XCTAssertTrue(waitForRegionCount(1), "the box drew; the page bar read \(currentRegionCount())")
 
-        let box = app.buttons.matching(NSPredicate(format: "label == %@", "Redaction region 1")).firstMatch
+        let box = app.buttons.matching(NSPredicate(format: "label == %@", "Redaction box 1")).firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 5), "the box is in the tree")
         let drawn = box.frame
         XCTAssertLessThanOrEqual(drawn.maxX, page.maxX + 1, "the draw clamped the box to the page: box \(drawn), page \(page)")
@@ -119,7 +119,7 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
             withVelocity: .slow, thenHoldForDuration: 0.2)
         setDrawTool("Tap to enter drawing mode")
         XCTAssertTrue(waitForRegionCount(1), "the box drew; the page bar read \(currentRegionCount())")
-        let box = app.buttons.matching(NSPredicate(format: "label == %@", "Redaction region 1")).firstMatch
+        let box = app.buttons.matching(NSPredicate(format: "label == %@", "Redaction box 1")).firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 5), "the box is in the tree")
         tap(CGPoint(x: box.frame.midX, y: box.frame.midY))
         XCTAssertTrue(app.buttons["selectionBarDelete"].waitForExistence(timeout: 5), "the tap selected the box")
@@ -193,7 +193,7 @@ nonisolated final class EditorKeyboardNudgeUITests: XCTestCase {
 
     /// The page bar's region count for the current page: 0 when it shows none.
     private func currentRegionCount() -> Int {
-        let label = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ regions?$")).firstMatch
+        let label = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ (?:box|boxes)$")).firstMatch
         guard label.exists, let head = label.label.split(separator: " ").first, let count = Int(head) else { return 0 }
         return count
     }

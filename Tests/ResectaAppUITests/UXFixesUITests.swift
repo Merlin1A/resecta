@@ -100,11 +100,11 @@ nonisolated final class UXFixesUITests: XCTestCase {
         drag(fromNormalized: CGVector(dx: 0.15, dy: 0.30), byPoints: 120, 6)
 
         let notice = app.staticTexts
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Region too small. Zoom in to draw a smaller region."))
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Box too small. Zoom in to draw a smaller box."))
             .firstMatch
         XCTAssertTrue(
             notice.waitForExistence(timeout: 10),
-            "A rejected draw must say why on screen: no 'Region too small. Zoom in to draw a smaller region.' notice appeared."
+            "A rejected draw must say why on screen: no 'Box too small. Zoom in to draw a smaller box.' notice appeared."
         )
         XCTAssertEqual(currentRegionCount(), before, "The too-small box must not commit.")
         attachScreenshot(named: "ux-too-small-notice")
@@ -201,7 +201,7 @@ nonisolated final class UXFixesUITests: XCTestCase {
 
     // MARK: - The editor's chrome
 
-    /// Two selected regions → "Delete 2 Regions" deletes both at once, with
+    /// Two selected regions → "Delete 2 Boxes" deletes both at once, with
     /// no confirmation anywhere in the tree, and ONE Undo brings both back.
     func testDeletingTwoSelectedRegionsIsImmediateAndOneUndo() {
         launchSampleInEditor()
@@ -212,17 +212,17 @@ nonisolated final class UXFixesUITests: XCTestCase {
         XCTAssertTrue(waitForRegionCount(2), "The second box never drew; page bar read \(currentRegionCount()).")
         leaveDrawMode()
 
-        openOverflowAndTap(label: "Select Regions", identifier: "Select Regions")
+        openOverflowAndTap(label: "Select Boxes", identifier: "Select Boxes")
         let selectAll = app.buttons["Select All on Page"].firstMatch
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "Select All on Page never appeared.")
         selectAll.tap()
-        openOverflowAndTap(label: "Delete 2 Regions", identifier: "Delete 2 Regions")
+        openOverflowAndTap(label: "Delete 2 Boxes", identifier: "Delete 2 Boxes")
 
         XCTAssertTrue(
             waitForRegionCount(0),
-            "Delete 2 Regions must delete both at once; page bar read \(currentRegionCount())."
+            "Delete 2 Boxes must delete both at once; page bar read \(currentRegionCount())."
         )
-        XCTAssertFalse(app.staticTexts["Delete 2 regions?"].exists, "No confirmation may stand between the tap and the delete.")
+        XCTAssertFalse(app.staticTexts["Delete 2 boxes?"].exists, "No confirmation may stand between the tap and the delete.")
         XCTAssertFalse(app.alerts.firstMatch.exists, "No alert in the tree.")
         XCTAssertFalse(app.sheets.firstMatch.exists, "No action sheet in the tree.")
         attachScreenshot(named: "ux-delete-two-immediate")
@@ -440,7 +440,7 @@ private extension UXFixesUITests {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "Toolbar overflow button never appeared.")
         overflow.tap()
-        let byLabel = app.buttons[label].firstMatch
+        let byLabel = menuRow(label)
         if byLabel.waitForExistence(timeout: 5) {
             byLabel.tap()
             return
@@ -451,6 +451,13 @@ private extension UXFixesUITests {
             "\(label) never appeared in the overflow menu (neither the label nor \(identifier) resolved)."
         )
         byIdentifier.tap()
+    }
+
+    /// A row of the open menu by its label: the selection bar's buttons
+    /// carry the same words, so they are left out by their identifiers.
+    nonisolated func menuRow(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
     }
 
     /// Undo on the trailing bar, or through the overflow where the bar folds.
@@ -513,7 +520,7 @@ private extension UXFixesUITests {
     /// The page bar's region count for the current page — 0 when it shows none.
     nonisolated func currentRegionCount() -> Int {
         let label = app.staticTexts
-            .matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ regions?$"))
+            .matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ (?:box|boxes)$"))
             .firstMatch
         guard label.exists,
               let head = label.label.split(separator: " ").first,

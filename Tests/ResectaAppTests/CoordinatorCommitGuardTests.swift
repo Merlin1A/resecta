@@ -188,7 +188,7 @@ struct CoordinatorCommitGuardTests {
 
     @Test("Resize and delete commits announce what happened to the region")
     func commitAnnouncements() {
-        #expect(PDFViewCoordinator.commitAnnouncement(.resized) == "Region resized")
-        #expect(PDFViewCoordinator.commitAnnouncement(.deleted) == "Region deleted")
+        #expect(PDFViewCoordinator.commitAnnouncement(.resized) == "Box resized")
+        #expect(PDFViewCoordinator.commitAnnouncement(.deleted) == "Box deleted")
     }
 }

@@ -31,19 +31,19 @@ struct RegionMutationUndoTests {
 
     // MARK: - One name on both legs
 
-    @Test("Add names its step and the redo of its undo the same: Add Region")
+    @Test("Add names its step and the redo of its undo the same: Add Box")
     func addNamesBothLegs() {
         let state = RedactionState()
         let mgr = makeUndoManager()
         withUndoGroup(mgr) {
             state.addRegion(Self.region(), page: 0, undoManager: mgr)
         }
-        #expect(mgr.undoActionName == "Add Region")
+        #expect(mgr.undoActionName == "Add Box")
         mgr.undo()
-        #expect(mgr.redoActionName == "Add Region", "Redo names the action it repeats")
+        #expect(mgr.redoActionName == "Add Box", "Redo names the action it repeats")
     }
 
-    @Test("Duplicate names its step and the redo of its undo the same: Duplicate Region")
+    @Test("Duplicate names its step and the redo of its undo the same: Duplicate Box")
     func duplicateNamesBothLegs() {
         let state = RedactionState()
         let source = Self.region()
@@ -52,12 +52,12 @@ struct RegionMutationUndoTests {
         withUndoGroup(mgr) {
             state.duplicateRegion(source.id, page: 0, undoManager: mgr)
         }
-        #expect(mgr.undoActionName == "Duplicate Region")
+        #expect(mgr.undoActionName == "Duplicate Box")
         mgr.undo()
-        #expect(mgr.redoActionName == "Duplicate Region", "Redo names the action it repeats")
+        #expect(mgr.redoActionName == "Duplicate Box", "Redo names the action it repeats")
     }
 
-    @Test("A delete of three regions over two pages is one step named Delete Regions on both legs")
+    @Test("A delete of three boxes over two pages is one step named Delete Boxes on both legs")
     func multiPageDeleteNamesBothLegs() {
         let state = RedactionState()
         let first = Self.region(y: 0.10)
@@ -71,9 +71,9 @@ struct RegionMutationUndoTests {
         withUndoGroup(mgr) {
             _ = state.deleteSelected(undoManager: mgr)
         }
-        #expect(mgr.undoActionName == "Delete Regions")
+        #expect(mgr.undoActionName == "Delete Boxes")
         mgr.undo()
-        #expect(mgr.redoActionName == "Delete Regions", "Redo names the action it repeats")
+        #expect(mgr.redoActionName == "Delete Boxes", "Redo names the action it repeats")
     }
 
     @Test("A search apply of five selected results, two already covered, is named by the three it marks")

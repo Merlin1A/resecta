@@ -83,7 +83,7 @@ struct ApplyBatchCapTests {
 
         // The words, pinned, so a rename of the constant fails this test by
         // a mismatch rather than by a silent drift.
-        #expect(RedactionState.lassoSelectionCapToastMessage == "Selection limited to 500 regions")
+        #expect(RedactionState.lassoSelectionCapToastMessage == "Selection limited to 500 boxes")
     }
 
     @Test("With the selection bar showing, a cut to 500 records the bar's line and queues no warning")

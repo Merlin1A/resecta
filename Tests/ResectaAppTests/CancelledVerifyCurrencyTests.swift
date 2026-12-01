@@ -17,7 +17,7 @@ import RedactionEngine
 struct CancelledVerifyCurrencyTests {
 
     private static let staleCaption =
-        "Regions changed after this PDF was made. Run\u{00A0}Redact\u{00A0}again\u{00A0}to\u{00A0}share."
+        "Boxes changed after this PDF was made. Run\u{00A0}Redact\u{00A0}again\u{00A0}to\u{00A0}share."
 
     private struct Fixture {
         let coord: PipelineCoordinator

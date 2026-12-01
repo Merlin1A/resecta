@@ -130,9 +130,9 @@ struct ResultsFindingsTests {
         let item = try #require(listed.first)
         #expect(item.pages == [0])
         #expect(item.sentence
-                == "2 hand-drawn regions sit on pages with no text layer, so no check could read what they cover.")
+                == "2 hand-drawn boxes sit on pages with no text layer, so no check could read what they cover.")
         #expect(ResultsFinding.handRegionsOnPagesWithoutText(regionPages: [2]).sentence
-                == "1 hand-drawn region sits on a page with no text layer, so no check could read what it covers.")
+                == "1 hand-drawn box sits on a page with no text layer, so no check could read what it covers.")
     }
 
     @Test("A listed item that is a Findings row counts in the masthead's sentence; the verdict and the title are unchanged")

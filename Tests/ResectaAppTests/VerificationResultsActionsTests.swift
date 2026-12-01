@@ -129,10 +129,10 @@ struct VerificationResultsActionsTests {
 
     @Test("The undo footnote and the spoken Keep Editing label")
     func undoWords() {
-        #expect(VerificationResultsView.undoFootnote == "Redact cleared undo; use Delete\u{00A0}Region instead.")
+        #expect(VerificationResultsView.undoFootnote == "Redact cleared undo; use Delete\u{00A0}Box instead.")
         #expect(VerificationResultsView.keepEditingAccessibilityLabel
-                == "Keep Editing. Return to the editor to adjust regions, then run Redact again. "
-                + "Redact cleared undo; use Delete Region instead.")
+                == "Keep Editing. Return to the editor to adjust boxes, then run Redact again. "
+                + "Redact cleared undo; use Delete Box instead.")
     }
 
     @Test("The undo words are drawn once, beside Keep Editing")

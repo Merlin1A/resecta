@@ -14,16 +14,16 @@ extension RedactionState {
 
     /// The undo names of the region steps, one per step: its undo and its
     /// redo legs both read it, so Redo names the action it repeats. The
-    /// noun is the controls' own, "Region".
+    /// noun is the controls' own, "Box".
     enum UndoName {
-        static let add = "Add Region"
-        static let duplicate = "Duplicate Region"
+        static let add = "Add Box"
+        static let duplicate = "Duplicate Box"
         static let addNearbyMatch = "Add Nearby Match"
-        static let delete = "Delete Region"
-        static let deleteMany = "Delete Regions"
-        static let resize = "Resize Region"
-        static let move = "Move Region"
-        static let moveMany = "Move Regions"
+        static let delete = "Delete Box"
+        static let deleteMany = "Delete Boxes"
+        static let resize = "Resize Box"
+        static let move = "Move Box"
+        static let moveMany = "Move Boxes"
 
         /// A search apply, named by the regions it creates: "Mark N
         /// Instances", singular at one.
@@ -251,7 +251,7 @@ extension RedactionState {
     }
 
     /// Delete all selected regions, grouped by page for batch undo, as one
-    /// step named by the whole selection ("Delete Regions" for two or more,
+    /// step named by the whole selection ("Delete Boxes" for two or more,
     /// however many pages they span).
     /// Returns affected page indices so callers can refresh overlays.
     @discardableResult
@@ -280,7 +280,7 @@ extension RedactionState {
 
     /// Duplicate a region with a small offset. The copy is manual-sourced.
     /// Routes through `addRegion` for the actual mutation under the step
-    /// name "Duplicate Region", on both legs, and selects the copy, the
+    /// name "Duplicate Box", on both legs, and selects the copy, the
     /// region the user acts on next.
     func duplicateRegion(_ id: UUID, page: Int, undoManager: UndoManager?) {
         bumpRegionVersion()

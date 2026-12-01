@@ -80,7 +80,7 @@ struct RunFunnelGateTests {
         #expect(!started)
         #expect(f.coord.documentState.phaseKind == .editing)
         #expect(f.undo.canUndo)
-        #expect(f.toasts.activeToasts.map(\.message) == ["Draw regions or apply Scan or Search results first"])
+        #expect(f.toasts.activeToasts.map(\.message) == ["Draw boxes or apply Scan or Search results first"])
     }
 
     @Test("A box too thin to paint refuses the run, naming its page")

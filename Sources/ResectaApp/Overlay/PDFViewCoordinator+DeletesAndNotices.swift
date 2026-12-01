@@ -17,8 +17,8 @@ extension PDFViewCoordinator {
 
     static func commitAnnouncement(_ kind: CommitAnnouncement) -> String {
         switch kind {
-        case .resized: return "Region resized"
-        case .deleted: return "Region deleted"
+        case .resized: return "Box resized"
+        case .deleted: return "Box deleted"
         }
     }
 

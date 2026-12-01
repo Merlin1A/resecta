@@ -15,7 +15,7 @@ struct SettingsView: View {
     static let runInProgressTitle = "Redaction in progress"
     static let runInProgressBody = "A redaction is running. Changes apply to the next one."
     static let paranoidModeFooter = "Paranoid Mode always runs the checks."
-    static let fillColorAccessibilityHint = "Color used to fill redacted regions in the output."
+    static let fillColorAccessibilityHint = "Color used to fill redacted areas in the output."
     static let verifyToggleDefaultHint = "When enabled, the app runs verification checks before you can export"
     static let verifyToggleParanoidLockedHint = "Locked on because Paranoid Mode is enabled."
 

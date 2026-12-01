@@ -28,8 +28,8 @@ struct ReceiptRulesTests {
         LifeRow(message: "This PDF carries usage restrictions set with an owner password. "
                     + "The redacted copy is built without a password and without those restrictions.",
                 hasAction: false, voiceOverRunning: false, expected: 12.0),
-        LifeRow(message: "Selection limited to 500 regions", hasAction: false, voiceOverRunning: false, expected: 3.5),
-        LifeRow(message: "Deleted 3 regions.", hasAction: true, voiceOverRunning: false, expected: 8.0),
+        LifeRow(message: "Selection limited to 500 boxes", hasAction: false, voiceOverRunning: false, expected: 3.5),
+        LifeRow(message: "Deleted 3 boxes.", hasAction: true, voiceOverRunning: false, expected: 8.0),
         LifeRow(message: "Shared.", hasAction: false, voiceOverRunning: true, expected: 5.0),
     ]
 
