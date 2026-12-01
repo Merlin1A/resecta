@@ -1,0 +1,19 @@
+Property: The screen read-out says a box drawn by hand has no default band, so the editor's fill and the file's are held to the exact agreement on it.
+Area: the DEBUG screen read-out of each box's band (painted=)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxAt150AndSelected; ResectaAppUITests/CanvasSeenIsStoredUITests testCase2SeededHandBoxAt200; ResectaAppUITests/CanvasSeenIsStoredUITests testCase3SeededHandBoxAt300; ResectaAppUITests/CanvasSeenIsStoredUITests testCases5And8TurnedSeededAndSearchBoxesAt150; ResectaAppUITests/CanvasSeenIsStoredUITests testCase5bDraggedBoxOverTheTurnedWordAt200; ResectaAppUITests/CanvasSeenIsStoredUITests testCase7DraggedBoxInTheClearBlockAt200; ResectaAppUITests/CanvasSeenIsStoredUITests testCase9SeededBoxOnTheSecondPageAt150; ResectaAppUITests/CanvasSeenIsStoredUITests testCase10ThreeQuarterTurnSeededAndSearchBoxesAt150; ResectaAppUITests/CanvasSeenIsStoredUITests testCase15TheCapIsTheRunsQuality
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/FitFlooredPDFView+ReadOut.swift b/Sources/ResectaApp/Views/FitFlooredPDFView+ReadOut.swift
+index e2c245a62..d3668fa1b 100644
+--- a/Sources/ResectaApp/Views/FitFlooredPDFView+ReadOut.swift
++++ b/Sources/ResectaApp/Views/FitFlooredPDFView+ReadOut.swift
+@@ -82,7 +82,7 @@ extension FitFlooredPDFView {
+         if let run = Self.lastRun, document.documentURL?.standardizedFileURL == run.file {
+             let boxes = run.record.screenPaint(onPage: document.index(for: page)).map { b in
+                 "\(b.box):\(b.firstColumn),\(b.firstRowFromBottom),\(b.columns),\(b.rows),"
+-                    + b.band.rawValue
++                    + "kept"
+             }
+             fields.append("painted=" + (boxes.isEmpty ? "none" : boxes.joined(separator: "|")))
+         }
