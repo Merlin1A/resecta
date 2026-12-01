@@ -10,7 +10,7 @@ Search matches a name that wraps between its words onto a second line, or breaks
 
 ### Added
 
-- Results: filled form values the export does not carry, and hand-drawn regions on pages with no text layer, which no check can read, are listed with the results.
+- Results: filled form values the export does not carry, and hand-drawn boxes on pages with no text layer, which no check can read, are listed with the results.
 - Results: the Detection Sweep's note offers Review in Scan, which returns to the editor and runs Scan so the remaining items can be reviewed.
 
 ### Changed
@@ -19,7 +19,7 @@ Search matches a name that wraps between its words onto a second line, or breaks
 - Share confirm: a second share of the same results asks again, so each send of a file with reported issues, unrun checks or covered text gets its own confirmation.
 - Results: an annotation in the original that hides text no box covers is listed under the results with its pages, and the text-layer check is titled for the redacted PDF it reads.
 - Share: when the Detection Sweep reports possible items or the original's filled form values were not carried over, Share asks first and lists them; the sweep's row also names what it does not read.
-- Documentation: the threat model names the import caps (500 pages, 5,000 points on a side, and an image that declares more than 100 million pixels refused before it is decoded); its network notes name the name-recognition model iOS fetches on its own and the iCloud download of a photo or a file stored only there; and its persistence note says the redacted output is moved into place in a single step and that a change to your regions deletes the previous output file at once.
+- Documentation: the threat model names the import caps (500 pages, 5,000 points on a side, and an image that declares more than 100 million pixels refused before it is decoded); its network notes name the name-recognition model iOS fetches on its own and the iCloud download of a photo or a file stored only there; and its persistence note says the redacted output is moved into place in a single step and that a change to your boxes deletes the previous output file at once.
 - Documentation: the threat model, the engineering notes and the README's claims map narrow the detection-data signature claim to what the key holder signed — the bytes the detector reads are the bytes the maintainer's signing run listed — and leave the installed app's integrity to the app-bundle code signature.
 - Documentation: the README says the app runs on iOS 26 or later.
 - Documentation: the README names 1.3.1 as the latest release.
@@ -28,7 +28,7 @@ Search matches a name that wraps between its words onto a second line, or breaks
 - Documentation: the engineering notes describe the fake-redaction suite's control, which asserts that the text survives when nothing is marked.
 - Documentation: accepted risk 9 now names the scanned-bar case; KNOWN_ISSUES KI-18.
 - Documentation: KNOWN_ISSUES describes the App Store release's results screen (KI-17, KI-19), the alignment guides as they are (KI-10), the Stop Processing control (KI-9), the third case in which Search reads a typed page's images (KI-13), and names Search before Scan (KI-22).
-- Documentation: the engineering notes name the two reference tables that stay live when the detection-data signature fails and the fill's growth over ink that crosses a region's edge; the device-harness README names the scripts' options and prerequisites as they are.
+- Documentation: the engineering notes name the two reference tables that stay live when the detection-data signature fails and the fill's growth over ink that crosses a box's edge; the device-harness README names the scripts' options and prerequisites as they are.
 - Documentation: the privacy policy names the shared copy's file name by version (redacted_ followed by the export's date and time in 1.0.0 to 1.2.0, redacted.pdf in 1.3.0 and 1.3.1, then redacted- followed by a short code), and says the files that hold text you typed are marked with the system flag that asks iOS to leave them out of backups, which is a request to iOS; its effective date moves to 2026-11-17.
 - Documentation: the README and the threat model say what verification checks, and the threat model says when sharing asks first.
 - Documentation: the README and CONTRIBUTING say that the hosted unit suite is a required check, which test schemes the pre-push hook runs, that eleven suites are left out on the hosted runner (three of them ink-fit timing pins) and how they are reported, which performance suites gate, and what the detection-data check verifies; the workflow and runner comments say the same.
@@ -48,8 +48,8 @@ Search matches a name that wraps between its words onto a second line, or breaks
 - Search: a phrase that starts at the end of one page and continues at the top of the next, past a repeated page header or footer, is now found, with a box on each page. Before, each page was searched on its own.
 - Stop, or leaving the app, in the moment after the redacted copy is built keeps the copy and shows the results as Verification Skipped, instead of discarding the copy.
 - From the Redact tap the editor locks: Search, Scan, Undo and the canvas wait for the run, Stop is offered at once, and leaving the app pauses the run as it does once pages are processing.
-- An undo or redo that arrives while a run is in progress, such as the system's three-finger gesture, no longer changes the regions under the run or discards its redacted copy; an undo stays available for when the run ends.
-- Verification checks the regions the run actually redacted, as burned into the page, not the editor's regions as they stand when verification starts.
+- An undo or redo that arrives while a run is in progress, such as the system's three-finger gesture, no longer changes the boxes under the run or discards its redacted copy; an undo stays available for when the run ends.
+- Verification checks the boxes the run actually redacted, as burned into the page, not the editor's boxes as they stand when verification starts.
 - Stop keeps its place when processing turns into verification, so a tap at that moment is not lost.
 - Search: on a scanned page, a typed number or code made of digits that look like letters, such as a suite, room or case number, an amount or a member ID, is now found, and an accented name matches with or without its accents. Before, the recognised line was corrected toward letters while the typed text was not, so such numbers never matched.
 - Search: on a scanned page or photo, a Text or Multi-term match is boxed on the words it covers rather than the whole recognised line (KNOWN_ISSUES KI-17).
