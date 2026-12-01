@@ -271,7 +271,10 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
             if shown != file { XCTFail("gapDiffers: the space between the pair is fill in one view only") }
         }
         for (e, p) in zip(editor, preview) { try compare(e, p, seeded: false, page: page, quality: 300) }
-        for (i, words) in expected.enumerated() { try holdsTheWord(words, editor[i], preview[i]) }
+        for (i, words) in expected.enumerated() {
+            try holdsTheWord(words, editor[i], preview[i])
+            try bandOnItsLine(words, preview[i], page: page, quality: 300)
+        }
         let fileCorner = try notPaper(at: Self.wrapCorner, .preview)
         XCTAssertFalse(wrapCorner || fileCorner,
                        "the wrap is drawn (\(wrapCorner)) or painted (\(fileCorner)) as one rectangle across its lines")
@@ -285,6 +288,37 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let editor = try measureEditor(box, scans: Self.handScans, page: Self.f1)
         let preview = try runAndMeasurePreview([box], scans: [Self.handScans], page: Self.f1, quality: 150)
         try compare(editor, preview[0], seeded: true, page: Self.f1, quality: 150)
+    }
+
+    /// How far past its recorded line, plus the line margin and a pixel, a kept band's reported paint may
+    /// reach. The run reads the line from its own text, not PDFKit's line box: the six kept bands of the
+    /// found cases (4, 13+14, 5+8, 10) reach at most 0.41 pt past that bound, at 150 and at 300.
+    static let lineReadSlack: CGFloat = 1
+
+    /// A found box whose default band is kept paints a strip of the word's own line: the top and bottom of
+    /// its reported paint lie within the recorded line that holds the word's middle, grown by the line
+    /// margin, one picture pixel and `lineReadSlack`. Its left and right are free (painted at least as drawn).
+    /// A fill that grows across the line paints over text no box holds, and fails here.
+    func bandOnItsLine(_ word: CGRect, _ preview: Measured, page: Page, quality: Int) throws {
+        let box = expectedEdges(preview).rect, middle = CGPoint(x: word.midX, y: word.midY)
+        let own = preview.readOut.paintedPoints?.filter { $0.points.contains(CGPoint(x: box.midX, y: box.midY)) } ?? []
+        guard own.count == 1, let reported = own.first else {
+            throw failure("\(own.count) of the run's reported paints hold the found box's middle")
+        }
+        guard reported.paint.kept else { return }
+        let lines = page.lines.filter { $0.contains(middle) }
+        guard lines.count == 1, let line = lines.first else {
+            throw failure("\(lines.count) recorded lines hold the word's middle \(middle)")
+        }
+        let r = reported.points
+        let paint = Self.corrected(PageEdges(left: r.minX, bottom: r.minY, right: r.maxX, top: r.maxY), page: page, quality: quality)
+        let margin = WitnessMeasure.lineMargin(height: line.height), reach = 72 / CGFloat(quality) + Self.lineReadSlack
+        let floor = line.minY - margin.bottom - reach, ceiling = line.maxY + margin.top + reach
+        print(String(format: "WITNESS box %d's band on its line: paint %.3f to %.3f, allowed %.3f to %.3f",
+                     reported.paint.box, paint.bottom, paint.top, floor, ceiling))
+        XCTAssertTrue(paint.bottom >= floor && paint.top <= ceiling,
+                      "box \(reported.paint.box)'s band leaves its line: its reported paint runs \(paint.bottom) to "
+                        + "\(paint.top), the word's line \(line.minY) to \(line.maxY) allows \(floor) to \(ceiling)")
     }
 
     // MARK: - The shapes of a case
@@ -309,6 +343,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         for (i, word) in words.enumerated() {
             try compare(editor[i], preview[i], seeded: false, page: page, quality: quality)
             try holdsTheWord(word, editor[i], preview[i])
+            try bandOnItsLine(word, preview[i], page: page, quality: quality)
         }
     }
 
@@ -323,6 +358,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         try compare(hand, preview[0], seeded: true, page: page, quality: quality)
         try compare(word, preview[1], seeded: false, page: page, quality: quality)
         try holdsTheWord(found, word, preview[1])
+        try bandOnItsLine(found, preview[1], page: page, quality: quality)
     }
 
     /// A box drawn by a drag between two page points, measured against the drag

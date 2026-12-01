@@ -5,7 +5,7 @@ import XCTest
 /// hides an edge, the page's ink, the correction for a page whose size in
 /// pixels is not whole, the read-out's check against the page's white, and
 /// where the file's fill ends when the run's paint is all a scan meets, and
-/// the paper along a reported paint's length.
+/// the paper along a reported paint's length, and the line margin.
 ///
 /// nonisolated: plain functions of bitmaps and numbers; it touches no @MainActor state.
 nonisolated final class WitnessMeasureTests: XCTestCase {
@@ -260,5 +260,23 @@ nonisolated final class WitnessMeasureTests: XCTestCase {
         XCTAssertNil(Measure.paperAlongPaint(in: shot, paint: [CGRect(x: 20, y: 20, width: 160, height: 20)],
                                              within: CGRect(x: 0, y: 0, width: 120, height: 60), inset: 2, paper: paper, step: 64),
                      "the paint's part past the page is not read")
+    }
+
+    // MARK: - The line margin
+
+    func testTheLineMarginOfATwelvePointLine() {
+        let m = Measure.lineMargin(height: 12)
+        XCTAssertEqual(m.top, 2.5, accuracy: 1e-9)
+        XCTAssertEqual(m.bottom, 0.75, accuracy: 1e-9)
+    }
+
+    func testTheLineMarginsBottomIsAtLeastHalfAPoint() {
+        XCTAssertEqual(Measure.lineMargin(height: 4).bottom, 0.5, accuracy: 1e-9)
+    }
+
+    func testTheLineMarginIsAtMostEightPoints() {
+        let m = Measure.lineMargin(height: 48)
+        XCTAssertEqual(m.top, 8, accuracy: 1e-9)
+        XCTAssertEqual(m.bottom, 3, accuracy: 1e-9)
     }
 }

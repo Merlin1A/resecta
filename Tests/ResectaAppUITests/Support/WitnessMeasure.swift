@@ -119,6 +119,12 @@ nonisolated enum WitnessMeasure {
         return nil
     }
 
+    /// The line margin's top and bottom, in points, for a line `height` points high, as the run's geometry
+    /// policy gives them: 5/24 of the height above, the larger of 0.5 pt and a sixteenth below, each at most 8 pt.
+    static func lineMargin(height: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
+        (min(8, height * 5 / 24), min(8, max(0.5, height / 16)))
+    }
+
     /// The inside check: whether every device pixel of `row` and of `column` that lies inside `expected`,
     /// inset by `inset` on each side, is not paper.
     static func insideCovered(in shot: CGImage, expected: CGRect, inset: CGFloat, row: Int, column: Int,
