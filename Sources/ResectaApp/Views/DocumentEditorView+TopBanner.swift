@@ -5,14 +5,15 @@ import RedactionEngine
 // first that holds, in a fixed order of seven places (`TopBannerSlot`). A
 // notice that is not shown waits its turn; hiding the band, or showing
 // another notice in front, ends nothing (each notice ends only when it is
-// dismissed or its condition ends). Six places have a notice today: the
-// paused notice (a run left unfinished when the app went to the
-// background), the dropped-files note (only the first of several dropped
-// files was opened), the import annotation notice, the note on a
-// password-protected source, the fit notice (the page in view holds a box
-// drawn wider than its word) and the image note (how image pages are read).
-// The redraw line's place is kept for the notice that fills it later. What
-// was not opened outranks what was found in what was opened.
+// dismissed or its condition ends). Seven places, each with its notice: the
+// redraw line (a run refused because the preview had not drawn the plan the
+// run would paint, and has drawn it again), the paused notice (a run left
+// unfinished when the app went to the background), the dropped-files note
+// (only the first of several dropped files was opened), the import
+// annotation notice, the note on a password-protected source, the fit
+// notice (the page in view holds a box drawn wider than its word) and the
+// image note (how image pages are read). What was not opened outranks what
+// was found in what was opened.
 //
 // The band floats 8 points under the toolbar's foot and never moves or
 // resizes the page. A notice that meets a visible page folds to its mark
@@ -46,9 +47,18 @@ enum TopBannerSlot: Hashable, CaseIterable {
 
     /// The places whose own condition holds, the phase aside: a run that
     /// takes the editing phase away and gives it back hides the band, it
-    /// does not end a notice. `widenedOnPage` is the fit notice's input.
-    static func holding(documentState: DocumentState, widenedOnPage: Bool = false) -> Set<TopBannerSlot> {
+    /// does not end a notice. `widenedOnPage` is the fit notice's input;
+    /// `planNow` is the region version and the settings a run started now
+    /// paints under, the redraw line's input: the line holds while it is
+    /// owed under them (`DocumentState.planRedrawLineShows`).
+    static func holding(
+        documentState: DocumentState, widenedOnPage: Bool = false, planNow: PlanShown.Inputs? = nil
+    ) -> Set<TopBannerSlot> {
         var present: Set<TopBannerSlot> = []
+        if let planNow,
+           documentState.planRedrawLineShows(regionVersion: planNow.regionVersion, settings: planNow.settings) {
+            present.insert(.redrawn)
+        }
         if documentState.wasPausedByBackground { present.insert(.paused) }
         if ImportAnnotationNoticeBanner.isVisible(
             phaseKind: .editing,
@@ -90,9 +100,11 @@ enum TopBannerSlot: Hashable, CaseIterable {
 
     /// The editor's read: the occupant of what holds while editing, and
     /// nothing in any other phase.
-    static func winner(documentState: DocumentState, widenedOnPage: Bool = false) -> TopBannerSlot? {
+    static func winner(
+        documentState: DocumentState, widenedOnPage: Bool = false, planNow: PlanShown.Inputs? = nil
+    ) -> TopBannerSlot? {
         guard documentState.phaseKind == .editing else { return nil }
-        return occupant(of: holding(documentState: documentState, widenedOnPage: widenedOnPage))
+        return occupant(of: holding(documentState: documentState, widenedOnPage: widenedOnPage, planNow: planNow))
     }
 
     /// Whether the band is drawn: only while editing, and only when the
@@ -158,13 +170,13 @@ extension DocumentEditorView {
         let shown = TopBannerSlot.bandIsShown(
             phase: documentState.phaseKind, slotPresents: editorSheetIsPresented,
             searchIsTheSheet: editorSlotPresentsSearch, searchDetent: searchSheetDetent)
-        return shown ? TopBannerSlot.winner(documentState: documentState, widenedOnPage: fitNoticeHolds) : nil
+        return shown ? TopBannerSlot.winner(documentState: documentState, widenedOnPage: fitNoticeHolds, planNow: planNow) : nil
     }
 
     /// The band: the shown notice, open or folded, or nothing.
     @ViewBuilder
     var topBannerSlot: some View {
-        let holding = TopBannerSlot.holding(documentState: documentState, widenedOnPage: fitNoticeHolds)
+        let holding = TopBannerSlot.holding(documentState: documentState, widenedOnPage: fitNoticeHolds, planNow: planNow)
         ZStack(alignment: .top) {
             if let slot = shownNotice, let content = noticeContent(for: slot) {
                 NoticeBand(
@@ -187,7 +199,7 @@ extension DocumentEditorView {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // The canvas publishes its page frames only while the band has a
         // notice: an occupant, shown or hidden behind a sheet.
-        .onChange(of: TopBannerSlot.winner(documentState: documentState, widenedOnPage: fitNoticeHolds) != nil,
+        .onChange(of: TopBannerSlot.winner(documentState: documentState, widenedOnPage: fitNoticeHolds, planNow: planNow) != nil,
                   initial: true) { _, wanted in
             documentState.canvasPageFramesWanted = wanted
         }
@@ -209,8 +221,7 @@ extension DocumentEditorView {
         case .imagePages:
             return imagePagesNoteContent
         case .redrawn:
-            // The redraw line: its package fills this.
-            return nil
+            return redrawNoticeContent
         }
     }
 
@@ -231,7 +242,7 @@ extension DocumentEditorView {
         case .imagePages:
             documentNoteBanner(imagePagesNoteContent) { documentState.imagePagesNoteDismissed = true }
         case .redrawn:
-            EmptyView()
+            redrawNoticeBanner
         }
     }
 
@@ -291,6 +302,45 @@ extension DocumentEditorView {
         }, placement: .band)
     }
 
+    // MARK: - The redraw line
+
+    /// The region version and the settings a run started now would paint
+    /// under: the redraw line holds while it is owed under these.
+    var planNow: PlanShown.Inputs {
+        Self.planNow(coordinator: coordinator, redactionState: redactionState, settingsState: settingsState)
+    }
+
+    /// The editor's read of the redraw line's input, as `planNow` makes it.
+    static func planNow(
+        coordinator: PipelineCoordinator, redactionState: RedactionState, settingsState: SettingsState
+    ) -> PlanShown.Inputs {
+        let runSettings = PipelineCoordinator.RunSettings.snapshot(from: settingsState)
+        return PlanShown.Inputs(regionVersion: redactionState.regionVersion,
+                                settings: coordinator.planSettings(under: runSettings))
+    }
+
+    /// The redraw line: a run was refused because the boxes or a setting
+    /// changed since the preview was last drawn, and the preview was drawn
+    /// again. A caution notice with no action and a close.
+    var redrawNoticeContent: NoticeContent {
+        NoticeContent(id: .redrawLine, closes: true, identifier: "redrawNotice")
+    }
+
+    /// The redraw line's close: it ends the owed line, and only the line.
+    /// The next run is compared with the plan drawn again, whatever the
+    /// line's state.
+    static func closeRedrawLine(_ documentState: DocumentState) {
+        DocumentState.clearPlanRedraw(documentState)
+    }
+
+    private var redrawNoticeBanner: some View {
+        NoticeView(content: redrawNoticeContent, onClose: {
+            withAnimation(ResectaTokens.Anim.resolved(ResectaTokens.Anim.overlayDismiss, reduceMotion: reduceMotion)) {
+                Self.closeRedrawLine(documentState)
+            }
+        }, placement: .band)
+    }
+
     // MARK: - The fit notice
 
     /// The fit notice's words: the page in view holds a box drawn wider than
@@ -337,7 +387,7 @@ extension DocumentEditorView {
     var noticeSpeechInput: NoticeSpeechInput {
         NoticeSpeechInput(
             shown: TopBannerSlot.shownForSpeech(shownNotice, sceneIsActive: scenePhase == .active),
-            holding: TopBannerSlot.holding(documentState: documentState, widenedOnPage: fitNoticeHolds))
+            holding: TopBannerSlot.holding(documentState: documentState, widenedOnPage: fitNoticeHolds, planNow: planNow))
     }
 
     /// One step of the band's speech: speaks the shown notice when it is
