@@ -1,0 +1,19 @@
+Property: A box placed from the page's picture whose first edit takes no start (no read of the page held) is not marked edited by hand, by a drag, a group move or an arrow key: it moves from its own rectangle, stays a picture box and is painted with its margin; its first edit that takes its start marks it. Planted: every edit marks the box.
+Area: the first edit's mark (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/FirstEditGestureTests -only-testing:ResectaAppTests/KeyboardNudgeFirstEditTests
+Must go red: ResectaAppTests/FirstEditGestureTests aPictureBoxEditedWithNoStartStaysAPictureBox; ResectaAppTests/FirstEditGestureTests aPictureGroupMovedWithNoStart; ResectaAppTests/KeyboardNudgeFirstEditTests aPictureBoxPressedWithNoStart
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/FirstEdit.swift b/Sources/ResectaApp/State/FirstEdit.swift
+index b6ead89ae..eca87d45c 100644
+--- a/Sources/ResectaApp/State/FirstEdit.swift
++++ b/Sources/ResectaApp/State/FirstEdit.swift
+@@ -31,7 +31,7 @@ nonisolated enum FirstEdit {
+     /// leaves it a picture box, painted with its margin as before; its first
+     /// edit that takes its start makes it a box by hand.
+     static func marks(_ region: RedactionRegion, tookStart: Bool) -> Bool {
+-        tookStart || region.textAnchored || !applies(to: region)
++        true
+     }
+ 
+     /// The start for a region by id, or nil when there is none: no plan for

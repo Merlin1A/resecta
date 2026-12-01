@@ -5,15 +5,15 @@ Must go red: ResectaAppUITests/EditorKeyboardNudgeUITests testArrowKeysStepTheSe
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-index c68ee6380..373d509e4 100644
+index 9a4f1d0f2..c0b4ec46f 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorKeyboard.swift
-@@ -114,7 +114,7 @@ struct DocumentEditorKeyboard: ViewModifier {
+@@ -124,7 +124,7 @@
          let moves: [(id: UUID, newRect: CGRect)] = selected.compactMap { region in
-             let base = FirstEdit.applies(to: region)
-                 ? reader(region.id)?.share ?? region.normalizedRect : region.normalizedRect
+             let start = FirstEdit.applies(to: region) ? reader(region.id) : nil
+             let base = start?.share ?? region.normalizedRect
 -            let target = DocumentEditorView.nudgedRect(base, dx: dx, dy: dy)
 +            let target = base.offsetBy(dx: dx, dy: -dy)
              let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
-             return held ? nil : (id: region.id, newRect: target)
-         }
+             if held { return nil }
+             if !FirstEdit.marks(region, tookStart: start != nil) { unmarked.insert(region.id) }

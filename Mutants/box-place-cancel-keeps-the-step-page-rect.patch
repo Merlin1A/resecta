@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/RunDoorHeldTouchTests cancelledTouchOpensTheDoor
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
-index d4518a50c..2188f78cb 100644
+index 93cbf61a8..3513e1646 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
-@@ -323,7 +323,7 @@ extension RedactionOverlayView {
-         // and a box the start slop un-anchored is anchored again: the restore,
-         // never the start.
+@@ -332,7 +332,7 @@
+         // start. One body for the group, the move and the resize, from either
+         // entry.
          for i in regions.indices {
 -            if let before = preGestureDrawnPageRects[regions[i].id] { regions[i].drawnPageRect = before }
 +            _ = i
              if firstEditStarts[regions[i].id] != nil { regions[i].textAnchored = true }
          }
-         resetDragState()
+         restoreEditedMarks()

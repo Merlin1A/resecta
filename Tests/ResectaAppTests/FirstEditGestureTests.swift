@@ -6,9 +6,10 @@ import UIKit
 @testable import RedactionEngine
 @testable import ResectaApp
 
-// The first move or resize of a box placed from the page's text starts from
-// the box's start, the rectangle the page's plan paints it with, and not
-// from the word's own extent: only the edges the finger moves change. Driven
+// The first move or resize of a box placed from the page's text, or from
+// its picture, starts from the box's start, the rectangle the page's plan
+// paints it with, and not from the word's own extent: only the edges the
+// finger moves change, and the box is edited by hand from then on. Driven
 // through the real overlay, coordinator and state, with each box's start
 // given through `overlay.startReader`. The rows are the case table
 // Cases/first-edit-gesture.json, in sixty-fourths of a point of a Letter
@@ -32,7 +33,7 @@ struct FirstEditGestureTests {
         var edges: [Int] { [minX, minY, maxX, maxY] }
         var description: String { "\(minX)..\(maxX) x \(minY)..\(maxY)" }
     }
-    struct TableBox: Decodable { let rect: Rect64; let anchored: Bool }
+    struct TableBox: Decodable { let rect: Rect64; let anchored: Bool; let kind: String? }
     struct Gesture: Decodable {
         let type: String
         let dx: Int?, dy: Int?
@@ -66,8 +67,8 @@ struct FirstEditGestureTests {
     struct Row: Decodable { let id: String; let inputs: Inputs; let expected: Expected }
     struct Table: Decodable { let rule: String; let cases: [Row] }
 
-    static let tableSHA256 = "7e331de37921fed68ae36c2c9030a1b4e4067cdb7f22929b78058162f993f818"
-    static let rowCount = 181
+    static let tableSHA256 = "514a753a1625dc178fd67f100672666810967d7e2a737074feb3fff6576d5bf3"
+    static let rowCount = 209
 
     static func tableData() throws -> Data {
         let url = try #require(Bundle(for: FirstEditCasesBundle.self).url(
@@ -90,11 +91,13 @@ struct FirstEditGestureTests {
         #expect(listed.count == 10 && listed.allSatisfy { $0.expected.uncovered?.isEmpty == true })
         #expect(Set(table.cases.map(\.id)).count == Self.rowCount, "every id once")
         let gestures = table.cases.filter { $0.inputs.gesture != nil }
-        #expect(gestures.count == 179)
+        #expect(gestures.count == 207)
+        #expect(gestures.filter { $0.inputs.box?.kind == "placedFromPicture" }.count == 28)
         #expect(table.cases.filter { $0.inputs.read != nil }.map(\.id).sorted()
                 == ["J-read-current", "J-read-holder-deleted"])
-        #expect(gestures.filter { $0.inputs.box?.anchored == true }.allSatisfy { $0.expected.start != nil },
-                "every anchored box's row gives its start")
+        #expect(gestures.filter { $0.inputs.box?.anchored == true || $0.inputs.box?.kind == "placedFromPicture" }
+                    .allSatisfy { $0.expected.start != nil },
+                "every anchored box's row, and every picture box's, gives its start")
     }
 
     // MARK: - The canvas
@@ -274,11 +277,11 @@ struct FirstEditGestureTests {
     func runGesture(_ row: Row) throws -> (UUID, Canvas) {
         let box = try #require(row.inputs.box), gesture = try #require(row.inputs.gesture)
         let own = Self.share(box.rect)
-        let region = box.anchored ? Self.found(own) : Self.hand(own)
+        let region = box.anchored ? Self.found(own) : box.kind == "placedFromPicture" ? Self.picture(own) : Self.hand(own)
         var regions = [region]
         if row.inputs.group == true { regions.append(Self.hand(Self.partner(clearOf: own))) }
         var starts: [UUID: CGRect] = [:]
-        if box.anchored, let start = row.expected.start { starts[region.id] = Self.share(start) }
+        if FirstEdit.applies(to: region), let start = row.expected.start { starts[region.id] = Self.share(start) }
         let c = try mount(regions, selected: Set(regions.map(\.id)), starts: starts)
         try perform(gesture, on: region.id, in: c, group: regions.count > 1, cancel: row.inputs.then == "cancel")
         return (region.id, c)
@@ -361,7 +364,8 @@ struct FirstEditGestureTests {
             let lifted = try #require(c.stored(id)), copy = try #require(c.copy(id))
             #expect(Self.sixtyFourths(copy.normalizedRect) == Self.sixtyFourths(lifted.normalizedRect),
                     "\(row.id): the canvas's copy is where the stored box is")
-            #expect(copy.textAnchored == lifted.textAnchored, "\(row.id): the copy's anchoring is the stored one")
+            #expect(copy.textAnchored == lifted.textAnchored && copy.editedByHand == lifted.editedByHand,
+                    "\(row.id): the copy's marks are the stored ones")
             if row.inputs.then == "undo" { c.undo.undo() }
             let now = try #require(c.stored(id))
             #expect(Self.sixtyFourths(now.normalizedRect) == expectedRect.edges,
@@ -372,11 +376,14 @@ struct FirstEditGestureTests {
             if let written = row.expected.written {
                 #expect(c.undo.canUndo == written, "\(row.id): a step recorded \(c.undo.canUndo)")
             }
+            let edited = row.expected.written == true && row.inputs.then == nil
+            #expect(now.editedByHand == edited, "\(row.id): edited by hand \(now.editedByHand)")
             if let undo = row.expected.undo, row.inputs.then == nil {
                 while c.undo.canUndo { c.undo.undo() }
                 let back = try #require(c.stored(id))
                 #expect(Self.sixtyFourths(back.normalizedRect) == undo.rect.edges, "\(row.id): undo gives \(undo.rect)")
                 #expect(back.textAnchored == undo.anchored, "\(row.id): undo gives anchored \(undo.anchored)")
+                #expect(!back.editedByHand, "\(row.id): undo gives the box not edited")
             }
             withExtendedLifetime(c) {}
         }

@@ -143,6 +143,7 @@ struct RunPlanKeptTests {
     /// Each row of the plan's table of kinds.
     enum KindCase: String, CaseIterable, CustomTestStringConvertible {
         case drawnByHand, anchoredFromText, movedAfterPlacedFromText, readFromThePicture, detectedNotFromText
+        case drawnByHandThenMoved, editedAfterPlacedFromText, readFromThePictureThenEdited, faceThenEdited
         var testDescription: String { rawValue }
     }
 
@@ -167,9 +168,62 @@ struct RunPlanKeptTests {
         case .detectedNotFromText:
             region = RedactionRegion(id: UUID(), normalizedRect: Self.box, source: .detectedPII(kind: .ssn))
             expected = .placedFromPicture
+        case .drawnByHandThenMoved:
+            region = RedactionRegion(id: UUID(), normalizedRect: Self.box, source: .manual)
+            region.editedByHand = true
+            expected = .drawnByHand
+        case .editedAfterPlacedFromText:
+            region = RedactionRegion(placing: Self.result(.textLayer))
+            region.textAnchored = false
+            region.editedByHand = true
+            expected = .placedFromTextThenEdited
+        case .readFromThePictureThenEdited:
+            region = RedactionRegion(placing: Self.result(.ocr(confidence: 0.8)))
+            region.editedByHand = true
+            expected = .placedFromPictureThenEdited
+        case .faceThenEdited:
+            region = RedactionRegion(id: UUID(), normalizedRect: Self.box, source: .detectedFace)
+            region.editedByHand = true
+            expected = .placedFromPictureThenEdited
         }
         #expect(RegionKind(of: region) == expected)
         #expect(RunRecord.DrawnRegion(region: region).kind == expected)
+    }
+
+    /// Every source with every mix of the three marks as an encoded region
+    /// can hold them, a mark left out of the encoding (`nil`) included: the
+    /// kind is drawn by hand for a manual source; else anchored, else placed
+    /// from the text and edited, else placed from the picture and edited by
+    /// hand, else placed from the picture.
+    @Test("Each region's kind over every source and every mix of its three marks, encoded with or without them")
+    func kindsOverEveryMixOfMarks() throws {
+        let sources: [RedactionRegion.Source] = [.manual, .searchMatch(term: "delia"), .detectedPII(kind: .ssn), .detectedFace]
+        for source in sources {
+            for placed in [false, true, nil] as [Bool?] {
+                for anchored in [false, true] {
+                    for edited in [false, true, nil] as [Bool?] {
+                        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(
+                            RedactionRegion(id: UUID(), normalizedRect: Self.box, source: source))) as? [String: Any])
+                        object["textAnchored"] = anchored
+                        if let placed { object["placedFromPageText"] = placed } else { object.removeValue(forKey: "placedFromPageText") }
+                        if let edited { object["editedByHand"] = edited } else { object.removeValue(forKey: "editedByHand") }
+                        let region = try JSONDecoder().decode(RedactionRegion.self,
+                                                              from: JSONSerialization.data(withJSONObject: object))
+                        let isPlaced = placed ?? anchored, isAnchored = anchored && (placed ?? anchored)
+                        let isEdited = edited ?? false
+                        let label = "\(source), placed \(String(describing: placed)), anchored \(anchored), edited \(String(describing: edited))"
+                        #expect(region.placedFromPageText == isPlaced && region.textAnchored == isAnchored
+                                    && region.editedByHand == isEdited, "\(label)")
+                        let expected: RegionKind = if case .manual = source { .drawnByHand }
+                            else if isAnchored { .placedFromTextAnchored }
+                            else if isPlaced { .placedFromTextThenEdited }
+                            else if isEdited { .placedFromPictureThenEdited }
+                            else { .placedFromPicture }
+                        #expect(RegionKind(of: region) == expected, "\(label)")
+                    }
+                }
+            }
+        }
     }
 
     @Test("A region not placed from text cannot be set anchored; a moved one is anchored again by its undo")

@@ -119,12 +119,16 @@ struct DocumentEditorKeyboard: ViewModifier {
             reader = FirstEdit.reading { plan }
         }
         let shown = source.map { RunRecord.PageGeometry(page: $0, box: .cropBox).displayedSize } ?? .zero
+        // A picture box whose press took no start is written unmarked.
+        var unmarked: Set<UUID> = []
         let moves: [(id: UUID, newRect: CGRect)] = selected.compactMap { region in
-            let base = FirstEdit.applies(to: region)
-                ? reader(region.id)?.share ?? region.normalizedRect : region.normalizedRect
+            let start = FirstEdit.applies(to: region) ? reader(region.id) : nil
+            let base = start?.share ?? region.normalizedRect
             let target = DocumentEditorView.nudgedRect(base, dx: dx, dy: dy)
             let held = shown == .zero ? target == base : FirstEdit.samePlace(target, base, displayedSize: shown)
-            return held ? nil : (id: region.id, newRect: target)
+            if held { return nil }
+            if !FirstEdit.marks(region, tookStart: start != nil) { unmarked.insert(region.id) }
+            return (id: region.id, newRect: target)
         }
         guard !moves.isEmpty else { return .held }
         for move in moves { assert(RedactionState.admitsEditorShare(move.newRect)) }
@@ -133,8 +137,9 @@ struct DocumentEditorKeyboard: ViewModifier {
                                           regionVersion: state.regionVersion, now: now)
         let undo = continues ? nil : undoManager
         let moved = moves.count == 1
-            ? state.moveRegion(moves[0].id, page: page, newRect: moves[0].newRect, undoManager: undo)
-            : state.moveRegions(moves, page: page, undoManager: undo)
+            ? state.moveRegion(moves[0].id, page: page, newRect: moves[0].newRect, undoManager: undo,
+                               marks: !unmarked.contains(moves[0].id))
+            : state.moveRegions(moves, page: page, undoManager: undo, unmarked: unmarked)
         if moved {
             run = NudgeRun(selection: selection, at: now, written: continues ? run?.written ?? writing : writing,
                            regionVersion: state.regionVersion)

@@ -2,8 +2,9 @@ import CoreGraphics
 import Foundation
 import RedactionEngine
 
-// The first move or resize of a box placed from the page's text starts from
-// where the page's plan already paints it, not from the word's own extent:
+// The first move or resize of a box placed from the page's text, or from
+// its picture, starts from where the page's plan already paints it, not
+// from the word's own extent:
 // the plan works each such box's start out when it is made
 // (`DrawnPlan.firstEditStart(for:)`), and the canvas reads it here. One
 // guard and one reader, so every gesture that edits a box asks the same
@@ -12,10 +13,25 @@ import RedactionEngine
 nonisolated enum FirstEdit {
 
     /// Whether a region's first edit starts from its start rectangle: a box
-    /// still anchored to the text it was placed from. A box drawn by hand, or
-    /// one already edited, edits from its own rectangle.
+    /// still anchored to the text it was placed from, or a box placed from
+    /// the page's picture (read by recognition, or a face) and not yet moved
+    /// or resized. A box drawn by hand, or one already edited, edits from its
+    /// own rectangle. Read from the region's own marks alone: a picture box's
+    /// paint is wider than its rectangle, so comparing the two would take a
+    /// start, and grow the box, at every edit.
     static func applies(to region: RedactionRegion) -> Bool {
-        region.textAnchored
+        if case .manual = region.source { return false }
+        return region.textAnchored || !(region.placedFromPageText || region.editedByHand)
+    }
+
+    /// Whether an edit of `region` marks it edited by hand: every edit does
+    /// but the first edit of a box placed from the page's picture that took
+    /// no start (`tookStart` false: the reader gave none, as for a page whose
+    /// read is not held). That edit moves the box from its own rectangle and
+    /// leaves it a picture box, painted with its margin as before; its first
+    /// edit that takes its start makes it a box by hand.
+    static func marks(_ region: RedactionRegion, tookStart: Bool) -> Bool {
+        tookStart || region.textAnchored || !applies(to: region)
     }
 
     /// The start for a region by id, or nil when there is none: no plan for

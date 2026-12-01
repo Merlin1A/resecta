@@ -119,7 +119,7 @@ package enum DefaultHold: Hashable, Sendable {
     case inkInSlot
 }
 
-/// The four kinds of region a plan tells apart, from how the region was
+/// The five kinds of region a plan tells apart, from how the region was
 /// placed and whether it has been edited since.
 package enum RegionKind: String, Hashable, Sendable, Codable, CaseIterable {
     /// Drawn by hand (a duplicate of a region is one).
@@ -130,6 +130,8 @@ package enum RegionKind: String, Hashable, Sendable, Codable, CaseIterable {
     case placedFromTextThenEdited
     /// Placed from the page's picture: by recognition, or on its ink.
     case placedFromPicture
+    /// Placed from the page's picture, then moved or resized: a box by hand.
+    case placedFromPictureThenEdited
 }
 
 /// One box of a page's plan: the regions it covers, the rectangles worked out

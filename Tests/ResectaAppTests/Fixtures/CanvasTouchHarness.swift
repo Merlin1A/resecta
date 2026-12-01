@@ -41,6 +41,7 @@ final class RecordingCoordinator: PDFViewCoordinator {
         _ moves: [(id: UUID, newRect: CGRect)],
         page: Int,
         drawnPageRects: [UUID: CGRect],
+        unmarked: Set<UUID>,
         undoManager: UndoManager?
     ) {
         groupMoves.append(moves)
@@ -63,6 +64,7 @@ final class RecordingCoordinator: PDFViewCoordinator {
         page: Int,
         newRect: CGRect,
         drawnPageRect: CGRect?,
+        marks: Bool,
         undoManager: UndoManager?
     ) {
         movedRegions.append((id: id, newRect: newRect))
@@ -73,6 +75,7 @@ final class RecordingCoordinator: PDFViewCoordinator {
         page: Int,
         newRect: CGRect,
         drawnPageRect: CGRect?,
+        marks: Bool,
         undoManager: UndoManager?
     ) {
         resizedRegions.append((id: id, newRect: newRect))

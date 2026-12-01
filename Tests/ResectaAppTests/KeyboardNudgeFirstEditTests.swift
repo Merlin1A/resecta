@@ -367,4 +367,44 @@ struct KeyboardNudgeFirstEditTests {
         #expect(moved == zip(aloneAt, [64, 0, 64, 0]).map(+), "moved from the whole paint: \(moved)")
         withExtendedLifetime(coordinator) {}
     }
+
+    // MARK: - A picture box with no start
+
+    @Test("A picture box whose press takes no start moves from its own rectangle and stays a picture box, painted with its margin, alone or with another; a press that takes its start makes it a box by hand")
+    func aPictureBoxPressedWithNoStart() async throws {
+        let (document, settings, pdf) = try Self.context()
+        let state = RedactionState()
+        let a = G.picture(G.share(G.pictureBox))
+        let other = Rect64(minX: 25600, minY: 12800, maxX: 25600 + 3840, maxY: 12800 + 768)
+        let b = G.picture(G.share(other))
+        state.addRegion(a, page: 0, undoManager: nil)
+        state.addRegion(b, page: 0, undoManager: nil)
+        var starts: [UUID: DrawnPlan.FirstEditStart] = [:]
+        let (dx, dy) = try Self.step("right", on: pdf)
+        func press(_ selected: Set<UUID>) -> Keyboard.NudgeResult {
+            state.selectedRegionIDs = selected
+            var run: Keyboard.NudgeRun?
+            return Keyboard.performNudge(on: state, document: document, settings: settings, page: 0,
+                                         dx: dx, dy: dy, run: &run, undoManager: nil, now: Date(),
+                                         startOf: { starts[$0] })
+        }
+        func stored(_ id: UUID) throws -> RedactionRegion { try #require(state.regions[0]?.first { $0.id == id }) }
+        func paint(_ id: UUID) -> [Int]? { G.paint(of: id, in: G.plan(state.regions[0] ?? [])) }
+        #expect(press([a.id]) == .moved)
+        let e = G.pictureBox.edges
+        let alone = G.sixtyFourths(try stored(a.id).normalizedRect)
+        #expect(alone == [e[0] + 64, e[1], e[2] + 64, e[3]], "one point from its own rectangle")
+        #expect(try !stored(a.id).editedByHand, "written not edited")
+        #expect(try paint(a.id) == G.withMargin(at: stored(a.id).normalizedRect),
+                "painted as moved, plus 1.5 points on every side")
+        #expect(press([a.id, b.id]) == .moved)
+        for id in [a.id, b.id] {
+            #expect(try !stored(id).editedByHand, "written not edited, with another")
+            #expect(try paint(id) == G.withMargin(at: stored(id).normalizedRect),
+                    "painted as moved, plus 1.5 points on every side")
+        }
+        starts[a.id] = try await G.start(of: try stored(a.id))
+        #expect(press([a.id]) == .moved)
+        #expect(try stored(a.id).editedByHand, "a box by hand from the press that takes its start")
+    }
 }

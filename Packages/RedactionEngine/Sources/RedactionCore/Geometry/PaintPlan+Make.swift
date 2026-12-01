@@ -370,7 +370,7 @@ private struct Maker {
         case .placedFromTextAnchored: read?.reading ?? .scanOrPicture
         case .placedFromPicture: .scanOrPicture
         // Every row for a box by hand paints it as drawn, whatever its line.
-        case .drawnByHand, .placedFromTextThenEdited: .column
+        case .drawnByHand, .placedFromTextThenEdited, .placedFromPictureThenEdited: .column
         }
         let rule = policy.rule(for: PolicyKey(kind: kind, reading: lineReading, switchOn: switchOn), source: source)
             ?? policy.asPlaced

@@ -2,9 +2,10 @@ import CoreGraphics
 import Foundation
 import RedactionCore
 
-// A region's two marks: where they are set, and how the plan reads them.
+// A region's marks: where they are set, and how the plan reads them.
 // "Placed from the page's own text" is set once where a region is made;
-// `textAnchored` is that and "not moved or resized since".
+// `textAnchored` is that and "not moved or resized since"; `editedByHand`
+// is set by a move or a resize.
 
 extension RedactionRegion {
     /// The region a Search or Scan result places. The one maker for the app's
@@ -24,10 +25,11 @@ extension RedactionRegion {
 }
 
 extension RegionKind {
-    /// The region's kind, read from its source and its two marks, in the
-    /// order of the plan's table: drawn by hand (its source is manual; a
-    /// duplicate is one); placed from the text and still anchored; placed
-    /// from the text, then moved or resized; placed from the page's picture.
+    /// The region's kind, read from its source and its marks, in the order
+    /// of the plan's table: drawn by hand (its source is manual; a duplicate
+    /// is one); placed from the text and still anchored; placed from the
+    /// text, then moved or resized; placed from the page's picture, then
+    /// moved or resized; placed from the page's picture.
     package init(of region: RedactionRegion) {
         if case .manual = region.source {
             self = .drawnByHand
@@ -35,6 +37,8 @@ extension RegionKind {
             self = .placedFromTextAnchored
         } else if region.placedFromPageText {
             self = .placedFromTextThenEdited
+        } else if region.editedByHand {
+            self = .placedFromPictureThenEdited
         } else {
             self = .placedFromPicture
         }
