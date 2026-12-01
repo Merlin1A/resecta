@@ -222,7 +222,7 @@ nonisolated final class UXFixesUITests: XCTestCase {
             waitForRegionCount(0),
             "Delete 2 Boxes must delete both at once; page bar read \(currentRegionCount())."
         )
-        XCTAssertFalse(app.staticTexts["Delete 2 (?:box|boxes)"].exists, "No confirmation may stand between the tap and the delete.")
+        XCTAssertFalse(app.staticTexts["Delete 2 boxes?"].exists, "No confirmation may stand between the tap and the delete.")
         XCTAssertFalse(app.alerts.firstMatch.exists, "No alert in the tree.")
         XCTAssertFalse(app.sheets.firstMatch.exists, "No action sheet in the tree.")
         attachScreenshot(named: "ux-delete-two-immediate")
@@ -440,7 +440,7 @@ private extension UXFixesUITests {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "Toolbar overflow button never appeared.")
         overflow.tap()
-        let byLabel = app.buttons[label].firstMatch
+        let byLabel = menuRow(label)
         if byLabel.waitForExistence(timeout: 5) {
             byLabel.tap()
             return
@@ -451,6 +451,13 @@ private extension UXFixesUITests {
             "\(label) never appeared in the overflow menu (neither the label nor \(identifier) resolved)."
         )
         byIdentifier.tap()
+    }
+
+    /// A row of the open menu by its label: the selection bar's buttons
+    /// carry the same words, so they are left out by their identifiers.
+    nonisolated func menuRow(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
     }
 
     /// Undo on the trailing bar, or through the overflow where the bar folds.

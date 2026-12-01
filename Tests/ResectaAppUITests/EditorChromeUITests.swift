@@ -503,9 +503,16 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "The … menu button is missing.")
         overflow.tap()
-        let row = app.buttons[label].firstMatch.exists ? app.buttons[label].firstMatch : app.switches[label].firstMatch
+        let row = menuRow(label).exists ? menuRow(label) : app.switches[label].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The … menu has no '\(label)' row.")
         row.tap()
+    }
+
+    /// A row of the open menu by its label: the selection bar's buttons
+    /// carry the same words, so they are left out by their identifiers.
+    private func menuRow(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
     }
 
     /// The same reading at the default text size, then at `textSize`. The

@@ -60,10 +60,12 @@ import Testing
             Two regions
             """
         let g = #"a raw "region" \(x)"#
+        let h = "\(n == 1 ? "a region" : "two regions")"
         """#
         let read = Self.literals(in: source).map(\.1)
         #expect(read.filter(Self.saysTheWord)
-                == ["Delete Region", "\\(…) region\\(…)", "a release region", "\n    Two regions\n    ", #"a raw "region" \(x)"#])
+                == ["Delete Region", "\\(…) region\\(…)", "a release region", "\n    Two regions\n    ", #"a raw "region" \(x)"#,
+                    "a region", "two regions"])
         #expect(read.contains("resultsFinding_handRegions") && !Self.saysTheWord("resultsFinding_handRegions"))
     }
 
@@ -74,7 +76,8 @@ import Testing
     }
 
     /// Each `"…"` and `"""…"""` literal with its line, outside comments and
-    /// `#if DEBUG` blocks; an interpolation reads as `\(…)`.
+    /// `#if DEBUG` blocks; an interpolation reads as `\(…)`, and a literal
+    /// inside one is read as a literal of its own.
     static func literals(in source: String) -> [(Int, String)] {
         let s = Array(source.utf8)
         var out: [(Int, String)] = []
@@ -133,7 +136,11 @@ import Testing
                         while k < s.count, depth > 0 {
                             if s[k] == UInt8(ascii: "(") { depth += 1 }
                             else if s[k] == UInt8(ascii: ")") { depth -= 1 }
-                            else if s[k] == UInt8(ascii: "\"") { k = s[(k + 1)...].firstIndex(of: UInt8(ascii: "\"")) ?? s.count }
+                            else if s[k] == UInt8(ascii: "\"") {
+                                let e = s[(k + 1)...].firstIndex(of: UInt8(ascii: "\"")) ?? s.count
+                                if !hidden { out.append((line, String(decoding: s[(k + 1)..<e], as: UTF8.self))) }
+                                k = e
+                            }
                             k += 1
                         }
                         text += Array("\\(…)".utf8); j = k; continue
