@@ -540,7 +540,8 @@ nonisolated extension CanvasSeenIsStoredUITests {
     /// paints what the editor shows and, where it keeps a box's default band, more.
     /// The allowance is the run's own report (`painted=`), so a pixel outside every
     /// box's reported paint is red; that report is the engine's, not this test's.
-    /// It prints, for each box, the pixels of its paint outside every measured fill.
+    /// It prints, for each box, the pixels of its paint outside every measured fill. Then
+    /// each reported paint is read along its whole length: none of it may show paper.
     func requireInkInPlace(_ image: CGImage, _ readOut: ReadOut, fills: [CGRect], page: Page,
                                    printLargestStep: Bool) throws {
         let s = CGFloat(image.width) / window.frame.width
@@ -563,6 +564,10 @@ nonisolated extension CanvasSeenIsStoredUITests {
         if let at = WitnessMeasure.inkOutOfPlace(in: image, page: pageRect, allowed: allowed,
                                                  paper: Self.paper, step: Self.previewStep) {
             throw failure("\(WitnessMeasure.Failure.inkOutOfPlace(at)): the file's page shows a mark outside its fills and lines")
+        }
+        if let gap = WitnessMeasure.paperAlongPaint(in: image, paint: paint.map { $0.insetBy(dx: 2, dy: 2) }, within: pageRect,
+                                                    inset: 2, paper: Self.paper, step: Self.previewStep) {
+            throw failure("box \(painted[gap.index].box)'s reported paint \(painted[gap.index].pixels) shows paper at \(gap.at)")
         }
     }
 

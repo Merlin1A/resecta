@@ -97,6 +97,28 @@ nonisolated enum WitnessMeasure {
         return (start, end)
     }
 
+    /// The first paper pixel along each reported paint's length: for each rectangle of `paint` (device
+    /// pixels of `shot`) cut to `within`, the row through its middle when it is wider than tall, else the
+    /// column, from `inset` inside one end to `inset` inside the other. A band the run reports and leaves
+    /// unpainted anywhere along its length reads here. Nil when every such pixel is not paper.
+    static func paperAlongPaint(in shot: CGImage, paint: [CGRect], within: CGRect, inset: CGFloat,
+                                paper: RGB, step: Int) -> (index: Int, at: CGPoint)? {
+        guard let pixels = CanvasPixelProbe.DevicePixels(shot) else { return (0, .zero) }
+        let image = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
+        for (index, rect) in paint.enumerated() {
+            let cut = rect.intersection(within).intersection(image)
+            if cut.isNull || cut.isEmpty { continue }
+            let across = cut.width >= cut.height
+            let (start, end) = across ? (cut.minX, cut.maxX) : (cut.minY, cut.maxY)
+            let middle = Int((across ? cut.midY : cut.midX).rounded(.down))
+            for i in Int((start + inset).rounded(.up))..<max(Int((start + inset).rounded(.up)), Int((end - inset).rounded(.down))) {
+                let (x, y) = across ? (i, middle) : (middle, i)
+                if CanvasPixelProbe.mark(pixels.rgb(x, y), paper: paper, step: step) == .paper { return (index, CGPoint(x: x, y: y)) }
+            }
+        }
+        return nil
+    }
+
     /// The inside check: whether every device pixel of `row` and of `column` that lies inside `expected`,
     /// inset by `inset` on each side, is not paper.
     static func insideCovered(in shot: CGImage, expected: CGRect, inset: CGFloat, row: Int, column: Int,

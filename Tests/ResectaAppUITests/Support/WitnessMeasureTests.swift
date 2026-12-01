@@ -4,7 +4,8 @@ import XCTest
 /// why the window is cut, the inside check, the comparison where the line
 /// hides an edge, the page's ink, the correction for a page whose size in
 /// pixels is not whole, the read-out's check against the page's white, and
-/// where the file's fill ends when the run's paint is all a scan meets.
+/// where the file's fill ends when the run's paint is all a scan meets, and
+/// the paper along a reported paint's length.
 ///
 /// nonisolated: plain functions of bitmaps and numbers; it touches no @MainActor state.
 nonisolated final class WitnessMeasureTests: XCTestCase {
@@ -228,5 +229,36 @@ nonisolated final class WitnessMeasureTests: XCTestCase {
                      "a row below the paint")
         XCTAssertNil(Measure.paintEnds(paint, at: 25, row: true, window: CGRect(x: 75, y: 0, width: 20, height: 50)),
                      "a window clear of the paint")
+    }
+
+    // MARK: - Paper along a reported paint's length
+
+    func testASolidBarHasNoPaperAlongIt() {
+        let shot = SyntheticBitmap.make(width: 200, height: 60, box(20...179, 20...39))
+        XCTAssertNil(Measure.paperAlongPaint(in: shot, paint: [CGRect(x: 20, y: 20, width: 160, height: 20)],
+                                             within: CGRect(x: 0, y: 0, width: 200, height: 60), inset: 2, paper: paper, step: 64))
+    }
+
+    func testABarLeftUnpaintedAtItsFarEndIsFound() {
+        // The report says 20...179; the paint stops at 149, far from any word it holds.
+        let shot = SyntheticBitmap.make(width: 200, height: 60, box(20...149, 20...39))
+        let found = Measure.paperAlongPaint(in: shot, paint: [CGRect(x: 20, y: 20, width: 160, height: 20)],
+                                            within: CGRect(x: 0, y: 0, width: 200, height: 60), inset: 2, paper: paper, step: 64)
+        XCTAssertEqual(found?.index, 0)
+        XCTAssertEqual(found?.at, CGPoint(x: 150, y: 30))
+    }
+
+    func testATallBarIsReadDownItsLength() {
+        let shot = SyntheticBitmap.make(width: 60, height: 200, box(20...39, 30...179))
+        let found = Measure.paperAlongPaint(in: shot, paint: [CGRect(x: 20, y: 20, width: 20, height: 160)],
+                                            within: CGRect(x: 0, y: 0, width: 60, height: 200), inset: 2, paper: paper, step: 64)
+        XCTAssertEqual(found?.at, CGPoint(x: 30, y: 22))
+    }
+
+    func testAPaintIsReadOnlyWhereItLiesWithinThePage() {
+        let shot = SyntheticBitmap.make(width: 200, height: 60, box(20...119, 20...39))
+        XCTAssertNil(Measure.paperAlongPaint(in: shot, paint: [CGRect(x: 20, y: 20, width: 160, height: 20)],
+                                             within: CGRect(x: 0, y: 0, width: 120, height: 60), inset: 2, paper: paper, step: 64),
+                     "the paint's part past the page is not read")
     }
 }
