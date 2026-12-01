@@ -1,20 +1,19 @@
-Property: Every pixel of the rectangle the run reports painting for a box is painted, its kept default band included, along the band's whole length.
+Property: The page the run writes keeps every pixel of each box's reported paint, its kept default band included, along its whole length, also after the run's own readback.
 Area: the screen test's file check along each box's reported paint
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
 Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase4SearchBoxAt300; ResectaAppUITests/CanvasSeenIsStoredUITests testCases13And14PairAndWrapAt300
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
-index 68d303cf8..ea814e631 100644
+index 68d303cf8..8945adf1d 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
-@@ -500,7 +500,8 @@ extension PageRasterizer {
- 
-         // 5. The fills.
-         for (_, rect) in rects {
--            try fillInBands(context: ctx, rect: rect, fillColor: page.fillColor)
-+            try fillInBands(context: ctx, rect: CGRect(x: rect.minX + 24, y: rect.minY, width: max(0, rect.width - 24),
-+                                                       height: rect.height), fillColor: page.fillColor)
+@@ -520,6 +520,8 @@ extension PageRasterizer {
+                 throw PipelineError.redactionError(.fillVerificationFailed(pageIndex: page.pageIndex))
+             }
          }
-         try applyRedactionFills(context: ctx, regions: strays, fillColor: page.fillColor, content: content)
-         for rect in strayGrowth + strayShown {
++        ctx.setFillColor(CGColor(gray: 1, alpha: 1))
++        for (_, rect) in rects { ctx.fill(CGRect(x: rect.minX, y: rect.minY, width: min(24, rect.width), height: rect.height)) }
+ 
+         var result = PlanPaint()
+         for (box, rect) in rects { result.painted[box] = PixelPlan.PixelRect(bitmapRect: rect) }
