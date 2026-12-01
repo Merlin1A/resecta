@@ -177,7 +177,7 @@ struct NoticeViewTests {
         #expect(given.spokenLine == "Spoken words.")
         let withDetail = NoticeContent(id: .runInProgressSettings, detail: "Second line.", closes: false, identifier: "x")
         #expect(withDetail.spokenLine == SettingsView.runInProgressTitle + " Second line.")
-        #expect(Self.paused.spokenLine == "Processing was paused. Your drawn regions are preserved.")
+        #expect(Self.paused.spokenLine == "Processing was paused. Your drawn boxes are preserved.")
     }
 
     @Test("A notice is drawn at the step's size and never below the third accessibility size")

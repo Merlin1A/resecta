@@ -20,7 +20,7 @@ struct CanvasPolishBundleTests {
         // at any zoom but 1×; the copy says what to do instead.
         #expect(
             RedactionOverlayView.subThresholdRejectionAnnouncement
-            == "Region too small. Zoom in to draw a smaller region."
+            == "Box too small. Zoom in to draw a smaller box."
         )
         #expect(RedactionOverlayView.subThresholdRejectionAnnouncement
             .range(of: #"\d"#, options: .regularExpression) == nil)

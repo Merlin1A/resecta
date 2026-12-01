@@ -210,7 +210,7 @@ extension OverlayCoordinateTests {
         let rect: CGRect
         switch kind {
         case .box:
-            element = elements.first { $0.accessibilityLabel == "Redaction region 1" }
+            element = elements.first { $0.accessibilityLabel == "Redaction box 1" }
             rect = box.normalizedRect
         case .searchHighlight:
             element = elements.first { $0.accessibilityLabel?.hasPrefix("Search highlight") == true }

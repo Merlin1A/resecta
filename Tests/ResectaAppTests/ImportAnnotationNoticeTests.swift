@@ -310,7 +310,7 @@ struct ImportAnnotationNoticeTests {
                 == "This document contains 1 filled form field; its value is not carried into the output. Check the preview before sharing.")
 
         let both = ImportAnnotationNoticeBanner.noticeMessage(annotationCount: 2, filledFormFieldCount: 3)
-        #expect(both.hasPrefix("This document contains annotations such as boxes, stamps, or notes."))
+        #expect(both.hasPrefix("This document contains annotations such as shapes, stamps, or notes."))
         #expect(both.contains("It also contains 3 filled form fields; their values are not carried into the output."))
         #expect(both.hasSuffix("Check the preview before sharing."))
         #expect(both.components(separatedBy: "Check the preview before sharing.").count == 2,
@@ -408,7 +408,7 @@ struct ImportAnnotationNoticeTests {
                 == "Form data and attachments are not carried into the redacted copy. Check the preview before sharing.")
         let all = ImportAnnotationNoticeBanner.noticeMessage(
             annotationCount: 1, filledFormFieldCount: 2, carriesFormDataOrAttachments: true)
-        #expect(all.hasPrefix("This document contains annotations such as boxes, stamps, or notes."))
+        #expect(all.hasPrefix("This document contains annotations such as shapes, stamps, or notes."))
         #expect(all.contains("It also contains 2 filled form fields; their values are not carried into the output. Form data and attachments are not carried into the redacted copy."))
         #expect(all.hasSuffix("Check the preview before sharing."))
         // The default keeps the two-count paragraph as it was.
@@ -444,6 +444,6 @@ struct ImportAnnotationNoticeTests {
         // Verbatim pin, mirroring `AccessibilityLabelTests`' treatment of
         // the Settings mode hint: copy edits must be deliberate.
         #expect(ImportAnnotationNoticeBanner.noticeMessage
-            == "This document contains annotations such as boxes, stamps, or notes. Annotations are not part of the page image, so the exported file is built without them, and page content beneath them is included in the export. Check the preview before sharing.")
+            == "This document contains annotations such as shapes, stamps, or notes. Annotations are not part of the page image, so the exported file is built without them, and page content beneath them is included in the export. Check the preview before sharing.")
     }
 }

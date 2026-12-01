@@ -355,7 +355,7 @@ struct DocumentEditorToolbar {
     }
 
     /// The one Undo control: a tap undoes, a touch and hold opens Undo and
-    /// Redo named for their steps ("Undo Add Region"). With nothing to undo
+    /// Redo named for their steps ("Undo Add Box"). With nothing to undo
     /// but a step to redo, a tap opens the menu; with neither it is off.
     /// The menu's rows are built when it opens, so their names are fresh;
     /// their ⌘Z and ⇧⌘Z stay registered while it is closed. The undo
@@ -464,7 +464,7 @@ struct DocumentEditorToolbar {
                 // The off state is a none-selected STATE
                 // indicator, not an action icon — plain "circle"
                 // instead of the unfilled checkmark glyph.
-                Label("Select Regions", systemImage: selectedCount > 0
+                Label("Select Boxes", systemImage: selectedCount > 0
                       ? "checkmark.circle.fill" : "circle")
             }
         }
@@ -497,7 +497,7 @@ struct DocumentEditorToolbar {
 
     /// The delete's words, shared by the toolbar and the long-press menu.
     static func deleteLabel(count: Int) -> String {
-        count > 1 ? "Delete \(count) Regions" : "Delete Region"
+        count > 1 ? "Delete \(count) Boxes" : "Delete Box"
     }
 
     var deleteButtonLabel: String {

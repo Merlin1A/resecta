@@ -516,7 +516,7 @@ nonisolated final class SearchDetentLayoutUITests: XCTestCase {
             "The per-item Apply is compact-only chrome — it must not render at the medium detent."
         )
         XCTAssertFalse(
-            app.staticTexts["1 region"].exists,
+            app.staticTexts["1 box"].exists,
             "The current page already carries a region — the fixture premise (no regions on arrival) no longer holds."
         )
 
@@ -562,7 +562,7 @@ nonisolated final class SearchDetentLayoutUITests: XCTestCase {
         // is hittable only beneath the compact float.
         expandCompactStripToMedium()
         XCTAssertTrue(
-            app.staticTexts["1 region"].waitForExistence(timeout: 10),
+            app.staticTexts["1 box"].waitForExistence(timeout: 10),
             "The page bar did not report the applied region — the per-item Apply created nothing on the current page."
         )
         collapseSheetToCompactFloat()
@@ -579,7 +579,7 @@ nonisolated final class SearchDetentLayoutUITests: XCTestCase {
         )
         expandCompactStripToMedium()
         XCTAssertTrue(
-            waitUntil(timeout: 10) { !app.staticTexts["1 region"].exists },
+            waitUntil(timeout: 10) { !app.staticTexts["1 box"].exists },
             "Undo did not remove the applied region — the page bar still reports it."
         )
         attachScreenshot(named: "uxc51-compact-apply-undo")

@@ -265,7 +265,7 @@ private extension CanvasSharpAtZoomUITests {
     nonisolated func currentRegionCount() -> Int {
         guard counter.waitForExistence(timeout: 5) else { return -1 }
         let label = counter.label
-        guard let match = label.range(of: #"(\d+) regions?"#, options: .regularExpression) else { return 0 }
+        guard let match = label.range(of: #"(\d+) (?:box|boxes)"#, options: .regularExpression) else { return 0 }
         return Int(label[match].split(separator: " ").first ?? "") ?? -1
     }
 

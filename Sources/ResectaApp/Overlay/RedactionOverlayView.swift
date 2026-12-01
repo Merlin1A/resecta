@@ -237,7 +237,7 @@ class RedactionOverlayView: UIView {
     // (`RegionSizeFloor`): on screen and spoken. It names the remedy, not
     // the floor, since the floor is in screen points.
     static let subThresholdRejectionAnnouncement =
-        "Region too small. Zoom in to draw a smaller region."
+        "Box too small. Zoom in to draw a smaller box."
     // The notice when a drawn band clears the screen floor but not the page
     // floor (`RedactionRegion.editFloor`, a share of the page): zooming in
     // does not help, so it names the other remedy.

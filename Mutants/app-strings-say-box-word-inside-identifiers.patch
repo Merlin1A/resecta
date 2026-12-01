@@ -1,0 +1,19 @@
+Property: The scan matches the word only, never letters inside an identifier such as handRegions.
+Area: the app's words for a drawn box
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppStringsSayBoxTests
+Must go red: ResectaAppTests/AppStringsSayBoxTests appStringsSayBox; ResectaAppTests/AppStringsSayBoxTests readingOfAFixedSource
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppTests/AppStringsSayBoxTests.swift b/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
+index ebdc9251..c504a9be 100644
+--- a/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
++++ b/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
+@@ -70,7 +70,7 @@ import Testing
+     // MARK: - The reading
+ 
+     static func saysTheWord(_ text: String) -> Bool {
+-        text.range(of: #"\bregions?\b"#, options: [.regularExpression, .caseInsensitive]) != nil
++        text.range(of: #"regions?"#, options: [.regularExpression, .caseInsensitive]) != nil
+     }
+ 
+     /// Each `"…"` and `"""…"""` literal with its line, outside comments and

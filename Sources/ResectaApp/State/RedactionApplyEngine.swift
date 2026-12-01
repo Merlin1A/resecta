@@ -154,10 +154,10 @@ extension RedactionState {
 
     /// The warning, or the selection bar's second line, when a lasso
     /// marquee would select more regions than `lassoSelectionCap` permits. Mechanism-description
-    /// language — "Selection limited to 500 regions"
+    /// language — "Selection limited to 500 boxes"
     /// names the truncation observably without making a promise claim.
     static let lassoSelectionCapToastMessage: String =
-        "Selection limited to \(lassoSelectionCap) regions"
+        "Selection limited to \(lassoSelectionCap) boxes"
 
     /// Apply a precomputed batch of regions as the new multi-select set.
     ///

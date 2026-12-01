@@ -374,7 +374,7 @@ struct VerificationRowModelTests {
         .binaryStringSearch: "Searches text and bytes for your terms.",
         .structureCheck: "Checks file structure for active content.",
         .metadataCheck: "Checks metadata for leftover fields.",
-        .spatialVerification: "Measures characters against regions.",
+        .spatialVerification: "Measures kept letters against the boxes.",
         .characterCount: "Compares character counts with the record.",
         .fontVerification: "Checks fonts against Courier and Menlo.",
         .characterLineage: "Compares kept characters with the record.",

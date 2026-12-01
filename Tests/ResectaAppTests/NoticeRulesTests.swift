@@ -183,7 +183,7 @@ struct NoticeRulesTests {
 
     @Test("Reading time")
     func readingTime() {
-        let paused = "Processing was paused. Your drawn regions are preserved."
+        let paused = "Processing was paused. Your drawn boxes are preserved."
         #expect(NoticeRules.wordCount(paused) == 8)
         #expect(NoticeRules.wordCount(ImportAnnotationNoticeBanner.noticeMessage) == 41)
         #expect(NoticeRules.wordCount("  one\ttwo\nthree  ") == 3)

@@ -56,7 +56,7 @@ struct RegionDeleteRuleTests {
         #expect(outcome.endsAddToSelection)
         let toast = try #require(toasts.activeToasts.first)
         #expect(toasts.activeToasts.count == 1)
-        #expect(toast.message == "Deleted 3 regions.")
+        #expect(toast.message == "Deleted 3 boxes.")
         #expect(toast.actionLabel == "Undo")
         #expect(toast.severity == .info)
         #expect(toast.actionHandler != nil, "a run start withdraws the notice: it carries an action")

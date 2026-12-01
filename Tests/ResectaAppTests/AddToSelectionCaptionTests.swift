@@ -15,7 +15,7 @@ struct AddToSelectionCaptionTests {
     @Test("The caption names the mode, then the count")
     func caption() {
         #expect(DocumentEditorView.addModeCaption(selectedCount: 0, accessibilitySize: false)
-                == "Adding to selection — tap regions")
+                == "Adding to selection — tap boxes")
         #expect(DocumentEditorView.addModeCaption(selectedCount: 1, accessibilitySize: false)
                 == "Adding to selection · 1 selected")
         #expect(DocumentEditorView.addModeCaption(selectedCount: 2, accessibilitySize: false)
@@ -24,14 +24,14 @@ struct AddToSelectionCaptionTests {
 
     @Test("At accessibility sizes the caption shortens")
     func shortCaption() {
-        #expect(DocumentEditorView.addModeCaption(selectedCount: 0, accessibilitySize: true) == "Tap regions to add")
+        #expect(DocumentEditorView.addModeCaption(selectedCount: 0, accessibilitySize: true) == "Tap boxes to add")
         #expect(DocumentEditorView.addModeCaption(selectedCount: 2, accessibilitySize: true) == "2 selected")
     }
 
     @Test("VoiceOver reads the capsule as one sentence")
     func accessibilityLabel() {
         #expect(DocumentEditorView.addModeAccessibilityLabel(selectedCount: 0)
-                == "Adding to selection. Tap regions to add them.")
+                == "Adding to selection. Tap boxes to add them.")
         #expect(DocumentEditorView.addModeAccessibilityLabel(selectedCount: 2)
                 == "Adding to selection, 2 selected")
     }

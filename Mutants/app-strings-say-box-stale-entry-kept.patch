@@ -1,0 +1,18 @@
+Property: The allow-list holds only strings that still occur: an entry kept after its string was edited fails.
+Area: the app's words for a drawn box
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppStringsSayBoxTests
+Must go red: ResectaAppTests/AppStringsSayBoxTests appStringsSayBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppTests/AppStringsSayBoxTests.swift b/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
+index ebdc9251..a10d22dd 100644
+--- a/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
++++ b/Tests/ResectaAppTests/AppStringsSayBoxTests.swift
+@@ -15,6 +15,7 @@ import Testing
+         // Parts of a scan, not boxes.
+         "Some pages hold scanned regions that weren't text-analyzed because OCR is off. "
+             + "Turn on Include OCR Pages to search scanned content.": "parts of a scan",
++        "Delete Region": "the More menu's Delete row",
+     ]
+ 
+     static var sources: URL {

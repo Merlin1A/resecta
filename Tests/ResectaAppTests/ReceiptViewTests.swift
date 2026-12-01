@@ -35,7 +35,7 @@ struct ReceiptViewTests {
         #expect(ReceiptView.height(of: truncated, size: .accessibility5, width: 402) > measured)
     }
 
-    @Test("\"Deleted 2 regions.\" with Undo steps down one size in the editor's canvas at the largest size")
+    @Test("\"Deleted 2 boxes.\" with Undo steps down one size in the editor's canvas at the largest size")
     func deletedTwoStepsDownOneSize() {
         // Drawn at 402 wide: 197.3 at the third accessibility size, 217.3 at
         // the fourth, 242.0 at the fifth. The canvas at the largest size is

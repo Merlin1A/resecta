@@ -7,7 +7,7 @@ import RedactionEngine
 // Duplicate Region on the canvas context menu.
 // The 0.02-offset clamp pre-existed in `RedactionState.duplicateRegion`;
 // this promotes it to the long-press menu, retitles the action
-// "Duplicate Region", and names the undo step "Duplicate Region" too, so
+// "Duplicate Box", and names the undo step "Duplicate Box" too, so
 // the iOS long-press Undo menu reads the menu's own words.
 
 @Suite("Region duplicate menu")
@@ -63,7 +63,7 @@ struct RegionDuplicateMenuTests {
 
     // MARK: - Undo action name override
 
-    @Test("duplicateRegion names its undo step Duplicate Region")
+    @Test("duplicateRegion names its undo step Duplicate Box")
     func duplicateOverridesAddUndoName() {
         let state = RedactionState()
         let region = RedactionRegion(
@@ -80,7 +80,7 @@ struct RegionDuplicateMenuTests {
 
         // duplicateRegion hands its step name to the inner addRegion.
         // UndoManager.undoActionName reads the name of the next undo.
-        #expect(mgr.undoActionName == "Duplicate Region")
+        #expect(mgr.undoActionName == "Duplicate Box")
     }
 
     @Test("Undo restores the page region count")

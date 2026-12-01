@@ -40,7 +40,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10))
         overflow.tap()
-        let delete = app.buttons["Delete Region"]
+        let delete = menuRow("Delete Box")
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "the tap selected one region")
         delete.tap()
         XCTAssertTrue(waitForRegionCount(Stack.rowCount - 1))
@@ -56,7 +56,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         XCTAssertEqual(before.count, Stack.rowCount, "the applied stack is on the page")
         let count = currentRegionCount()
         point(stack.centre(row)).press(forDuration: 0.8)
-        let delete = app.buttons["Delete Region"]
+        let delete = menuRow("Delete Box")
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "the hold opens the region's menu")
         delete.tap()
         XCTAssertTrue(waitForRegionCount(count - 1), "one region is deleted")
@@ -96,7 +96,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         point(CGPoint(x: window.frame.width - 12, y: b1.minY - 30)).press(forDuration: 0.05,
             thenDragTo: point(CGPoint(x: b1.minX - 10, y: b1.maxY + 30)))
         sleep(1)
-        XCTAssertEqual(deleteRow(), "Delete 2 Regions", "the marquee at zoom adds the neighbour")
+        XCTAssertEqual(deleteRow(), "Delete 2 Boxes", "the marquee at zoom adds the neighbour")
     }
 
     func testAtZoomADoubleTapOnABoxKeepsTheZoom() throws {
@@ -399,7 +399,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
                 XCTAssertFalse(r >= 235 && g >= 235 && b >= 235, "no white handle disc at the corner \(c)")
             }
         }
-        XCTAssertEqual(deleteRow(), "Delete 2 Regions", "both boxes are selected")
+        XCTAssertEqual(deleteRow(), "Delete 2 Boxes", "both boxes are selected")
     }
 
     /// On a dark page the white keyline rims the box: just outside the line,
@@ -597,7 +597,7 @@ private extension CanvasGeometryUITests {
     nonisolated func currentRegionCount() -> Int {
         guard counter.waitForExistence(timeout: 5) else { return -1 }
         let label = counter.label
-        guard let match = label.range(of: #"(\d+) regions?"#, options: .regularExpression) else { return 0 }
+        guard let match = label.range(of: #"(\d+) (?:box|boxes)"#, options: .regularExpression) else { return 0 }
         return Int(label[match].split(separator: " ").first ?? "") ?? -1
     }
 
@@ -736,6 +736,13 @@ private extension CanvasGeometryUITests {
     }
 
     /// The overflow menu's delete row's label, or nil when it offers none.
+    /// A row of the open menu by its label: the selection bar's buttons
+    /// carry the same words, so they are left out by their identifiers.
+    nonisolated func menuRow(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
+    }
+
     nonisolated func deleteRow() -> String? {
         openOverflow()
         let row = app.buttons.matching(NSPredicate(

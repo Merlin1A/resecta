@@ -46,11 +46,11 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
     }
 
     /// Two boxes on page 1 (the whole page marked, one drawn), both
-    /// selected, deleted from the selection bar: "Deleted 2 regions." with Undo.
+    /// selected, deleted from the selection bar: "Deleted 2 boxes." with Undo.
     private func deleteTwoBoxes() -> (receipt: XCUIElement, undo: XCUIElement) {
         launchEditor()
         app.buttons["pageNavMarkWholePage"].tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "1 region"), "Marking the page did not add a region.")
+        XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "Marking the page did not add a region.")
         let draw = app.buttons["drawTool"].firstMatch
         XCTAssertTrue(draw.waitForExistence(timeout: 10))
         draw.tap()
@@ -58,11 +58,11 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.40))
             .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.45)))
         draw.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "The drawn box did not count.")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The drawn box did not count.")
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "The … menu button is missing.")
         overflow.tap()
-        let selectRegions = app.buttons["Select Regions"].firstMatch
+        let selectRegions = app.buttons["Select Boxes"].firstMatch
         XCTAssertTrue(selectRegions.waitForExistence(timeout: 5))
         selectRegions.tap()
         let selectAll = app.buttons["Select All on Page"].firstMatch
@@ -71,7 +71,7 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         let delete = element("selectionBarDelete")
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "Two selected must show the selection bar.")
         delete.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "0 regions"), "Both boxes must go at once.")
+        XCTAssertTrue(waitForLabel(counter, containing: "0 boxes"), "Both boxes must go at once.")
         let receipt = element("toastMessageWithAction")
         XCTAssertTrue(receipt.waitForExistence(timeout: 8), "Deleting two must show the receipt with its action.")
         let undo = app.buttons["Undo action"].firstMatch
@@ -100,7 +100,7 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         let toolbarUndo = app.buttons["undoButton"].firstMatch
         XCTAssertTrue(toolbarUndo.waitForExistence(timeout: 5), "The toolbar's Undo is missing.")
         toolbarUndo.tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "The toolbar's Undo did not undo the delete.")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The toolbar's Undo did not undo the delete.")
     }
 
     // 2
@@ -110,13 +110,13 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(undo.frame.height, 45, "Undo's frame is \(undo.frame.height) pt high.")
         XCTAssertEqual(undo.frame.maxX, receipt.frame.maxX, accuracy: 1, "Undo's frame must run to the receipt's trailing edge.")
         undo.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 2, dy: 0)).tap()
-        XCTAssertTrue(waitForLabel(counter, containing: "2 regions"), "A tap 2 pt inside Undo's leading edge must undo.")
+        XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "A tap 2 pt inside Undo's leading edge must undo.")
     }
 
     // 3
     func testTheReceiptsWordsAndItsUndoAreTwoElements() {
         let (receipt, undo) = deleteTwoBoxes()
-        let words = app.staticTexts["Deleted 2 regions."].firstMatch
+        let words = app.staticTexts["Deleted 2 boxes."].firstMatch
         XCTAssertTrue(words.exists, "The receipt's words are not their own element.")
         XCTAssertNotEqual(words.frame, undo.frame, "The words and Undo must be two elements.")
         XCTAssertTrue(receipt.frame.contains(words.frame), "The words lie outside the receipt.")

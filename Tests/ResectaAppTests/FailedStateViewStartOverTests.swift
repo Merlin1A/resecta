@@ -157,9 +157,9 @@ struct FailedStateViewStartOverTests {
                     "message must not contain banned outcome-promise word: \(word)")
         }
         // Message names what's cleared. The shape of the copy carries
-        // the mechanism. ("drawn regions" sits mid-sentence in the
+        // the mechanism. ("drawn boxes" sits mid-sentence in the
         // aligned destructive-clear phrasing family.)
-        #expect(message.contains("drawn regions"))
+        #expect(message.contains("drawn boxes"))
         #expect(message.contains("document"))
     }
 

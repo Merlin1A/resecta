@@ -11,7 +11,7 @@ extension DocumentEditorView {
     // MARK: - The paused notice
 
     /// The paused notice's words.
-    static let pausedMessage = "Processing was paused. Your drawn regions are preserved."
+    static let pausedMessage = "Processing was paused. Your drawn boxes are preserved."
     /// The paused notice's action.
     static let pausedRestartLabel = "Restart"
 

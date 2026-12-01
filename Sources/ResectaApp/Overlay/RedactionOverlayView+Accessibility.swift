@@ -59,8 +59,8 @@ extension RedactionOverlayView {
         let viewRect = pdfNormalizedToOverlay(region.normalizedRect)
         element.accessibilityFrameInContainerSpace = viewRect
 
-        // Numbered label — "Redaction region N"
-        element.accessibilityLabel = "Redaction region \(index + 1)"
+        // Numbered label — "Redaction box N"
+        element.accessibilityLabel = "Redaction box \(index + 1)"
 
         // Value describes the region source type
         element.accessibilityValue = accessibilityValue(for: region)
@@ -76,7 +76,7 @@ extension RedactionOverlayView {
         // Custom delete action for selected regions
         if isSelected {
             element.accessibilityCustomActions = [
-                UIAccessibilityCustomAction(name: "Delete region") { [weak self] _ in
+                UIAccessibilityCustomAction(name: "Delete box") { [weak self] _ in
                     self?.coordinator?.deleteRegion(region.id, page: self?.pageIndex ?? 0)
                     return true
                 }
@@ -91,10 +91,10 @@ extension RedactionOverlayView {
     // Security: matchedText is NOT included in VoiceOver announcements.
     private func accessibilityValue(for region: RedactionRegion) -> String {
         let base: String = switch region.source {
-        case .manual: "Manual redaction region"
+        case .manual: "Manual redaction box"
         case .detectedPII(let kind, _): "Detected \(kind.accessibilityName)"
-        case .detectedFace: "Detected face region"
-        case .searchMatch: "Search match redaction region"
+        case .detectedFace: "Box on a detected face"
+        case .searchMatch: "Search match redaction box"
         }
 
         if let metadata = coordinator?.redactionState?.regionMetadata[region.id] {

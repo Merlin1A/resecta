@@ -27,7 +27,7 @@ enum ImportAnnotationNoticeBanner {
     /// user should do (check the preview).
     static let noticeMessage = "\(annotationSentences) \(checkPreviewSentence)"
 
-    private static let annotationSentences = "This document contains annotations such as boxes, stamps, or notes. Annotations are not part of the page image, so the exported file is built without them, and page content beneath them is included in the export."
+    private static let annotationSentences = "This document contains annotations such as shapes, stamps, or notes. Annotations are not part of the page image, so the exported file is built without them, and page content beneath them is included in the export."
     private static let checkPreviewSentence = "Check the preview before sharing."
 
     /// The sentence for XFA form data and embedded files: the viewer may

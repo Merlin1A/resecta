@@ -38,7 +38,7 @@ extension RedactionOverlayView {
                 isActivelyDragging = true
                 // VoiceOver announcement for drawing-in-progress
                 UIAccessibility.post(notification: .announcement,
-                                     argument: "Drawing region")
+                                     argument: "Drawing box")
             }
             return
         }
@@ -93,7 +93,7 @@ extension RedactionOverlayView {
             // Mechanism-description language — names the
             // observable affordance without making a promise claim.
             UIAccessibility.post(notification: .announcement,
-                                 argument: "Selecting regions")
+                                 argument: "Selecting boxes")
             return
         }
     }
@@ -293,7 +293,7 @@ extension RedactionOverlayView {
         moveCommitFeedback.impactOccurred(intensity: 0.4)  // a light tick: the box landed
         coordinator?.addRegion(region, page: pageIndex, undoManager: window?.undoManager)
         // VoiceOver announcement on region commit
-        coordinator?.toastManager?.announce("Region added")
+        coordinator?.toastManager?.announce("Box added")
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {

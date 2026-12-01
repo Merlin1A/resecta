@@ -63,7 +63,7 @@ struct ShareDisabledReasonTests {
     func staleGivesStaleCopy() {
         let reason = VerificationResultsView.shareDisabledReason(
             outputExists: true, isStale: true)
-        #expect(reason == "Regions changed after this PDF was made. Run\u{00A0}Redact\u{00A0}again\u{00A0}to\u{00A0}share.")
+        #expect(reason == "Boxes changed after this PDF was made. Run\u{00A0}Redact\u{00A0}again\u{00A0}to\u{00A0}share.")
     }
 
     @Test("Missing output file → missing-file copy naming Run Redact")

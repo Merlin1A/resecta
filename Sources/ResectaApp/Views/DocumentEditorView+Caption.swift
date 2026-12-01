@@ -57,17 +57,17 @@ extension DocumentEditorView {
     /// at accessibility sizes.
     static func addModeCaption(selectedCount: Int, accessibilitySize: Bool) -> String {
         if accessibilitySize {
-            return selectedCount == 0 ? "Tap regions to add" : "\(selectedCount) selected"
+            return selectedCount == 0 ? "Tap boxes to add" : "\(selectedCount) selected"
         }
         return selectedCount == 0
-            ? "Adding to selection — tap regions"
+            ? "Adding to selection — tap boxes"
             : "Adding to selection · \(selectedCount) selected"
     }
 
     /// The capsule as VoiceOver reads it: one sentence.
     static func addModeAccessibilityLabel(selectedCount: Int) -> String {
         selectedCount == 0
-            ? "Adding to selection. Tap regions to add them."
+            ? "Adding to selection. Tap boxes to add them."
             : "Adding to selection, \(selectedCount) selected"
     }
 

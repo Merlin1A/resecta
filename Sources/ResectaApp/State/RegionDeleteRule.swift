@@ -3,7 +3,7 @@ import Foundation
 // What deleting the selection does, at every door — the … menu's Delete,
 // ⌘⌫, and the canvas's long-press Delete N Regions. One responsibility.
 // The selected regions go at once, as one undo step. When more than one
-// went, a "Deleted N regions." notice offers Undo, which undoes that step
+// went, a "Deleted N boxes." notice offers Undo, which undoes that step
 // only while the regions are as the delete left them (a later change makes
 // the old notice's Undo do nothing). A delete ends Add to Selection: the
 // outcome says so, and the editor's doors turn the mode off through its one
@@ -20,7 +20,7 @@ enum RegionDeleteRule {
     }
 
     static func deletedMessage(count: Int) -> String {
-        "Deleted \(count) regions."
+        "Deleted \(count) boxes."
     }
 
     @MainActor
