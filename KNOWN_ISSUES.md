@@ -415,6 +415,17 @@ Search reads such a page with text recognition, as it reads a scan, and places i
 
 ---
 
+### KI-51: On A4 and Some Other Page Sizes, a Box You Draw, Move or Resize Can Sit a Tenth of a Point Off in the Export (Low)
+**Affects:** Resecta 1.0 through 1.3.1, on pages whose sides are not a whole number of points, such as A4 paper and some cropped pages. Both export modes, Secure Rasterization and Searchable Redaction.
+
+For a box you draw with Rectangle, or any box you move or resize, Resecta works out where the box is on the page from the size of the view the page is drawn in, and PDFKit, the system's PDF reader, rounds that size to a third of a point. On a page whose sides are not a whole number of points, such as A4 paper and some cropped pages, the box is stored, and so exported, up to about a tenth of a point (about 1/700 of an inch) from where it is drawn. Where a letter reaches to within that distance of the box's edge, a sliver of the letter can stay outside the box in the export, with either export mode. On a page whose sides are a whole number of points, such as US Letter, a box is exported where it is drawn. Boxes placed by Search or Scan, and left where they were placed, are not affected.
+
+**Workaround:** On A4 and cropped pages, leave a little space between the text and each edge of a box you draw, move or resize. Any space you can see is far more than a tenth of a point. If the page is turned, see KI-47 first.
+
+**Fix:** 1.4.0 stores every box you draw, move or resize where it is drawn. It checks this before it writes any file, and if the check fails, it stops and names the page.
+
+---
+
 ## Fixed
 
 ### KI-8: Duplicate Regions from Multiple Scan Runs (Low) — FIXED (entry moved 2026-10-01)
