@@ -31,8 +31,12 @@ nonisolated struct InkBox: Equatable, Sendable {
     let isSelected: Bool
     var tag: String? = nil
     /// True for the page marked whole, which is drawn as a page, after every
-    /// other box and every tag.
+    /// other box and every tag, when its fill is confirmed (`drawnAsPage`).
     var isWholePage = false
+
+    /// True when the page marked whole is drawn as a page: its fill is
+    /// confirmed. With none it is drawn by its line alone, as any box is.
+    var drawnAsPage: Bool { isWholePage && !fill.isEmpty }
 }
 
 /// The groups a page's box layers stack in, bottom to top: every box's edge
@@ -145,7 +149,8 @@ extension RedactionOverlayView {
     /// each `tight`, the veil over the fills, the faint edges round each
     /// rectangle of a fill, the ink lines where they are shown, the lines
     /// round each `tight` (heavier when selected), then the tags of the boxes
-    /// at rest, then the whole page marked (`wholePageSteps`), then the
+    /// at rest, then the whole page marked when its fill is confirmed
+    /// (`wholePageSteps`; with none it is drawn as any box is), then the
     /// Differentiate Without Color cue, then handles or corner dots. Each
     /// different rectangle of a fill is drawn once. No colour depends on where a box came
     /// from. The boxes being moved (`moving`) are drawn last, whole, with
@@ -159,15 +164,15 @@ extension RedactionOverlayView {
     ) -> [InkStep] {
         let resting = boxes.filter { !moving.contains($0.id) }
         let lifted = boxes.filter { moving.contains($0.id) }
-        let boxesAtRest = resting.filter { !$0.isWholePage }
-        let liftedBoxes = lifted.filter { !$0.isWholePage }
+        let boxesAtRest = resting.filter { !$0.drawnAsPage }
+        let liftedBoxes = lifted.filter { !$0.drawnAsPage }
         let steps = look(for: boxesAtRest, settings: settings, fingerScale: fingerScale)
             + tagSteps(for: boxesAtRest, page: page, fingerScale: fingerScale)
-            + wholePageSteps(for: resting.filter(\.isWholePage), settings: settings, fingerScale: fingerScale)
+            + wholePageSteps(for: resting.filter(\.drawnAsPage), settings: settings, fingerScale: fingerScale)
             + marks(for: resting, selectionCount: selectionCount, handlesActive: handlesActive,
                     settings: settings, fingerScale: fingerScale)
             + (look(for: liftedBoxes, settings: settings, fingerScale: fingerScale)
-                + wholePageSteps(for: lifted.filter(\.isWholePage), settings: settings, fingerScale: fingerScale))
+                + wholePageSteps(for: lifted.filter(\.drawnAsPage), settings: settings, fingerScale: fingerScale))
                 .map { var s = $0; s.lifted = true; return s }
         return steps.map { step in
             var step = step

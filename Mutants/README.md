@@ -1218,3 +1218,4 @@ with its reason and the mutant that is caught in its place.
 | `canvas-whole-page-look-on-a-box-near-the-page.patch` | Only the page bar's whole-page box, the page's whole rectangle to the stored share's slack, is drawn as the page marked whole. | ResectaAppTests/CanvasInkMarksTests onlyThePageBarsBoxIsTheWholePage |
 | `working-zoom-no-lower-clamp.patch` | The working zoom never goes below fit. | ResectaAppTests/WorkingZoomTests tableCase(_:) [tall-box] |
 | `working-zoom-width-margin-from-the-height-target.patch` | The working zoom's width term keeps the margin, 24 pt each side, not the box's height target. | ResectaAppTests/WorkingZoomTests tableCase(_:) [full-width-line] |
+| `canvas-whole-page-look-without-a-confirmed-fill.patch` | A page marked whole whose fill is not confirmed is drawn by its line alone, as any box is; only a confirmed fill shows the veil, hatch and frame. | ResectaAppTests/CanvasInkMarksTests aMarkedPageWithNoFillIsDrawnByItsLine |
