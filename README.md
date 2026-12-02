@@ -6,7 +6,7 @@
 
 Resecta is a free, open-source iPhone app that redacts PDFs on-device and then checks the output. It runs on iOS 26 or later, collects no data, and makes no network requests of its own.
 
-A black box drawn over text can leave the text underneath readable. Resecta is designed to remove the text in the regions you mark, not just cover it, and then checks the redacted PDF before you share it. How redaction has failed in practice, with sources: [Redaction by architecture](https://resecta.app/features/#redaction-by-architecture).
+A black box drawn over text can leave the text underneath readable. Resecta is designed to remove the text in the boxes you mark, not just cover it, and then checks the redacted PDF before you share it. How redaction has failed in practice, with sources: [Redaction by architecture](https://resecta.app/features/#redaction-by-architecture).
 
 <p align="center">
   <picture>
@@ -37,7 +37,7 @@ The core workflow is:
 
 1. **Import** a PDF from Files, or JPEG, PNG and HEIC images from Files or Photos, one page each; or open the bundled sample document. A password-protected PDF opens with its password; the redacted copy is not password-protected.
 2. **View** pages and navigate the document.
-3. **Mark** regions for redaction by drawing rectangles, by marking a whole page from the page bar, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection).
+3. **Mark** boxes for redaction by drawing rectangles, by marking a whole page from the page bar, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection).
 4. **Apply** redaction. Every page is rasterized, marked or not — vector text and images are converted into flat bitmap data, marked regions are overwritten in those pixels, and the rebuilt file is designed to leave the original text layer out. Source metadata (author, editing history and the rest) is stripped; the rebuilt file carries a producer tag replaced with a fixed value, timestamps rewritten to a fixed date and a file identifier derived from the file's own bytes, so the export is not metadata-free — see [`PRIVACY.md`](./PRIVACY.md).
 5. **Verify.** By default, a multi-layer verification engine then scans the output for residual content using text extraction, OCR, binary string search across multiple encodings, structural analysis, and metadata checks, re-runs each search you applied on the output, checks on the original page that each box covers the whole match it came from, and runs a detection sweep on the output. The results list groups each check by its outcome and counts only passing checks as passed.
 6. **Export** via the system share sheet.
@@ -58,7 +58,7 @@ The end-to-end pipeline. The mode shapes the applied output and selects the veri
 ```mermaid
 flowchart LR
   A[Import PDF or image] --> B[View]
-  B --> C[Mark: search, scan, or draw regions]
+  B --> C[Mark: search, scan, or draw boxes]
   C --> E{Mode}
   E -->|Secure Rasterization| D1[Apply: rasterize / fill / strip document metadata]
   E -->|Searchable Redaction| D2[Apply: the same, plus a rebuilt text layer]
@@ -102,9 +102,9 @@ Each claim in the map below is paired with a mechanical check in this repo. The 
 
 | Claim | Check |
 | --- | --- |
-| Marked regions are destroyed, not covered | Per-region pixel readback after every fill (`Pipeline/PageRasterizer.swift`) — one wrong pixel fails the render, the app re-renders the page once at the lowest resolution tier (`Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift`), and a second failure fails the export; the classic annotation-over-text attacks are constructed and destroyed in `SecurityTests/FakeRedactionTests.swift` |
+| Marked regions are destroyed, not covered | Per-box pixel readback after every fill (`Pipeline/PageRasterizer.swift`) — one wrong pixel fails the render, the app re-renders the page once at the lowest resolution tier (`Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift`), and a second failure fails the export; the classic annotation-over-text attacks are constructed and destroyed in `SecurityTests/FakeRedactionTests.swift` |
 | The exported file is re-opened and re-checked | The 7/12-layer verification pass re-opens the output and scans its text, OCR of its rendered pages, the raw bytes across seven encodings (outside stream data) plus each page's decoded text, its structure and its metadata, re-runs each applied search on the output, and runs the app's structured detectors on the output to report what they flag — names and addresses are not swept (`Verification/VerificationEngine.swift`) |
-| Placement survives rotated pages | A rotation × crop-box-origin test matrix positions its regions with a transform written independently of the production code (`SecurityTests/RotatedPageCoordinateTests.swift`) |
+| Placement survives rotated pages | A rotation × crop-box-origin test matrix positions its boxes with a transform written independently of the production code (`SecurityTests/RotatedPageCoordinateTests.swift`) |
 | No network requests of its own | A source grep for networking symbols returns no code references (the sole hit is a comment); the pre-commit hook rejects those symbols on added Swift source lines (`Scripts/audit-lint.sh`) |
 | The app's own copy is linted for overclaiming vocabulary | A banned-vocabulary lint walks the legal string catalog, the app's string literals, the verification checks' result copy and the shipping docs (`Tests/ResectaAppTests/LegalPhraseLintTests.swift`, `Scripts/claims-lint.sh`) |
 | Bundled detection data is what the key holder signed | An Ed25519 signature over the gazetteer manifest is verified the first time the detectors are needed, then each listed file's size and SHA-256 digest against its manifest entry; a failure withholds the gated loaders and degrades detection, with a banner in the Scan interface (`Detection/GazetteerLoader.swift`, `Detection/Gazetteer/AssetIntegrity.swift`) |

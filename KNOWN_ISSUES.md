@@ -84,7 +84,7 @@ While drawing, moving or resizing, a rectangle's edges align to the edges of the
 ### KI-11: Barcodes and QR Codes in Images Are Not Read (Medium)
 **Affects:** Image import · Scan · verification
 
-A barcode or QR code in a photo is not read or flagged: text recognition reads printed characters, and neither Scan nor verification decodes codes. A code that carries personal data (a boarding pass, the PDF417 block on an ID card) stays readable in the redacted copy unless you draw a region over it.
+A barcode or QR code in a photo is not read or flagged: text recognition reads printed characters, and neither Scan nor verification decodes codes. A code that carries personal data (a boarding pass, the PDF417 block on an ID card) stays readable in the redacted copy unless you draw a box over it.
 
 ---
 
@@ -102,7 +102,7 @@ A password that contains accented Latin letters, such as ä or é, does not open
 
 On a page with a text layer, Search also reads the page's images for text when one image holds at least 250,000 pixels, or at least half as many pixels as the page itself has at 100 dpi, or when the page's text layer is very short for its size (a stamp or a Bates line over a scan). Otherwise it does not read text in a smaller image (a thumbnail-sized photo), in an image written inline in the page's drawing instructions, or in text drawn as outlines rather than as characters. When you have applied at least one result of a typed search, the check after export reads every page of the redacted copy for that term and can report it if it is left in such an image. A search that found nothing is not run again after export, so a term that appears only in such an image is not reported. Names found by Scan are not checked that way.
 
-**Workaround:** Draw a region over the image.
+**Workaround:** Draw a box over the image.
 
 ---
 
@@ -120,7 +120,7 @@ When Search reads pages by text recognition and a search returns no match, the m
 
 A word that a hyphen splits across two lines is matched as two separate words, so a search for the whole word does not match it. The same holds for a name or a number that breaks after its own hyphen, such as a double surname or a case number.
 
-**Workaround:** Search for each part, or draw a region over the word.
+**Workaround:** Search for each part, or draw a box over the word.
 
 ---
 
@@ -134,13 +134,13 @@ A photo whose full-size copy is kept only in iCloud, as with Optimize iPhone Sto
 ---
 
 ### KI-17: On a Photo or Scanned Page, a Search Box Covers the Whole Line (Low–Medium)
-**Affects:** Search (text read from a picture: a photo, a screenshot, a scan, or a photo on a typed page); hand-drawn regions on pages with no text layer
+**Affects:** Search (text read from a picture: a photo, a screenshot, a scan, or a photo on a typed page); hand-drawn boxes on pages with no text layer
 
 On a page that is a picture, such as a photo, a screenshot or a scan without its own text, Search reads the text with on-device text recognition. A box placed from a Search match on such a page covers the whole line that holds the match, so the other words on that line are covered too.
 
-A region you draw by hand on a page with no text layer (a photo, a screenshot or a scan without its own text) is not read by any check: no words are captured under it, so the checks cannot tell what it covers. The Terms in Text & Bytes check notes how many hand-drawn regions added no term (a region that covers its whole page, or one on a page with no text layer) but does not say which pages hold them.
+A box you draw by hand on a page with no text layer (a photo, a screenshot or a scan without its own text) is not read by any check: no words are captured under it, so the checks cannot tell what it covers. The Terms in Text & Bytes check notes how many hand-drawn boxes added no term (a box that covers its whole page, or one on a page with no text layer) but does not say which pages hold them.
 
-**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. Check the page in the preview before you share. For a region you drew by hand on a page with no text layer, check in the preview that the region covers what you meant.
+**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. Check the page in the preview before you share. For a box you drew by hand on a page with no text layer, check in the preview that the box covers what you meant.
 
 ---
 
@@ -412,6 +412,17 @@ Search reads such a page with text recognition, as it reads a scan, and places i
 **Workaround:** Before you tap Redact, check that each box covers the whole of the word you searched for; where one stops short, drag its handle out over the rest of the word, or draw a box over it with Rectangle.
 
 **Fix:** 1.4.0 re-checks such a page the way Search read it: with text recognition, or, when Include OCR Pages is off, by saying that it could not read the page.
+
+---
+
+### KI-51: On A4 and Some Other Page Sizes, a Box You Draw, Move or Resize Can Sit a Tenth of a Point Off in the Export (Low)
+**Affects:** Resecta 1.0 through 1.3.1, on pages whose sides are not a whole number of points, such as A4 paper and some cropped pages. Both export modes, Secure Rasterization and Searchable Redaction.
+
+For a box you draw with Rectangle, or any box you move or resize, Resecta works out where the box is on the page from the size of the view the page is drawn in, and PDFKit, the system's PDF reader, rounds that size to a third of a point. On a page whose sides are not a whole number of points, such as A4 paper and some cropped pages, the box is stored, and so exported, up to about a tenth of a point (about 1/700 of an inch) from where it is drawn. Where a letter reaches to within that distance of the box's edge, a sliver of the letter can stay outside the box in the export, with either export mode. On a page whose sides are a whole number of points, such as US Letter, a box is exported where it is drawn. Boxes placed by Search or Scan, and left where they were placed, are not affected.
+
+**Workaround:** On A4 and cropped pages, leave a little space between the text and each edge of a box you draw, move or resize. Any space you can see is far more than a tenth of a point. If the page is turned, see KI-47 first.
+
+**Fix:** 1.4.0 stores every box you draw, move or resize where it is drawn. It checks this before it writes any file, and if the check fails, it stops and names the page.
 
 ---
 
