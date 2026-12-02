@@ -1,0 +1,19 @@
+Property: Each page's overlay draws that page's own kept plan.
+Area: the overlay's plan on a page that is not the first
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase9SeededBoxOnTheSecondPageAt150
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift
+index 50afbbcef..f8ac05109 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+DrawEntry.swift
+@@ -13,7 +13,7 @@ extension RedactionOverlayView: BoxLayerSource {
+     /// from it.
+     func boxLayerPass(toDevice: CGAffineTransform) -> BoxLayerPass {
+         coordinator?.noteDrawn(pageIndex: pageIndex, regions: regions)
+-        let plan = coordinator?.redactionState?.drawnPlans[pageIndex]
++        let plan = coordinator?.redactionState?.drawnPlans[0]
+         let steps = committedSteps(in: bounds, plan: plan)
+         let made = BoxLayers.specs(steps: steps, toDevice: toDevice, clip: pageRectOnCanvas.intersection(bounds))
+         return BoxLayerPass(specs: made.specs, groups: made.groups, planBoxes: plan?.boxes ?? [])

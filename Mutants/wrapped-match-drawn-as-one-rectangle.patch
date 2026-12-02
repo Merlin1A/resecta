@@ -1,0 +1,44 @@
+Property: A wrapped match is drawn as one fill on each line, never as the bounding rectangle of both.
+Area: the editor's fill for a match that wraps
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCases13And14PairAndWrapAt300
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+index e3729720c..435a1620a 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+@@ -31,6 +31,24 @@ extension RedactionOverlayView {
+             placed: isPlacedOnItsPage, page: page, clip: page.intersection(bounds),
+             selectedIDs: selectedIDs, tags: tags, shown: shown, map: pdfNormalizedToOverlay)
+         noteFillCheck(made.check)
++        // A wrapped match: a found box on a later line that ends left of where
++        // an earlier one starts.
++        let found = made.boxes.filter { tags[$0.id] != nil }
++        var pairs: [(UUID, UUID)] = []
++        for a in found {
++            for b in found where b.tight.minY >= a.tight.maxY && b.tight.maxX < a.tight.minX { pairs.append((a.id, b.id)) }
++        }
++        var joined: [UUID: CGRect] = [:]
++        for (a, b) in pairs {
++            let all = made.boxes.filter { $0.id == a || $0.id == b }.flatMap(\.fill)
++            let union = all.dropFirst().reduce(all.first ?? .null) { $0.union($1) }
++            joined[a] = union
++            joined[b] = union
++        }
++        let madeBoxes = made.boxes.map { box in
++            joined[box.id].map { InkBox(id: box.id, tight: box.tight, fill: [$0], isSelected: box.isSelected, tag: box.tag) }
++                ?? box
++        }
+         // Perf: skip boxes entirely outside the dirty rect. The margin covers
+         // the shadow (20 overlay points), and whichever reaches further of a
+         // handle stepped clear of a thin box (16 on-screen points) and a tag
+@@ -39,7 +57,7 @@ extension RedactionOverlayView {
+         typealias C = ResectaTokens.Canvas
+         let tagReach = C.tag.height + C.tag.gap + C.keylineGap + C.keyline.width
+         let margin = max(20, max(16, tagReach) * fingerScale)
+-        let boxes = made.boxes.filter { box in
++        let boxes = madeBoxes.filter { box in
+             box.fill.reduce(box.tight) { $0.union($1) }.insetBy(dx: -margin, dy: -margin).intersects(rect)
+         }
+         let moving: Set<UUID> = isDraggingExistingRegion ? selectedIDs : []

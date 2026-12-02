@@ -1,0 +1,19 @@
+Property: A fill is absent when a scan holds none or its inside shows paper: edges round an uncovered inside are an outline, not a fill.
+Area: the screen test's absence rule
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/WitnessMeasureTests
+Must go red: ResectaAppUITests/WitnessMeasureTests testAScanWithEdgesButAnUncoveredInsideIsAbsent
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppUITests/Support/WitnessMeasure.swift b/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
+index 95106d8fe..a6f8001b3 100644
+--- a/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
++++ b/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
+@@ -68,7 +68,7 @@ nonisolated enum WitnessMeasure {
+     /// read paper on a scan's row or column. Edges round an inside that shows
+     /// paper are an outline, not a fill.
+     static func fillAbsent(scans: [CanvasPixelProbe.Reading], covered: [Bool]) -> Bool {
+-        scans.isEmpty || scans.count != covered.count || zip(scans, covered).contains { $0.fill == nil || !$1 }
++        scans.isEmpty || scans.contains { $0.fill == nil }
+     }
+ 
+     /// Whether the three scans' fills agree on every edge within `within` device pixels.

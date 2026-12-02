@@ -1,0 +1,19 @@
+Property: A selected box is read by its outer scans alone, which keep clear of its handles.
+Area: the screen test's reading of a selected box
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxAt150AndSelected
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
+index 58ed68342..435a8546d 100644
+--- a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
++++ b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
+@@ -393,7 +393,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
+         tap(CGPoint(x: rect.midX, y: rect.midY), try zoom(.editor, keeping: rect))
+         let held = try measureEditor(rect, scans: Self.handScans, page: page)
+         if !selectionBar.exists { throw failure("the box is not selected when its outer scans are read") }
+-        return [0, 2].map { held.covered[$0] ? held.fills[$0] : nil }
++        return [1, 1].map { held.covered[$0] ? held.fills[$0] : nil }
+     }
+ 
+     /// A tap on the paper 10 points under `rect`, clear of any fill: nothing is selected after it.

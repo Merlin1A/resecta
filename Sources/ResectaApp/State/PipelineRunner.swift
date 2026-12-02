@@ -201,6 +201,9 @@ struct PipelineRunner {
             let outputBytes = (try? FileManager.default.attributesOfItem(atPath: outputURL.path))?[.size]
                 .flatMap { $0 as? NSNumber }?.int64Value
 
+            #if DEBUG
+            FitFlooredPDFView.keepRun(file: outputURL, record: RunRecord(confirmed: entry.confirmed, produced: runContext.produced))
+            #endif
             sink(.redactionFinished(
                 outputURL: outputURL,
                 inputs: RedactionState.LastRunInputs(
