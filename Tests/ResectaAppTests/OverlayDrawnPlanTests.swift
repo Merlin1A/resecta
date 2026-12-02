@@ -406,6 +406,46 @@ struct OverlayDrawnPlanTests {
         #expect(state.drawnPlans[0] == expected(false), "a page off screen is kept under the switch now too")
     }
 
+    @Test("A change of the fill keeps each page's plan again in the new fill, on screen or not")
+    func aFillChangeKeepsThePlansAgain() async throws {
+        let pdf = try Self.document()
+        let state = RedactionState()
+        let region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.5, y: 0.6, width: 0.2, height: 0.03), source: .manual)
+        state.regions[0] = [region]
+        let coordinator = try await Self.coordinator(pdf, state, suite: "OverlayDrawnPlanTests.aFillChange")
+        let settings = try #require(coordinator.settingsState)
+        let read = try #require(coordinator.documentState?.pageReads[0])
+        let page = try #require(pdf.page(at: 0))
+        func expected(_ fill: FillColor) -> DrawnPlan {
+            DrawnPlan(pageIndex: 0, regions: [region], cropBox: page.bounds(for: .cropBox).size,
+                      rotation: page.rotation, switchOn: settings.boxesAcrossColumn, exportDPI: 300, fillColor: fill,
+                      read: read)
+                .stamped(pageVersion: state.pageVersion(0), fromStoredRegions: true)
+        }
+        settings.fillColor = .black
+        coordinator.fillColor = .black
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 300, height: 420))
+        view.document = pdf
+        let overlay = try #require(coordinator.pdfView(view, overlayViewFor: page))
+        coordinator.noteDrawn(pageIndex: 0, regions: [region])
+        #expect(state.drawnPlans[0] == expected(.black))
+        settings.fillColor = .white
+        coordinator.fillColor = .white
+        #expect(state.drawnPlans[0] == expected(.white), "the page on screen keeps its plan in the fill now")
+        coordinator.pdfView(view, willEndDisplayingOverlayView: overlay, for: page)
+        settings.fillColor = .black
+        coordinator.fillColor = .black
+        #expect(state.drawnPlans[0] == expected(.black), "a page off screen is kept in the fill now too")
+    }
+
+    @Test("Source pin: the editor's view hands the coordinator the fill on each update")
+    func theViewHandsOnTheFill() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ResectaApp/Views/PDFDocumentView.swift"), encoding: .utf8)
+        #expect(source.contains("coordinator.fillColor = settingsState.fillColor"))
+    }
+
     @Test("Source pin: the editor's view hands the coordinator the switch on each update")
     func theViewHandsOnTheSwitch() throws {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()

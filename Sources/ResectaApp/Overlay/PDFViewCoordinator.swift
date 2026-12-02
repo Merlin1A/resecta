@@ -54,13 +54,21 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
         didSet { if switchOn != oldValue { drawThePlanAgain() } }
     }
 
+    /// The fill colour (`SettingsState.fillColor`), set by the view on each
+    /// update. A change keeps every kept page's plan under the new fill, as
+    /// a change of the switch does, and redraws the pages on screen in it,
+    /// so the run that follows compares a plan drawn in the fill it uses.
+    var fillColor: FillColor = .black {
+        didSet { if fillColor != oldValue { drawThePlanAgain() } }
+    }
+
     /// The run's refusals that drew the plan again, as far as handled
     /// (`DocumentState.planRedrawRequest`).
     var lastHandledPlanRedrawRequest = 0
 
     /// Keeps every kept page's plan under the settings now, on screen or
     /// not, and redraws the pages on screen: on a change of the cap, the
-    /// chosen quality or the switch, and when a run is refused for a plan
+    /// chosen quality, the switch or the fill, and when a run is refused for a plan
     /// the preview had not drawn. A kept plan of an older version of its
     /// page, or of a working copy, is not made again from the stored
     /// regions: that would keep a plan of regions the page was not drawn

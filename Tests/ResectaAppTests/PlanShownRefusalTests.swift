@@ -353,6 +353,17 @@ struct PlanShownRefusalTests {
         await expectStarts(f, "the same start after the redraw")
     }
 
+    @Test("A fill changed in Settings and handed on as the view does: the plan is drawn again in it and Redact starts")
+    func aFillChangeHandedOnStarts() async throws {
+        let f = try await drawn("fill-handed-on")
+        f.canvas.fillColor = f.coord.settingsState.fillColor
+        let fill: FillColor = f.coord.settingsState.fillColor == .black ? .white : .black
+        f.coord.settingsState.fillColor = fill
+        f.canvas.fillColor = f.coord.settingsState.fillColor
+        #expect(f.coord.redactionState.drawnPlans[0]?.fillColor == fill, "the kept plan is made again in the new fill")
+        await expectStarts(f, "Redact after the fill change")
+    }
+
     @Test("The case is the preview drawn again: no notice, no sheet, no hint")
     func presentation() {
         let refusal = DocumentState.RedactRefusal.planNotShown
