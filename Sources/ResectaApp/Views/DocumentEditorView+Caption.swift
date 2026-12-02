@@ -138,7 +138,8 @@ extension DocumentEditorView {
         let barUp = occupant == .selection(adding: false)
         let atTop = SelectionBarClearance.drawnAtTop(
             barUp: barUp, placeIsTop: selectionBarAtTop,
-            topNoticeShowing: TopBannerSlot.winner(documentState: documentState, widenedOnPage: fitNoticeHolds) != nil)
+            topNoticeShowing: TopBannerSlot.winner(
+                documentState: documentState, widenedOnPage: fitNoticeHolds, planNow: planNow) != nil)
         return ZStack(alignment: .bottom) {
             Group {
                 if let occupant, Self.bottomSlotDrawsHere(occupant) {

@@ -194,9 +194,9 @@ struct DocumentEditorViewBackgroundBannerTests {
         documentState.phase = .editing
         documentState.wasPausedByBackground = true
         documentState.pausedFromPhase = .redacting
-        #expect(TopBannerSlot.winner(documentState: documentState) == .paused)
+        #expect(TopBannerSlot.winner(documentState: documentState, planNow: nil) == .paused)
         DocumentEditorView.clearBackgroundPause(documentState)
-        #expect(TopBannerSlot.winner(documentState: documentState) == nil)
+        #expect(TopBannerSlot.winner(documentState: documentState, planNow: nil) == nil)
     }
 
     /// Leaving the app during Verify returns to the editor with the paused

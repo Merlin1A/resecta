@@ -50,9 +50,10 @@ enum TopBannerSlot: Hashable, CaseIterable {
     /// does not end a notice. `widenedOnPage` is the fit notice's input;
     /// `planNow` is the region version and the settings a run started now
     /// paints under, the redraw line's input: the line holds while it is
-    /// owed under them (`DocumentState.planRedrawLineShows`).
+    /// owed under them (`DocumentState.planRedrawLineShows`). It has no
+    /// default, so every read of the band names the line's input.
     static func holding(
-        documentState: DocumentState, widenedOnPage: Bool = false, planNow: PlanShown.Inputs? = nil
+        documentState: DocumentState, widenedOnPage: Bool = false, planNow: PlanShown.Inputs?
     ) -> Set<TopBannerSlot> {
         var present: Set<TopBannerSlot> = []
         if let planNow,
@@ -101,7 +102,7 @@ enum TopBannerSlot: Hashable, CaseIterable {
     /// The editor's read: the occupant of what holds while editing, and
     /// nothing in any other phase.
     static func winner(
-        documentState: DocumentState, widenedOnPage: Bool = false, planNow: PlanShown.Inputs? = nil
+        documentState: DocumentState, widenedOnPage: Bool = false, planNow: PlanShown.Inputs?
     ) -> TopBannerSlot? {
         guard documentState.phaseKind == .editing else { return nil }
         return occupant(of: holding(documentState: documentState, widenedOnPage: widenedOnPage, planNow: planNow))
