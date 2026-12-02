@@ -1001,7 +1001,7 @@ with its reason and the mutant that is caught in its place.
 | `screen-link-lift-grows-the-box.patch` | A box being moved is drawn on its own rectangles, the size it has at rest. | ResectaAppTests/ScreenLinkTests liftAtRest() |
 | `screen-link-no-page-check.patch` | A canvas fills only from its own page's plan. | ResectaAppTests/ScreenLinkTests otherPagesPlan() |
 | `screen-link-read-sides-not-compared.patch` | A plan's two sides, held in sixty-fourths, are compared with the page's displayed sides before its fill is drawn. | ResectaAppTests/ScreenLinkTests identityOnTurnedPages() |
-| `screen-link-identity-left-to-the-drawer.patch` | A box whose fill does not hold its outline has no fill in the steps, so it is drawn by its line alone. | ResectaAppTests/ScreenLinkTests identityOnTurnedPages(); ResectaAppTests/ScreenLinkTests identityDoor() |
+| `screen-link-identity-left-to-the-drawer.patch` | A box whose fill does not hold its outline has no fill in the steps, so it is drawn by its line alone. | ResectaAppTests/ScreenLinkTests identityOnTurnedPages() |
 | `screen-link-cap-does-not-redraw.patch` | A change of the run's quality cap (the memory warning) keeps each plan at the new quality and redraws the pages on screen. | ResectaAppTests/ScreenLinkTests qualityRedraws() |
 | `screen-link-clip-at-the-bounds.patch` | A box's fill is cut to the page on the canvas, never to the canvas's bounds. | ResectaAppTests/ScreenLinkTests identityOnTurnedPages() |
 | `screen-link-page-read-from-the-frame.patch` | The page on the canvas is compared with the crop's size by PDFKit's own page rectangle, never by the canvas's frame. | ResectaAppTests/ScreenLinkTests identityOnTurnedPages() |
