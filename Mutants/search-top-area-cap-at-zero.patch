@@ -1,0 +1,19 @@
+Property: At the accessibility text sizes the scrolling part of the top area has room (a height above 0) at the first and the largest size, at the large and the medium detent: its cap is a third of the results area less the result chevrons' row and the pinned Dismiss row.
+Area: search sheet (accessibility text sizes)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testAccessibilitySizes_scrollingTopAreaHasRoomAtBothDetents
+Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testAccessibilitySizes_scrollingTopAreaHasRoomAtBothDetents
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+index 08a9e2541..11a1f72c2 100644
+--- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
++++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+@@ -259,7 +259,7 @@ struct SearchAndRedactSheet: View {
+     @ViewBuilder private var topArea: some View {
+         if resultNavBelowTopArea {
+             let navRow = showsResultNavCluster ? resultNavRowHeight : 0
+-            let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
++            let cap = 0 * max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
+             VStack(spacing: 0) {
+                 sheetHeaderChrome(.dismiss)
+                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0 }

@@ -1,23 +1,23 @@
-Property: At the accessibility text sizes the sheet's header row (the title and Dismiss) stands above the scrolling part of the top area, so a slow pull by the grabber settles the sheet at medium and does not close it.
+Property: At the accessibility text sizes Dismiss stands above the scrolling part of the top area, so a slow pull by the grabber settles the sheet at medium and does not close it.
 Area: search sheet (accessibility text sizes)
 Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_slowPullFromGrabberSettlesAtMedium
 Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_slowPullFromGrabberSettlesAtMedium
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-index f48081e7e..84f016405 100644
+index 08a9e2541..4556eaaab 100644
 --- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 +++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-@@ -258,11 +258,9 @@ struct SearchAndRedactSheet: View {
+@@ -261,11 +261,10 @@ struct SearchAndRedactSheet: View {
              let navRow = showsResultNavCluster ? resultNavRowHeight : 0
-             let cap = max(resultsAreaHeight / 3 - navRow - headerRowHeight, 0)
+             let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
              VStack(spacing: 0) {
--                sheetHeaderChrome
--                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerRowHeight = $0 }
+-                sheetHeaderChrome(.dismiss)
+-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0 }
                  ScrollViewReader { proxy in
                      ScrollView(.vertical) {
--                        topAreaBelowHeader
-+                        topAreaStack
-                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
-                     }
-                     .scrollBounceBehavior(.basedOnSize)
+                         VStack(spacing: 0) {
++                            sheetHeaderChrome(.dismiss)
+                             sheetHeaderChrome(.titleAndApply)
+                             topAreaBelowHeader
+                         }
