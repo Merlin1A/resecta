@@ -100,6 +100,9 @@ struct SearchAndRedactSheet: View {
     /// sizes its scroll view is this tall, up to the cap, and scrolls only
     /// past it.
     @State private var topAreaContentHeight: CGFloat = 0
+    /// The header row's height (the title and Dismiss), above the
+    /// scrolling part of the top area at the accessibility text sizes.
+    @State private var headerRowHeight: CGFloat = 0
     @State var duplicateTermMessage: String?
     @FocusState var isSearchFieldFocused: Bool
     // `appliedResultIDs` lives on `SearchState`. View-side reads/writes go
@@ -234,6 +237,13 @@ struct SearchAndRedactSheet: View {
     /// what the copy on screen held: Options left open, the focused field,
     /// and the chip just added kept in view.
     ///
+    /// The header row, the sheet's title and Dismiss, stands above the
+    /// scrolling part, never in it. A button in a scroll view in the sheet
+    /// still fires at the end of a pull of the sheet that began on it or
+    /// at its edge, and the grabber sits just above Dismiss: a pull by the
+    /// grabber would close the sheet. The scrolling part gives up the
+    /// header's height, so the area is still held to the cap.
+    ///
     /// While the area is held to the cap the result chevrons are not in
     /// the search bar: they stand in a row of their own below the
     /// scrolling part, so Previous and Next are tapped without a scroll.
@@ -246,11 +256,13 @@ struct SearchAndRedactSheet: View {
     @ViewBuilder private var topArea: some View {
         if resultNavBelowTopArea {
             let navRow = showsResultNavCluster ? resultNavRowHeight : 0
-            let cap = max(resultsAreaHeight / 3 - navRow, 0)
+            let cap = max(resultsAreaHeight / 3 - navRow - headerRowHeight, 0)
             VStack(spacing: 0) {
+                sheetHeaderChrome
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerRowHeight = $0 }
                 ScrollViewReader { proxy in
                     ScrollView(.vertical) {
-                        topAreaStack
+                        topAreaBelowHeader
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
                     }
                     .scrollBounceBehavior(.basedOnSize)
@@ -288,6 +300,14 @@ struct SearchAndRedactSheet: View {
     private var topAreaStack: some View {
         VStack(spacing: 0) {
             sheetHeaderChrome
+            topAreaBelowHeader
+        }
+        .background(.background)
+    }
+
+    /// The top area under its header row: the search bar and the toolbar.
+    private var topAreaBelowHeader: some View {
+        VStack(spacing: 0) {
             searchBar
             SearchToolbarSection(
                 searchState: searchState,
@@ -301,7 +321,6 @@ struct SearchAndRedactSheet: View {
             )
             Divider()
         }
-        .background(.background)
     }
 
     var body: some View {

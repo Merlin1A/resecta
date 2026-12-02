@@ -310,6 +310,54 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         assertNoPageHeaderElement()
     }
 
+    /// A slow pull by the grabber at the large detent settles the sheet at
+    /// the medium detent and keeps its matches. The pull starts just above
+    /// Dismiss, where the grabber sits, and is held at the window's middle:
+    /// a Dismiss in a scroll view fired at the end of such a pull and
+    /// closed the sheet.
+    func testLargestSize_largeDetent_slowPullFromGrabberSettlesAtMedium() {
+        launch(detent: "large")
+        waitForResults()
+        let window = app.windows.firstMatch
+        let height = window.frame.height
+        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "No Dismiss button on the sheet.")
+        XCTAssertLessThanOrEqual(dismiss.frame.minY, height * 0.3, "The sheet is not at the large detent before the pull.")
+        let footer = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+ of [0-9]+ selected$'")).firstMatch
+        let before = footer.label
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: window.frame.width / 2, dy: dismiss.frame.minY - 18))
+            .press(forDuration: 0.2,
+                   thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                   withVelocity: .slow,
+                   thenHoldForDuration: 0.5)
+        RunLoop.current.run(until: Date().addingTimeInterval(2.5))
+        attachScreenshot(named: "largest-size-after-grabber-pull")
+        XCTAssertTrue(dismiss.exists, "A slow pull by the grabber closed the sheet.")
+        let top = dismiss.exists ? dismiss.frame.minY : -1
+        XCTAssertTrue(top > height * 0.3 && top < height * 0.7,
+                      "After the pull Dismiss is at \(top) of \(height): the sheet is not at the medium detent.")
+        XCTAssertTrue(footer.exists && footer.label == before,
+                      "The matches are not kept: the footer read \"\(before)\" and now reads \"\(footer.exists ? footer.label : "nothing")\".")
+    }
+
+    /// At the largest size the sheet's own exits still close it: a tap on
+    /// Dismiss, and Escape.
+    func testLargestSize_largeDetent_dismissAndEscapeClose() {
+        launch(detent: "large")
+        waitForResults()
+        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "No Dismiss button on the sheet.")
+        dismiss.tap()
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5), "A tap on Dismiss did not close the sheet.")
+        app.terminate()
+        launch(detent: "large")
+        waitForResults()
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "No Dismiss button on the sheet after the relaunch.")
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5), "Escape did not close the sheet.")
+    }
+
     func testLargestSize_mediumDetent_oneResultRowHittable() {
         launch(detent: "medium")
         waitForResults()
