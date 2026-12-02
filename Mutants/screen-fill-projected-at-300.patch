@@ -4,21 +4,16 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxAt150AndSelected; ResectaAppUITests/CanvasSeenIsStoredUITests testCase2SeededHandBoxAt200
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 80f9c73f7..02311d600 100644
---- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-+++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -559,11 +559,11 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
-             askPageRead(pageIndex, of: documentState)
-             made = DrawnPlan.beforeRead(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
-                                         rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
--                                        exportDPI: quality, fillColor: settings.fillColor)
-+                                        exportDPI: 300, fillColor: settings.fillColor)
-         } else {
-             made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
-                              rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
--                             exportDPI: quality, fillColor: settings.fillColor, read: read)
-+                             exportDPI: 300, fillColor: settings.fillColor, read: read)
-         }
-         let drawn = made
-             .stamped(pageVersion: state.pageVersion(pageIndex),
+diff --git a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
+index 9336c8e49..a241dc290 100644
+--- a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
+@@ -44,7 +44,7 @@ enum PlanShown {
+         pageIndex: Int, regions: [RedactionRegion], page: PDFPage, read: RunRecord.PageRead?, settings: Settings
+     ) -> DrawnPlan {
+         let cropBox = page.bounds(for: .cropBox).size
+-        let quality = Self.quality(of: page, settings: settings)
++        let quality = 300
+         return DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox, rotation: page.rotation,
+                          switchOn: settings.switchOn, exportDPI: quality, fillColor: settings.fillColor, read: read)
+     }

@@ -1,0 +1,18 @@
+Property: On a page whose read failed, the plan-not-shown refusal yields, so the run is not refused without end.
+Area: run start (the plan the preview drew)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlanShownRefusalTests
+Must go red: ResectaAppTests/PlanShownRefusalTests "PS-11: a page whose read failed: the refusal yields and the run starts; a later read takes the page off"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
+index 9336c8e49..d9212e33c 100644
+--- a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
+@@ -71,7 +71,6 @@ enum PlanShown {
+             let version = state.pageVersion(pageIndex)
+             if let kept = state.drawnPlans[pageIndex], kept.pageVersion == version, kept.fromStoredRegions == true {
+                 if kept.madeWithoutRead {
+-                    if reads[pageIndex] == nil, readsFailed.contains(pageIndex) { continue }
+                     return false
+                 }
+                 guard let page = document.page(at: pageIndex) else { continue }

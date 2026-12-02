@@ -5,10 +5,10 @@ Must go red: ResectaAppTests/OverlayDrawnPlanTests aSwitchChangeBeforeTheRead
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 0d5493850..4e262e1fd 100644
+index b4f908b44..5ffd5120e 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -567,7 +567,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+@@ -540,7 +540,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
          if RunRecord.planReadsWords, read == nil, !regions.isEmpty {
              askPageRead(pageIndex, of: documentState)
              made = DrawnPlan.beforeRead(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
@@ -16,4 +16,4 @@ index 0d5493850..4e262e1fd 100644
 +                                        rotation: page.rotation, switchOn: false,
                                          exportDPI: quality, fillColor: settings.fillColor)
          } else {
-             made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
+             made = PlanShown.plan(pageIndex: pageIndex, regions: regions, page: page, read: read,

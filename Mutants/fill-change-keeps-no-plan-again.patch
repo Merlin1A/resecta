@@ -1,0 +1,19 @@
+Property: A change of the fill colour keeps each page's plan again in the new fill, on screen or not, so Redact after a fill change starts.
+Area: the editor's kept plans (PDFViewCoordinator.fillColor)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests -only-testing:ResectaAppTests/PlanShownRefusalTests
+Must go red: ResectaAppTests/OverlayDrawnPlanTests aFillChangeKeepsThePlansAgain; ResectaAppTests/PlanShownRefusalTests aFillChangeHandedOnStarts
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index 00676ba..5d4efea 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+@@ -59,7 +59,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+     /// a change of the switch does, and redraws the pages on screen in it,
+     /// so the run that follows compares a plan drawn in the fill it uses.
+     var fillColor: FillColor = .black {
+-        didSet { if fillColor != oldValue { drawThePlanAgain() } }
++        didSet { }
+     }
+ 
+     /// The run's refusals that drew the plan again, as far as handled

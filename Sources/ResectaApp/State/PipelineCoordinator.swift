@@ -271,12 +271,15 @@ final class PipelineCoordinator: @unchecked Sendable {
         // The Redact button's rule, read before any other side effect: every
         // route into a run (the paused banner's Restart, the purge Re-run,
         // Run Verification's full route) is refused where the button is
-        // disabled, with the button's hint as a notice.
-        if let refusal = documentState.redactRefusal(with: redactionState) {
+        // disabled, with the button's hint as a notice. The plan is compared
+        // with the one the preview last drew, under the run's own settings.
+        let runSettings = RunSettings.snapshot(from: settingsState)
+        if let refusal = documentState.redactRefusal(with: redactionState, planShown: planShown(under: runSettings)) {
             switch refusal.presentation {
             case .notice: if let id = refusal.message { postMessage(id) }
             // The editor presents the sheet; its answer enters this funnel again.
             case .sheet: documentState.redactRefusalAwaitingAnswer = refusal
+            case .redraw: publishPlanNotShown(under: runSettings)
             }
             return
         }
@@ -360,6 +363,8 @@ final class PipelineCoordinator: @unchecked Sendable {
     enum PipelineRunEnd {
         case cancelled
         case failed(any Error, stage: PipelineFailureStage)
+        /// The run-entry capture refused a plan the preview had not drawn.
+        case refused
     }
 
     /// The state change a run's early end drives — the transitions the
@@ -375,6 +380,9 @@ final class PipelineCoordinator: @unchecked Sendable {
         /// `.failed(error:returnPhase:)`, optionally discarding the
         /// registered output first.
         case failed(PipelineError, returnPhase: DocumentState.ReturnPhase, clearOutput: Bool)
+        /// The plan-not-shown refusal: nothing is cleared and no phase is
+        /// driven; the preview is drawn again and its line is owed.
+        case planNotShown
     }
 
     /// The recovery table: today's transitions per kind and end, exactly.
@@ -412,6 +420,16 @@ final class PipelineCoordinator: @unchecked Sendable {
                 error as? PipelineError ?? .redactionError(.reconstructionFailed),
                 returnPhase: .editing,
                 clearOutput: true)
+        case (.full, .refused):
+            // Not a failure: no output of this run exists yet, and one of an
+            // earlier run stays. The capture reads in the editing phase.
+            switch phaseKind {
+            case .editing: return .planNotShown
+            case .empty: return .none
+            default: return .returnToEditing(clearOutput: false)
+            }
+        case (.verifyOnly, .refused):
+            return .none
         case (.verifyOnly, .failed(let error, _)):
             // Re-verify crashed, but the redacted output remains valid.
             // Surface as a failure that returns the user to the skipped
@@ -437,6 +455,8 @@ final class PipelineCoordinator: @unchecked Sendable {
         // still matches.
         let runId = UUID()
         documentState.activeRunId = runId
+        // Every start of a run ends the plan-not-shown line.
+        DocumentState.clearPlanRedraw(documentState)
         documentState.activePipelineTask = Task {
             defer {
                 // Only clear the active task/run if this Task still
@@ -467,6 +487,12 @@ final class PipelineCoordinator: @unchecked Sendable {
                     coordinator.apply(recovery: Self.recovery(
                         for: kind, after: .cancelled,
                         phaseKind: coordinator.documentState.phaseKind))
+                }
+            } catch is PlanNotShownAtEntry { // LegalPhrases:safe (Swift keyword)
+                await MainActor.run {
+                    guard coordinator.documentState.activeRunId == runId else { return }
+                    coordinator.apply(recovery: Self.recovery(
+                        for: kind, after: .refused, phaseKind: coordinator.documentState.phaseKind))
                 }
             } catch { // LegalPhrases:safe (Swift keyword)
                 let failure = error as? PipelineRunFailure
@@ -502,6 +528,8 @@ final class PipelineCoordinator: @unchecked Sendable {
         case .failed(let error, let returnPhase, let clearOutput):
             if clearOutput { redactionState.clearOutput() }
             documentState.transition(to: .failed(error: error, returnPhase: returnPhase))
+        case .planNotShown:
+            publishPlanNotShown(under: RunSettings.snapshot(from: settingsState))
         }
     }
 

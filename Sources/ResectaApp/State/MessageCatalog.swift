@@ -47,6 +47,8 @@ enum MessageID: Equatable {
     /// The fit notice, and its shorter words at the accessibility sizes.
     case fitNotice
     case fitNoticeShort
+    /// The redraw line: a run refused on a plan the preview had not drawn.
+    case redrawLine
     case runInProgressSettings
 
     /// The cases without their values: the names `--showToast=<name>` takes
@@ -86,6 +88,7 @@ enum MessageID: Equatable {
         case importAnnotations
         case fitNotice
         case fitNoticeShort
+        case redrawLine
         case runInProgressSettings
     }
 
@@ -125,6 +128,7 @@ enum MessageID: Equatable {
         case .importAnnotations: .importAnnotations
         case .fitNotice: .fitNotice
         case .fitNoticeShort: .fitNoticeShort
+        case .redrawLine: .redrawLine
         case .runInProgressSettings: .runInProgressSettings
         }
     }
@@ -169,6 +173,7 @@ enum MessageID: Equatable {
             .importAnnotations(annotationCount: 1, filledFormFieldCount: 0, carriesFormDataOrAttachments: false)
         case .fitNotice: .fitNotice
         case .fitNoticeShort: .fitNoticeShort
+        case .redrawLine: .redrawLine
         case .runInProgressSettings: .runInProgressSettings
         }
     }
@@ -239,6 +244,7 @@ enum MessageID: Equatable {
             .importAnnotations(annotationCount: 1, filledFormFieldCount: 0, carriesFormDataOrAttachments: false),
             .fitNotice,
             .fitNoticeShort,
+            .redrawLine,
             .runInProgressSettings,
         ]
         let waysBack: [FailedStateView.PrimaryAction] = [
@@ -517,6 +523,12 @@ enum MessageCatalog {
                 text: DocumentEditorView.fitNoticeShortText,
                 todaySeverity: nil, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
+        case .redrawLine:
+            return MessageRow(
+                text: "The boxes or a setting changed since the preview was last drawn, so it has been drawn again. "
+                    + "Check the boxes, then start the redaction again.",
+                todaySeverity: nil, kind: .notice, tone: .caution,
+                phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .runInProgressSettings:
             return MessageRow(
                 text: SettingsView.runInProgressTitle,
@@ -554,7 +566,7 @@ extension DocumentState.RedactRefusal {
         case .regionsCannotBePainted(let count, let pages, let reason):
             .regionsCannotBePainted(count: count, pages: pages, reason: reason)
         case .noRegions: .drawOrApplyFirst
-        case .busy, .pagesNotRead: nil
+        case .busy, .pagesNotRead, .planNotShown: nil
         }
     }
 }

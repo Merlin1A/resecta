@@ -1,0 +1,18 @@
+Property: The run starts under the settings its plan was compared with: nothing writes a setting between the funnel's snapshot and the start's.
+Area: the run funnel and the run's start (PipelineCoordinator.runFullPipeline, startFullPipeline)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlanShownRefusalTests
+Must go red: ResectaAppTests/PlanShownRefusalTests oneSettingsSnapshot
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineCoordinator.swift b/Sources/ResectaApp/State/PipelineCoordinator.swift
+index 9639081fe..627ff3654 100644
+--- a/Sources/ResectaApp/State/PipelineCoordinator.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator.swift
+@@ -307,6 +307,7 @@ final class PipelineCoordinator: @unchecked Sendable {
+         // run now owns the document, and the action no longer means what
+         // it offered.
+         toastManager?.dropActionToasts()
++        settingsState.boxesAcrossColumn.toggle()
+ 
+         // Snapshot pipeline-affecting settings once at run
+         // entry. Subsequent reads (verify-for-run, fillColor, exportDPI,

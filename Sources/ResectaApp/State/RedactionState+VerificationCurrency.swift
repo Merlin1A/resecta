@@ -10,6 +10,11 @@ import Foundation
 
 extension RedactionState {
 
+    /// True when redaction regions have been modified since the last pipeline run.
+    var isVerificationStale: Bool {
+        regionsModifiedSinceVerification
+    }
+
     /// Clear `regionsModifiedSinceVerification` for a finished run whose
     /// burned regions are the live ones. `burnedRegionVersion` is the
     /// `regionVersion` the run snapshotted when it built its pages; when
