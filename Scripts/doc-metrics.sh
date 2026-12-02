@@ -12,13 +12,16 @@
 #                                     the five test counts written "about N" within
 #                                     3 % pass and each one outside reads DRIFT; each
 #                                     written as a number one off reads DRIFT; the verdict
-#                                     line carries the exact counts; exit 1 otherwise
+#                                     line carries the exact counts; each way a test
+#                                     method is declared counts once; exit 1 otherwise
 #
 # Measured, from the checkout this script runs in:
 #   - Swift line counts per tree (engine source, engine tests, app source, app
 #     tests, UI tests), the source and test totals and their ratio
 #   - `@Test` and `@Suite` attribute counts per test tree
-#   - XCUITest methods under Tests/ResectaAppUITests
+#   - XCUITest methods under Tests/ResectaAppUITests: a `func test…(` that
+#     opens its line, after any attributes (`@MainActor func test…(`) and
+#     modifiers but never `private` or `fileprivate`, which XCTest does not run
 #   - assertion counts: `#expect(` + `#require(` (Swift Testing) and `XCTAssert*(`
 #   - the encoding count in `AhoCorasick.encodeForSearch` (the `encodings` array)
 #   - `nonisolated(unsafe)` declarations in app + engine source
@@ -42,19 +45,43 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="${1:-print}"
 case "$MODE" in
     print|--check|--self-test|--check-root) ;;
-    *) sed -n '2,30p' "$0"; exit 64 ;;
+    *) sed -n '2,35p' "$0"; exit 64 ;;
 esac
 
 if [ "$MODE" = "--self-test" ]; then
     # A scratch root with the Swift trees (source files only) and the two
     # documents; the measured line counts and claims are then the real ones.
     scratch="$(mktemp -d "${TMPDIR:-/tmp}/doc-metrics-selftest.XXXXXX")"
+    trap 'rm -rf "$scratch"' EXIT
     for tree in Packages/RedactionEngine/Sources Packages/RedactionEngine/Tests Sources Tests/ResectaAppTests Tests/ResectaAppUITests; do
         (cd "$ROOT" && /usr/bin/find "$tree" -name '*.swift' -print0 | while IFS= read -r -d '' f; do
             mkdir -p "$scratch/$(dirname "$f")"; cp "$f" "$scratch/$f"; done)
     done
     cp "$ROOT/README.md" "$ROOT/ENGINEERING.md" "$scratch/"
     fails=0
+    # The README's five test counts in the scratch copy are first set to the
+    # counts measured there, so the cases below prove how the claims are read
+    # and not how far the real README trails the tree (a plain --check reports
+    # that drift).
+    record=$( { "$0" --check-root "$scratch" 2>&1 || true; } | /usr/bin/sed -nE 's/.*counts of record: (.*)$/\1/p')
+    python3 - "$scratch/README.md" "$record" <<'MEASURED'
+import re, sys
+path, record = sys.argv[1], sys.argv[2]
+got = dict((k.strip(), int(v)) for k, v in re.findall(r"([A-Za-z@ ]+?) (\d+)(?:,|$)", record))
+CLAIMS = {
+    "engine @Test": r"(?:about )?[\d,]+(?= Swift Testing `@Test` functions across [\d,]+ suites)",
+    "engine suites": r"(?<=Swift Testing `@Test` functions across )[\d,]+(?= suites)",
+    "app @Test": r"(?:about )?[\d,]+(?= `@Test` functions across [\d,]+ suites: the pipeline state machine)",
+    "app suites": r"(?<=`@Test` functions across )[\d,]+(?= suites: the pipeline state machine)",
+    "XCUITest methods": r"(?:about )?[\d,]+(?= XCUITest methods)",
+}
+text = open(path, encoding="utf-8").read()
+for label, pattern in CLAIMS.items():
+    assert label in got, "no measured " + label
+    text, n = re.subn(pattern, f"{got[label]:,}", text, count=1)
+    assert n == 1, label
+open(path, "w", encoding="utf-8").write(text)
+MEASURED
     if "$0" --check-root "$scratch" > /dev/null 2>&1; then echo "self-test: the scratch copy passes --check OK"
     else echo "self-test: the scratch copy does not pass --check" >&2; fails=1; fi
     planted="$scratch/Sources/ResectaApp/SelfTestPlanted.swift"
@@ -135,7 +162,7 @@ REWRITE
     # scratch copy bring the XCUITest count to a multiple of 100, so the last
     # count within is exactly 3 % away.
     cp "$scratch/README.exact" "$scratch/README.md"
-    xcui=$("$0" --check-root "$scratch" 2>&1 | /usr/bin/sed -nE 's/.*README XCUITest methods: claimed .* measured ([0-9,]+).*/\1/p' | tr -d ,)
+    xcui=$( { "$0" --check-root "$scratch" 2>&1 || true; } | /usr/bin/sed -nE 's/.*README XCUITest methods: claimed .* measured ([0-9,]+).*/\1/p' | tr -d ,)
     case "$xcui" in ''|*[!0-9]*) echo "self-test: the XCUITest count could not be read for the edge cases" >&2; fails=1; xcui=0 ;; esac
     plant=$(( (100 - xcui % 100) % 100 ))
     uiplanted="$scratch/Tests/ResectaAppUITests/SelfTestPlantedMethods.swift"
@@ -146,6 +173,35 @@ REWRITE
     edge_case "README XCUITest methods" edge-in-down ok "written about exactly 3 % below a count of $whole" "$whole"
     edge_case "README XCUITest methods" edge-out-down DRIFT "written about one past exactly 3 % below a count of $whole" "$whole"
     unlink "$uiplanted"
+    # Every way a test method is declared under Tests/ResectaAppUITests counts
+    # once, and nothing else does: a scratch file holding each shape moves the
+    # XCUITest count by exactly the shapes that are tests.
+    shapes="$scratch/Tests/ResectaAppUITests/SelfTestDeclarationShapes.swift"
+    cat > "$shapes" <<'SHAPES'
+import XCTest
+
+final class SelfTestDeclarationShapes: XCTestCase {
+    func testPlain() {}
+    func testThrows() throws {}
+    func testAsync() async {}
+    func testAsyncThrows() async throws {}
+    @MainActor func testAttributeOnTheLine() throws {}
+    @MainActor
+    func testAttributeOnItsOwnLine() {}
+    @MainActor @available(iOS 17, *) func testTwoAttributes() {}
+    override func testOverride() {}
+    nonisolated func testNonisolated() async throws {}
+    func helper() {}
+    private func testPrivate() {}
+    @MainActor fileprivate func testFileprivate() {}
+    // func testInAComment() {}
+    let name = "func testInAString("
+}
+SHAPES
+    shaped=$( { "$0" --check-root "$scratch" 2>&1 || true; } | /usr/bin/sed -nE 's/.*README XCUITest methods: claimed .* measured ([0-9,]+).*/\1/p' | tr -d ,)
+    unlink "$shapes"
+    if [ "$shaped" = "$((xcui + 9))" ]; then echo "self-test: each test declaration shape counts once, nothing else counts OK"
+    else echo "self-test: the declaration shapes moved the XCUITest count to ${shaped:-nothing}, not $((xcui + 9))" >&2; fails=1; fi
     # "about" is read as a word: "roundabout N" is a number, and exact.
     counts_as 1.02 roundabout "README engine @Test"
     out="$("$0" --check-root "$scratch" 2>&1 || true)"
@@ -203,7 +259,10 @@ ratio = test_lines / source_lines if source_lines else 0.0
 
 TEST_RE = re.compile(r"^\s*@Test\b", re.M)
 SUITE_RE = re.compile(r"^\s*@Suite\b", re.M)
-XCUI_RE = re.compile(r"^\s*func test\w*\(", re.M)
+XCUI_RE = re.compile(
+    r"^[ \t]*(?:@\w+(?:\([^()\n]*\))?[ \t]+)*"
+    r"(?:(?:internal|public|open|final|override|nonisolated|dynamic)[ \t]+)*"
+    r"func[ \t]+test\w*[ \t]*\(", re.M)
 EXPECT_RE = re.compile(r"#expect\(|#require\(")
 XCT_RE = re.compile(r"\bXCTAssert\w*\(")
 
