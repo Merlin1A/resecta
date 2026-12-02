@@ -27,13 +27,14 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     }
 
     private static let largestTextSize = "UICTContentSizeCategoryAccessibilityXXXL"
+    private static let firstAccessibilitySize = "UICTContentSizeCategoryAccessibilityM"
 
-    private func launch(detent: String) {
+    private func launch(detent: String, size: String = SearchLargeTextRowsUITests.largestTextSize) {
         self.detent = detent
         app.launchArguments = [
             "--uitesting", "--loadTestDocument", "--multipageDoc",
             "--openSearchSheet", "--searchQuery=Amount", "--searchDetent=\(detent)",
-            "-UIPreferredContentSizeCategoryName", Self.largestTextSize,
+            "-UIPreferredContentSizeCategoryName", size,
         ]
         app.launch()
     }
@@ -399,6 +400,29 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         attachScreenshot(named: "largest-size-after-list-swipe-up")
         XCTAssertLessThan(sheetTop, window.height * 0.25,
                           "After a swipe up in the list the sheet's top is at \(sheetTop) of \(window.height) (the first row was at \(before)): the sheet did not grow from the list.")
+    }
+
+    /// The scrolling part of the top area has room at the first and the
+    /// largest accessibility size, at the large and the medium detent, with
+    /// the seeded matches in. Pinned above it, the header drawn whole was
+    /// as tall as the cap and left it none.
+    func testAccessibilitySizes_scrollingTopAreaHasRoomAtBothDetents() {
+        let topArea = app.descendants(matching: .any).matching(identifier: "searchTopArea").firstMatch
+        var heights: [String] = []
+        var empty: [String] = []
+        for (name, size) in [("Accessibility 1", Self.firstAccessibilitySize), ("Accessibility 5", Self.largestTextSize)] {
+            for detent in ["large", "medium"] {
+                launch(detent: detent, size: size)
+                waitForResults()
+                RunLoop.current.run(until: Date().addingTimeInterval(1))
+                let height = topArea.exists ? topArea.frame.height : 0
+                heights.append("\(name) \(detent) \(height)")
+                if height <= 0 { empty.append("\(name) \(detent)") }
+                app.terminate()
+            }
+        }
+        XCTAssertTrue(empty.isEmpty,
+                      "The scrolling part of the top area has no room at \(empty.joined(separator: ", ")) (heights: \(heights.joined(separator: "; "))).")
     }
 
     func testLargestSize_largeDetent_noClippedText() throws {
