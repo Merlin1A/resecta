@@ -313,10 +313,12 @@ extension PageRasterizer {
     /// box's projection, each region it holds as the region path fills that
     /// region, and its growth. So a box never paints less than the region
     /// path did: for a region past the page's left or bottom edge, the run's
-    /// clamp slides it onto the page whole, and the region path painted that. Growth starts from the margin's edge
-    /// alone (`paint` outward to whole pixels plus one, clipped), so it fires
-    /// where it fired before the pixel step, and only for a box holding a
-    /// region placed by Search or by detection.
+    /// clamp slides it onto the page whole, and the region path painted that. Growth starts at the edge of each
+    /// region the box holds that was placed by Search or by detection, at that
+    /// region's own fill as the region path's growth does, and reaches up to
+    /// the limit of the box's margin edge (`paint` outward to whole pixels
+    /// plus one, clipped). Ink that crosses only the margin's edge is not
+    /// grown over.
     ///
     /// A region with no box (the plan's admission and the run's disagreeing),
     /// or held only by a box that does not project, is never left unpainted:
@@ -427,19 +429,30 @@ extension PageRasterizer {
             return rect.isNull ? nil : rect
         }
         // A box's paint at "as placed": its projection, its regions' own
-        // fills, and its growth over the ink that crosses its edge, joined
-        // with what the run paints today for each of its regions
-        // (`todayRect`). Nil when the box does not project: its inner holds
-        // each of its regions' own "as placed" rectangles, so then none of
-        // those boxes projects either, and its regions are painted on their
-        // own, as today.
+        // fills, and its growth over the ink that crosses its regions' own
+        // edges, joined with what the run paints today for each of its
+        // regions (`todayRect`). The growth starts at the edge of each region
+        // that grows on ink, at that region's own fill, and reaches up to the
+        // limit of the box's margin edge (`inkGrowthLimit` of it). Ink that
+        // crosses only the margin's edge is not grown over: where the margin
+        // has no limit lines, the next line's print can start inside it. Nil
+        // when the box does not project: its inner holds each of its regions'
+        // own "as placed" rectangles, so then none of those boxes projects
+        // either, and its regions are painted on their own, as today.
         func asPlacedRect(_ box: PaintedBox, grows: Bool) throws -> CGRect? {
             guard let (fill, projection) = Self.boxFillAndProjection(
                 box: box, regions: regionsByID, raster: raster, content: content,
                 shownDPI: shownDPI) else { return nil }
             var rect = fill.bitmapRect
-            if grows, let grown = try inkGrowthRect(context: ctx, fillRect: projection.marginEdge.bitmapRect) {
-                rect = rect.union(grown)
+            if grows {
+                for id in box.regionIDs where growsOnInk[id] == true {
+                    guard let region = regionsByID[id] else { continue }
+                    if let grown = try inkGrowthRect(
+                        context: ctx, fillRect: normalizedToFillPixels(region.normalizedRect, content: content),
+                        limitRect: projection.marginEdge.bitmapRect) {
+                        rect = rect.union(grown)
+                    }
+                }
             }
             if let today = try todayRect(box, grows: grows) { rect = rect.union(today) }
             return rect

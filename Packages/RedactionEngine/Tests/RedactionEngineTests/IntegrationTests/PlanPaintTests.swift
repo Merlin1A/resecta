@@ -124,10 +124,11 @@ struct PlanPaintTests {
     /// growth applies. `recordOmits`: regions the record holds no box for.
     /// `recordOffset`: the record's rectangle moved by this many points to the
     /// right of the page's region (the page's data and its regions apart).
+    /// `pageData`: the page to rasterize in place of one drawn from `ink`.
     static func run(boxes: [CGRect], text: Bool = false, ink: [CGRect] = [], fill: FillColor = .black,
                     recordOmits: Set<Int> = [], recordOffset: CGFloat = 0,
-                    source: PlanSource = .asPlaced) async throws -> Run {
-        let doc = try #require(PDFDocument(data: pdf(ink: ink)))
+                    source: PlanSource = .asPlaced, pageData: Data? = nil) async throws -> Run {
+        let doc = try #require(PDFDocument(data: pageData ?? pdf(ink: ink)))
         let page = try #require(doc.page(at: 0))
         let ids = boxes.map { _ in UUID() }
         let drawn = boxes.indices.filter { !recordOmits.contains($0) }.map {

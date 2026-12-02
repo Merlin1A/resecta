@@ -1,0 +1,19 @@
+Property: The growth's limit is read from the rectangle the caller names for it, so a box's growth from its region's own fill reaches as far as the limit of its margin's edge.
+Area: the ink growth (PixelOperations.swift, inkGrowthRect)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter GrowthFromTheRegionsEdgeTests
+Must go red: RedactionEngineTests/GrowthFromTheRegionsEdgeTests strokeWithinTheMarginsLimitGrows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift
+index b4735bf..5ac1edd 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift
+@@ -321,7 +321,7 @@ func inkGrowthRect(context: CGContext, fillRect: CGRect, limitRect: CGRect? = ni
+     let fill = fillRect.intersection(bounds)
+     guard !fill.isNull, !fill.isEmpty else { return nil }
+     let limitFill = limitRect?.intersection(bounds) ?? .null
+-    let g = inkGrowthLimit(for: limitFill.isNull || limitFill.isEmpty ? fill : limitFill)
++    let g = inkGrowthLimit(for: fill)
+     let fx0 = Int(fill.minX), fy0 = Int(fill.minY), fx1 = Int(fill.maxX), fy1 = Int(fill.maxY)
+     let wx0 = max(0, fx0 - g), wy0 = max(0, fy0 - g)
+     let wx1 = min(width, fx1 + g), wy1 = min(height, fy1 + g)
