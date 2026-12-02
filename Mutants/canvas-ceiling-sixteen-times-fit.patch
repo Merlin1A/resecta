@@ -1,7 +1,7 @@
 Property: The canvas's pinch ceiling is 8 times the fit, in the editor and the preview.
 Area: canvas zoom (ceiling)
-Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/ZoomCeilingUITests
-Must go red: ResectaAppUITests/ZoomCeilingUITests testTheSamplesPageStopsAtEightTimesFitAndStillDraws(); ResectaAppUITests/ZoomCeilingUITests testTheLegalPageWithABoxOverItStopsAtEightTimesFit()
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WorkingZoomTests -only-testing:ResectaAppUITests/ZoomCeilingUITests
+Must go red: ResectaAppTests/WorkingZoomTests theTableReadsTheCeiling(); ResectaAppUITests/ZoomCeilingUITests testTheSamplesPageStopsAtEightTimesFitAndStillDraws; ResectaAppUITests/ZoomCeilingUITests testTheLegalPageWithABoxOverItStopsAtEightTimesFit
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/CanvasFraming.swift b/Sources/ResectaApp/Views/CanvasFraming.swift
