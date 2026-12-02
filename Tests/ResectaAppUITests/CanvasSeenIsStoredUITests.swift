@@ -192,10 +192,13 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     /// box off the centre and a Search box on the word, in one run, at 150. A
     /// seeded box absent in the editor with its line in place means the fill's
     /// map and the outline disagree about the turn: report it, do not tune it.
+    /// The seeded box has no band (drawn by hand); the word stands in the page's
+    /// text column, so its line has a column and the Search box keeps its band.
     func testCases5And8TurnedSeededAndSearchBoxesAt150() throws {
         try launch(Self.f2, [Self.seedF2], quality: 150)
         try searchAndApply("Wrenlowe")
-        try mixedCase(seeded: Self.rect(of: Self.seedF2, on: Self.f2), found: Self.wrenloweF2, page: Self.f2, quality: 150)
+        try mixedCase(seeded: Self.rect(of: Self.seedF2, on: Self.f2), found: Self.wrenloweF2, page: Self.f2, quality: 150,
+                      bands: [.noBand, .kept])
     }
 
     /// Case 5b: a box dragged over the word on the turned page, from 6 pt outside
@@ -241,16 +244,24 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     func testCase9SeededBoxOnTheSecondPageAt150() throws { try seededCase(Self.f4Second, Self.seedF4Second, quality: 150) }
 
     /// Case 10: on the page turned three quarters, a seeded box off the centre
-    /// and a Search box on the word, in one run, at 150.
+    /// and a Search box on the word, in one run, at 150. Neither box has a band:
+    /// the seeded box is drawn by hand, and the word stands right of the page's
+    /// text column (x 405-459 against 72-347) with no line above or below it, so
+    /// the plan reads its line as having no column and paints the Search box
+    /// with its line margin.
     func testCase10ThreeQuarterTurnSeededAndSearchBoxesAt150() throws {
         try launch(Self.f3, [Self.seedF3], quality: 150)
         try searchAndApply("Wrenlowe")
-        try mixedCase(seeded: Self.rect(of: Self.seedF3, on: Self.f3), found: Self.wrenloweF3, page: Self.f3, quality: 150)
+        try mixedCase(seeded: Self.rect(of: Self.seedF3, on: Self.f3), found: Self.wrenloweF3, page: Self.f3, quality: 150,
+                      bands: [.noBand, .noBand])
     }
 
     /// Cases 13 and 14, in one run at 300: two matches side by side make one
     /// fill across both words and the space; a match that wraps makes one fill
-    /// on each line, never their bounding rectangle.
+    /// on each line, never their bounding rectangle. The pair and Oakhurst stand
+    /// in the page's text column and keep their bands; Brindle stands alone right
+    /// of it (x 396-433) with no line above or below, so its line has no column
+    /// and it is painted with its line margin, no band.
     func testCases13And14PairAndWrapAt300() throws {
         let page = Self.f4First
         try launch(page, [], quality: 300)
@@ -279,7 +290,8 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         let fileCorner = try notPaper(at: Self.wrapCorner, .preview)
         XCTAssertFalse(wrapCorner || fileCorner,
                        "the wrap is drawn (\(wrapCorner)) or painted (\(fileCorner)) as one rectangle across its lines")
-        exactAgreementRan(on: 0)
+        bandsRead([.kept, .noBand, .kept], preview[0])
+        exactAgreementRan(on: 1)
     }
 
     /// Case 15: the run's quality is not the setting. The setting is 300 and the
@@ -336,6 +348,14 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
                          + "box(es); this case has \(expected) with no kept band")
     }
 
+    /// The band the run's read-out gives each box of the page, in box order, is the one the case expects: a
+    /// box drawn by hand has none, and a Search box keeps its band only on a line whose column the plan reads.
+    func bandsRead(_ expected: [ReadOut.Paint.Band], _ preview: Measured) {
+        let read = preview.readOut.painted?.sorted { $0.box < $1.box }.map(\.band)
+        XCTAssertEqual(read, expected, "the run's read-out gives the page's boxes the bands "
+                         + "\(read.map { "\($0)" } ?? "none"); this case expects \(expected)")
+    }
+
     // MARK: - The shapes of a case
 
     private func seededCase(_ page: Page, _ seed: String, quality: Int, extra: [String] = []) throws {
@@ -364,7 +384,7 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         exactAgreementRan(on: 0)
     }
 
-    private func mixedCase(seeded: CGRect, found: CGRect, page: Page, quality: Int) throws {
+    private func mixedCase(seeded: CGRect, found: CGRect, page: Page, quality: Int, bands: [ReadOut.Paint.Band]) throws {
         let hand = try measureEditor(seeded, scans: Self.handScans, page: page)
         let word = try measureEditor(found, scans: Self.foundScans(on: page), page: page,
                                      shownHeight: Self.shownHeight(found: page))
@@ -376,7 +396,8 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         try compare(word, preview[1], seeded: false, page: page, quality: quality)
         try holdsTheWord(found, word, preview[1])
         try bandOnItsLine(found, preview[1], page: page, quality: quality)
-        exactAgreementRan(on: 1)
+        bandsRead(bands, preview[1])
+        exactAgreementRan(on: bands.filter { $0 != .kept }.count)
     }
 
     /// A box drawn by a drag between two page points, measured against the drag
