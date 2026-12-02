@@ -455,11 +455,6 @@ class RedactionState {
         }
     }
 
-    /// True when redaction regions have been modified since the last pipeline run.
-    var isVerificationStale: Bool {
-        regionsModifiedSinceVerification
-    }
-
     /// Find the page index containing a given region ID. O(1) via reverse index.
     func pageIndex(for regionID: UUID) -> Int? {
         regionPageIndex[regionID]
