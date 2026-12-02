@@ -41,6 +41,10 @@ class RedactionState {
     /// it was drawn from the stored regions, kept so a run can be compared
     /// with it. Written while the editor draws, so nothing observes it.
     @ObservationIgnored var drawnPlans: [Int: DrawnPlan] = [:]
+    /// The region version and the settings the preview last drew a page
+    /// under: a page with boxes and no kept plan is compared by them
+    /// (`PlanShown.shown`).
+    @ObservationIgnored var lastDrawn: PlanShown.Inputs?
 
     /// The quality each page was last drawn at, in dots per inch, apart
     /// from its kept plan: it changes only when the page is drawn, never
@@ -451,11 +455,6 @@ class RedactionState {
         }
     }
 
-    /// True when redaction regions have been modified since the last pipeline run.
-    var isVerificationStale: Bool {
-        regionsModifiedSinceVerification
-    }
-
     /// Find the page index containing a given region ID. O(1) via reverse index.
     func pageIndex(for regionID: UUID) -> Int? {
         regionPageIndex[regionID]
@@ -529,6 +528,7 @@ class RedactionState {
         // keep counting, so no later plan reads as made at an earlier one.
         drawnPlans = [:]
         shownDPIs = [:]
+        lastDrawn = nil
     }
 
     /// Clear pre-redaction text extraction buffer on success path.

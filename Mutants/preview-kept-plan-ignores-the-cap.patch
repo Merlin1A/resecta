@@ -3,17 +3,16 @@ Area: kept plan
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
 Must go red: ResectaAppTests/OverlayDrawnPlanTests keptPlanReadsTheCap; ResectaAppTests/OverlayDrawnPlanTests aCapChangeMidDragThenLift; ResectaAppTests/OverlayDrawnPlanTests aCapDropKeepsTheShownQuality; ResectaAppTests/OverlayDrawnPlanTests aCapChangeRedrawsThePagesOnScreen
 Apply in a scratch worktree with `git apply`; discard after.
-
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 66c1886c7..82682e745 100644
+index b131e2cc4..703f7d7f4 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -558,7 +558,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
-     /// uses (`runQuality` under `qualityCap`). Where the run refuses the page
-     /// for its size, no run fills it, and the chosen quality under the cap.
-     private func keptQuality(of page: PDFPage, settings: SettingsState) -> Int {
--        runQuality(chosenDPI: settings.exportDPI, dpiCap: qualityCap, cropBox: page.bounds(for: .cropBox).size,
-+        runQuality(chosenDPI: settings.exportDPI, dpiCap: defaultDPICap, cropBox: page.bounds(for: .cropBox).size,
-                    rotation: page.rotation) ?? min(settings.exportDPI, qualityCap)
-     }
- 
+@@ -566,7 +566,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+               let page = documentState.sourceDocument?.page(at: pageIndex) else { return }
+         let cropBox = page.bounds(for: .cropBox).size
+         let drawnUnder = PlanShown.Settings(switchOn: settings.boxesAcrossColumn, chosenDPI: settings.exportDPI,
+-                                            fillColor: settings.fillColor, qualityCap: qualityCap)
++                                            fillColor: settings.fillColor, qualityCap: defaultDPICap)
+         let quality = PlanShown.quality(of: page, settings: drawnUnder)
+         if isDrawn, state.shownDPIs[pageIndex] != quality { state.shownDPIs[pageIndex] = quality }
+         let read = documentState.pageReads[pageIndex]

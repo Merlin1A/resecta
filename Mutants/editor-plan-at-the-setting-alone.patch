@@ -1,0 +1,41 @@
+Property: The editor makes each kept plan at the run's quality, the setting under the run's cap, not at the setting alone, so its plan matches the run's.
+Area: the editor's kept plans (PDFViewCoordinator.noteDrawn)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests -only-testing:ResectaAppTests/PlanShownRefusalTests
+Must go red: ResectaAppTests/OverlayDrawnPlanTests keptPlanReadsTheCap; ResectaAppTests/OverlayDrawnPlanTests aCapChangeRedrawsThePagesOnScreen
+On screen the run is refused (the plan comparison), so CanvasSeenIsStoredUITests stops at "the run did not reach its results".
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+index 00676ba9f..8189dc0ba 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
+@@ -544,7 +544,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+         let cropBox = page.bounds(for: .cropBox).size
+         let drawnUnder = PlanShown.Settings(switchOn: settings.boxesAcrossColumn, chosenDPI: settings.exportDPI,
+                                             fillColor: settings.fillColor, qualityCap: qualityCap)
+-        let quality = PlanShown.quality(of: page, settings: drawnUnder)
++        let quality = settings.exportDPI
+         if isDrawn, state.shownDPIs[pageIndex] != quality { state.shownDPIs[pageIndex] = quality }
+         let read = documentState.pageReads[pageIndex]
+         let made: DrawnPlan
+@@ -554,8 +554,9 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+                                         rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
+                                         exportDPI: quality, fillColor: settings.fillColor)
+         } else {
+-            made = PlanShown.plan(pageIndex: pageIndex, regions: regions, page: page, read: read,
+-                                  settings: drawnUnder)
++            made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
++                             rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
++                             exportDPI: settings.exportDPI, fillColor: settings.fillColor, read: read)
+         }
+         let drawn = made
+             .stamped(pageVersion: state.pageVersion(pageIndex),
+@@ -568,7 +569,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+     /// uses (`runQuality` under `qualityCap`). Where the run refuses the page
+     /// for its size, no run fills it, and the chosen quality under the cap.
+     private func keptQuality(of page: PDFPage, settings: SettingsState) -> Int {
+-        PlanShown.quality(chosenDPI: settings.exportDPI, qualityCap: qualityCap, of: page)
++        settings.exportDPI
+     }
+ 
+     /// The reader of first-edit starts for `pageIndex`'s overlay: from the

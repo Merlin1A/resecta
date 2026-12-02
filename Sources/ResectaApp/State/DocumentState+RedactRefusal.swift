@@ -22,16 +22,25 @@ extension DocumentState {
         /// carries the pages it names, so Redact Anyway answers exactly the
         /// pages the sheet showed.
         case pagesNotRead(Set<RedactStop.Page>)
+        /// The plan a run would paint is not the one the preview last drew:
+        /// a box or a setting changed since. No run starts, and the preview
+        /// is drawn again; the user starts the run again having seen it.
+        case planNotShown
 
-        /// How a refusal is shown: a notice that leaves, or a sheet that needs an answer.
+        /// How a refusal is shown: a notice that leaves, a sheet that needs
+        /// an answer, or the preview drawn again with its line.
         enum Presentation: Equatable {
             case notice
             case sheet
+            case redraw
         }
 
         var presentation: Presentation {
-            if case .pagesNotRead = self { return .sheet }
-            return .notice
+            switch self {
+            case .pagesNotRead: return .sheet
+            case .planNotShown: return .redraw
+            case .selectedMatches, .regionsCannotBePainted, .noRegions, .busy: return .notice
+            }
         }
 
         /// The hint the button speaks and the funnel shows.
@@ -57,7 +66,7 @@ extension DocumentState {
                 if count == 1 { return "A box lies off page \(page). Select All on Page there, delete, re-add boxes." }
                 return "Boxes lie off page \(page). Select All on Page there, delete, re-add boxes."
             case .noRegions: return "Draw boxes or apply Scan or Search results first"
-            case .busy, .pagesNotRead: return ""
+            case .busy, .pagesNotRead, .planNotShown: return ""
             }
         }
     }
@@ -69,16 +78,18 @@ extension DocumentState {
 
     /// The one order of the refusals: the selected matches, boxes the run
     /// cannot paint, the missing regions, a run that cannot start, then the
-    /// cases that need an answer, pages not read first.
+    /// cases that need an answer, pages not read first (its answer can add
+    /// boxes, and so change the plan), then the plan not shown.
     static func refusal(
         unappliedSelections: Bool, unpaintable: RedactRefusal?, hasRegions: Bool, canStart: Bool,
-        pagesToName: Set<RedactStop.Page>
+        pagesToName: Set<RedactStop.Page>, planShown: Bool = true
     ) -> RedactRefusal? {
         if unappliedSelections { return .selectedMatches }
         if let unpaintable { return unpaintable }
         if !hasRegions { return .noRegions }
         if !canStart { return .busy }
         if !pagesToName.isEmpty { return .pagesNotRead(pagesToName) }
+        if !planShown { return .planNotShown }
         return nil
     }
 
@@ -111,7 +122,10 @@ extension DocumentState {
     /// The refusal that holds now, or nil when Redact may start, in the one
     /// order above. A finger held on the canvas refuses as busy: the run
     /// would burn the stored place of a box the screen shows elsewhere.
-    func redactRefusal(with redactionState: RedactionState) -> RedactRefusal? {
+    /// `planShown` is the run funnel's comparison of the plan with the one
+    /// the preview last drew (`PipelineCoordinator.planShown(under:)`); the
+    /// button does not make plans to draw itself, so it passes nothing.
+    func redactRefusal(with redactionState: RedactionState, planShown: Bool = true) -> RedactRefusal? {
         Self.refusal(
             unappliedSelections: Self.hasUnappliedSelections(redactionState),
             unpaintable: Self.regionsCannotBePainted(redactionState),
@@ -119,6 +133,7 @@ extension DocumentState {
             canStart: canStartPipeline && !redactionState.canvasHoldsATouch,
             pagesToName: Self.pagesNotReadReturned
                 ? RedactStop.namedPages(runs: redactionState.closedSearchRuns, answered: redactionState.redactStopAnswered)
-                : [])
+                : [],
+            planShown: planShown)
     }
 }

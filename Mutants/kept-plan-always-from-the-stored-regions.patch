@@ -3,17 +3,16 @@ Area: kept plan
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
 Must go red: ResectaAppTests/OverlayDrawnPlanTests keptPlanIsStamped; ResectaAppTests/OverlayDrawnPlanTests aCapChangeMidDragThenLift
 Apply in a scratch worktree with `git apply`; discard after.
-
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 7c676c94a..5d92595cc 100644
+index b131e2cc4..87a763b7a 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -568,7 +568,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+@@ -582,7 +582,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
          }
          let drawn = made
              .stamped(pageVersion: state.pageVersion(pageIndex),
 -                     fromStoredRegions: regions == state.regions[pageIndex] ?? [])
 +                     fromStoredRegions: true)
          if state.drawnPlans[pageIndex] != drawn { state.drawnPlans[pageIndex] = drawn }
+         state.lastDrawn = PlanShown.Inputs(regionVersion: state.regionVersion, settings: drawnUnder)
      }
- 

@@ -5,10 +5,11 @@ Must go red: ResectaAppTests/PageFloorTests thinBesideNormalRefuses(); ResectaAp
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+index 6f4de855b..3800df70c 100644
 --- a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
 +++ b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
-@@ -74,7 +74,6 @@ extension DocumentState {
-         pagesToName: Set<RedactStop.Page>
+@@ -85,7 +85,6 @@ extension DocumentState {
+         pagesToName: Set<RedactStop.Page>, planShown: Bool = true
      ) -> RedactRefusal? {
          if unappliedSelections { return .selectedMatches }
 -        if let unpaintable { return unpaintable }

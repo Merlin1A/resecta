@@ -19,15 +19,16 @@ struct ShownQualityAtRunEntryTests {
                         source: .manual)
     }
 
-    /// Keeps a plan of `page` as the editor draws it, at `dpi`, and the
-    /// quality it was shown at.
+    /// Keeps a plan of `page` as the editor draws it after the page's read,
+    /// through the one maker under the run's settings (so the run's start
+    /// takes it as the plan shown), and `dpi` as the quality it was shown at.
     static func keep(_ coord: PipelineCoordinator, page: Int, dpi: Int) throws {
         let state = coord.redactionState
         let pdfPage = try #require(coord.documentState.sourceDocument?.page(at: page))
         let regions = state.regions[page] ?? []
-        state.drawnPlans[page] = DrawnPlan(
-            pageIndex: page, regions: regions, cropBox: pdfPage.bounds(for: .cropBox).size,
-            rotation: pdfPage.rotation, switchOn: false, exportDPI: dpi, fillColor: .black)
+        state.drawnPlans[page] = PlanShown.plan(
+            pageIndex: page, regions: regions, page: pdfPage, read: coord.documentState.pageReads[page],
+            settings: coord.planSettings(under: .snapshot(from: coord.settingsState)))
             .stamped(pageVersion: state.pageVersion(page), fromStoredRegions: true)
         state.shownDPIs[page] = dpi
     }
@@ -37,6 +38,8 @@ struct ShownQualityAtRunEntryTests {
         let coord = makeLoadedCoordinator(document: makeMultiPagePDFDocument(pages: 3))
         let state = coord.redactionState
         for page in 0..<3 { state.addRegion(Self.region(top: 0.1), page: page, undoManager: nil) }
+        // The pages are read before they are drawn, as the run's entry reads them.
+        await coord.documentState.fillPageReads(for: Set(0..<3))
         try Self.keep(coord, page: 0, dpi: 300)
         try Self.keep(coord, page: 1, dpi: 300)
         // Page 1 changes after it was drawn: a box added while it is off screen.
@@ -63,9 +66,11 @@ struct ShownQualityAtRunEntryTests {
         let coord = makeLoadedCoordinator(document: makeMultiPagePDFDocument(pages: 1))
         let state = coord.redactionState
         state.addRegion(Self.region(top: 0.1), page: 0, undoManager: nil)
+        await coord.documentState.fillPageReads(for: [0])
         // A change of the cap made the plan again at 150; the page was last drawn at 300.
-        try Self.keep(coord, page: 0, dpi: 150)
-        state.shownDPIs[0] = 300
+        coord.dpiCap = 150
+        try Self.keep(coord, page: 0, dpi: 300)
+        #expect(state.drawnPlans[0]?.exportDPI == 150, "precondition: the kept plan is made at 150")
         let entry = try await PipelineRunner.captureRunEntry(
             coordinator: coord, effectiveMode: .secureRasterization,
             runSettings: .snapshot(from: coord.settingsState), capture: { .empty })

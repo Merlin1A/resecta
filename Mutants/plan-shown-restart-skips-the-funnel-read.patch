@@ -1,0 +1,19 @@
+Property: Restart on the paused notice reads the plan comparison in the run funnel like every other way a run starts.
+Area: run start (the plan the preview drew)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlanShownRefusalTests
+Must go red: ResectaAppTests/PlanShownRefusalTests "PS-3: Restart on the paused notice after a setting changed: refused, the switch and the quality each, and the pause stays"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineCoordinator.swift b/Sources/ResectaApp/State/PipelineCoordinator.swift
+index bf790ae97..28bbd8f66 100644
+--- a/Sources/ResectaApp/State/PipelineCoordinator.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator.swift
+@@ -249,7 +249,7 @@ final class PipelineCoordinator: @unchecked Sendable {
+         // disabled, with the button's hint as a notice. The plan is compared
+         // with the one the preview last drew, under the run's own settings.
+         let runSettings = RunSettings.snapshot(from: settingsState)
+-        if let refusal = documentState.redactRefusal(with: redactionState, planShown: planShown(under: runSettings)) {
++        if let refusal = documentState.redactRefusal(with: redactionState, planShown: documentState.wasPausedByBackground || planShown(under: runSettings)) {
+             switch refusal.presentation {
+             case .notice: if let id = refusal.message { postMessage(id) }
+             // The editor presents the sheet; its answer enters this funnel again.
