@@ -1,0 +1,20 @@
+Property: The editor's fill takes the pixel step on every side, the left included.
+Area: the editor's fill on screen
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxAt150AndSelected; ResectaAppUITests/CanvasSeenIsStoredUITests testCase2SeededHandBoxAt200; ResectaAppUITests/CanvasSeenIsStoredUITests testCase3SeededHandBoxAt300
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
+index d89d8f892..cccd644ac 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
+@@ -440,6 +440,9 @@ extension RedactionOverlayView {
+                     pixel: ScreenLink.PixelBox(minX: Int(pixels.minX.rounded()), minY: Int(pixels.minY.rounded()),
+                                                maxX: Int(pixels.maxX.rounded()), maxY: Int(pixels.maxY.rounded())),
+                     quality: plan.exportDPI, displayedSize: shown))
++            }.map { r in
++                let left = map(planned.paint).minX
++                return CGRect(x: left, y: r.minY, width: r.maxX - left, height: r.height)
+             }
+             let cut = fill.map { $0.intersection(clip) }.filter { !$0.isNull && !$0.isEmpty }
+             let outline = outlines[i].intersection(clip)

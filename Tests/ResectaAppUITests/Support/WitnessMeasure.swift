@@ -35,21 +35,24 @@ nonisolated enum WitnessMeasure {
     }
 
     /// The three scans of one expected rectangle. `window` and `expected` are device-pixel
-    /// rectangles of `shot`; the bitmap is cut to `window`; scan i reads the row at 25, 50, 75 %
-    /// of `expected`'s height with the column at `columns[i]` of its width (0.25, 0.5, 0.75;
-    /// for a found box 0.5, 0.7, 0.9). `classed` is true in the editor; in the preview every
+    /// rectangles of `shot`; the bitmap is cut to `window`; scan i reads the row at `rows[i]`
+    /// of `expected`'s height (25, 50, 75 % unless given) with the column at `columns[i]` of
+    /// its width (0.25, 0.5, 0.75; for a found box 0.5, 0.7, 0.9). `classed` is true in the editor; in the preview every
     /// pixel that is not paper is fill. Edges come back in `shot`'s own device pixels.
     static func threeScans(of shot: CGImage, window: CGRect, expected: CGRect,
-                           columns: [CGFloat], classed: Bool,
+                           rows: [CGFloat] = [0.25, 0.5, 0.75], columns: [CGFloat], classed: Bool,
                            paper: RGB, step: Int) -> [CanvasPixelProbe.Reading] {
         let none = CanvasPixelProbe.Reading(fill: nil, lineOuter: nil, lineInner: nil)
-        let cut = window.integral
-        guard columns.count == 3, let bitmap = shot.cropping(to: cut) else { return [none, none, none] }
+        // `cropping(to:)` clips to the shot's bounds, so the cut bitmap's first pixel is the
+        // clipped window's corner: the offsets come from that, never from the window as asked.
+        let cut = window.integral.intersection(CGRect(x: 0, y: 0, width: shot.width, height: shot.height))
+        guard rows.count == 3, columns.count == 3, !cut.isNull, !cut.isEmpty,
+              let bitmap = shot.cropping(to: cut) else { return [none, none, none] }
         let dx = Int(cut.minX), dy = Int(cut.minY)
         func moved(_ e: CanvasPixelProbe.Edges?) -> CanvasPixelProbe.Edges? {
             e.map { .init(left: $0.left + dx, right: $0.right + dx, top: $0.top + dy, bottom: $0.bottom + dy) }
         }
-        return zip([0.25, 0.5, 0.75] as [CGFloat], columns).map { rowShare, columnShare in
+        return zip(rows, columns).map { rowShare, columnShare in
             let row = Int((expected.minY + expected.height * rowShare).rounded(.down)) - dy
             let column = Int((expected.minX + expected.width * columnShare).rounded(.down)) - dx
             if classed {
@@ -59,6 +62,13 @@ nonisolated enum WitnessMeasure {
             let fill = CanvasPixelProbe.edges(in: bitmap, row: row, column: column, paper: paper, step: step)
             return .init(fill: moved(fill), lineOuter: nil, lineInner: nil)
         }
+    }
+
+    /// Whether a view's fill is absent: a scan holds no fill, or the inside check
+    /// read paper on a scan's row or column. Edges round an inside that shows
+    /// paper are an outline, not a fill.
+    static func fillAbsent(scans: [CanvasPixelProbe.Reading], covered: [Bool]) -> Bool {
+        scans.isEmpty || scans.count != covered.count || zip(scans, covered).contains { $0.fill == nil || !$1 }
     }
 
     /// Whether the three scans' fills agree on every edge within `within` device pixels.
@@ -71,6 +81,48 @@ nonisolated enum WitnessMeasure {
             let values = fills.map(side)
             return values.max()! - values.min()! <= within
         }
+    }
+
+    /// Where a scan of the file ends when the run's paint is all it meets: of the rectangles
+    /// `paint` (device pixels of the shot) that device row `line` (`row`) or column `line`
+    /// crosses, the outermost ends along it, cut to `window`; nil when none crosses inside it.
+    static func paintEnds(_ paint: [CGRect], at line: Int, row: Bool, window: CGRect) -> (start: CGFloat, end: CGFloat)? {
+        let middle = CGFloat(line) + 0.5
+        let spans: [(CGFloat, CGFloat)] = paint.compactMap { r in
+            let across = row ? (r.minY, r.maxY) : (r.minX, r.maxX), along = row ? (r.minX, r.maxX) : (r.minY, r.maxY)
+            let start = max(along.0, row ? window.minX : window.minY), end = min(along.1, row ? window.maxX : window.maxY)
+            return across.0 <= middle && middle < across.1 && start < end ? (start, end) : nil
+        }
+        guard let start = spans.map({ $0.0 }).min(), let end = spans.map({ $0.1 }).max() else { return nil }
+        return (start, end)
+    }
+
+    /// The first paper pixel along each reported paint's length: for each rectangle of `paint` (device
+    /// pixels of `shot`) cut to `within`, the row through its middle when it is wider than tall, else the
+    /// column, from `inset` inside one end to `inset` inside the other. A band the run reports and leaves
+    /// unpainted anywhere along its length reads here. Nil when every such pixel is not paper.
+    static func paperAlongPaint(in shot: CGImage, paint: [CGRect], within: CGRect, inset: CGFloat,
+                                paper: RGB, step: Int) -> (index: Int, at: CGPoint)? {
+        guard let pixels = CanvasPixelProbe.DevicePixels(shot) else { return (0, .zero) }
+        let image = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
+        for (index, rect) in paint.enumerated() {
+            let cut = rect.intersection(within).intersection(image)
+            if cut.isNull || cut.isEmpty { continue }
+            let across = cut.width >= cut.height
+            let (start, end) = across ? (cut.minX, cut.maxX) : (cut.minY, cut.maxY)
+            let middle = Int((across ? cut.midY : cut.midX).rounded(.down))
+            for i in Int((start + inset).rounded(.up))..<max(Int((start + inset).rounded(.up)), Int((end - inset).rounded(.down))) {
+                let (x, y) = across ? (i, middle) : (middle, i)
+                if CanvasPixelProbe.mark(pixels.rgb(x, y), paper: paper, step: step) == .paper { return (index, CGPoint(x: x, y: y)) }
+            }
+        }
+        return nil
+    }
+
+    /// The line margin's top and bottom, in points, for a line `height` points high, as the run's geometry
+    /// policy gives them: 5/24 of the height above, the larger of 0.5 pt and a sixteenth below, each at most 8 pt.
+    static func lineMargin(height: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
+        (min(8, height * 5 / 24), min(8, max(0.5, height / 16)))
     }
 
     /// The inside check: whether every device pixel of `row` and of `column` that lies inside `expected`,
@@ -164,12 +216,15 @@ nonisolated enum WitnessMeasure {
     }
 
     /// The first pixel of `page` that is not paper and lies in none of `allowed`, or nil.
-    /// A bitmap that cannot be read answers (-1, -1), never nil.
+    /// A bitmap that cannot be read, or a `page` that does not lie wholly inside the shot,
+    /// answers (-1, -1), never nil: a page read in part is not a page read.
     static func inkOutOfPlace(in shot: CGImage, page: CGRect, allowed: [CGRect],
                               paper: RGB, step: Int) -> CGPoint? {
-        guard let pixels = CanvasPixelProbe.DevicePixels(shot) else { return CGPoint(x: -1, y: -1) }
-        let area = page.integral.intersection(CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height))
-        guard !area.isNull, area.width > 0, area.height > 0 else { return nil }
+        let unread = CGPoint(x: -1, y: -1)
+        guard let pixels = CanvasPixelProbe.DevicePixels(shot) else { return unread }
+        let area = page.integral
+        guard !area.isNull, area.width > 0, area.height > 0,
+              CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height).contains(area) else { return unread }
         for y in Int(area.minY)..<Int(area.maxY) {
             for x in Int(area.minX)..<Int(area.maxX)
             where CanvasPixelProbe.mark(pixels.rgb(x, y), paper: paper, step: step) != .paper {

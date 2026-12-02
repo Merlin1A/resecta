@@ -1,0 +1,19 @@
+Property: The tolerance is two device pixels in each view at the scale read: the file at 150 and the editor at 300 differ by more than it on two edges.
+Area: the screen test's tolerance
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase6TheSelfTestSeesAChangeOfQuality
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
+index 58ed68342..6dad715a4 100644
+--- a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
++++ b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests+Screen.swift
+@@ -446,7 +446,7 @@ nonisolated extension CanvasSeenIsStoredUITests {
+ 
+     /// Two device pixels in each view, at the scale read, in points of page.
+     static func tolerance(_ a: Measured, _ b: Measured) -> CGFloat {
+-        tolerancePixels / a.pixelsPerPoint + tolerancePixels / b.pixelsPerPoint
++        10
+     }
+ 
+     /// A preview reading, from the page's left and bottom, at the content's place.

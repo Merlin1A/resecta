@@ -1,0 +1,21 @@
+Property: Each case reads the quality its page was painted at from the written picture's size: a run painted at another quality fails it with paintedAtAnotherQuality.
+Area: the screen test's quality check
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase3SeededHandBoxAt300
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift
+index 29bbf78ff..5b0f2e633 100644
+--- a/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift
++++ b/Tests/ResectaAppUITests/CanvasSeenIsStoredUITests.swift
+@@ -164,7 +164,9 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
+ 
+     /// Cases 2 and 3: the same seeded box at 200 and at 300.
+     func testCase2SeededHandBoxAt200() throws { try seededCase(Self.f1, Self.seedF1, quality: 200) }
+-    func testCase3SeededHandBoxAt300() throws { try seededCase(Self.f1, Self.seedF1, quality: 300) }
++    func testCase3SeededHandBoxAt300() throws {
++        try seededCase(Self.f1, Self.seedF1, quality: 300, extra: ["--pinRunQualityCap=150"])
++    }
+ 
+     /// Case 4: a Search box on the word, applied from the sheet, at 300.
+     func testCase4SearchBoxAt300() throws {
