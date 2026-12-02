@@ -5,10 +5,10 @@ Must go red: ResectaAppTests/TopBannerSlotTests "Closing the redraw line ends wh
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorView+TopBanner.swift b/Sources/ResectaApp/Views/DocumentEditorView+TopBanner.swift
-index 5d7f953f0..7793484b2 100644
+index e3b491baf..e2c3ac83b 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorView+TopBanner.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorView+TopBanner.swift
-@@ -258,7 +258,7 @@ extension DocumentEditorView {
+@@ -331,7 +331,7 @@ extension DocumentEditorView {
      /// The next run is compared with the plan drawn again, whatever the
      /// line's state.
      static func closeRedrawLine(_ documentState: DocumentState) {

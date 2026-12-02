@@ -1,0 +1,19 @@
+Property: The selection bar reads the band with the redraw line, so while the line shows the bar keeps out of the top place; a read given no line lets the bar take the top place over the line.
+Area: editor band (the redraw line) and the selection bar
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/TopBannerSlotTests
+Must go red: ResectaAppTests/TopBannerSlotTests "Every read of the band in the app passes the editor's read of the redraw line"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift b/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
+index 76e3ba0ab..078f66a9d 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
+@@ -139,7 +139,7 @@ extension DocumentEditorView {
+         let atTop = SelectionBarClearance.drawnAtTop(
+             barUp: barUp, placeIsTop: selectionBarAtTop,
+             topNoticeShowing: TopBannerSlot.winner(
+-                documentState: documentState, widenedOnPage: fitNoticeHolds, planNow: planNow) != nil)
++                documentState: documentState, widenedOnPage: fitNoticeHolds, planNow: nil) != nil)
+         return ZStack(alignment: .bottom) {
+             Group {
+                 if let occupant, Self.bottomSlotDrawsHere(occupant) {
