@@ -5,19 +5,20 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase1SeededHandBoxA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 80f9c73f7..02311d600 100644
+index 00676ba9f..b1625d823 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-@@ -559,11 +559,11 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+@@ -552,10 +552,11 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
              askPageRead(pageIndex, of: documentState)
              made = DrawnPlan.beforeRead(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
                                          rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
 -                                        exportDPI: quality, fillColor: settings.fillColor)
 +                                        exportDPI: 300, fillColor: settings.fillColor)
          } else {
-             made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
-                              rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
--                             exportDPI: quality, fillColor: settings.fillColor, read: read)
+-            made = PlanShown.plan(pageIndex: pageIndex, regions: regions, page: page, read: read,
+-                                  settings: drawnUnder)
++            made = DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox,
++                             rotation: page.rotation, switchOn: settings.boxesAcrossColumn,
 +                             exportDPI: 300, fillColor: settings.fillColor, read: read)
          }
          let drawn = made
