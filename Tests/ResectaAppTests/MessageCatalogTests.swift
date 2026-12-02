@@ -135,12 +135,15 @@ struct MessageCatalogTests {
         .fitNoticeShort: Frozen(
             severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
+        .redrawLine: Frozen(
+            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            coalescesRepeats: true, showsInRemainingLayer: false),
         .runInProgressSettings: Frozen(
             severity: nil, kind: .notice, tone: .note, phases: [.detecting, .redacting, .verifying], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
     ]
 
-    /// The 35 names, in the table's order: what `--showToast=<name>` takes
+    /// The 36 names, in the table's order: what `--showToast=<name>` takes
     /// (the hook's post of a notice drawn in its place stops a debug build).
     nonisolated static let messageNames: [String] = [
         "imagePagesNote", "encryptedSource", "droppedFilesFirstOpened",
@@ -152,7 +155,7 @@ struct MessageCatalogTests {
         "modeSwitchCleared", "modeSwitchClearedAllApplied", "recallCleared", "searchResultsTruncated",
         "savedRegexSaved", "detectionDegraded", "customTermTimeout", "scannedRegionsNotAnalyzed",
         "searchPreparationFailed", "pausedRun", "importAnnotations", "fitNotice", "fitNoticeShort",
-        "runInProgressSettings",
+        "redrawLine", "runInProgressSettings",
     ]
 
     /// The shipped sentence for a message: the constant or builder beside
@@ -232,6 +235,9 @@ struct MessageCatalogTests {
             return "Some boxes here are larger than their words. Keep them that size."
         case .fitNoticeShort:
             return "Larger boxes: keep their size"
+        case .redrawLine:
+            return "The boxes or a setting changed since the preview was last drawn, so it has been drawn again. "
+                + "Check the boxes, then start the redaction again."
         case .runInProgressSettings:
             return SettingsView.runInProgressTitle
         }
@@ -239,9 +245,9 @@ struct MessageCatalogTests {
 
     // MARK: - The table
 
-    @Test("Every message has an example, and there are 35")
+    @Test("Every message has an example, and there are 36")
     func everyMessageHasAnExample() {
-        #expect(MessageID.Name.allCases.count == 35)
+        #expect(MessageID.Name.allCases.count == 36)
         #expect(Set(MessageID.examples.map(\.name)) == Set(MessageID.Name.allCases))
         for name in MessageID.Name.allCases {
             #expect(MessageID.example(named: name).name == name)
@@ -250,7 +256,7 @@ struct MessageCatalogTests {
 
     @Test("Each row has the kind, tone, today's severity, phases and must-be-seen of the frozen table")
     func rowsMatchTheFrozenTable() {
-        #expect(Self.frozen.count == 35)
+        #expect(Self.frozen.count == 36)
         for id in MessageID.examples {
             guard let want = Self.frozen[id.name] else {
                 Issue.record("\(id.name) is not in the frozen table")
@@ -269,23 +275,23 @@ struct MessageCatalogTests {
         #expect(rows.filter { $0.todaySeverity == .info }.count == 10)
         #expect(rows.filter { $0.todaySeverity == .warning }.count == 14)
         #expect(rows.filter { $0.todaySeverity == .success }.count == 3)
-        #expect(rows.filter { $0.todaySeverity == nil }.count == 8)
+        #expect(rows.filter { $0.todaySeverity == nil }.count == 9)
         #expect(rows.filter { $0.kind == .receipt }.count == 23)
-        #expect(rows.filter { $0.kind == .notice }.count == 12)
-        #expect(rows.filter { $0.tone == .caution }.count == 26)
+        #expect(rows.filter { $0.kind == .notice }.count == 13)
+        #expect(rows.filter { $0.tone == .caution }.count == 27)
         #expect(rows.filter { $0.tone == .done }.count == 4)
         #expect(rows.filter { $0.tone == .note }.count == 3)
         #expect(rows.filter { $0.tone == .stop }.count == 2)
-        #expect(rows.filter(\.mustBeSeen).count == 22)
+        #expect(rows.filter(\.mustBeSeen).count == 23)
         #expect(rows.filter(\.showsInRemainingLayer).count == 2)
     }
 
-    @Test("Every row is either one message while it is up or a new event each time, and the split is 25 and 10")
+    @Test("Every row is either one message while it is up or a new event each time, and the split is 26 and 10")
     func everyRowCoalescesOrNot() {
         let rows = MessageID.Name.allCases.map { (name: $0, row: MessageCatalog.row(for: .example(named: $0))) }
         let oneWhileUp = Set(rows.filter { $0.row.coalescesRepeats }.map { $0.name })
         let newEachTime = Set(rows.filter { !$0.row.coalescesRepeats }.map { $0.name })
-        #expect(oneWhileUp.count == 25)
+        #expect(oneWhileUp.count == 26)
         #expect(newEachTime.count == 10)
         // Each post of these reports one thing the person did or lost.
         #expect(newEachTime == [
@@ -489,7 +495,8 @@ struct MessageCatalogTests {
         let drawnInPlace = MessageID.Name.allCases
             .filter { MessageCatalog.row(for: .example(named: $0)).todaySeverity == nil }
         #expect(Set(drawnInPlace) == [.imagePagesNote, .encryptedSource, .droppedFilesFirstOpened,
-                                      .pausedRun, .importAnnotations, .fitNotice, .fitNoticeShort, .runInProgressSettings])
+                                      .pausedRun, .importAnnotations, .fitNotice, .fitNoticeShort, .redrawLine,
+                                      .runInProgressSettings])
         var posts: [String] = []
         for file in files {
             let text = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
@@ -539,9 +546,9 @@ struct MessageCatalogTests {
         #expect(MessageID.example(named: parsed).name == parsed)
     }
 
-    @Test("The hook takes the table's 35 names")
+    @Test("The hook takes the table's 36 names")
     func hookTakesEveryName() {
-        #expect(Self.messageNames.count == 35)
+        #expect(Self.messageNames.count == 36)
         #expect(Set(Self.messageNames) == Set(MessageID.Name.allCases.map(\.rawValue)))
     }
 }

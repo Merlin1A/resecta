@@ -75,23 +75,23 @@ struct TopBannerSlotTests {
     func editorsRead() {
         let both = Self.annotatedEditingDocument()
         both.wasPausedByBackground = true
-        #expect(TopBannerSlot.winner(documentState: both) == .paused, "O-2 paused and the import notice")
-        #expect(TopBannerSlot.holding(documentState: both) == [.paused, .importAnnotations])
+        #expect(TopBannerSlot.winner(documentState: both, planNow: nil) == .paused, "O-2 paused and the import notice")
+        #expect(TopBannerSlot.holding(documentState: both, planNow: nil) == [.paused, .importAnnotations])
 
         let annotated = Self.annotatedEditingDocument()
-        #expect(TopBannerSlot.winner(documentState: annotated) == .importAnnotations, "O-3 the import notice alone")
+        #expect(TopBannerSlot.winner(documentState: annotated, planNow: nil) == .importAnnotations, "O-3 the import notice alone")
 
         let plain = DocumentState()
         plain.phase = .editing
-        #expect(TopBannerSlot.winner(documentState: plain) == nil, "O-3 none")
-        #expect(TopBannerSlot.holding(documentState: plain).isEmpty)
+        #expect(TopBannerSlot.winner(documentState: plain, planNow: nil) == nil, "O-3 none")
+        #expect(TopBannerSlot.holding(documentState: plain, planNow: nil).isEmpty)
 
-        #expect(TopBannerSlot.winner(documentState: plain, widenedOnPage: true) == .fit, "O-5 the fit input")
-        #expect(TopBannerSlot.winner(documentState: annotated, widenedOnPage: true) == .importAnnotations,
+        #expect(TopBannerSlot.winner(documentState: plain, widenedOnPage: true, planNow: nil) == .fit, "O-5 the fit input")
+        #expect(TopBannerSlot.winner(documentState: annotated, widenedOnPage: true, planNow: nil) == .importAnnotations,
                 "O-5 the import notice before the fit input")
         plain.wasPausedByBackground = true
-        #expect(TopBannerSlot.winner(documentState: plain, widenedOnPage: true) == .paused, "O-5 then with the pause")
-        #expect(TopBannerSlot.holding(documentState: plain, widenedOnPage: true) == [.paused, .fit])
+        #expect(TopBannerSlot.winner(documentState: plain, widenedOnPage: true, planNow: nil) == .paused, "O-5 then with the pause")
+        #expect(TopBannerSlot.holding(documentState: plain, widenedOnPage: true, planNow: nil) == [.paused, .fit])
     }
 
     /// A search session whose results on `widened` pages are drawn widened,
@@ -115,7 +115,7 @@ struct TopBannerSlotTests {
         // Pages 1 and 4 (0-based 0 and 3) widened, page 2 clean.
         state.activeSearch = Self.session(widened: [0, 3], clean: [1])
         func band(on page: Int) -> TopBannerSlot? {
-            TopBannerSlot.winner(documentState: plain, widenedOnPage: state.fitNoticeHolds(on: page))
+            TopBannerSlot.winner(documentState: plain, widenedOnPage: state.fitNoticeHolds(on: page), planNow: nil)
         }
         #expect(band(on: 0) == .fit, "F1 the widened page")
         #expect(band(on: 1) == nil, "F6 a clean page")
@@ -173,13 +173,13 @@ struct TopBannerSlotTests {
         let document = DocumentState()
         document.phase = .editing
         document.sourceFacts = ImportFacts.Summary(origin: .images(count: 2), wasEncrypted: false, hadRestrictions: false)
-        #expect(TopBannerSlot.winner(documentState: document) == .imagePages)
+        #expect(TopBannerSlot.winner(documentState: document, planNow: nil) == .imagePages)
         document.droppedFilesNoteCount = 3
-        #expect(TopBannerSlot.winner(documentState: document) == .droppedFiles)
-        #expect(TopBannerSlot.holding(documentState: document) == [.droppedFiles, .imagePages])
+        #expect(TopBannerSlot.winner(documentState: document, planNow: nil) == .droppedFiles)
+        #expect(TopBannerSlot.holding(documentState: document, planNow: nil) == [.droppedFiles, .imagePages])
         document.droppedFilesNoteCount = nil
         document.imagePagesNoteDismissed = true
-        #expect(TopBannerSlot.winner(documentState: document) == nil)
+        #expect(TopBannerSlot.winner(documentState: document, planNow: nil) == nil)
     }
 
     @Test("Each note's closed state is written only by its close, an import, Start Over and a drop's arrival")
@@ -237,11 +237,11 @@ struct TopBannerSlotTests {
     func emptySlot() {
         let documentState = Self.annotatedEditingDocument()
         documentState.annotationNoticeDismissed = true
-        #expect(TopBannerSlot.winner(documentState: documentState) == nil)
+        #expect(TopBannerSlot.winner(documentState: documentState, planNow: nil) == nil)
         let verifying = Self.annotatedEditingDocument()
         verifying.wasPausedByBackground = true
         verifying.phase = .verified(report: .skipped)
-        #expect(TopBannerSlot.winner(documentState: verifying) == nil)
+        #expect(TopBannerSlot.winner(documentState: verifying, planNow: nil) == nil)
     }
 
     @Test("What holds is read with the phase aside")
@@ -249,9 +249,9 @@ struct TopBannerSlotTests {
         let verifying = Self.annotatedEditingDocument()
         verifying.wasPausedByBackground = true
         verifying.phase = .verified(report: .skipped)
-        #expect(TopBannerSlot.holding(documentState: verifying) == [.paused, .importAnnotations])
+        #expect(TopBannerSlot.holding(documentState: verifying, planNow: nil) == [.paused, .importAnnotations])
         verifying.annotationNoticeDismissed = true
-        #expect(TopBannerSlot.holding(documentState: verifying) == [.paused])
+        #expect(TopBannerSlot.holding(documentState: verifying, planNow: nil) == [.paused])
     }
 
     /// One state of the editor's sheet slot, its inputs to the band's rule,
@@ -300,16 +300,16 @@ struct TopBannerSlotTests {
     func hidingEndsNothing() {
         let documentState = Self.annotatedEditingDocument()
         documentState.wasPausedByBackground = true
-        let before = TopBannerSlot.holding(documentState: documentState)
-        #expect(TopBannerSlot.winner(documentState: documentState) == .paused)
+        let before = TopBannerSlot.holding(documentState: documentState, planNow: nil)
+        #expect(TopBannerSlot.winner(documentState: documentState, planNow: nil) == .paused)
         // Search rises to medium: the band hides.
         #expect(!TopBannerSlot.bandIsShown(
             phase: documentState.phaseKind, slotPresents: true, searchIsTheSheet: true, searchDetent: .medium))
         // Search parks: the band shows the same occupant, and nothing has ended.
         #expect(TopBannerSlot.bandIsShown(
             phase: documentState.phaseKind, slotPresents: true, searchIsTheSheet: true, searchDetent: .compactFloat))
-        #expect(TopBannerSlot.winner(documentState: documentState) == .paused)
-        #expect(TopBannerSlot.holding(documentState: documentState) == before)
+        #expect(TopBannerSlot.winner(documentState: documentState, planNow: nil) == .paused)
+        #expect(TopBannerSlot.holding(documentState: documentState, planNow: nil) == before)
         #expect(documentState.wasPausedByBackground)
         #expect(!documentState.annotationNoticeDismissed)
     }
@@ -409,5 +409,218 @@ struct TopBannerSlotTests {
             phaseKind: .editing, annotationTypeCount: 1, dismissed: false))
         #expect(!ImportAnnotationNoticeBanner.isVisible(
             phaseKind: .editing, annotationTypeCount: 1, dismissed: true))
+    }
+
+    // MARK: - The redraw line
+
+    /// The region version and the settings a run started now paints under,
+    /// as the editor reads them; any fixed pair serves.
+    private static let planNow = PlanShown.Inputs(
+        regionVersion: 3,
+        settings: PlanShown.Settings(switchOn: true, chosenDPI: 300, fillColor: .black, qualityCap: 300))
+
+    /// An editing document: the redraw line owed under `planNow` when
+    /// `owed`, the pause raised when `paused`, the import notice owed when
+    /// `annotated`.
+    private static func document(owed: Bool, paused: Bool = false, annotated: Bool = false) -> DocumentState {
+        let documentState = annotated ? annotatedEditingDocument() : DocumentState()
+        documentState.phase = .editing
+        documentState.wasPausedByBackground = paused
+        if owed { documentState.planRedrawOwed = planNow }
+        return documentState
+    }
+
+    private struct RedrawRow: CustomStringConvertible {
+        let owed: Bool
+        let paused: Bool
+        let annotated: Bool
+        let shown: TopBannerSlot?
+        var description: String { "owed \(owed), paused \(paused), import notice \(annotated)" }
+    }
+
+    @Test("The redraw line takes the band's first place, ahead of the paused notice and the import notice")
+    func redrawLineComesFirst() {
+        let rows: [RedrawRow] = [
+            RedrawRow(owed: false, paused: false, annotated: false, shown: nil),
+            RedrawRow(owed: false, paused: false, annotated: true, shown: .importAnnotations),
+            RedrawRow(owed: false, paused: true, annotated: false, shown: .paused),
+            RedrawRow(owed: false, paused: true, annotated: true, shown: .paused),
+            RedrawRow(owed: true, paused: false, annotated: false, shown: .redrawn),
+            RedrawRow(owed: true, paused: false, annotated: true, shown: .redrawn),
+            RedrawRow(owed: true, paused: true, annotated: false, shown: .redrawn),
+            RedrawRow(owed: true, paused: true, annotated: true, shown: .redrawn),
+        ]
+        #expect(rows.count == 8)
+        for row in rows {
+            let documentState = Self.document(owed: row.owed, paused: row.paused, annotated: row.annotated)
+            #expect(TopBannerSlot.winner(documentState: documentState, planNow: Self.planNow) == row.shown, "\(row)")
+            #expect(TopBannerSlot.holding(documentState: documentState, planNow: Self.planNow).contains(.redrawn)
+                    == row.owed, "\(row)")
+            if !row.owed {
+                // Not owed: the band as it is without the line.
+                #expect(TopBannerSlot.holding(documentState: documentState, planNow: Self.planNow)
+                        == TopBannerSlot.holding(documentState: documentState, planNow: nil), "\(row)")
+            }
+        }
+        // Owed and paused, then a box edited or a setting changed: the line
+        // no longer holds, and the paused notice shows, with Restart.
+        let paused = Self.document(owed: true, paused: true)
+        let edited = PlanShown.Inputs(regionVersion: Self.planNow.regionVersion + 1, settings: Self.planNow.settings)
+        #expect(TopBannerSlot.winner(documentState: paused, planNow: edited) == .paused, "a box edited")
+        let changed = PlanShown.Inputs(
+            regionVersion: Self.planNow.regionVersion,
+            settings: PlanShown.Settings(switchOn: false, chosenDPI: 300, fillColor: .black, qualityCap: 300))
+        #expect(TopBannerSlot.winner(documentState: paused, planNow: changed) == .paused, "a setting changed")
+    }
+
+    @Test("The editor's read offers the redraw line only while editing and while it is owed")
+    func redrawLineOnlyWhileEditingAndOwed() {
+        let phases: [DocumentState.Phase] = [
+            .empty, .importing, .editing,
+            .detecting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "s")),
+            .redacting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "s")),
+            .verifying(progress: .init(currentLayer: 1, totalLayers: 5, layerName: "Layer 1", completedLayers: [])),
+            .verified(report: .skipped),
+            .exporting,
+            .failed(error: .redactionError(.reconstructionFailed), returnPhase: .editing),
+        ]
+        var kinds: Set<DocumentState.PhaseKind> = []
+        var rows = 0
+        for phase in phases {
+            for owed in [false, true] {
+                let documentState = Self.document(owed: owed)
+                documentState.phase = phase
+                let offered = TopBannerSlot.winner(documentState: documentState, planNow: Self.planNow) == .redrawn
+                #expect(offered == (owed && documentState.phaseKind == .editing), "\(documentState.phaseKind), owed \(owed)")
+                kinds.insert(documentState.phaseKind)
+                rows += 1
+            }
+        }
+        #expect(kinds.count == 9)
+        #expect(rows == 18)
+    }
+
+    @Test("Closing the redraw line ends what made it owed")
+    func closingTheRedrawLineEndsIt() {
+        // The line alone: closed, it is no longer owed and the band is empty.
+        let alone = Self.document(owed: true)
+        #expect(TopBannerSlot.winner(documentState: alone, planNow: Self.planNow) == .redrawn)
+        DocumentEditorView.closeRedrawLine(alone)
+        #expect(alone.planRedrawOwed == nil)
+        #expect(TopBannerSlot.winner(documentState: alone, planNow: Self.planNow) == nil)
+
+        // In front of the pause: closed, the paused notice shows, with Restart.
+        let paused = Self.document(owed: true, paused: true)
+        DocumentEditorView.closeRedrawLine(paused)
+        #expect(TopBannerSlot.winner(documentState: paused, planNow: Self.planNow) == .paused)
+        #expect(paused.wasPausedByBackground, "the close ends the line only")
+
+        // Under a raised sheet and back: the band hides and shows again. The
+        // line still holds behind the sheet, so its return is not spoken a
+        // second time, and it is shown again. (Hiding writes nothing: the
+        // band file holds no onDisappear, which the note-writers case reads.)
+        let hidden = Self.document(owed: true)
+        var heard: Set<TopBannerSlot> = []
+        var heardCount = 0
+        for bandShown in [true, false, true] {
+            let step = TopBannerSlot.announceStep(
+                shown: bandShown ? TopBannerSlot.winner(documentState: hidden, planNow: Self.planNow) : nil,
+                holding: TopBannerSlot.holding(documentState: hidden, planNow: Self.planNow), announced: heard)
+            heard = step.announced
+            if step.speak == .redrawn { heardCount += 1 }
+        }
+        #expect(heardCount == 1)
+        #expect(TopBannerSlot.winner(documentState: hidden, planNow: Self.planNow) == .redrawn)
+
+        // Owed, closed, owed again: the line is spoken twice.
+        let again = Self.document(owed: true)
+        var announced: Set<TopBannerSlot> = []
+        var spoken = 0
+        func speak() {
+            let step = TopBannerSlot.announceStep(
+                shown: TopBannerSlot.winner(documentState: again, planNow: Self.planNow),
+                holding: TopBannerSlot.holding(documentState: again, planNow: Self.planNow), announced: announced)
+            announced = step.announced
+            if step.speak == .redrawn { spoken += 1 }
+        }
+        speak()
+        DocumentEditorView.closeRedrawLine(again)
+        speak()
+        again.planRedrawOwed = Self.planNow
+        speak()
+        #expect(spoken == 2)
+    }
+
+    @Test("Every read of the band in the app passes the editor's read of the redraw line")
+    func everyBandReadPassesTheLine() throws {
+        let sources = URL(fileURLWithPath: "\(#filePath)")
+            .deletingLastPathComponent()   // Tests/ResectaAppTests
+            .deletingLastPathComponent()   // Tests
+            .deletingLastPathComponent()   // <repo root>
+            .appendingPathComponent("Sources/ResectaApp")
+        let files = try #require(FileManager.default.enumerator(atPath: sources.path))
+            .compactMap { $0 as? String }
+            .filter { $0.hasSuffix(".swift") }
+        #expect(files.count > 100, "the source tree was not found")
+        // A read given no line (or nil) leaves the redraw line out: the
+        // selection bar would then take the top place over it.
+        var readers: [String: Int] = [:]
+        for file in files {
+            let name = (file as NSString).lastPathComponent
+            let code = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                .joined(separator: "\n")
+            for call in ["TopBannerSlot.winner(", "TopBannerSlot.holding("] {
+                var rest = code[...]
+                while let open = rest.range(of: call) {
+                    var depth = 1
+                    var end = open.upperBound
+                    while depth > 0, end < rest.endIndex {
+                        if rest[end] == "(" { depth += 1 } else if rest[end] == ")" { depth -= 1 }
+                        end = rest.index(after: end)
+                    }
+                    let arguments = rest[open.upperBound..<end]
+                    #expect(arguments.contains("planNow: planNow"), "\(name): \(call)\(arguments)")
+                    readers[name, default: 0] += 1
+                    rest = rest[end...]
+                }
+            }
+        }
+        #expect(readers["DocumentEditorView+TopBanner.swift", default: 0] >= 4, "\(readers)")
+        #expect(readers["DocumentEditorView+Caption.swift"] == 1, "\(readers)")
+    }
+
+    @Test("A Redact refused on a plan the preview had not drawn puts the redraw line in the band")
+    func aRefusedRedactShowsTheRedrawLine() async throws {
+        let name = "TopBannerSlotTests.refusedRedact"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defaults.removePersistentDomain(forName: name)
+        let coord = makeLoadedCoordinator(defaults: defaults)
+        coord.settingsState.exportDPI = 300
+        await coord.documentState.fillPageReads(for: [0])
+        coord.redactionState.addRegion(.mock(rect: CGRect(x: 0.2, y: 0.4, width: 0.4, height: 0.05)),
+                                       page: 0, undoManager: nil)
+        let canvas = PDFViewCoordinator()
+        canvas.documentState = coord.documentState
+        canvas.redactionState = coord.redactionState
+        canvas.settingsState = coord.settingsState
+        canvas.qualityCap = coord.dpiCap
+        canvas.noteDrawn(pageIndex: 0, regions: coord.redactionState.regions[0] ?? [])
+        func editorRead() -> TopBannerSlot? {
+            TopBannerSlot.winner(documentState: coord.documentState, planNow: DocumentEditorView.planNow(
+                coordinator: coord, redactionState: coord.redactionState, settingsState: coord.settingsState))
+        }
+        #expect(editorRead() == nil, "nothing in the band before the refusal")
+
+        coord.settingsState.boxesAcrossColumn.toggle()
+        coord.runFullPipeline(documentOverride: .secureRasterization)
+        #expect(coord.documentState.activePipelineTask == nil, "the start was refused")
+        #expect(editorRead() == .redrawn, "the refusal shows its line in the band")
+
+        // An edit after the refusal: the line no longer holds.
+        coord.redactionState.addRegion(.mock(rect: CGRect(x: 0.2, y: 0.6, width: 0.4, height: 0.05)),
+                                       page: 0, undoManager: nil)
+        #expect(editorRead() == nil, "an edit ends the line")
     }
 }
