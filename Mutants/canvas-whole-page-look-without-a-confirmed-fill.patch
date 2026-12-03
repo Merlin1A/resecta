@@ -1,0 +1,19 @@
+Property: A page marked whole whose fill is not confirmed is drawn by its line alone, as any box is; only a confirmed fill shows the veil, hatch and frame.
+Area: the box layers, the page marked whole
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasInkMarksTests
+Must go red: ResectaAppTests/CanvasInkMarksTests aMarkedPageWithNoFillIsDrawnByItsLine
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
+index 527ae30cb..565ca5bc8 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
+@@ -36,7 +36,7 @@ nonisolated struct InkBox: Equatable, Sendable {
+ 
+     /// True when the page marked whole is drawn as a page: its fill is
+     /// confirmed. With none it is drawn by its line alone, as any box is.
+-    var drawnAsPage: Bool { isWholePage && !fill.isEmpty }
++    var drawnAsPage: Bool { isWholePage }
+ }
+ 
+ /// The groups a page's box layers stack in, bottom to top: every box's edge
