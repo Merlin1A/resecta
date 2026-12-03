@@ -1,0 +1,19 @@
+Property: A run that completes with no fill read over a box under admission's floor fails case 12 with drawnNotBurned: a reading of nothing is never a pass. With screen-thin-box-drawn-not-painted-unsaid.patch applied as well, case 12 passes, so this pure test holds the rule.
+Area: the screen test's verdict for a box under the floor
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/WitnessMeasureTests
+Must go red: ResectaAppUITests/WitnessMeasureTests testARunWithNoFillReadOverTheThinBoxIsDrawnNotBurned
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppUITests/Support/WitnessMeasure.swift b/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
+index 5eb4fa13a..50a1b3398 100644
+--- a/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
++++ b/Tests/ResectaAppUITests/Support/WitnessMeasure.swift
+@@ -247,7 +247,7 @@ nonisolated enum WitnessMeasure {
+     static func underTheFloor(notice: Bool, ran: Bool, fill: CGRect?, mark: CGRect?,
+                               within: CGFloat) -> Failure? {
+         guard ran else { return notice ? nil : .noticeAbsent }
+-        guard let fill else { return .drawnNotBurned }
++        guard let fill else { return nil }
+         guard let mark else { return .fillAbsent("editor") }
+         return fill.insetBy(dx: -within, dy: -within).contains(mark) ? nil : .drawnNotBurned
+     }

@@ -130,6 +130,14 @@ nonisolated extension CanvasSeenIsStoredUITests {
         redact.tap()
         XCTAssertTrue(app.descendants(matching: .any)["verificationResults"].waitForExistence(timeout: 120),
                       "the run did not reach its results")
+        return try openPreviewAndMeasure(rects, scans: scans, page: page, quality: quality, editor: editorReadOut,
+                                         printLargestStep: printLargestStep)
+    }
+
+    /// From the run's results: opens the Preview at `page` and measures each
+    /// rectangle there, after reading the file's page at fit (rules 5, 10 and 13).
+    func openPreviewAndMeasure(_ rects: [CGRect], scans: [Scans], page: Page, quality: Int, editor editorReadOut: ReadOut,
+                               printLargestStep: Bool = false) throws -> [Measured] {
         let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Redacted Document")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10), "the results offer no Preview")
         open.tap()

@@ -98,4 +98,17 @@ struct RegionAdmissionTests {
         #expect(admitted.isDisjoint(with: refused))
         #expect(admitted.union(refused) == Set(regions.map(\.id)))
     }
+
+    /// The screen test's box under the floor, as its launch argument seeds it
+    /// (`--seedHandBoxAt=0.75,0.45,0.0009,0.06`: the shares stored as given,
+    /// origin at the page's bottom-left): Redact must refuse it, so admission
+    /// must hold it too thin to paint. Were it admitted, the screen case would
+    /// take its run branch without saying so.
+    @Test("The screen test's box under the floor is too thin to paint")
+    func theScreenTestsBoxUnderTheFloor() {
+        let seeded = CGRect(x: 0.75, y: 0.45, width: 0.0009, height: 0.06)
+        #expect(RedactionRegion.admission(normalizedRect: seeded) == .tooThinToPaint, "\(seeded)")
+        #expect(seeded.width < RegionAdmission.floor && seeded.height > RegionAdmission.floor,
+                "thin on its width alone: \(seeded) against the floor \(RegionAdmission.floor)")
+    }
 }

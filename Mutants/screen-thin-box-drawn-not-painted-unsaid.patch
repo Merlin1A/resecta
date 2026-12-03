@@ -1,0 +1,33 @@
+Property: What the editor draws is painted, or the person is told: a box under admission's floor is refused by name before any run, so no run completes with it drawn and not painted.
+Area: the Redact refusal and the run's entry, at the screen
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
+Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase12ABoxUnderTheFloorIsRefusedByName
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+index d2a79689c..2b2017f18 100644
+--- a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
++++ b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift
+@@ -128,7 +128,7 @@ extension DocumentState {
+     func redactRefusal(with redactionState: RedactionState, planShown: Bool = true) -> RedactRefusal? {
+         Self.refusal(
+             unappliedSelections: Self.hasUnappliedSelections(redactionState),
+-            unpaintable: Self.regionsCannotBePainted(redactionState),
++            unpaintable: nil,
+             hasRegions: redactionState.hasEffectiveRegions,
+             canStart: canStartPipeline && !redactionState.canvasHoldsATouch,
+             pagesToName: Self.pagesNotReadReturned
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+index 076c90778..c5cf9e828 100644
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -174,9 +174,6 @@ struct PipelineRunner {
+             // not (`RunRecord.Confirmed.pagesWithBoxesNotPainted`, read at the
+             // entry). It is thrown once the run is redacting: editing has no
+             // way to a failure.
+-            if let page = entry.confirmed.pagesWithBoxesNotPainted.first {
+-                throw PipelineError.redactionError(.boxesNotPainted(pageIndex: page))
+-            }
+             // The box-place check refuses here: the phase table leaves
+             // editing only for redacting, and no page has been drawn yet.
+             if let page = entry.unconfirmedBoxPage {
