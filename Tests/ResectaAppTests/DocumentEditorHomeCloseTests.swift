@@ -197,7 +197,7 @@ struct DocumentEditorHomeCloseTests {
     func parkedSearchWiringSourcePin() throws {
         let home = try loadRepoFile("Sources/ResectaApp/Views/DocumentEditorView+Home.swift")
         let parking = try loadRepoFile("Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift")
-        let park = try #require(parking.range(of: "func parkEditorSheet() {"))
+        let park = try #require(parking.range(of: "func parkEditorSheet(ending reason: BoxWalkSession.EndReason) {"))
         let parkEnd = try #require(parking.range(of: "\n    }\n", range: park.upperBound..<parking.endIndex))
         let parkBody = parking[park.upperBound..<parkEnd.lowerBound]
         #expect(parkBody.contains("parked: &parkedEditorSearch, stopParked: &stopParkedSession)"), "in the hub's slot")

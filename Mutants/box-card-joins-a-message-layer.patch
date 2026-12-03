@@ -1,0 +1,18 @@
+Property: The box card joins no message layer and carries no host, so a walk neither pauses nor ends the receipts on screen.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkCardLayoutTests -only-testing:ResectaAppTests/MessageHostTests
+Must go red: ResectaAppTests/BoxWalkCardLayoutTests boxCardJoinsNoMessageLayer(); ResectaAppTests/MessageHostTests everyPresentationHasALayer()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView.swift b/Sources/ResectaApp/Views/DocumentEditorView.swift
+index 86c5213ba..4c816e61a 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView.swift
+@@ -466,6 +466,7 @@ struct DocumentEditorView: View {
+                 // draws every message during the walk, above the card, at
+                 // the clearance the card writes.
+                 BoxWalkCard(session: session, toastClearance: { parkedChromeLayout.toastClearance })
++                    .messageLayer(toastManager, role: .draws)
+                     .presentationDetents([.compactFloat])
+                     .presentationDragIndicator(.hidden)
+                     .presentationBackgroundInteraction(.enabled(upThrough: .compactFloat))

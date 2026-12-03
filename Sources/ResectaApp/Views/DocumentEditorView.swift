@@ -124,12 +124,13 @@ struct DocumentEditorView: View {
         case rectangle
     }
 
-    /// P1.3: single sheet slot for the editor. Precedence search >
-    /// rationale is enforced by the binding's getter so two
+    /// P1.3: single sheet slot for the editor. Precedence search > box
+    /// walk > rationale is enforced by the binding's getter so two
     /// near-simultaneous transitions in the same runloop tick can't drop a
-    /// sheet silently.
+    /// sheet silently. A box walk never starts beside a Search session.
     enum ActiveSheet: Identifiable {
         case search(SearchState)
+        case boxWalk(BoxWalkSession)
         case rationale(UUID)
         /// The stop at Redact, first of all when its case awaits an answer.
         case beforeRedact
@@ -137,10 +138,27 @@ struct DocumentEditorView: View {
         var id: String {
             switch self {
             case .search(let state): return "search-\(state.id)"
+            case .boxWalk(let session): return "boxWalk-\(ObjectIdentifier(session).hashValue)"
             case .rationale(let regionID): return "rationale-\(regionID)"
             case .beforeRedact: return "before-redact"
             }
         }
+    }
+
+    /// True exactly when a walk through the boxes starts: the canvas tools
+    /// then turn off.
+    nonisolated static func walkStartResetsTools(wasLive: Bool, isLive: Bool) -> Bool {
+        !wasLive && isLive
+    }
+
+    /// The sheet slot as the bottom chrome reads it: either card up, the box
+    /// card always at the compact float (the Search detent is Search's own,
+    /// and sticky), and a walk live on either card. On the main actor, as
+    /// the compact float's detent is.
+    static func parkedChromeInputs(
+        searchPresented: Bool, boxWalkLive: Bool, searchSheetDetent: PresentationDetent, walkLive: Bool
+    ) -> (sheetPresented: Bool, detent: PresentationDetent, walkLive: Bool) {
+        (searchPresented || boxWalkLive, boxWalkLive ? .compactFloat : searchSheetDetent, walkLive || boxWalkLive)
     }
 
     /// Map a `DrawingTool` to the overlay's `ShapeTool`. `nil` is
@@ -327,8 +345,11 @@ struct DocumentEditorView: View {
         // the session down at the Apply seam (`runFullPipeline`).
         .sheet(item: Binding<ActiveSheet?>(
             get: {
-                Self.slotItem(stopUp: sheetSlotShowsStop, activeSearch: redactionState.activeSearch,
+                assert(redactionState.activeSearch == nil || redactionState.boxWalk == nil,
+                       "a box walk beside a Search session")
+                return Self.slotItem(stopUp: sheetSlotShowsStop, activeSearch: redactionState.activeSearch,
                               mayPresentSearch: Self.sheetSlotMayPresentSearch(in: documentState.phaseKind),
+                              boxWalk: redactionState.boxWalk,
                               rationale: redactionState.pendingCanvasRationaleRequest)
             },
             set: { newValue in
@@ -371,6 +392,11 @@ struct DocumentEditorView: View {
                             guard redactionState.activeSearch != nil else { return }
                             if let notice { toastManager.post(notice) }
                             redactionState.activeSearch = nil
+                        }
+                    } else if redactionState.boxWalk != nil {
+                        // A swipe down; Done ends the walk itself first.
+                        Task { @MainActor in
+                            redactionState.boxWalk?.end(.swipe)
                         }
                     } else if redactionState.pendingCanvasRationaleRequest != nil {
                         Task { @MainActor in
@@ -445,6 +471,17 @@ struct DocumentEditorView: View {
                     // indicator are all proven compatible. No explicit
                     // contentInteraction modifier — .automatic IS the
                     // arbitration of record.
+            case .boxWalk(let session):
+                // The box card joins no message layer and carries no host.
+                // It lives only at the compact float, where a host would
+                // always yield, and a layer would end or pause the receipts
+                // on screen when the walk starts and when it ends. The root
+                // draws every message during the walk, above the card, at
+                // the clearance the card writes.
+                BoxWalkCard(session: session, toastClearance: { parkedChromeLayout.toastClearance })
+                    .presentationDetents([.compactFloat])
+                    .presentationDragIndicator(.hidden)
+                    .presentationBackgroundInteraction(.enabled(upThrough: .compactFloat))
             case .rationale(let regionID):
                 if let rationale = redactionState.rationale(forRegionID: regionID) {
                     RegionRationaleSheet(
@@ -537,6 +574,14 @@ struct DocumentEditorView: View {
         // unmounts there), through the one tool-and-toggle reset.
         .onChange(of: redactionState.regions[documentState.currentPageIndex]?.isEmpty ?? true) { _, empty in
             if empty, isMultiSelectActive { editorToolbar.resetCanvasTools() }
+        }
+        // A walk through the boxes starting turns the canvas tools off; the
+        // Rectangle tool or Add to Selection turned on ends it.
+        .onChange(of: redactionState.boxWalk != nil) { wasLive, isLive in
+            if Self.walkStartResetsTools(wasLive: wasLive, isLive: isLive) { editorToolbar.resetCanvasTools() }
+        }
+        .onChange(of: activeTool != nil || isMultiSelectActive) { _, toolOn in
+            if toolOn { redactionState.boxWalk?.end(.tool) }
         }
         // Page navigation bar on iPhone only (editing
         // phase). Extracted to a small helper
@@ -648,10 +693,13 @@ struct DocumentEditorView: View {
     /// document's page count and phase, the size class, and the hug the
     /// detent reports for the current type size.
     var parkedChromeLayout: ParkedChromeLayout {
-        ParkedChromeLayout(
-            sheetPresented: redactionState.activeSearch != nil,
-            detent: searchSheetDetent,
-            walkLive: redactionState.walkLive,
+        let inputs = Self.parkedChromeInputs(
+            searchPresented: redactionState.activeSearch != nil, boxWalkLive: redactionState.boxWalk != nil,
+            searchSheetDetent: searchSheetDetent, walkLive: redactionState.walkLive)
+        return ParkedChromeLayout(
+            sheetPresented: inputs.sheetPresented,
+            detent: inputs.detent,
+            walkLive: inputs.walkLive,
             pageCount: documentState.pageCount,
             sizeClass: horizontalSizeClass,
             phase: documentState.phaseKind,

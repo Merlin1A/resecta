@@ -372,4 +372,23 @@ struct BoxWalkSessionTests {
         walk.reconcile()
         #expect(walk.count == .init(k: 4, n: 7))
     }
+
+    // MARK: - The sheet slot
+
+    @Test("The walk takes the one sheet slot after the stop and Search, ahead of the canvas rationale")
+    func walkInTheSlotOrder() throws {
+        let desk = Desk()
+        desk.box(page: 0, top: 0.1)
+        let walk = try desk.start()
+        let search = SearchState(), region = UUID()
+        let walkID = "boxWalk-\(ObjectIdentifier(walk).hashValue)"
+        #expect(DocumentEditorView.slotItem(stopUp: false, activeSearch: nil, mayPresentSearch: true,
+                                            boxWalk: walk, rationale: region)?.id == walkID)
+        #expect(DocumentEditorView.slotItem(stopUp: false, activeSearch: search, mayPresentSearch: true,
+                                            boxWalk: walk, rationale: nil)?.id == "search-\(search.id)")
+        #expect(DocumentEditorView.slotItem(stopUp: false, activeSearch: search, mayPresentSearch: false,
+                                            boxWalk: walk, rationale: nil)?.id == walkID)
+        #expect(DocumentEditorView.slotItem(stopUp: true, activeSearch: nil, mayPresentSearch: true,
+                                            boxWalk: walk, rationale: nil)?.id == "before-redact")
+    }
 }

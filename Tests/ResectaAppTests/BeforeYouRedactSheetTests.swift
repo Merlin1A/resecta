@@ -168,7 +168,7 @@ struct BeforeYouRedactSheetTests {
         #expect(redactionState.activeSearch == nil)
         #expect(users.parkedForHomeClose && users.parkedDocument == document)
         #expect(DocumentEditorView.slotItem(stopUp: true, activeSearch: redactionState.activeSearch,
-                                            mayPresentSearch: true, rationale: nil)?.id == "before-redact")
+                                            mayPresentSearch: true, boxWalk: nil, rationale: nil)?.id == "before-redact")
         // The Search sheet's dismissal, with the stop up: the session stays parked.
         #expect(DocumentEditorView.handOffAfterStop(stopUp: true, redactionState: redactionState, homeWaits: false,
                                                     settingsWaits: false, stopParked: &stopParked) == nil)
@@ -256,7 +256,7 @@ struct BeforeYouRedactSheetTests {
         // The stop waits under the re-run's sheet; a swipe there closes Search, not the stop.
         #expect(!DocumentEditorView.stopIsShown(stopUp: true, searchUp: true))
         #expect(DocumentEditorView.slotItem(stopUp: true, activeSearch: reRun, mayPresentSearch: true,
-                                            rationale: nil)?.id == "search-\(reRun.id)")
+                                            boxWalk: nil, rationale: nil)?.id == "search-\(reRun.id)")
         // Any slot that holds a session refuses a second one, and the session up stays up.
         var held: SearchState? = users
         #expect(!DocumentEditorView.parkSearchSession(redactionState, document: document, parked: &held))
@@ -287,7 +287,7 @@ struct BeforeYouRedactSheetTests {
         // Settings with the stop down: the re-run's session is parked in the editor's slot; no stop is answered.
         var cancels = 0
         DocumentEditorView.parkSlot(stopAwaits: false, redactionState: redactionState, document: document,
-                                    parked: &parked, stopParked: &stopParked) { cancels += 1 }
+                                    parked: &parked, stopParked: &stopParked, walkEnds: .home) { cancels += 1 }
         #expect(cancels == 0)
         #expect(parked === reRun && reRun.parkedForHomeClose)
         #expect(stopParked === users)
@@ -316,7 +316,7 @@ struct BeforeYouRedactSheetTests {
             var stopParked: SearchState? = users
             var cancels = 0
             DocumentEditorView.parkSlot(stopAwaits: true, redactionState: redactionState, document: document,
-                                        parked: &parked, stopParked: &stopParked) { cancels += 1 }
+                                        parked: &parked, stopParked: &stopParked, walkEnds: .home) { cancels += 1 }
             #expect(cancels == 1)
             #expect(parked === users && stopParked == nil)
         }
@@ -330,7 +330,7 @@ struct BeforeYouRedactSheetTests {
             var stopParked: SearchState? = users
             var cancels = 0
             DocumentEditorView.parkSlot(stopAwaits: true, redactionState: redactionState, document: document,
-                                        parked: &parked, stopParked: &stopParked) { cancels += 1 }
+                                        parked: &parked, stopParked: &stopParked, walkEnds: .home) { cancels += 1 }
             #expect(cancels == 1)
             #expect(parked === reRun && stopParked === users)
             #expect(redactionState.activeSearch == nil)
@@ -343,7 +343,7 @@ struct BeforeYouRedactSheetTests {
             var stopParked: SearchState?
             var cancels = 0
             DocumentEditorView.parkSlot(stopAwaits: false, redactionState: redactionState, document: document,
-                                        parked: &parked, stopParked: &stopParked) { cancels += 1 }
+                                        parked: &parked, stopParked: &stopParked, walkEnds: .home) { cancels += 1 }
             #expect(cancels == 0)
             #expect(redactionState.pendingCanvasRationaleRequest == nil)
             #expect(parked == nil && stopParked == nil)
@@ -400,9 +400,9 @@ struct BeforeYouRedactSheetTests {
         #expect(answer.contains("Self.answerStop(answer, stopParked: &stopParkedSession)"))
         #expect(answer.contains("Self.applyStopAnswer(answer,"))
         let parking = try Self.source("Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift")
-        let slot = try Self.body(of: "func parkEditorSheet() {", in: parking)
+        let slot = try Self.body(of: "func parkEditorSheet(ending reason: BoxWalkSession.EndReason) {", in: parking)
         #expect(slot.contains("stopAwaits: sheetSlotShowsStop,"))
-        #expect(slot.contains("parked: &parkedEditorSearch, stopParked: &stopParkedSession)"))
+        #expect(slot.contains("parked: &parkedEditorSearch, stopParked: &stopParkedSession, walkEnds: reason)"))
         #expect(slot.contains("Self.applyStopAnswer(.cancel,"))
         let home = try Self.source("Sources/ResectaApp/Views/DocumentEditorView+Home.swift")
         let close = try Self.body(of: "func performDoneCloseSession() {", in: home)
@@ -633,16 +633,16 @@ struct BeforeYouRedactSheetTests {
         let search = SearchState(), region = UUID()
         // The stop first: ahead of the canvas rationale.
         #expect(DocumentEditorView.slotItem(stopUp: true, activeSearch: nil, mayPresentSearch: true,
-                                            rationale: region)?.id == "before-redact")
+                                            boxWalk: nil, rationale: region)?.id == "before-redact")
         // A session not yet parked holds the slot: the stop waits for the park, so the session's teardown never runs.
         #expect(DocumentEditorView.slotItem(stopUp: true, activeSearch: search, mayPresentSearch: true,
-                                            rationale: nil)?.id == "search-\(search.id)")
+                                            boxWalk: nil, rationale: nil)?.id == "search-\(search.id)")
         #expect(DocumentEditorView.slotItem(stopUp: false, activeSearch: search, mayPresentSearch: true,
-                                            rationale: region)?.id == "search-\(search.id)")
+                                            boxWalk: nil, rationale: region)?.id == "search-\(search.id)")
         #expect(DocumentEditorView.slotItem(stopUp: false, activeSearch: nil, mayPresentSearch: true,
-                                            rationale: region)?.id == "rationale-\(region)")
+                                            boxWalk: nil, rationale: region)?.id == "rationale-\(region)")
         #expect(DocumentEditorView.slotItem(stopUp: false, activeSearch: search, mayPresentSearch: false,
-                                            rationale: nil) == nil)
+                                            boxWalk: nil, rationale: nil) == nil)
         // The slot's getter is that rule.
         let get = try #require(Self.offset(of: "get: {", in: text))
         let rule = try #require(Self.offset(of: "Self.slotItem(stopUp: sheetSlotShowsStop", in: text, from: get))

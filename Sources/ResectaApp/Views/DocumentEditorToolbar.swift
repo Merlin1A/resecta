@@ -490,9 +490,11 @@ struct DocumentEditorToolbar {
     }
 
     /// Search and Scan open the one search sheet: closed while the chrome
-    /// shows a run, and while a sheet is already up.
+    /// shows a run, while a sheet is already up, and while a walk through
+    /// the boxes holds the sheet slot.
     static func searchEntriesDisabled(documentState: DocumentState, redactionState: RedactionState) -> Bool {
         documentState.runChromePhaseKind != .editing || redactionState.activeSearch != nil
+            || redactionState.boxWalk != nil
     }
 
     /// The delete's words, shared by the toolbar and the long-press menu.
