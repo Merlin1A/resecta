@@ -471,9 +471,11 @@ struct VerificationResultsActionsTests {
         let long = Fixtures.searchableAttentionLong.layers[2]
         let model = VerificationRowModel(layer: long, perPageModes: Fixtures.searchableAttentionLong.perPageModes,
                                          pagesOnChips: true)
-        let items = LayerResultRow.groupedExpandedItems(model: model, layer: long, pagesOnChips: true)
+        let items = LayerResultRow.groupedExpandedItems(model: model, layer: long, pagesOnChips: true,
+                                                        passSharedWithReCheck: true)
         #expect(items.contains(.pageChips(Array(1...12))))
-        #expect(!LayerResultRow.groupedExpandedItems(model: model, layer: long, pagesOnChips: false)
+        #expect(!LayerResultRow.groupedExpandedItems(model: model, layer: long, pagesOnChips: false,
+                                                     passSharedWithReCheck: true)
             .contains(where: { if case .pageChips = $0 { true } else { false } }))
     }
 

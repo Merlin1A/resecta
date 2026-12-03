@@ -20,7 +20,7 @@ struct LayerResultRowStyleTests {
     @Test("The default is the card chrome (the progress view's look)")
     func defaultIsCardChrome() {
         let row = LayerResultRow(layer: layer(status: .pass), layerIndex: 1,
-                                 isExpanded: false, onTap: {})
+                                 isExpanded: false, onTap: {}, passSharedWithReCheck: false)
         #expect(row.chrome == .card)
     }
 

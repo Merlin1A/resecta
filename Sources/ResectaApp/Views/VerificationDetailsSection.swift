@@ -281,6 +281,7 @@ struct VerificationDetailsSection: View {
             layerIndex: index + 1,
             isExpanded: openItem == .layer(index),
             onTap: { toggle(.layer(index)) },
+            passSharedWithReCheck: LayerResultRow.reCheckCarriedTheOutputPass(report.layers),
             onPageTap: { page in onOpenPage(page) },
             onReviewInScan: onReviewInScan,
             chrome: .grouped,

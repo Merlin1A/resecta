@@ -59,6 +59,11 @@ struct LayerResultRow: View {
     let layerIndex: Int
     let isExpanded: Bool
     let onTap: () -> Void
+    /// Whether this run's Search Re-check carried the shared output pass
+    /// (`reCheckCarriedTheOutputPass` over the report's rows): it decides
+    /// which row tells the pass's seconds. No default, so every builder
+    /// passes it.
+    let passSharedWithReCheck: Bool
     /// Use neutral gray for PASS during .verifying phase.
     var useIntermediateColors: Bool = false
 
@@ -255,7 +260,8 @@ struct LayerResultRow: View {
 
     private var expandedBlock: some View {
         VStack(alignment: .leading, spacing: ResectaTokens.Spacing.sm) {
-            ForEach(Array(Self.expandedItems(model: model, layer: layer, opensPages: onPageTap != nil)
+            ForEach(Array(Self.expandedItems(model: model, layer: layer, opensPages: onPageTap != nil,
+                                              passSharedWithReCheck: passSharedWithReCheck)
                 .enumerated()), id: \.offset) { _, item in
                 switch item {
                 case .lead(let line), .explainer(let line), .rule(let line), .detail(let line):
@@ -336,7 +342,7 @@ struct LayerResultRow: View {
     /// the host navigates), the timing. The engine's short line is never
     /// repeated here.
     static func expandedItems(model: VerificationRowModel, layer: LayerResult,
-                              opensPages: Bool) -> [ExpandedItem] {
+                              opensPages: Bool, passSharedWithReCheck: Bool) -> [ExpandedItem] {
         var items: [ExpandedItem] = model.lead.map(ExpandedItem.lead)
         if let explainer = model.explainer, model.caption != explainer {
             items.append(.explainer(explainer))
@@ -353,7 +359,8 @@ struct LayerResultRow: View {
         if opensPages, let pages = layer.pageReferences, !pages.isEmpty {
             items.append(.pageChips(pages))
         }
-        items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer)))
+        items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,
+                                                passSharedWithReCheck: passSharedWithReCheck)))
         return items
     }
 
@@ -368,14 +375,31 @@ struct LayerResultRow: View {
         return "Took \(VerificationResultsView.minutesText(seconds))"
     }
 
-    /// The timing line by check: the Search Re-check and the Detection Sweep
-    /// share one post pass, timed on the re-check row; the sweep row says so.
-    static func expandedTimingText(durationSeconds seconds: Double, layer: VerificationLayer?) -> String {
+    /// The timing line by check. The Search Re-check and the Detection
+    /// Sweep share one pass over the output, run under the first of them
+    /// that reads it and timed on that check's row. When a typed search
+    /// made that the re-check (`passSharedWithReCheck`), the re-check row
+    /// says its time is shared and the sweep row says where its time is.
+    /// Otherwise the pass ran under the sweep, timed on the sweep's own
+    /// row, and both rows read plain.
+    static func expandedTimingText(durationSeconds seconds: Double, layer: VerificationLayer?,
+                                   passSharedWithReCheck: Bool) -> String {
+        guard passSharedWithReCheck else { return expandedTimingText(durationSeconds: seconds) }
         switch layer {
-        case .searchRecheck: "\(expandedTimingText(durationSeconds: seconds)), shared with Detection Sweep"
-        case .detectionSweep: "Timed with Search Re-check"
-        default: expandedTimingText(durationSeconds: seconds)
+        case .searchRecheck: return "\(expandedTimingText(durationSeconds: seconds)), shared with Detection Sweep"
+        case .detectionSweep: return "Timed with Search Re-check"
+        default: return expandedTimingText(durationSeconds: seconds)
         }
+    }
+
+    /// Whether the run's Search Re-check carried the shared output pass:
+    /// true exactly when its row has a query line. Every return on the
+    /// re-check's typed-search path carries query lines and no return on
+    /// its other path does, and a typed search is the rule by which the
+    /// re-check reads the pass. False when the run has no re-check row.
+    static func reCheckCarriedTheOutputPass(_ rows: [LayerResult]) -> Bool {
+        guard let reCheck = rows.first(where: { $0.layer == .searchRecheck }) else { return false }
+        return !(reCheck.queryLines ?? []).isEmpty
     }
 
     /// The Detection Sweep's gate, as a fixed line of the collapsed row and
@@ -661,7 +685,8 @@ struct LayerResultRow: View {
     /// the engine detail, the query lines, the full chip set when capped,
     /// the timing.
     private var groupedExpandedBlock: some View {
-        let items = Self.groupedExpandedItems(model: model, layer: layer, pagesOnChips: pagesOnChips)
+        let items = Self.groupedExpandedItems(model: model, layer: layer, pagesOnChips: pagesOnChips,
+                                              passSharedWithReCheck: passSharedWithReCheck)
         let leads = items.compactMap { if case .lead(let line) = $0 { line } else { nil } }
         return VStack(alignment: .leading, spacing: ResectaTokens.Results.leadToReference) {
             if !leads.isEmpty {
@@ -731,7 +756,7 @@ struct LayerResultRow: View {
     /// the query lines, the full chip set when the collapsed row capped it,
     /// the timing.
     static func groupedExpandedItems(model: VerificationRowModel, layer: LayerResult,
-                                     pagesOnChips: Bool) -> [ExpandedItem] {
+                                     pagesOnChips: Bool, passSharedWithReCheck: Bool) -> [ExpandedItem] {
         var items: [ExpandedItem] = model.lead.map(ExpandedItem.lead)
         if let explainer = model.explainer { items.append(.explainer(explainer)) }
         if let rule = model.rule { items.append(.rule(rule)) }
@@ -740,7 +765,8 @@ struct LayerResultRow: View {
         if pagesOnChips, let pages = layer.pageReferences, pages.count > ResectaTokens.Results.chipCap {
             items.append(.pageChips(pages))
         }
-        items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer)))
+        items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,
+                                                passSharedWithReCheck: passSharedWithReCheck)))
         return items
     }
 

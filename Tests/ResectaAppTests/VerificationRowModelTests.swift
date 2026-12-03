@@ -219,6 +219,9 @@ struct VerificationRowModelTests {
     static let sweepLine = SearchRecheckQueryLine(
         label: "Scan (17 detectors)", foundCount: 0, foundHitCap: false,
         appliedCount: 0, remainingCount: 2, route: .ocr)
+    static let typedLine = SearchRecheckQueryLine(
+        label: "\u{201C}Delia\u{201D}", foundCount: 1, foundHitCap: false,
+        appliedCount: 1, remainingCount: 0, route: .textLayer)
 
     static func layer(
         _ status: VerificationStatus, identity: VerificationLayer?,
@@ -563,8 +566,10 @@ struct VerificationRowModelTests {
         }
         func opened(_ layer: LayerResult, _ modes: [PipelineMode] = []) -> [[Item]] {
             let model = VerificationRowModel(layer: layer, perPageModes: modes)
-            return [LayerResultRow.expandedItems(model: model, layer: layer, opensPages: true),
-                    LayerResultRow.groupedExpandedItems(model: model, layer: layer, pagesOnChips: true)]
+            return [LayerResultRow.expandedItems(model: model, layer: layer, opensPages: true,
+                                                 passSharedWithReCheck: true),
+                    LayerResultRow.groupedExpandedItems(model: model, layer: layer, pagesOnChips: true,
+                                                        passSharedWithReCheck: true)]
         }
         func leads(_ items: [Item]) -> [Item] {
             items.filter { if case .lead = $0 { return true } else { return false } }
@@ -751,9 +756,10 @@ struct VerificationRowModelTests {
     @Test("The expanded block per outcome: the lead, the explainer unless the caption is it, the rule, the detail unless skipped")
     func expandedBlockItemsPerOutcome() {
         typealias Item = LayerResultRow.ExpandedItem
-        func items(_ layer: LayerResult, _ modes: [PipelineMode] = [], pages: Bool = true) -> [Item] {
+        func items(_ layer: LayerResult, _ modes: [PipelineMode] = [], pages: Bool = true,
+                   shared: Bool = true) -> [Item] {
             LayerResultRow.expandedItems(model: VerificationRowModel(layer: layer, perPageModes: modes),
-                                         layer: layer, opensPages: pages)
+                                         layer: layer, opensPages: pages, passSharedWithReCheck: shared)
         }
         let took = Item.timing("Took under 0.1 s")
         let ocr = Item.explainer("Reads page images against redactions.")
@@ -777,14 +783,47 @@ struct VerificationRowModelTests {
                 == [.lead("A full run saves the record it compares with."),
                     .explainer("Compares kept characters with the record."),
                     .rule(VerificationRowModel.rule(for: .characterLineage)), took])
-        // The sweep note: its lines and its pages; its time is the re-check's.
+        // The sweep note: its lines and its pages; its time is the re-check's
+        // when the re-check carried the pass, else its own.
         #expect(items(Self.sweepNote)
                 == [.explainer("Runs the detectors on the redacted PDF."),
                     .rule(VerificationRowModel.rule(for: .detectionSweep)), .detail("Engine detail."),
                     .queryLines, .pageChips([0, 2]), .timing("Timed with Search Re-check")])
+        #expect(items(Self.sweepNote, shared: false)
+                == [.explainer("Runs the detectors on the redacted PDF."),
+                    .rule(VerificationRowModel.rule(for: .detectionSweep)), .detail("Engine detail."),
+                    .queryLines, .pageChips([0, 2]), took])
         // The page-count gate: no explainer; its rule; the caption is the engine's line.
         #expect(items(Self.layer(.fail("x"), identity: nil, detail: ""))
                 == [.rule(VerificationRowModel.pageCountGateRule), took])
+    }
+
+    @Test("The re-check carried the output pass exactly when its own row has a query line")
+    func reCheckCarriedTheOutputPassTable() {
+        let typedRecheck = Self.layer(.pass, identity: .searchRecheck, lines: [Self.typedLine])
+        // Query lines on the re-check row: the pass ran under it.
+        #expect(LayerResultRow.reCheckCarriedTheOutputPass([typedRecheck, Self.sweepNote]))
+        // None on the re-check row: the sweep's own query line does not count.
+        #expect(!LayerResultRow.reCheckCarriedTheOutputPass([Self.idleRecheck, Self.sweepNote]))
+        // No re-check row.
+        #expect(!LayerResultRow.reCheckCarriedTheOutputPass([Self.sweepNote]))
+        // An empty list.
+        #expect(!LayerResultRow.reCheckCarriedTheOutputPass([]))
+    }
+
+    @Test("The grouped block's timing follows the check the output pass ran under")
+    func groupedTimingFollowsThePass() {
+        typealias Item = LayerResultRow.ExpandedItem
+        func timing(_ layer: LayerResult, shared: Bool) -> [Item] {
+            LayerResultRow.groupedExpandedItems(model: VerificationRowModel(layer: layer, perPageModes: []),
+                                                layer: layer, pagesOnChips: true, passSharedWithReCheck: shared)
+                .filter { if case .timing = $0 { true } else { false } }
+        }
+        let typedRecheck = Self.layer(.pass, identity: .searchRecheck, lines: [Self.typedLine])
+        #expect(timing(Self.sweepNote, shared: true) == [.timing("Timed with Search Re-check")])
+        #expect(timing(Self.sweepNote, shared: false) == [.timing("Took under 0.1 s")])
+        #expect(timing(typedRecheck, shared: true) == [.timing("Took under 0.1 s, shared with Detection Sweep")])
+        #expect(timing(Self.idleRecheck, shared: false) == [.timing("Took under 0.1 s")])
     }
 
     @Test("Boxed Text in Drawing Commands says where its scan stopped when later pages exist")

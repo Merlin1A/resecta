@@ -173,15 +173,29 @@ struct AccessibilityLabelTests {
         #expect(LayerResultRow.expandedTimingText(durationSeconds: seconds) == expected)
     }
 
-    @Test("The re-check row's timing is shared with the sweep; the sweep row says so")
+    @Test("The re-check row's timing is shared with the sweep when the re-check carried the pass; else both rows read plain")
     func sharedPostPassTiming() {
-        #expect(LayerResultRow.expandedTimingText(durationSeconds: 4.2, layer: .searchRecheck)
+        // The re-check carried the output pass (a typed search).
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 4.2, layer: .searchRecheck,
+                                                  passSharedWithReCheck: true)
                 == "Took 4.2 s, shared with Detection Sweep")
-        #expect(LayerResultRow.expandedTimingText(durationSeconds: 296.2, layer: .searchRecheck)
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 296.2, layer: .searchRecheck,
+                                                  passSharedWithReCheck: true)
                 == "Took 4 min 56 s, shared with Detection Sweep")
-        #expect(LayerResultRow.expandedTimingText(durationSeconds: 1.8, layer: .detectionSweep)
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 1.8, layer: .detectionSweep,
+                                                  passSharedWithReCheck: true)
                 == "Timed with Search Re-check")
-        #expect(LayerResultRow.expandedTimingText(durationSeconds: 1.8, layer: .ocrCheck) == "Took 1.8 s")
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 1.8, layer: .ocrCheck,
+                                                  passSharedWithReCheck: true) == "Took 1.8 s")
+        // The pass ran under the sweep (no typed search): every row plain.
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 4.2, layer: .searchRecheck,
+                                                  passSharedWithReCheck: false) == "Took 4.2 s")
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 296.2, layer: .searchRecheck,
+                                                  passSharedWithReCheck: false) == "Took 4 min 56 s")
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 1.8, layer: .detectionSweep,
+                                                  passSharedWithReCheck: false) == "Took 1.8 s")
+        #expect(LayerResultRow.expandedTimingText(durationSeconds: 1.8, layer: .ocrCheck,
+                                                  passSharedWithReCheck: false) == "Took 1.8 s")
     }
 
     @Test("Row label singular page suffix")
