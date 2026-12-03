@@ -1,0 +1,40 @@
+Property: A default band that is kept stops short of the line's next word, so its fill leaves that word's ink in the output.
+Area: the default band beside another word, through the plan, its net and the producer (PaintPlan.make, switch off; PageRasterizer.paintPlan)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter DefaultBandBesideAWordTests
+Must go red: RedactionEngineTests/DefaultBandBesideAWordTests keptBandLeavesTheNextWordsInk; RedactionEngineTests/DefaultBandBesideAWordTests descendersInTheBandsPaintWithdrawIt
+Note: three guards keep a kept band's fill off the next word: the band's stop short of that word, the plan's refusal of a band that shares area with a word's box, and the net, which withdraws a band whose paint holds ink. The fault removes all three (the stop is turned to reach past the word's start), so the band is kept and filled over the word's first letters. The kept case goes red at its ink check alone ("the next word's ink is all in the output"); the withdrawn case goes red at "the band is withdrawn", as the net is gone. One guard removed alone is caught at the band being refused or withdrawn (default-band-ignores-the-slot, plan-default-band-net-never-withdraws).
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+@@ -558,7 +558,7 @@
+         // in it is not told by how far the selected text reaches.
+         let wordInBand = complement.lines.contains { $0.words.contains { $0.box.sharesArea(with: band) } }
+         let drawnInPaint = drawing.objects.contains { $0.sharesArea(with: on.paint) }
+-        guard !wordInBand && !drawnInPaint else { return lineMargin(.notTaken(.wordOrDrawingInBand)) }
++        guard !drawnInPaint else { return lineMargin(.notTaken(.wordOrDrawingInBand)) }
+         // Never less than the line margin: the band's paint is taken with
+         // the line margin's, and each limit is the looser of the two (none
+         // is looser than any), so the box's pixels hold the line margin's
+@@ -600,7 +600,7 @@
+             var hi = [row.tight.maxX, row.columnRight].compactMap { $0 }.max()!
+             let lineWords = row.line.map { complement.lines[$0].words } ?? []
+             let next = lineWords.filter { $0.box.minX >= row.tight.maxX }.map(\.box.minX).min()
+-            if let next { hi = Swift.max(Swift.min(hi, next - stop), row.tight.maxX) }
++            if let next { hi = Swift.max(Swift.min(hi, next + stop), row.tight.maxX) }
+             if let prev = lineWords.filter({ $0.box.maxX <= row.tight.minX }).map(\.box.maxX).max() {
+                 lo = Swift.min(Swift.max(lo, next == nil ? prev : prev + stop), row.tight.minX)
+                 if next == nil { start = Swift.max(start ?? prev, prev) }
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -354,7 +354,7 @@
+         var boxes = page.boxes
+         var withdrawn: Set<Int> = []
+         for (index, fallback) in page.defaultFallbacks.sorted(by: { $0.key < $1.key })
+-        where index < boxes.count && boxes[index].defaultWidth == .taken {
++        where index < 0 {
+             let box = boxes[index]
+             if let band = PixelPlan.project(inner: box.inner, paint: box.paint, limitAbove: box.limitAbove,
+                                             limitBelow: box.limitBelow, raster: raster)?.painted,
