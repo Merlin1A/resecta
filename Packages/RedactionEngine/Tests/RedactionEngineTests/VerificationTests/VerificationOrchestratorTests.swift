@@ -245,8 +245,8 @@ struct VerificationOrchestratorTests {
         }
     }
 
-    private func runSecure(
-        _ orchestrator: VerificationOrchestrator, url: URL,
+    private func runChecks(
+        _ orchestrator: VerificationOrchestrator, mode: PipelineMode, url: URL,
         searches: [SearchRecheckRequest], log: RunLog?
     ) async throws -> VerificationReport {
         guard let doc = PDFDocument(url: url) else { throw FixtureError.open }
@@ -255,9 +255,9 @@ struct VerificationOrchestratorTests {
             sourcePageCount: 2,
             regions: [:],
             sensitiveTerms: [],
-            pipelineMode: .secureRasterization,
+            pipelineMode: mode,
             filterDigests: [nil, nil],
-            perPageModes: [.secureRasterization, .secureRasterization],
+            perPageModes: [mode, mode],
             perPageFallbackReasons: [nil, nil],
             appliedSearches: searches,
             provisionLayerDocuments: { layers in
@@ -272,8 +272,39 @@ struct VerificationOrchestratorTests {
         )
     }
 
+    /// Each mode's post-sequential lines: the finish they follow, then the
+    /// re-check's and the sweep's start and finish.
+    private struct PostLines {
+        let after: String, reCheckStarts: String, reCheckEnds: String, sweepStarts: String, sweepEnds: String
+    }
+
+    private static func postLines(_ mode: PipelineMode) -> PostLines {
+        switch mode {
+        case .secureRasterization:
+            // Eight checks; Box Fill (catalog-sequential) finishes before
+            // the two post checks start.
+            PostLines(after: "F8 boxFill", reCheckStarts: "S6/8 searchRecheck after:6", reCheckEnds: "F6 searchRecheck",
+                      sweepStarts: "S7/8 detectionSweep after:7", sweepEnds: "F7 detectionSweep")
+        case .searchableRedaction:
+            // Fourteen checks; the sandwich checks end with Hidden Words
+            // Under Boxes, then the two post checks start.
+            PostLines(after: "F11 hiddenWordInk", reCheckStarts: "S12/14 searchRecheck after:12",
+                      reCheckEnds: "F12 searchRecheck", sweepStarts: "S13/14 detectionSweep after:13",
+                      sweepEnds: "F13 detectionSweep")
+        }
+    }
+
     @Test("The shared output pass runs once, after the start of the first check that reads it; its seconds ride that check's row, and no result changes", arguments: PassRun.allCases)
     func sharedPassIsAnnouncedUnderTheCheckItServes(_ run: PassRun) async throws {
+        try await checkSharedPass(run, in: .secureRasterization)
+    }
+
+    @Test("Searchable mode: the shared output pass runs once, after the start of the first check that reads it; its seconds ride that check's row, and no result changes", arguments: PassRun.allCases)
+    func searchableSharedPassIsAnnouncedUnderTheCheckItServes(_ run: PassRun) async throws {
+        try await checkSharedPass(run, in: .searchableRedaction)
+    }
+
+    private func checkSharedPass(_ run: PassRun, in mode: PipelineMode) async throws {
         #expect(PassRun.allCases.count == 5)
         let (_, url) = try await makeGrayOutput(pages: 2)
         defer { try? FileManager.default.removeItem(at: url) }
@@ -289,32 +320,31 @@ struct VerificationOrchestratorTests {
             log.add("pass ended")
             return real.map { PostSequentialBatch(observations: $0.observations, seconds: seconds) }
         })
-        // Secure mode: eight checks; Box Fill (catalog-sequential) finishes
-        // before the two post checks start.
-        let reCheckStarts = "S6/8 searchRecheck after:6"
+        let lines = Self.postLines(mode)
+        let reCheckStarts = lines.reCheckStarts
 
         if cancelled {
             // A typed search whose pass is cancelled: the run throws inside
             // the pass, after the start of the check it serves, and gives no
             // report. A pass turned into a missing batch would let it finish.
             await #expect(throws: CancellationError.self) {
-                _ = try await self.runSecure(orchestrator, url: url, searches: self.searches(for: run), log: log)
+                _ = try await self.runChecks(orchestrator, mode: mode, url: url, searches: self.searches(for: run), log: log)
             }
             #expect(Array(log.all.suffix(2)) == [reCheckStarts, "pass began"])
             return
         }
 
-        let report = try await runSecure(orchestrator, url: url, searches: searches(for: run), log: log)
-        let post = Array(log.all.drop(while: { $0 != "F8 boxFill" }).dropFirst())
+        let report = try await runChecks(orchestrator, mode: mode, url: url, searches: searches(for: run), log: log)
+        let post = Array(log.all.drop(while: { $0 != lines.after }).dropFirst())
         let expected: [String] = switch run {
         case .noTypedSearch:
-            [reCheckStarts, "F6 searchRecheck",
-             "S7/8 detectionSweep after:7", "pass began", "pass ended", "F7 detectionSweep"]
+            [reCheckStarts, lines.reCheckEnds,
+             lines.sweepStarts, "pass began", "pass ended", lines.sweepEnds]
         case .typedSearchWithSweep, .typedSearchOnly:
-            [reCheckStarts, "pass began", "pass ended", "F6 searchRecheck",
-             "S7/8 detectionSweep after:7", "F7 detectionSweep"]
+            [reCheckStarts, "pass began", "pass ended", lines.reCheckEnds,
+             lines.sweepStarts, lines.sweepEnds]
         case .nothingRequested, .passCancelled:
-            [reCheckStarts, "F6 searchRecheck", "S7/8 detectionSweep after:7", "F7 detectionSweep"]
+            [reCheckStarts, lines.reCheckEnds, lines.sweepStarts, lines.sweepEnds]
         }
         #expect(post == expected, "the pass begins after the start of the check it serves and ends before that check's finish")
         #expect(log.all.filter { $0 == "pass began" }.count == (run == .nothingRequested ? 0 : 1),
@@ -342,7 +372,7 @@ struct VerificationOrchestratorTests {
                 "the re-check's row carries query lines exactly when a typed search was re-run")
 
         // No result changes: every row is the default schedule's on the same inputs.
-        let plain = try await runSecure(VerificationOrchestrator(), url: url, searches: searches(for: run), log: nil)
+        let plain = try await runChecks(VerificationOrchestrator(), mode: mode, url: url, searches: searches(for: run), log: nil)
         #expect(report.layers.map(\.name) == plain.layers.map(\.name))
         #expect(report.layers.map(\.status) == plain.layers.map(\.status))
     }
