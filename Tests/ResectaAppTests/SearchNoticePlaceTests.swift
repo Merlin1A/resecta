@@ -206,7 +206,7 @@ struct SearchNoticePlaceTests {
             (DetectionDegradeCopy.banner(failedGazetteers: []),
              "Detection is degraded for this session because the detection corpus failed to load."),
             (DetectionDegradeCopy.banner(failedGazetteers: ner), "Name detection is degraded for this session "
-                + "because the on-device name model isn't available on this OS version."),
+                + "because the on-device name model isn't available on this device."),
             (Self.limit40of120, "Showing first 1,000 results."),
             (Place.resultLimitSentence(stopPage: 40, unscannedPageCount: 80, interface: .scan),
              "Showing first 1,000 results."),
