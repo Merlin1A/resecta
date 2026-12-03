@@ -236,7 +236,7 @@ struct MessageCatalogTests {
         case .fitNoticeShort:
             return "Larger boxes: keep their size"
         case .redrawLine:
-            return "The boxes or a setting changed since the preview was last drawn, so it has been drawn again. "
+            return "The preview was not up to date, so it has been drawn again. "
                 + "Check the boxes, then start the redaction again."
         case .runInProgressSettings:
             return SettingsView.runInProgressTitle
