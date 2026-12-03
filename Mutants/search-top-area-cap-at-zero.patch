@@ -5,15 +5,15 @@ Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testAccessibilitySizes
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-index 08a9e2541..11a1f72c2 100644
+index 61e0413d3..f994b8ba1 100644
 --- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 +++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-@@ -259,7 +259,7 @@ struct SearchAndRedactSheet: View {
-     @ViewBuilder private var topArea: some View {
-         if resultNavBelowTopArea {
-             let navRow = showsResultNavCluster ? resultNavRowHeight : 0
+@@ -271,7 +271,7 @@ struct SearchAndRedactSheet: View {
+             // last bits on every pass once the cap rose above 0, each change
+             // drew the area again, and the main thread never went idle.
+             // Rounding up only lowers the cap, by under a point.
 -            let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
 +            let cap = 0 * max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
              VStack(spacing: 0) {
                  sheetHeaderChrome(.dismiss)
-                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0 }
+                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0.rounded(.up) }

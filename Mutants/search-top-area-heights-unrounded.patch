@@ -1,0 +1,19 @@
+Property: At the accessibility text sizes the heights read back into the top area's cap are kept in whole points, so the layout settles: kept as measured, the pinned Dismiss row's height moves in its last bits on every pass and the main thread never goes idle, and the sheet cannot be used.
+Area: search sheet (accessibility text sizes)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_everyControlReachable
+Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_everyControlReachable
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+index 61e0413d3..4caa53eae 100644
+--- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
++++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+@@ -274,7 +274,7 @@ struct SearchAndRedactSheet: View {
+             let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
+             VStack(spacing: 0) {
+                 sheetHeaderChrome(.dismiss)
+-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0.rounded(.up) }
++                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0 }
+                 ScrollViewReader { proxy in
+                     ScrollView(.vertical) {
+                         VStack(spacing: 0) {

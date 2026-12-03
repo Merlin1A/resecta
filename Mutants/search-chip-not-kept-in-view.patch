@@ -5,14 +5,21 @@ Must go red: ResectaAppUITests/SearchChipNameUITests testLargestSize_removeButto
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-index 9611777e9..84ca770c4 100644
+index 9ed1b709b..7f7b0c301 100644
 --- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 +++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-@@ -256,9 +256,6 @@ struct SearchAndRedactSheet: View {
+@@ -291,16 +291,6 @@ struct SearchAndRedactSheet: View {
                          chipKeptInView = new.last(where: { !old.contains($0) })
                          showChipKeptInView(proxy)
                      }
--                    .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
+-                    .onChange(of: searchState.isSearching) { wasSearching, isSearching in
+-                        showChipKeptInView(proxy)
+-                        // Kept once: after the scroll that follows its search's
+-                        // end, the area is the user's to scroll. Kept on, every
+-                        // later search or height change pulled the area back to
+-                        // the chip and undid the user's drag toward the field.
+-                        if wasSearching && !isSearching { chipKeptInView = nil }
+-                    }
 -                    .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
 -                    .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
                  }

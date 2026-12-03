@@ -5,19 +5,19 @@ Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeD
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-index 08a9e2541..4556eaaab 100644
+index 61e0413d3..860a8a5e6 100644
 --- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
 +++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
-@@ -261,11 +261,10 @@ struct SearchAndRedactSheet: View {
-             let navRow = showsResultNavCluster ? resultNavRowHeight : 0
+@@ -273,11 +273,10 @@ struct SearchAndRedactSheet: View {
+             // Rounding up only lowers the cap, by under a point.
              let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
              VStack(spacing: 0) {
 -                sheetHeaderChrome(.dismiss)
--                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0 }
+-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0.rounded(.up) }
                  ScrollViewReader { proxy in
                      ScrollView(.vertical) {
                          VStack(spacing: 0) {
 +                            sheetHeaderChrome(.dismiss)
+                             searchBar
                              sheetHeaderChrome(.titleAndApply)
-                             topAreaBelowHeader
-                         }
+                             topAreaToolbar
