@@ -278,7 +278,7 @@ final class PipelineCoordinator: @unchecked Sendable {
             switch refusal.presentation {
             case .notice: if let id = refusal.message { postMessage(id) }
             // The editor presents the sheet; its answer enters this funnel again.
-            case .sheet: documentState.redactRefusalAwaitingAnswer = refusal
+            case .sheet: holdForStopAnswer(refusal)
             case .redraw: publishPlanNotShown(under: runSettings)
             }
             return

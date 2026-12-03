@@ -217,6 +217,30 @@ struct BoxWalkSessionTests {
         #expect(cleared.endReason == .reset)
     }
 
+    @Test("The stop's case with a walk live: the walk ends for the stop before it takes the slot, and stays ended")
+    func theStopEndsTheWalk() throws {
+        let coordinator = RedactStopRefusalTests.stoppedDocument()
+        let redaction = coordinator.redactionState, document = coordinator.documentState
+        let walk = try #require(BoxWalkSession.start(redaction: redaction, document: document))
+        coordinator.runFullPipeline(documentOverride: nil)
+        #expect(document.redactRefusalAwaitingAnswer == .pagesNotRead(RedactStopRefusalTests.somePages))
+        #expect(walk.endReason == .stopShown)
+        #expect(redaction.boxWalk == nil)
+        let stopUp = DocumentEditorView.sheetSlotShowsStop(
+            stopAwaitsAnswer: DocumentEditorView.stopAwaitsAnswer(document), phaseKind: document.phaseKind)
+        #expect(DocumentEditorView.slotItem(stopUp: stopUp, activeSearch: nil, mayPresentSearch: true,
+                                            boxWalk: redaction.boxWalk, rationale: nil)?.id == "before-redact")
+        // Cancel brings no card back.
+        coordinator.cancelRefusalAwaitingAnswer()
+        #expect(redaction.boxWalk == nil)
+        // Redact Anyway: the run's own end has no walk left to end; the reason stays the stop's.
+        coordinator.runFullPipeline(documentOverride: nil)
+        coordinator.answerPagesNotReadAndRun(documentOverride: nil)
+        #expect(document.activePipelineTask != nil, "the run starts")
+        #expect(walk.endReason == .stopShown)
+        document.cancelActivePipeline(redactionState: redaction)
+    }
+
     // MARK: - The selection and the page-change prune
 
     @Test("The prune: nothing while the neighbour is shown; the box selected again when its page returns")
