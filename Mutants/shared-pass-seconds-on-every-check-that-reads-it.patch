@@ -1,0 +1,19 @@
+Property: Only the first check that reads the pass carries its seconds; a later check that folds the same observations carries none.
+Area: the shared output pass of the last two checks (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --filter VerificationOrchestratorTests
+Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index 0d0550795..572700095 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -265,7 +265,7 @@ public struct VerificationOrchestrator: Sendable {
+                     totalLayers: globalLayerCount, completedLayers: completedLayers))
+ 
+                 var batch = observed.map {
+-                    PostSequentialBatch(observations: $0.observations, seconds: 0)
++                    PostSequentialBatch(observations: $0.observations, seconds: $0.seconds)
+                 }
+                 if !passRan, Self.readsTheOutputPass(layer, appliedSearches) {
+                     passRan = true

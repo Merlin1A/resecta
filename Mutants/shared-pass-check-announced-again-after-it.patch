@@ -1,0 +1,20 @@
+Property: Each check's start is announced once, the serving check's included.
+Area: the shared output pass of the last two checks (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --filter VerificationOrchestratorTests
+Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchOnly]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [typedSearchOnly]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index 0d0550795..aac0c3e72 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -277,6 +277,9 @@ public struct VerificationOrchestrator: Sendable {
+                         observed = try await Self.observeOutput(outputDocument, requests: appliedSearches)
+                     }
+                     batch = observed
++                    events(.layerStarted(
++                        layer: layer, ordinal: ordinal(layer),
++                        totalLayers: globalLayerCount, completedLayers: completedLayers))
+                 }
+ 
+                 let result = await verifier.runLayer(

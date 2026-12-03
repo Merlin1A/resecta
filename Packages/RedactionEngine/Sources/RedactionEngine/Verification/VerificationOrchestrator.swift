@@ -20,7 +20,9 @@ public enum VerificationRunEvent: Sendable {
 
 /// The post-sequential checks' shared pass over the output (`OutputRecheck`):
 /// the observations keyed by index into the run's full request list, and
-/// the pass's wall-clock, attributed to the first post row's duration.
+/// the pass's wall-clock, attributed to the duration of the first check that
+/// reads the pass (a later check that reads it folds the same observations
+/// at no time of its own).
 struct PostSequentialBatch: Sendable {
     let observations: [RecheckObservation]
     let seconds: Double
@@ -42,9 +44,24 @@ struct PostSequentialBatch: Sendable {
 /// `@concurrent` on the global executor as before.
 public struct VerificationOrchestrator: Sendable {
     public let verifier: VerificationEngine
+    /// A test's replacement for the shared output pass. Nil from the public
+    /// initializer: `run` then calls `observeOutput` itself.
+    let outputPassStandIn: OutputPassStandIn?
 
     public init(verifier: VerificationEngine = VerificationEngine()) {
         self.verifier = verifier
+        self.outputPassStandIn = nil
+    }
+
+    /// The shared output pass's shape, for a test's replacement.
+    typealias OutputPassStandIn =
+        @Sendable (SendablePDFDocument, [SearchRecheckRequest]) async throws -> PostSequentialBatch?
+
+    /// For tests: the schedule with the shared output pass replaced.
+    init(verifier: VerificationEngine = VerificationEngine(),
+         outputPassStandIn: @escaping OutputPassStandIn) {
+        self.verifier = verifier
+        self.outputPassStandIn = outputPassStandIn
     }
 
     /// The page-count integrity gate, run BEFORE any layer. The redacted
@@ -99,6 +116,10 @@ public struct VerificationOrchestrator: Sendable {
     /// the output (`OutputRecheck`: page-parallel at Layer 2's width, never
     /// overlapped with Layer 2's own Vision pass), each folding its own
     /// requests from that pass; the two results publish in canonical order.
+    /// The pass runs once, after the start of the first of them that reads
+    /// it is announced (the Search Re-check for a typed search, the
+    /// Detection Sweep for a Scan), so the progress shown during the pass
+    /// names and counts the check it serves.
     /// With `sourceDocument` (the original, the caller's own copy) the
     /// Search Re-check also re-runs each applied request on the original
     /// pages and fails a box that leaves part of its match uncovered, and
@@ -229,14 +250,34 @@ public struct VerificationOrchestrator: Sendable {
         }
 
         // --- Post-sequential batch: one pass over the output, one fold per layer ---
+        // The pass runs once, after the start of the first check that reads
+        // it: the progress shown for the whole pass is that check's, and the
+        // pass's wall-clock rides its row. A later check that reads the pass
+        // folds the same observations at no time of its own. A check that
+        // reads no pass is handed none, and returns before it would run one.
         if !postLayers.isEmpty {
-            try Task.checkCancellation()
-            let batch = try await Self.observeOutput(outputDocument, requests: appliedSearches)
-            for (position, layer) in postLayers.enumerated() {
+            var observed: PostSequentialBatch?
+            var passRan = false
+            for layer in postLayers {
                 try Task.checkCancellation()
                 events(.layerStarted(
                     layer: layer, ordinal: ordinal(layer),
                     totalLayers: globalLayerCount, completedLayers: completedLayers))
+
+                var batch = observed.map {
+                    PostSequentialBatch(observations: $0.observations, seconds: 0)
+                }
+                if !passRan, Self.readsTheOutputPass(layer, appliedSearches) {
+                    passRan = true
+                    // The product calls the pass directly: `observeOutput`
+                    // is `@concurrent`, so it runs off the caller's actor.
+                    if let outputPassStandIn {
+                        observed = try await outputPassStandIn(outputDocument, appliedSearches)
+                    } else {
+                        observed = try await Self.observeOutput(outputDocument, requests: appliedSearches)
+                    }
+                    batch = observed
+                }
 
                 let result = await verifier.runLayer(
                     layer,
@@ -249,10 +290,7 @@ public struct VerificationOrchestrator: Sendable {
                     perPageModes: perPageModes,
                     appliedSearches: appliedSearches,
                     manualRegionsWithoutText: manualRegionsWithoutText,
-                    // The pass's wall-clock rides the first row's duration so
-                    // the post rows sum to the batch.
-                    batch: batch.map { PostSequentialBatch(
-                        observations: $0.observations, seconds: position == 0 ? $0.seconds : 0) },
+                    batch: batch,
                     sourceDocument: sourceDocument
                 )
                 resultsByLayer[layer] = result
@@ -318,6 +356,19 @@ public struct VerificationOrchestrator: Sendable {
             outputDocument: outputDocument, requests: requests)
         return PostSequentialBatch(
             observations: observations, seconds: CFAbsoluteTimeGetCurrent() - start)
+    }
+
+    /// Whether `layer` reads the shared output pass for `requests`: each
+    /// post-sequential check's own rule (a typed search is the Search
+    /// Re-check's, a Scan the Detection Sweep's). No other layer reads it.
+    static func readsTheOutputPass(
+        _ layer: VerificationLayer, _ requests: [SearchRecheckRequest]
+    ) -> Bool {
+        switch layer {
+        case .searchRecheck: SearchRecheck.readsTheOutputPass(requests)
+        case .detectionSweep: DetectionSweep.readsTheOutputPass(requests)
+        default: false
+        }
     }
 
     /// Run the parallel base-layer batch and return the `(layer, result)`

@@ -443,6 +443,8 @@ enum VerificationDebugFixtures {
         ForEach(Array(VerificationDebugFixtures.searchableAttentionMixed.layers.prefix(6).enumerated()),
                 id: \.offset) { index, layer in
             LayerResultRow(layer: layer, layerIndex: index + 1, isExpanded: false, onTap: {},
+                           passSharedWithReCheck: LayerResultRow.reCheckCarriedTheOutputPass(
+                               VerificationDebugFixtures.searchableAttentionMixed.layers),
                            useIntermediateColors: true, isExpandable: false)
         }
     }

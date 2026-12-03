@@ -1,0 +1,19 @@
+Property: Only the Search Re-check's own query lines say it carried the output pass; the Detection Sweep's scan line never does.
+Area: results screen, the shared output pass's timing line (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/VerificationRowModelTests
+Must go red: ResectaAppTests/VerificationRowModelTests reCheckCarriedTheOutputPassTable
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/LayerResultRow+Timing.swift b/Sources/ResectaApp/Views/LayerResultRow+Timing.swift
+index e47773fad..3272fb902 100644
+--- a/Sources/ResectaApp/Views/LayerResultRow+Timing.swift
++++ b/Sources/ResectaApp/Views/LayerResultRow+Timing.swift
+@@ -39,7 +39,6 @@ extension LayerResultRow {
+     /// its other path does, and a typed search is the rule by which the
+     /// re-check reads the pass. False when the run has no re-check row.
+     static func reCheckCarriedTheOutputPass(_ rows: [LayerResult]) -> Bool {
+-        guard let reCheck = rows.first(where: { $0.layer == .searchRecheck }) else { return false }
+-        return !(reCheck.queryLines ?? []).isEmpty
++        return rows.contains { !($0.queryLines ?? []).isEmpty }
+     }
+ }
