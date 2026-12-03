@@ -8,7 +8,7 @@ import SwiftUI
 /// own, not a shared component: the Search card's cluster builders belong
 /// to the search session.
 ///
-/// One row, the arrows ‹ › leading and Done trailing, then one centred line
+/// One row, the arrows ↑ ↓ leading and Done trailing, then one centred line
 /// of text under it: "Box 3 of 17 · Page 1". The line hides from XXXL up, as
 /// the Search card's counter does; each step is still spoken.
 ///
@@ -100,9 +100,10 @@ struct BoxWalkCard: View {
     }
 }
 
-/// The box card's row: the arrows ‹ › leading, 8 apart, and Done trailing,
+/// The box card's row: the arrows ↑ ↓ leading, 8 apart, and Done trailing,
 /// the filled capsule that Apply is. ⌘G and ⇧⌘G ride the arrows, as on the
-/// Search card (the two cards are never up together). The row's floor is
+/// Search card, whose pair they are: up for the box before, down for the
+/// next (the two cards are never up together). The row's floor is
 /// the Search card's.
 struct BoxWalkCardRow: View {
     let back: () -> Void
@@ -116,7 +117,7 @@ struct BoxWalkCardRow: View {
                     back()
                 } label: {
                     SearchAndRedactSheet.circularIconLabel(
-                        "chevron.left", diameter: ResultNavSite.parked.diameter,
+                        "chevron.up", diameter: ResultNavSite.parked.diameter,
                         glyphPointSize: ResultNavSite.parked.glyphPointSize)
                 }
                 .buttonStyle(.circularIcon)
@@ -127,7 +128,7 @@ struct BoxWalkCardRow: View {
                     forward()
                 } label: {
                     SearchAndRedactSheet.circularIconLabel(
-                        "chevron.right", diameter: ResultNavSite.parked.diameter,
+                        "chevron.down", diameter: ResultNavSite.parked.diameter,
                         glyphPointSize: ResultNavSite.parked.glyphPointSize)
                 }
                 .buttonStyle(.circularIcon)

@@ -125,12 +125,14 @@ struct BoxWalkCardLayoutTests {
 
     // MARK: - D10, D11, D14: source pins on the card
 
-    @Test("Each arrow carries the Search card's shortcut: ⇧⌘G back, ⌘G forward")
+    @Test("Each arrow carries the Search card's symbol and shortcut: up and ⇧⌘G back, down and ⌘G forward")
     func arrowsCarryTheShortcuts() throws {
         let back = try Self.span(Self.card, from: "back()", to: "forward()")
+        #expect(back.contains { $0.contains("\"chevron.up\"") })
         #expect(back.contains { $0.contains(".keyboardShortcut(\"g\", modifiers: [.command, .shift])") })
         #expect(back.contains { $0.contains(".accessibilityIdentifier(\"boxWalkPrevious\")") })
         let forward = try Self.span(Self.card, from: "forward()", to: "done()")
+        #expect(forward.contains { $0.contains("\"chevron.down\"") })
         #expect(forward.contains { $0.contains(".keyboardShortcut(\"g\", modifiers: .command)") })
         #expect(forward.contains { $0.contains(".accessibilityIdentifier(\"boxWalkNext\")") })
     }
