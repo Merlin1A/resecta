@@ -1,19 +1,28 @@
-Property: On the card the previous arrow is chevron.left and the next is chevron.right; the search bar keeps chevron.up and chevron.down.
+Property: On the card and in the search bar the previous arrow is chevron.up and the next is chevron.down.
 Area: the small Search card (it says it once)
-Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
 Must go red: ResectaAppTests/CompactCardSaysItOnceTests arrowSymbols()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
-index 54ee7733a..cf32fc30c 100644
+index 77ea13020..30bb22904 100644
 --- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
 +++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
-@@ -58,7 +58,7 @@ extension SearchAndRedactSheet {
-     /// bar.
-     static func resultNavSymbol(site: ResultNavSite, next: Bool) -> String {
-         switch site {
--        case .parked: next ? "chevron.right" : "chevron.left"
-+        case .parked: next ? "chevron.left" : "chevron.right"
-         case .searchBar: next ? "chevron.down" : "chevron.up"
-         }
-     }
+@@ -89,7 +89,7 @@ extension SearchAndRedactSheet {
+                 stepWalk(.previous)
+             } label: {
+                 Self.circularIconLabel(
+-                    "chevron.up", diameter: site.diameter, glyphPointSize: site.glyphPointSize)
++                    "chevron.down", diameter: site.diameter, glyphPointSize: site.glyphPointSize)
+             }
+             .buttonStyle(.circularIcon)
+             .accessibilityLabel("Previous result")
+@@ -100,7 +100,7 @@ extension SearchAndRedactSheet {
+                 stepWalk(.next)
+             } label: {
+                 Self.circularIconLabel(
+-                    "chevron.down", diameter: site.diameter, glyphPointSize: site.glyphPointSize)
++                    "chevron.up", diameter: site.diameter, glyphPointSize: site.glyphPointSize)
+             }
+             .buttonStyle(.circularIcon)
+             .accessibilityLabel("Next result")
