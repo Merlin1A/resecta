@@ -316,15 +316,15 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// it. Both `PDFDocumentView` assignment sites route through here.
     ///
     /// Data detectors add temporary link annotations for URLs and phone
-    /// numbers found in the page text. The switch lives on the document,
-    /// where it is ON by default (measured on iOS 26.4: a fresh
-    /// `PDFDocument` reports it enabled), but the iOS SDK declares only
-    /// the view property, deprecated on iOS 18, which reads and writes
-    /// the flag of the view's CURRENT document — with no document it is
-    /// inert, and a newly assigned document arrives with its own default.
-    /// So the write has to follow every assignment, which is why the
-    /// assignment itself is here.
+    /// numbers in the page text. The switch is the document's, ON by
+    /// default (iOS 26.4: a fresh `PDFDocument` reports it enabled), but
+    /// the SDK has only the view property (deprecated on iOS 18), which
+    /// sets the CURRENT document's flag (inert with none), so the write
+    /// follows every assignment. A new document also drops the old one's
+    /// canvases: PDFKit ends their display by a page the new document
+    /// lacks, so one would stay and answer the probe for its pages.
     func assign(_ document: PDFDocument?, to pdfView: PDFView) {
+        if pdfView.document !== document { activeOverlays.removeAll() }
         pdfView.document = document
         pdfView.enableDataDetectors = false
     }

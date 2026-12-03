@@ -127,9 +127,15 @@ struct PageEdgeCoverTests {
             for far in [false, true] {
                 WholePageFitTests.select(c, Set(ids))
                 let first = try Self.shown(c, ids[0]), at = CGPoint(x: first.midX, y: first.midY)
+                let second = try Self.shown(c, ids[1])
                 let push: CGFloat = far ? 2000 : -2000
                 WholePageFitTests.gesture(c, from: at, to: CGPoint(x: at.x + push, y: at.y + push))
-                let union = try Self.shown(c, ids[0]).union(try Self.shown(c, ids[1]))
+                // The box the finger did not touch moves with the group.
+                let moved = try Self.shown(c, ids[1])
+                #expect(far ? moved.minX > second.minX && moved.minY > second.minY
+                            : moved.minX < second.minX && moved.minY < second.minY,
+                        "the group's other box moved with it: \(second) to \(moved)")
+                let union = try Self.shown(c, ids[0]).union(moved)
                 Self.reaches(c, union, far: far, far ? "a group move past the far corner" : "a group move past the near corner")
             }
         }
