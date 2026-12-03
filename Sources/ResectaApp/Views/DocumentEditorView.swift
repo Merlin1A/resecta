@@ -478,7 +478,9 @@ struct DocumentEditorView: View {
                 // on screen when the walk starts and when it ends. The root
                 // draws every message during the walk, above the card, at
                 // the clearance the card writes.
-                BoxWalkCard(session: session, toastClearance: { parkedChromeLayout.toastClearance })
+                BoxWalkCard(
+                    session: session, toastClearance: { parkedChromeLayout.toastClearance },
+                    onDelete: { editorToolbar.deleteSelection(noticeForOne: true) })
                     .presentationDetents([.compactFloat])
                     .presentationDragIndicator(.hidden)
                     .presentationBackgroundInteraction(.enabled(upThrough: .compactFloat))

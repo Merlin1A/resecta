@@ -5,10 +5,9 @@ Must go red: ResectaAppTests/BoxWalkSessionTests aDuplicateLeavesTheWalk()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
-index 2210c2587..052ae552a 100644
 --- a/Sources/ResectaApp/State/BoxWalkSession.swift
 +++ b/Sources/ResectaApp/State/BoxWalkSession.swift
-@@ -130,6 +130,10 @@ import Observation
+@@ -131,6 +131,10 @@
              return
          }
          let selection = redaction.selectedRegionIDs
@@ -16,6 +15,6 @@ index 2210c2587..052ae552a 100644
 +            end(.done)
 +            return
 +        }
-         let page = document.currentPageIndex
-         // The prune: a page change empties the selection of boxes on other
-         // pages. When the page shown comes back to the box's page, the box is
+         // The walk follows the selection: exactly one box selected, alive and
+         // in the order, and not the current box, becomes the current box,
+         // whichever way it came to be selected (a tap, an Undo). Only the

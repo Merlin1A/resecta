@@ -1,0 +1,18 @@
+Property: While the bar steps aside for a walk, Add to Selection's capsule keeps the bottom slot.
+Area: editor (bottom slot)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BottomSlotTests
+Must go red: ResectaAppTests/BottomSlotTests selectionBarStepsAsideDuringAWalk()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift b/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
+--- a/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
+@@ -92,7 +92,7 @@
+         let selection: BottomSlotOccupant? = addToSelection
+             ? .selection(adding: true)
+             : (selectedCount > 0 ? .selection(adding: false) : nil)
+-        let barStepsAside = selectionBarStepsAside && selection == .selection(adding: false)
++        let barStepsAside = selectionBarStepsAside && selection != nil
+         if messageShowing {
+             if let selection, selectionNewerThanMessage, !barStepsAside { return selection }
+             return .message

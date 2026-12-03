@@ -75,7 +75,9 @@ extension DocumentEditorView {
     /// the first-time line, the selection (Add to Selection is its adding
     /// state, whether or not a box is selected), the drawing caption. A
     /// message and a selection made after it: the selection. Outside
-    /// editing, nobody.
+    /// editing, nobody. While the bar steps aside for a walk, a selection
+    /// with Add to Selection off still holds its place in that order, empty:
+    /// nothing is drawn there, and nothing after it takes the slot.
     static func bottomSlotOccupant(
         phaseKind: DocumentState.PhaseKind,
         messageShowing: Bool,
@@ -83,17 +85,20 @@ extension DocumentEditorView {
         firstTimeLineDue: Bool,
         selectedCount: Int,
         addToSelection: Bool,
-        activeTool: DrawingTool?
+        activeTool: DrawingTool?,
+        selectionBarStepsAside: Bool
     ) -> BottomSlotOccupant? {
         guard phaseKind == .editing else { return nil }
         let selection: BottomSlotOccupant? = addToSelection
             ? .selection(adding: true)
             : (selectedCount > 0 ? .selection(adding: false) : nil)
+        let barStepsAside = selectionBarStepsAside && selection == .selection(adding: false)
         if messageShowing {
-            if let selection, selectionNewerThanMessage { return selection }
+            if let selection, selectionNewerThanMessage, !barStepsAside { return selection }
             return .message
         }
         if firstTimeLineDue { return .firstTimeLine }
+        if barStepsAside { return nil }
         if let selection { return selection }
         return drawingModeCaptionShouldShow(activeTool: activeTool, phaseKind: phaseKind) ? .drawingCaption : nil
     }
@@ -133,7 +138,8 @@ extension DocumentEditorView {
             firstTimeLineDue: firstDocumentHintShows,
             selectedCount: redactionState.selectedRegionIDs.count,
             addToSelection: isMultiSelectActive,
-            activeTool: activeTool
+            activeTool: activeTool,
+            selectionBarStepsAside: parkedChromeLayout.stepsAsideForWalk
         )
         let barUp = occupant == .selection(adding: false)
         let atTop = SelectionBarClearance.drawnAtTop(

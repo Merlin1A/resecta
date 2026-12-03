@@ -29,11 +29,12 @@ struct RegionDeleteRuleTests {
 
     /// The delete as one event's undo group.
     private static func delete(
-        _ state: RedactionState, _ undoManager: UndoManager, _ toasts: ToastQueueManager
+        _ state: RedactionState, _ undoManager: UndoManager, _ toasts: ToastQueueManager,
+        noticeForOne: Bool = false
     ) -> RegionDeleteRule.Outcome {
         undoManager.beginUndoGrouping()
         let outcome = RegionDeleteRule.deleteSelection(
-            redactionState: state, undoManager: undoManager, toastManager: toasts)
+            redactionState: state, undoManager: undoManager, toastManager: toasts, noticeForOne: noticeForOne)
         undoManager.endUndoGrouping()
         return outcome
     }
@@ -108,6 +109,50 @@ struct RegionDeleteRuleTests {
         #expect(toasts.activeToasts.isEmpty)
         #expect(outcome.deletedCount == 1)
         #expect(outcome.endsAddToSelection)
+    }
+
+    @Test("The box card's door: one box deleted posts the notice for one, with an Undo that holds only while nothing changes")
+    func oneBoxWithTheNoticeForOne() throws {
+        let state = Self.state(selecting: 1)
+        let undoManager = Self.manager()
+        let toasts = ToastQueueManager()
+        let outcome = Self.delete(state, undoManager, toasts, noticeForOne: true)
+        #expect(state.regions[0]?.count == 2)
+        #expect(outcome.deletedCount == 1)
+        let toast = try #require(toasts.activeToasts.first)
+        #expect(toasts.activeToasts.count == 1)
+        #expect(toast.message == "Deleted 1 box.")
+        #expect(toast.actionLabel == "Undo")
+        toast.actionHandler?()
+        #expect(state.regions[0]?.count == 3, "the notice's Undo restores the box")
+
+        let later = Self.state(selecting: 1)
+        let laterUndo = Self.manager()
+        let laterToasts = ToastQueueManager()
+        _ = Self.delete(later, laterUndo, laterToasts, noticeForOne: true)
+        let stale = try #require(laterToasts.activeToasts.first)
+        laterUndo.beginUndoGrouping()
+        later.addRegion(RedactionRegion(
+            id: UUID(), normalizedRect: CGRect(x: 0.5, y: 0.5, width: 0.1, height: 0.1), source: .manual),
+            page: 0, undoManager: laterUndo)
+        laterUndo.endUndoGrouping()
+        stale.actionHandler?()
+        #expect(later.regions[0]?.count == 3, "a later change: the old notice's Undo does nothing")
+        laterToasts.revalidate()
+        #expect(laterToasts.activeToasts.isEmpty)
+    }
+
+    @Test("Two selected post the notice with the default and with the notice for one; the sentences for one and for several")
+    func severalPostEitherWay() throws {
+        for noticeForOne in [false, true] {
+            let state = Self.state(selecting: 2)
+            let toasts = ToastQueueManager()
+            _ = Self.delete(state, Self.manager(), toasts, noticeForOne: noticeForOne)
+            let toast = try #require(toasts.activeToasts.first, "noticeForOne \(noticeForOne)")
+            #expect(toast.message == "Deleted 2 boxes.")
+        }
+        #expect(RegionDeleteRule.deletedMessage(count: 1) == "Deleted 1 box.")
+        #expect(RegionDeleteRule.deletedMessage(count: 2) == "Deleted 2 boxes.")
     }
 
     @Test("Nothing selected: nothing happens")

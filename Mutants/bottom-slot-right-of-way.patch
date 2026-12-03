@@ -5,16 +5,16 @@ Must go red: ResectaAppTests/BottomSlotTests oneOccupant (selection with drawing
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift b/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
-index 86e296e0..64179f95 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorView+Caption.swift
-@@ -94,8 +94,8 @@ extension DocumentEditorView {
+@@ -98,9 +98,9 @@
              return .message
          }
          if firstTimeLineDue { return .firstTimeLine }
++        if drawingModeCaptionShouldShow(activeTool: activeTool, phaseKind: phaseKind) { return .drawingCaption }
+         if barStepsAside { return nil }
 -        if let selection { return selection }
 -        return drawingModeCaptionShouldShow(activeTool: activeTool, phaseKind: phaseKind) ? .drawingCaption : nil
-+        if drawingModeCaptionShouldShow(activeTool: activeTool, phaseKind: phaseKind) { return .drawingCaption }
 +        return selection
      }
  
