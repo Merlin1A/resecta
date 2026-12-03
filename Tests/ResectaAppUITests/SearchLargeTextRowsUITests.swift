@@ -206,7 +206,9 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
             ("Next result", app.buttons["resultNavNext"], false),
             ("first row's selection", rows.firstMatch, false),
             ("Apply", app.buttons["searchApplyButton"], true),
-            ("close", app.buttons["searchDismissButton"], true),
+            // Dismiss is pinned above the scrolling part, not in it: the
+            // window clips it, as for every control that lives outside.
+            ("close", app.buttons["searchDismissButton"], false),
         ]
         var missed: [String] = []
         var fresh = true
