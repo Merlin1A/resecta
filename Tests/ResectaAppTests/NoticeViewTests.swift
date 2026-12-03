@@ -63,8 +63,11 @@ struct NoticeViewTests {
         // The band's file, the paused notice's file (its view keeps its
         // name there), the view's own measure, Settings' form, and the
         // Search sheet's notice place: its view on the notice surface and
-        // the place that holds it.
+        // the place that holds it. The app's root matches by name only: it
+        // builds the first-run page's view, whose type name ends in
+        // NoticeView, and draws no notice.
         #expect(drawers == [
+            "Sources/ResectaApp/App/ResectaApp.swift",
             "Sources/ResectaApp/Views/DocumentEditorView+TopBanner.swift",
             "Sources/ResectaApp/Views/DocumentEditorView+ResumeBanner.swift",
             "Sources/ResectaApp/Views/Messages/NoticeView.swift",
