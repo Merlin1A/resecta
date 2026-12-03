@@ -279,4 +279,30 @@ nonisolated final class WitnessMeasureTests: XCTestCase {
         XCTAssertEqual(m.top, 8, accuracy: 1e-9)
         XCTAssertEqual(m.bottom, 3, accuracy: 1e-9)
     }
+
+    // Case 12's verdict. The mark is a thin box's as the editor draws it, in page points.
+    let thinMark = CGRect(x: 458.2, y: 355.6, width: 1.4, height: 48.1)
+
+    func testARefusedBoxPassesOnItsNoticeWithNoRunAndFailsByNameWithout() {
+        XCTAssertNil(Measure.underTheFloor(notice: true, ran: false, fill: nil, mark: nil, within: 0.5))
+        XCTAssertEqual(Measure.underTheFloor(notice: false, ran: false, fill: nil, mark: nil, within: 0.5), .noticeAbsent)
+    }
+
+    func testARunWithNoFillReadOverTheThinBoxIsDrawnNotBurned() {
+        XCTAssertEqual(Measure.underTheFloor(notice: false, ran: true, fill: nil, mark: thinMark, within: 0.5),
+                       .drawnNotBurned)
+        XCTAssertEqual(Measure.underTheFloor(notice: true, ran: true, fill: nil, mark: thinMark, within: 0.5),
+                       .drawnNotBurned, "a notice does not stand for a run that left the box unpainted")
+    }
+
+    func testARunPassesOnlyWhenTheFillHoldsTheEditorsMark() {
+        XCTAssertNil(Measure.underTheFloor(notice: false, ran: true, fill: thinMark.insetBy(dx: -0.5, dy: -0.5),
+                                           mark: thinMark, within: 0.5))
+        XCTAssertNil(Measure.underTheFloor(notice: false, ran: true, fill: thinMark.insetBy(dx: 0.4, dy: 0),
+                                           mark: thinMark, within: 0.5), "short of the mark by less than the allowance")
+        XCTAssertEqual(Measure.underTheFloor(notice: false, ran: true, fill: thinMark.insetBy(dx: 0.6, dy: 0),
+                                             mark: thinMark, within: 0.5), .drawnNotBurned)
+        XCTAssertEqual(Measure.underTheFloor(notice: false, ran: true, fill: thinMark, mark: nil, within: 0.5),
+                       .fillAbsent("editor"))
+    }
 }

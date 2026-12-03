@@ -1,19 +1,19 @@
-Property: A box paints at least each region it holds as the region path fills it, so cover never shrinks against the region path (a region past the left or bottom edge is slid onto the page whole by the run's clamp).
+Property: A box paints at least each region it holds as the region path fills it, on the live path (a box not judged by the ink check: its own fill, and today's paint for each of its regions), so cover never shrinks against the region path (a region past the left or bottom edge is slid onto the page whole by the run's clamp). Cut: the join of each region's fill into a box's own fill, which both the box and each region's "as placed" box take.
 Area: the producer's plan paint (Engine)
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter PlanPaintTests
-Must go red: RedactionEngineTests/PlanPaintTests coversTheRegionPath [pastLeft]; RedactionEngineTests/PlanPaintTests coversTheRegionPath [pastBottom]; RedactionEngineTests/PlanPaintTests recordBoxPastAnEdge [pastLeft]
+Must go red: RedactionEngineTests/PlanPaintTests coversTheRegionPath [pastLeft]; RedactionEngineTests/PlanPaintTests coversTheRegionPath [pastBottom]; RedactionEngineTests/PlanPaintTests recordBoxPastAnEdge [pastLeft]; RedactionEngineTests/PlanPaintTests recordBoxPastAnEdge [pastBottom]; RedactionEngineTests/PlanPaintTests fillsOnPixelBoxes [pastLeft]; RedactionEngineTests/PlanPaintTests fillsOnPixelBoxes [pastBottom]; RedactionEngineTests/PlanPaintTests boxesComeFromThePageData
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
-index d54a3332..3219a315 100644
+index 68d303cf8..93b56f7ef 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
-@@ -238,7 +238,7 @@ extension PageRasterizer {
-             for id in box.regionIDs {
-                 guard let region = regionsByID[id] else { continue }
-                 let filled = normalizedToFillPixels(region.normalizedRect, content: content).intersection(bitmap)
--                if !filled.isEmpty { rect = rect.union(filled) }
-+                _ = filled
-             }
-             return rect
+@@ -164,7 +164,7 @@ extension PageRasterizer {
+         for id in box.regionIDs {
+             guard let region = regions[id] else { continue }
+             let filled = normalizedToFillPixels(region.normalizedRect, content: content).intersection(bitmap)
+-            if !filled.isEmpty { rect = rect.union(filled) }
++            _ = filled
          }
+         return (PixelPlan.PixelRect(bitmapRect: rect), projection)
+     }

@@ -146,6 +146,9 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
     static let seedF2 = "--seedHandBoxAt=0.497471,0.371463,0.173173,0.112037"
     static let seedF3 = "--seedHandBoxAt=0.328951,0.524275,0.175244,0.109692"
     static let seedF4Second = "--seedHandBoxAt=0.710634,0.745098,0.176094,0.082132,1"
+    /// Case 12's box under admission's floor: 0.0009 of the page wide (0.55 pt on F1) and
+    /// 0.06 high, on F1's paper clear of every line and of case 1's box.
+    static let seedF1UnderTheFloor = "--seedHandBoxAt=0.75,0.45,0.0009,0.06"
 
     /// A seed's rectangle in points of `page` as displayed.
     static func rect(of seed: String, on page: Page) -> CGRect {
@@ -254,6 +257,16 @@ nonisolated final class CanvasSeenIsStoredUITests: XCTestCase {
         try searchAndApply("Wrenlowe")
         try mixedCase(seeded: Self.rect(of: Self.seedF3, on: Self.f3), found: Self.wrenloweF3, page: Self.f3, quality: 150,
                       bands: [.noBand, .noBand])
+    }
+
+    /// Case 12: a box under admission's floor beside a box of the usual size, at 150. No run
+    /// starts, and the refusal's notice is on screen for one box on the first page. A run
+    /// that completes instead passes only when the file's fill holds the editor's mark for
+    /// the thin box; with no fill there, it fails with `drawnNotBurned`.
+    func testCase12ABoxUnderTheFloorIsRefusedByName() throws {
+        try launch(Self.f1, [Self.seedF1UnderTheFloor, Self.seedF1], quality: 150)
+        try underTheFloorCase(Self.rect(of: Self.seedF1UnderTheFloor, on: Self.f1),
+                              beside: Self.rect(of: Self.seedF1, on: Self.f1), page: Self.f1, quality: 150)
     }
 
     /// Cases 13 and 14, in one run at 300: two matches side by side make one

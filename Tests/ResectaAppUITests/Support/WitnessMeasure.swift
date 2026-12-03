@@ -32,6 +32,11 @@ nonisolated enum WitnessMeasure {
         case boxNotUnderTheFinger
         /// The file's page shows a mark outside its fills and its recorded lines.
         case inkOutOfPlace(CGPoint)
+        /// A run completed, and the file holds no fill over a box admission refuses, or one
+        /// that leaves part of the editor's mark for it uncovered.
+        case drawnNotBurned
+        /// No run completed, and the refusal's notice did not come up.
+        case noticeAbsent
     }
 
     /// The three scans of one expected rectangle. `window` and `expected` are device-pixel
@@ -233,5 +238,17 @@ nonisolated enum WitnessMeasure {
             }
         }
         return nil
+    }
+
+    /// Case 12's verdict, for a box under admission's floor (rules 4 and 12). With no run, the
+    /// refusal's notice passes and its absence fails. A run that completes passes only when
+    /// the file's fill over the box was read and, grown by `within`, holds the editor's mark
+    /// for it. A fill not read is never a pass; nor is a mark not read.
+    static func underTheFloor(notice: Bool, ran: Bool, fill: CGRect?, mark: CGRect?,
+                              within: CGFloat) -> Failure? {
+        guard ran else { return notice ? nil : .noticeAbsent }
+        guard let fill else { return .drawnNotBurned }
+        guard let mark else { return .fillAbsent("editor") }
+        return fill.insetBy(dx: -within, dy: -within).contains(mark) ? nil : .drawnNotBurned
     }
 }

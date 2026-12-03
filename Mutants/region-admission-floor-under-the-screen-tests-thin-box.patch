@@ -1,0 +1,19 @@
+Property: Admission holds the screen test's box under the floor too thin to paint: case 12's seed, 0.0009 of the page wide and 0.06 high, lies under the floor of one thousandth on its width, so Redact refuses it by name and the screen case never takes its run branch unsaid.
+Area: region admission
+Test command: cd Packages/RedactionEngine && swift test --filter RegionAdmissionTests
+Must go red: RedactionEngineTests/RegionAdmissionTests theScreenTestsBoxUnderTheFloor; RedactionEngineTests/RegionAdmissionTests each [c → thin at]; RedactionEngineTests/RegionAdmissionTests each [c → halfOffTheLeft at]; RedactionEngineTests/RegionAdmissionTests oneAnswerAtEverySite
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
+index 92482cea1..3885e9358 100644
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift
+@@ -8,7 +8,7 @@
+ /// with its reason (`RunRecord.Page.refusedRegions`).
+ public enum RegionAdmission {
+     /// The share of the page the cut rectangle must exceed, on each side.
+-    package static let floor = 0.001
++    package static let floor = 0.0008
+ 
+     /// The edit floor: the share of the page each side of a box an edit
+     /// makes must reach, on its part on the page. Drawing, resizing and

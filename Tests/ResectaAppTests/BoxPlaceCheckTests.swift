@@ -163,7 +163,7 @@ struct BoxPlaceCheckTests {
     // MARK: - The probe: the honest gap, measured
 
     @Test("The canvas probe passes on every page case at the fit floor, 1 and 5, and PDFKit's handover recorded no failure",
-          arguments: 0..<9)
+          arguments: BoxPlaceCheckTests.cases.indices)
     func probePassesEverywhere(pageIndex: Int) throws {
         let c = try Self.canvas(pageIndex)
         #expect(c.state.canvasProbeFailures.isEmpty,
@@ -192,7 +192,7 @@ struct BoxPlaceCheckTests {
     // MARK: - A finger's box carries PDFKit's place
 
     @Test("A drawn box carries the page rectangle PDFKit gives the finger's band, and the run confirms it",
-          arguments: 0..<9)
+          arguments: BoxPlaceCheckTests.cases.indices)
     func drawnBoxCarriesItsPage(pageIndex: Int) throws {
         let c = try Self.canvas(pageIndex)
         Self.noteGeometry(c)
@@ -408,6 +408,8 @@ struct BoxPlaceCheckTests {
             return
         }
         #expect(coord.redactionState.outputURL == nil, "nothing was exported")
+        // That the refusal comes before any page is drawn or file written is
+        // pinned in the run's own order (RunEntryStopOrderTests.theRunsOrder).
         // Put where it was drawn, the same box runs.
         coord.redactionState.regions[1] = []
         region.normalizedRect = shown
