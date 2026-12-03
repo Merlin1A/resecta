@@ -157,7 +157,7 @@ nonisolated final class BoxWalkUITests: XCTestCase {
     /// The element of box `n` of its page (the boxes were added in reading
     /// order), the one inside the visible canvas.
     private func box(_ n: Int) -> XCUIElement? {
-        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Redaction region \(n)"))
+        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Redaction box \(n)"))
         return matches.allElementsBoundByIndex.first { band.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
     }
 
@@ -207,11 +207,11 @@ nonisolated final class BoxWalkUITests: XCTestCase {
         selectAll.tap()
         guard let again = box(1) else { return XCTFail("Box 1 left the visible canvas.") }
         again.press(forDuration: 1.0)
-        let delete = app.buttons["Delete 6 Regions"].firstMatch
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "The long-press menu has no Delete 6 Regions.")
+        let delete = app.buttons["Delete 6 Boxes"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "The long-press menu has no Delete 6 Boxes.")
         delete.tap()
         let notice = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 6 regions.'")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 6 boxes.'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5), "Deleting six must show the message.")
         XCTAssertTrue(card.exists, "The walk ended with boxes left on page 2.")
         XCTAssertLessThanOrEqual(notice.frame.maxY, card.frame.minY,
@@ -225,7 +225,7 @@ nonisolated final class BoxWalkUITests: XCTestCase {
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "The message must still offer Undo after Done.")
         undo.tap()
         let pageCount = element("pageNavCounter")
-        let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "6 regions"), object: pageCount)
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "6 boxes"), object: pageCount)
         XCTAssertEqual(XCTWaiter().wait(for: [restored], timeout: 10), .completed,
                        "The message's Undo must put the six boxes back: \(pageCount.label)")
     }
