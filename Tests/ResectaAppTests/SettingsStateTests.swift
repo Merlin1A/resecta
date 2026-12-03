@@ -292,11 +292,14 @@ final class SettingsStateTests {
         // the first-run page's view takes the switch as a binding from its host and reads nothing itself
         let notice = try String(contentsOf: sources.appendingPathComponent("Views/BoxWidthNoticeView.swift"), encoding: .utf8)
         #expect(!notice.contains("UserDefaults") && !notice.contains("settingsState"))
+        // the first-run page's host hands the page a binding through the settings state
+        let host = try String(contentsOf: sources.appendingPathComponent("App/ResectaApp.swift"), encoding: .utf8)
+        #expect(host.contains("get: { settingsState.boxesAcrossColumn }"))
         #expect(Set(readers) == ["SettingsState.swift", "SettingsView.swift",
                                  "PipelineCoordinator.swift", "PipelineCoordinator+PlanShown.swift",
                                  "RunInputs.swift", "PDFViewCoordinator.swift",
                                  "PDFDocumentView.swift", "DocumentEditorKeyboard.swift",
-                                 "BoxWidthNoticeView.swift"])
+                                 "BoxWidthNoticeView.swift", "ResectaApp.swift"])
         #expect(keyReaders == ["SettingsState.swift"])
     }
 }
