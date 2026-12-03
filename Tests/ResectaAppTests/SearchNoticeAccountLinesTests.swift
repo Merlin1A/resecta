@@ -210,8 +210,20 @@ struct SearchNoticeAccountLinesTests {
         ]
         #expect(rows.count == 7)
         for (hidden, selected, sentence) in rows {
-            #expect(SearchResultsSection.hiddenLine(hidden: hidden, hiddenSelected: selected) == sentence)
+            #expect(SearchResultsSection.hiddenLine(hidden: hidden, hiddenSelected: selected, listed: 2) == sentence)
         }
+    }
+
+    @Test("When the filters hide every match the foot line is not drawn: the filtered-out view stands alone, with one Show All")
+    func hiddenLineNotUnderTheFilteredOutView() throws {
+        #expect(SearchResultsSection.hiddenLine(hidden: 4, hiddenSelected: 0, listed: 0) == nil)
+        #expect(SearchResultsSection.hiddenLine(hidden: 4, hiddenSelected: 3, listed: 0) == nil)
+        #expect(SearchResultsSection.hiddenLine(hidden: 1, hiddenSelected: 1, listed: 0) == nil)
+        #expect(SearchResultsSection.hiddenLine(hidden: 4, hiddenSelected: 0, listed: 1) == "4 matches are hidden by filters.")
+        // The list passes what it lists, the same count the filtered-out view is drawn on.
+        let section = try SearchNoticePlaceTests.source("Sources/ResectaApp/Views/Search/SearchResultsSection.swift")
+        #expect(section.contains("listed: searchState.filteredCount) {\n                    filteredFootLine(line)"))
+        #expect(section.contains("} else if searchState.filteredCount == 0 && !searchState.results.isEmpty && !searchState.isSearching {\n                    filteredOutState"))
     }
 
     @Test("The filtered line is the list's last row, not in the place above it")

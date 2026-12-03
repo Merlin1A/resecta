@@ -311,10 +311,12 @@ struct SearchResultsSection: View {
                     }
                 }
                 // Matches the filters hide: a quiet line at the foot of the
-                // list, with today's Show All.
+                // list, with today's Show All. When they hide every match
+                // the filtered-out view stands alone, with the one Show All.
                 if let line = Self.hiddenLine(
                     hidden: searchState.totalCount - searchState.filteredCount,
-                    hiddenSelected: max(0, searchState.selectedCount - searchState.selectedFilteredCount)) {
+                    hiddenSelected: max(0, searchState.selectedCount - searchState.selectedFilteredCount),
+                    listed: searchState.filteredCount) {
                     filteredFootLine(line)
                 }
             }
@@ -592,9 +594,10 @@ struct SearchResultsSection: View {
     // MARK: - Filtered Out State
 
     /// How many listed matches the filters hide, and how many of those are
-    /// selected; nil when none is hidden.
-    static func hiddenLine(hidden: Int, hiddenSelected: Int) -> String? {
-        guard hidden > 0 else { return nil }
+    /// selected; nil when none is hidden, and nil when none is listed, since
+    /// the filtered-out view then says it with its own Show All.
+    static func hiddenLine(hidden: Int, hiddenSelected: Int, listed: Int) -> String? {
+        guard hidden > 0, listed > 0 else { return nil }
         let count = hidden.formatted(.number.locale(Locale(identifier: "en_US")))
         let first = hidden == 1 ? "1 match is hidden by filters." : "\(count) matches are hidden by filters."
         switch (hidden, hiddenSelected) {
