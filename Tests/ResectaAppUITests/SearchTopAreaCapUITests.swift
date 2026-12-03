@@ -6,11 +6,21 @@ import XCTest
 /// cap and scrolls inside itself: Options opens with one tap and stays
 /// open there, and a term just added keeps its chip in view there.
 ///
+/// The term field leads the scrolling area, so a chip kept in view can
+/// scroll it out above. The case then drags down in the area until the
+/// field is hittable, bounded so a field that cannot be brought back
+/// still fails: it stops when a drag no longer moves the area's content
+/// (its end), or after the area's content height over one drag's step
+/// (half its visible height), plus 2.
+///
 /// nonisolated for the same reason as `SearchDetentLayoutUITests`: an
 /// XCUITest drives a separate process and touches no @MainActor state.
 nonisolated final class SearchTopAreaCapUITests: XCTestCase {
 
     private var app: XCUIApplication!
+    /// The bounded drags' record when the term field did not come back
+    /// into view: the area's place and the field's top before and after each.
+    private var lastTrace = ""
 
     override func setUp() {
         super.setUp()
@@ -43,6 +53,37 @@ nonisolated final class SearchTopAreaCapUITests: XCTestCase {
     }
 
     /// Whether the element is drawn whole inside the top area.
+    /// Drags down in the top area until the element is hittable: at most
+    /// the area's content height over one drag's step, plus 2, and no
+    /// further once a drag no longer moves it (the area's end). The content
+    /// height is the span of the area's elements' frames, which an element
+    /// scrolled out of view keeps.
+    @MainActor
+    private func bringIntoView(_ element: XCUIElement) -> Bool {
+        // The centre inside the area before asking: an element scrolled out
+        // keeps a frame with no point to tap, and asking it whether it is
+        // hittable then fails the test instead of answering no.
+        func shows() -> Bool {
+            let f = element.frame
+            return !f.isEmpty && topArea.frame.contains(CGPoint(x: f.midX, y: f.midY)) && element.isHittable
+        }
+        if shows() { return true }
+        let bound = topAreaSwipeBound(topArea)
+        var trace: [String] = ["area \(topArea.frame.minY)+\(topArea.frame.height) bound \(bound)"]
+        attachScreenshot(named: "first-accessibility-size-field-out-of-view")
+        for _ in 0..<bound {
+            let before = element.frame.minY
+            swipeTopArea(topArea, up: false)
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            if shows() { return true }
+            if trace.count == 1 { attachScreenshot(named: "first-accessibility-size-after-one-drag-down") }
+            trace.append("\(before)->\(element.frame.minY) (area at \(topArea.frame.minY))")
+            if abs(element.frame.minY - before) < 0.5 { break }
+        }
+        lastTrace = trace.joined(separator: " ")
+        return false
+    }
+
     private func insideTopArea(_ element: XCUIElement) -> Bool {
         element.exists && !element.frame.isEmpty && topArea.frame.contains(element.frame)
     }
@@ -129,6 +170,7 @@ nonisolated final class SearchTopAreaCapUITests: XCTestCase {
         assertNextShownAndHeld("With Options open")
     }
 
+    @MainActor
     func testFirstAccessibilitySize_chipAddedAtTheCapKeptInView() {
         launch(["--searchMode=multiTerm"])
         let field = app.textFields["Search term input"]
@@ -136,10 +178,7 @@ nonisolated final class SearchTopAreaCapUITests: XCTestCase {
         XCTAssertTrue(topArea.waitForExistence(timeout: 10), "No top area at the first accessibility size.")
         assertSteady(topArea, "top area")
         for term in ["Amount", "Total", "Date", "Invoice", "Account", "Name", "Page", "Signed"] {
-            if !field.isHittable {
-                topArea.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-                    .press(forDuration: 0.1, thenDragTo: topArea.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-            }
+            XCTAssertTrue(bringIntoView(field), "The term field cannot be brought back into the top area's view to add \(term): \(lastTrace)")
             field.tap()
             field.typeText("\(term)\n")
             let remove = app.buttons["Remove \(term)"]
