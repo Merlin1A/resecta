@@ -1,7 +1,8 @@
 Property: At the accessibility text sizes the heights read back into the top area's cap are kept in whole points, so the layout settles: kept as measured, the pinned Dismiss row's height moves in its last bits on every pass and the main thread never goes idle, and the sheet cannot be used.
 Area: search sheet (accessibility text sizes)
 Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_everyControlReachable
-Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_everyControlReachable
+Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_everyControlReachable, on "process main thread busy for 30.0s"
+Note: the layout loop is the fault's real effect: measured, the pinned Dismiss row's height was read back 33,041 times on changes below 1e-9 pt, and the main run loop never went idle. No query of the case can run while it loops, so the case goes red on XCUITest's own 30 s bound before any assert of its own.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift

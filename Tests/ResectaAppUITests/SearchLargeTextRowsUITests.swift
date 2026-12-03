@@ -34,6 +34,9 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// For each control the bounded swipes did not bring into view: the
     /// area's place and the control's top before and after each swipe.
     private var reachTrace: [String] = []
+    /// Swipes in the top area the last reach took (the list swipe is not
+    /// one of them).
+    private var lastTopAreaSwipes = 0
 
     override func setUp() {
         super.setUp()
@@ -200,6 +203,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// it opened.
     @MainActor
     private func reachable(_ element: XCUIElement, inTopArea: Bool, fresh: inout Bool) -> Bool {
+        lastTopAreaSwipes = 0
         if !fresh { reopen(); fresh = true }
         if shows(element, inTopArea: inTopArea) { return true }
         if !fresh { reopen() }
@@ -224,6 +228,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         for _ in 0..<bound {
             let before = element.frame.minY
             swipeTopArea(topArea, up: true)
+            lastTopAreaSwipes += 1
             fresh = false
             RunLoop.current.run(until: Date().addingTimeInterval(1))
             if shows(element, inTopArea: inTopArea) { return true }
@@ -251,18 +256,21 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
             // window clips it, as for every control that lives outside.
             ("close", app.buttons["searchDismissButton"], false),
         ]
-        // The search field leads the scrolling top area at these sizes:
-        // above the title, Apply and the pages line.
-        let field = app.textFields["Search text"], apply = app.buttons["searchApplyButton"]
-        XCTAssertTrue(field.exists && apply.exists && field.frame.minY < apply.frame.minY,
-                      "The search field does not lead the top area: the field at \(field.frame.minY), Apply at \(apply.frame.minY).",
-                      file: file, line: line)
         var missed: [String] = []
         var fresh = true
-        for (name, element, inTopArea) in controls
-        where !reachable(element, inTopArea: inTopArea, fresh: &fresh) {
-            missed.append(name)
+        var fieldSwipes = 0
+        for (name, element, inTopArea) in controls {
+            if !reachable(element, inTopArea: inTopArea, fresh: &fresh) { missed.append(name) }
+            if name == "search field" { fieldSwipes = lastTopAreaSwipes }
         }
+        // The search field leads the scrolling top area at these sizes, so
+        // it is reached with no swipe there: in view as the sheet opens at
+        // the large detent, and after the one list swipe that grows the
+        // sheet at the medium. A frame order read while the field is out
+        // of view does not hold, so the rule counts swipes.
+        print("LARGEST SIZE FIELD SWIPES \(detent) detent: \(fieldSwipes) in the top area")
+        XCTAssertEqual(fieldSwipes, 0, "The search field does not lead the top area: it needed \(fieldSwipes) swipes there.",
+                       file: file, line: line)
         if !modeMenuOffersEveryMode(fresh: &fresh) { missed.append("mode menu (Multi-term, Regex)") }
         if !missed.isEmpty { attachScreenshot(named: "largest-size-unreachable") }
         XCTAssertTrue(missed.isEmpty, "Not reachable at the largest text size: \(missed.joined(separator: ", ")). \(reachTrace.joined(separator: "; "))",
