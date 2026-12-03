@@ -259,17 +259,22 @@ struct SearchAndRedactSheet: View {
     @ViewBuilder private var topArea: some View {
         if resultNavBelowTopArea {
             let navRow = showsResultNavCluster ? resultNavRowHeight : 0
+            // The heights read back here are kept in whole points, rounded
+            // up. Kept as measured, the pinned row's height changed in its
+            // last bits on every pass once the cap rose above 0, each change
+            // drew the area again, and the main thread never went idle.
+            // Rounding up only lowers the cap, by under a point.
             let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
             VStack(spacing: 0) {
                 sheetHeaderChrome(.dismiss)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0.rounded(.up) }
                 ScrollViewReader { proxy in
                     ScrollView(.vertical) {
                         VStack(spacing: 0) {
                             sheetHeaderChrome(.titleAndApply)
                             topAreaBelowHeader
                         }
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0 }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0.rounded(.up) }
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .accessibilityIdentifier("searchTopArea")
@@ -289,7 +294,7 @@ struct SearchAndRedactSheet: View {
                     }
                     .padding(.horizontal, ResectaTokens.Spacing.md)
                     .padding(.vertical, ResectaTokens.Spacing.sm)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resultNavRowHeight = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resultNavRowHeight = $0.rounded(.up) }
                 }
             }
             .background(.background)
