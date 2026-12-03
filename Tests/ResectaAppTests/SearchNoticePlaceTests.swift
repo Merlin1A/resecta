@@ -130,6 +130,25 @@ struct SearchNoticePlaceTests {
         #expect(state.noticeFacts.statement == nil)
     }
 
+    @Test("At the result limit the line's total is the document's page count, as the stopped line's is, when a page after the stop has a report of its own")
+    func limitTotalIsThePageCount() {
+        // Page 4 was reported before the close; only page 3 is left unreached.
+        var account = SearchAccount(pageCount: 4)
+        account.record([.ownText], forPage: 0)
+        account.record([.ownText], forPage: 1)
+        account.recordRecognitionOff(page: 3)
+        account.end(.stoppedAtResultLimit(page: 1))
+        let statement = SearchStatement.statement(mode: .text, hasResults: true, account: account, hiddenCount: 0)
+        let facts = Place.Facts(statement: statement, ending: account.ending, pageCount: account.pageCount)
+        #expect(Place.runLines(facts).first { $0.identifier == Place.resultLimitIdentifier }?.sentence ==
+            "Showing first 1,000 results. Search stopped at page 2 of 4, which it searched in part. "
+                + "The page after it was not searched. Refine your search for more specific matches.")
+        // With no page count given the sentence is as it was.
+        #expect(Place.resultLimitSentence(stopPage: 2, unscannedPageCount: 1, interface: .search)
+            == "Showing first 1,000 results. Search stopped at page 2 of 3, which it searched in part. "
+                + "The page after it was not searched. Refine your search for more specific matches.")
+    }
+
     // MARK: - Rank and room
 
     @Test("One notice shows, by rank: pages not searched, then degraded detection, then the larger boxes")

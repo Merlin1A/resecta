@@ -62,7 +62,8 @@ extension SearchNoticePlace {
             guard let stop else { return nil }
             let after = max(0, pages.count)
             if atLimit {
-                return made(resultLimitSentence(stopPage: stop + 1, unscannedPageCount: after, interface: interface),
+                return made(resultLimitSentence(stopPage: stop + 1, unscannedPageCount: after, pageCount: pageCount,
+                                                interface: interface),
                             resultLimitIdentifier, chips: [stop])
             }
             return made(Words.stopped(stopPage: stop + 1, of: max(pageCount, stop + 1 + after), after: after,

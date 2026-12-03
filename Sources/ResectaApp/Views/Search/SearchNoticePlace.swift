@@ -83,10 +83,16 @@ enum SearchNoticePlace {
     /// met. That is untrue only when the stop page held exactly the matches
     /// left under the limit, so that the page was read whole; it never says
     /// more of the document was read than was.
-    static func resultLimitSentence(stopPage: Int, unscannedPageCount: Int, interface: SearchInterface) -> String {
+    ///
+    /// The "of" total is the document's page count when one is given, as
+    /// the stopped line's is, so a page after the stop with a report of its
+    /// own does not make the total smaller.
+    static func resultLimitSentence(
+        stopPage: Int, unscannedPageCount: Int, pageCount: Int = 0, interface: SearchInterface
+    ) -> String {
         var text = "Showing first \(DocumentSearcher.maxResults.formatted(.number.locale(Locale(identifier: "en_US")))) results."
         if stopPage > 0 {
-            let total = stopPage + max(0, unscannedPageCount)
+            let total = max(pageCount, stopPage + max(0, unscannedPageCount))
             text += " Search stopped at page \(stopPage) of \(total), which it searched in part."
             switch unscannedPageCount {
             case ...0: break
