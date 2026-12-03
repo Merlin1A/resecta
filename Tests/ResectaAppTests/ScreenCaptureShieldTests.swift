@@ -280,6 +280,8 @@ struct CaptureCoverPlacementTests {
         Presenter(file: "EULAGateView.swift", presents: "the legal text", cover: .uncovered("the app's own text")),
         Presenter(file: "VerificationResultsView.swift", presents: "What Boxes Can Show, from the results",
                   cover: .covered(["ResultsPageSheet.swift"])),
+        Presenter(file: "BoxWidthNoticeView.swift", presents: "What Boxes Can Show, from the first-run page",
+                  cover: .uncovered("the app's own text")),
     ]
 
     /// Every app source file by name, with its lines that are not comments.
@@ -326,7 +328,7 @@ struct CaptureCoverPlacementTests {
 
     @Test("Every sheet and popover the app presents is on the list, covered or named with its reason")
     func everyPresenterIsListed() throws {
-        #expect(Self.presenters.count == 12)
+        #expect(Self.presenters.count == 13)
         let lines = try Self.sourceLines()
         var found: [String: Int] = [:]
         for (name, text) in lines {
