@@ -247,6 +247,13 @@ struct SearchAndRedactSheet: View {
     /// gives up the Dismiss row's height, so the area is still held to the
     /// cap.
     ///
+    /// In the scrolling part the search field comes first, then the
+    /// title, Apply and the pages line, then the toolbar. With the title
+    /// and Apply above it, the field sat below more than the part's whole
+    /// height at the largest size, and one swipe did not bring it into
+    /// view. Below these sizes the top area keeps the header above the
+    /// field.
+    ///
     /// While the area is held to the cap the result chevrons are not in
     /// the search bar: they stand in a row of their own below the
     /// scrolling part, so Previous and Next are tapped without a scroll.
@@ -271,8 +278,9 @@ struct SearchAndRedactSheet: View {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical) {
                         VStack(spacing: 0) {
+                            searchBar
                             sheetHeaderChrome(.titleAndApply)
-                            topAreaBelowHeader
+                            topAreaToolbar
                         }
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0.rounded(.up) }
                     }
@@ -320,6 +328,14 @@ struct SearchAndRedactSheet: View {
     private var topAreaBelowHeader: some View {
         VStack(spacing: 0) {
             searchBar
+            topAreaToolbar
+        }
+    }
+
+    /// The toolbar under the search bar, and the line that closes the
+    /// top area.
+    private var topAreaToolbar: some View {
+        VStack(spacing: 0) {
             SearchToolbarSection(
                 searchState: searchState,
                 duplicateTermMessage: $duplicateTermMessage,
