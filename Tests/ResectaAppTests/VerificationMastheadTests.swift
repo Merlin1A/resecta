@@ -16,7 +16,7 @@ struct VerificationMastheadTests {
     typealias Results = VerificationResultsView
     typealias Fixtures = VerificationDebugFixtures
 
-    static let keepEditing = "Keep\u{00A0}Editing"
+    static let keepEditing = "Keep\u{00A0}editing"
 
     static func row(_ status: VerificationStatus, _ identity: VerificationLayer?,
                     terms: [String]? = nil, pages: [Int]? = nil, cnv: Bool = false,
@@ -65,8 +65,8 @@ struct VerificationMastheadTests {
          "\(keepEditing), then use text\u{00A0}search to redact \u{201C}Delia\u{201D} and \u{201C}Marco\u{201D}."),
         ("searchableAttentionLong", "\(keepEditing), then use text\u{00A0}search to redact the terms below."),
         ("searchableRecheckReview", "\(keepEditing) and run your searches again with Include OCR Pages on."),
-        ("secureFail", "Keep\u{00A0}editing to fix what failed, or share after review."),
-        ("secureAllFailed", "Keep\u{00A0}editing to fix what failed, or share after review."),
+        ("secureFail", "\(keepEditing) to fix what failed, or share after review."),
+        ("secureAllFailed", "\(keepEditing) to fix what failed, or share after review."),
         ("searchableSkipInduced", "To include the skipped checks, run Redact again with verification on."),
         ("pageCountGate", "\(keepEditing) and run Redact again; the other checks did not run."),
         ("securePassRidingNote", "Read the note below before you share the PDF."),
@@ -277,7 +277,7 @@ struct VerificationMastheadTests {
     @Test("The spoken label: the title, the counts with their clauses, the sentence")
     func spokenLabel() {
         #expect(Results.mastheadAccessibilityLabel(report: Fixtures.secureFail)
-                == "Checks Failed. 7 of 8 checks passed. 1\u{00A0}failed. Keep\u{00A0}editing to fix what failed, "
+                == "Checks Failed. 7 of 8 checks passed. 1\u{00A0}failed. \(Self.keepEditing) to fix what failed, "
                 + "or share after review.")
         #expect(Results.mastheadAccessibilityLabel(report: Fixtures.searchableAllRasterized)
                 == "Checks Passed. 11 of 11 checks passed. 3\u{00A0}had nothing to check. "

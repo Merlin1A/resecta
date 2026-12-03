@@ -7,8 +7,10 @@ import RedactionEngine
 // page-count gate). Static so every arm is unit-testable without a host.
 
 extension VerificationResultsView {
-    /// The control names never break across lines.
-    private static let keepEditing = "Keep\u{00A0}Editing"
+    /// The control names never break across lines. A sentence opens with
+    /// "Keep editing" in lower case; the button itself, its spoken label and
+    /// the import refusal keep the name Keep Editing.
+    private static let keepEditing = "Keep\u{00A0}editing"
     private static let textSearch = "text\u{00A0}search"
     private static let runVerification = "Run\u{00A0}Verification"
     /// The Settings toggle's label (`SettingsView`).
@@ -171,7 +173,7 @@ extension VerificationResultsView {
         case .fail:
             return isPageCountGateRun(report)
                 ? "\(keepEditing) and run Redact again; the other checks did not run."
-                : "Keep\u{00A0}editing to fix what failed, or share after review."
+                : "\(keepEditing) to fix what failed, or share after review."
         case .skipped:
             return skippedSubtitle(reason: report.skipReason, mode: mode)
         }

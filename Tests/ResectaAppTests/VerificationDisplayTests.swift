@@ -218,7 +218,7 @@ struct VerificationDisplayTests {
             layers: [residual, echo],
             overallStatus: .attention("x"), durationSeconds: 0)
         #expect(VerificationResultsView.mastheadSubtitle(report: report)
-                == "Keep\u{00A0}Editing, then use text\u{00A0}search to redact \u{201C}DELIA\u{201D}.")
+                == "Keep\u{00A0}editing, then use text\u{00A0}search to redact \u{201C}DELIA\u{201D}.")
         #expect(VerificationResultsView.reviewTermTexts(report: report) == ["DELIA"])
     }
 

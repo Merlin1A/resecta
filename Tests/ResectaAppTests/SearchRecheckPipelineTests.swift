@@ -312,7 +312,7 @@ struct SearchRecheckPipelineTests {
         #expect(report.overallStatus.isAttention)
         #expect(VerificationResultsView.reviewTermTexts(report: report) == [Self.term])
         #expect(VerificationResultsView.mastheadSubtitle(report: report)
-                == "Keep\u{00A0}Editing, then use text\u{00A0}search to redact \u{201C}\(Self.term)\u{201D}.")
+                == "Keep\u{00A0}editing, then use text\u{00A0}search to redact \u{201C}\(Self.term)\u{201D}.")
         #expect(VerificationResultsView.detailsSummaryText(for: report).contains("4\u{00A0}need review"),
                 "got \(VerificationResultsView.detailsSummaryText(for: report))")
     }
