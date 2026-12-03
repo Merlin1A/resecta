@@ -1,11 +1,11 @@
 Property: What the shared pass throws (a cancellation) is thrown to the caller, never turned into a missing batch that lets each check run a pass of its own.
 Area: the shared output pass of the last two checks (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --filter VerificationOrchestratorTests
-Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [passCancelled]
+Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [passCancelled]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [passCancelled]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
-index d3bfdc5a..abcb1611 100644
+index 0d0550795..2195c02db 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
 @@ -272,9 +272,9 @@ public struct VerificationOrchestrator: Sendable {

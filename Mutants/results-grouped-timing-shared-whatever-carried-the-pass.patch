@@ -5,9 +5,10 @@ Must go red: ResectaAppTests/VerificationRowModelTests groupedTimingFollowsThePa
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/LayerResultRow.swift b/Sources/ResectaApp/Views/LayerResultRow.swift
+index 624006e5f..bceabd256 100644
 --- a/Sources/ResectaApp/Views/LayerResultRow.swift
 +++ b/Sources/ResectaApp/Views/LayerResultRow.swift
-@@ -766,7 +766,7 @@
+@@ -728,7 +728,7 @@ struct LayerResultRow: View {
              items.append(.pageChips(pages))
          }
          items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,

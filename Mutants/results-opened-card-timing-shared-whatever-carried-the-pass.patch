@@ -5,9 +5,10 @@ Must go red: ResectaAppTests/VerificationRowModelTests expandedBlockItemsPerOutc
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/LayerResultRow.swift b/Sources/ResectaApp/Views/LayerResultRow.swift
+index 624006e5f..a709b12bb 100644
 --- a/Sources/ResectaApp/Views/LayerResultRow.swift
 +++ b/Sources/ResectaApp/Views/LayerResultRow.swift
-@@ -360,7 +360,7 @@
+@@ -360,7 +360,7 @@ struct LayerResultRow: View {
              items.append(.pageChips(pages))
          }
          items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,

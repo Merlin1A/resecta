@@ -1,11 +1,11 @@
 Property: The shared pass runs after the start of the check it serves is announced, never before it.
 Area: the shared output pass of the last two checks (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --filter VerificationOrchestratorTests
-Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchOnly]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [passCancelled]
+Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [typedSearchOnly]; RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [passCancelled]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [typedSearchWithSweep]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [typedSearchOnly]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [passCancelled]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
-index d3bfdc5a..ca806f2d 100644
+index 0d0550795..eb2944213 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
 @@ -260,10 +260,6 @@ public struct VerificationOrchestrator: Sendable {
