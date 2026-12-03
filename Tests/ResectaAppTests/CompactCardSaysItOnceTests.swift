@@ -9,8 +9,9 @@ import RedactionEngine
 // the reminder that nothing is redacted until Redact; once it has been
 // drawn, a later Apply from the card holds the receipt back, says
 // "Applied" and taps. Applies from the full sheet always post. The card's
-// arrows are ‹ ›, its count is one centred line under the row, and a
-// dimmed Apply says why on that same line; never both.
+// count is one centred line under the row, and a dimmed Apply says why on
+// that same line; never both. Its arrows stay up and down, as the search
+// bar's.
 
 /// A test's clock.
 private final class CardTestClock {
@@ -323,13 +324,13 @@ struct CompactCardSaysItOnceTests {
         #expect(Self.inOrder(cluster, ["if site == .searchBar {", "resultNavCounter("]))
     }
 
-    @Test("6. The arrows' symbols at each site; the shortcuts unchanged")
+    @Test("6. The arrows are up and down at both sites, previous then next; the shortcuts unchanged")
     func arrowSymbols() throws {
-        #expect(SearchAndRedactSheet.resultNavSymbol(site: .parked, next: false) == "chevron.left")
-        #expect(SearchAndRedactSheet.resultNavSymbol(site: .parked, next: true) == "chevron.right")
-        #expect(SearchAndRedactSheet.resultNavSymbol(site: .searchBar, next: false) == "chevron.up")
-        #expect(SearchAndRedactSheet.resultNavSymbol(site: .searchBar, next: true) == "chevron.down")
         let nav = try loadRepoFile("Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift")
+        let pair = try slice(nav, from: "func resultNavButton(", to: "func resultNavCounter(")
+        #expect(Self.inOrder(pair, ["stepWalk(.previous)", #""chevron.up", diameter: site.diameter"#,
+                                    "stepWalk(.next)", #""chevron.down", diameter: site.diameter"#]))
+        #expect(!nav.contains("chevron.left") && !nav.contains("chevron.right"), "the card draws no left or right arrow")
         #expect(nav.components(separatedBy: #".keyboardShortcut("g", modifiers: [.command, .shift])"#).count - 1 == 1)
         #expect(nav.components(separatedBy: #".keyboardShortcut("g", modifiers: .command)"#).count - 1 == 1)
     }

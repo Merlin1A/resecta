@@ -38,7 +38,7 @@ extension SearchAndRedactSheet {
     /// construction (J/K keep the medium semantics —
     /// `SearchResultsSection`). The `site` decides the geometry only
     /// (`ResultNavSite`): the search bar keeps its pinned Ø44-in-46,
-    /// spacing 6, ⌃ ⌄ and the caption counter beside the pair; the parked
+    /// spacing 6 and the caption counter beside the pair; the parked
     /// strip draws full-size ‹ › and no counter in the row: its count is
     /// the line under the row (`+CompactStrip.swift`).
     func resultNavCluster(site: ResultNavSite) -> some View {
@@ -51,15 +51,6 @@ extension SearchAndRedactSheet {
             if site == .searchBar {
                 resultNavCounter(site: site)
             }
-        }
-    }
-
-    /// A chevron's symbol at its site: ‹ › on the card, ⌃ ⌄ in the search
-    /// bar.
-    static func resultNavSymbol(site: ResultNavSite, next: Bool) -> String {
-        switch site {
-        case .parked: next ? "chevron.right" : "chevron.left"
-        case .searchBar: next ? "chevron.down" : "chevron.up"
         }
     }
 
@@ -98,7 +89,7 @@ extension SearchAndRedactSheet {
                 stepWalk(.previous)
             } label: {
                 Self.circularIconLabel(
-                    Self.resultNavSymbol(site: site, next: false), diameter: site.diameter, glyphPointSize: site.glyphPointSize)
+                    "chevron.up", diameter: site.diameter, glyphPointSize: site.glyphPointSize)
             }
             .buttonStyle(.circularIcon)
             .accessibilityLabel("Previous result")
@@ -109,7 +100,7 @@ extension SearchAndRedactSheet {
                 stepWalk(.next)
             } label: {
                 Self.circularIconLabel(
-                    Self.resultNavSymbol(site: site, next: true), diameter: site.diameter, glyphPointSize: site.glyphPointSize)
+                    "chevron.down", diameter: site.diameter, glyphPointSize: site.glyphPointSize)
             }
             .buttonStyle(.circularIcon)
             .accessibilityLabel("Next result")
