@@ -12,9 +12,9 @@ import Testing
 // fill, and the page is rasterised at 300 dpi. The plan paints the box with
 // its default band, along the gap to a stop short of the line's next word.
 // Kept, the band's fill leaves that word's ink all in the output. Where the
-// line above's descenders lie in the band's paint (inside its entry into that
-// line, outside every word's box the band reads), the net withdraws the band,
-// and the descenders are all in the output.
+// line above's descenders lie in the band's paint above the rows the box's own
+// line takes (outside every word's box the band reads), the net withdraws the
+// band, and the descenders are all in the output.
 
 @Suite("The default band beside another word's ink, through the run")
 struct DefaultBandBesideAWordTests {
@@ -33,8 +33,11 @@ struct DefaultBandBesideAWordTests {
     static let column = MatchCharactersTests.paragraph.enumerated().map { index, text in
         Word(text: text, x: 72, y: 687 - CGFloat(index) * 13)
     }
-    /// The line above, one word over the gap: its descenders reach down into the band's paint.
-    static let above = [Word(text: "gypsy", x: 180, y: 713)]
+    /// The line above, one word over the gap: its descenders reach down into the
+    /// band's paint, but not into the rows the box's own line takes, its block
+    /// edge included. Measured at 300 dpi: the line's rows end at row 2964, the
+    /// band's paint at 2970, and these descenders start at 2967.
+    static let above = [Word(text: "gypsy", x: 180, y: 714.5)]
 
     /// A US Letter page with `words` typed in Times New Roman 11 pt.
     static func pdf(_ words: [Word]) throws -> Data {
@@ -92,6 +95,11 @@ struct DefaultBandBesideAWordTests {
         image.points(rect).filter { image.bytes[image.offset($0.0, $0.1)] < 128 }.count
     }
 
+    /// The pixels of `rect` that are not the white page: any trace of ink.
+    static func marked(_ rect: PixelPlan.PixelRect, _ image: Pixels) -> Int {
+        image.points(rect).filter { image.bytes[image.offset($0.0, $0.1)] < 255 }.count
+    }
+
     /// The pixels of `rect` that differ between two images of one size.
     static func differing(_ rect: PixelPlan.PixelRect, _ a: Pixels, _ b: Pixels) -> Int {
         a.points(rect).filter { x, y in
@@ -111,6 +119,9 @@ struct DefaultBandBesideAWordTests {
         let band: PixelPlan.PixelRect
         let margin: PixelPlan.PixelRect
         let reported: PixelPlan.PixelRect
+        /// The box's own line alone, its inner with no margin, as the producer
+        /// projects it: the rows a net held to the line's height would read.
+        let ownLine: PixelPlan.PixelRect
         /// The next word's box, in whole pixels.
         let next: PixelPlan.PixelRect
     }
@@ -158,6 +169,9 @@ struct DefaultBandBesideAWordTests {
                    band: try projected(box), margin: try projected(fallback),
                    reported: PixelPlan.PixelRect(minX: p.firstColumn, minY: p.firstRowFromBottom,
                                                  maxX: p.firstColumn + p.columns, maxY: p.firstRowFromBottom + p.rows),
+                   ownLine: try #require(PixelPlan.project(inner: box.inner, paint: box.inner,
+                                                           limitAbove: box.limitAbove, limitBelow: box.limitBelow,
+                                                           raster: raster)).painted,
                    next: PixelPlan.PixelRect(minX: Int((bravo.minX * s).rounded(.down)),
                                              minY: Int((bravo.minY * s).rounded(.down)),
                                              maxX: Int((bravo.maxX * s).rounded(.up)),
@@ -182,11 +196,19 @@ struct DefaultBandBesideAWordTests {
         let run = try await Self.run(Self.above + Self.line + Self.column)
         // The case means something: the plan took the band (no word's box
         // lies in it), and the page shows ink in the band's paint past the
-        // line margin.
+        // line margin, above the rows the box's own line takes and none in
+        // those rows: a net that reads the band's whole paint sees it, and a
+        // net held to the line's height does not.
         try #require(run.box.defaultWidth == .taken)
         let slot = PixelPlan.PixelRect(minX: run.margin.maxX, minY: run.band.minY,
                                        maxX: run.band.maxX, maxY: run.band.maxY)
-        try #require(Self.inked(slot, run.clean) > 0, "the descenders reach into the band's paint")
+        let lineRows = PixelPlan.PixelRect(minX: run.margin.maxX, minY: run.band.minY,
+                                           maxX: run.band.maxX, maxY: run.ownLine.maxY)
+        let aboveLine = PixelPlan.PixelRect(minX: run.margin.maxX, minY: run.ownLine.maxY,
+                                            maxX: run.band.maxX, maxY: run.band.maxY)
+        try #require(Self.marked(lineRows, run.clean) == 0, "no ink in the rows the box's own line takes")
+        try #require(Self.inked(aboveLine, run.clean) > 0,
+                     "the descenders reach into the band's paint above those rows")
         #expect(run.withdrawn == [0], "the band is withdrawn")
         #expect(run.reported.maxX == run.margin.maxX, "the box is filled with its line margin")
         #expect(Self.differing(slot, run.output, run.clean) == 0, "the descenders' ink is all in the output")

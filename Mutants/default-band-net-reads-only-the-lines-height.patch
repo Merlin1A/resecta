@@ -2,6 +2,7 @@ Property: The default band's net reads the band's whole paint, where it enters t
 Area: the plan path's default band net (PageRasterizer.paintPlan)
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter DefaultBandBesideAWordTests
 Must go red: RedactionEngineTests/DefaultBandBesideAWordTests descendersInTheBandsPaintWithdrawIt
+Note: the case puts the line above's descenders in the band's paint wholly above the rows the box's own line takes, its 8-pixel block edge included, and requires both. A net held to the line's height reads only those rows, finds no ink and keeps the band, so the case goes red at "the band is withdrawn" and at its ink check.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
