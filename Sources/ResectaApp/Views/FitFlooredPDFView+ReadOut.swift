@@ -15,6 +15,7 @@ import UIKit
 //   origin=<x>,<y>; size=<width>,<height>; contrast=<0|1>;
 //   transparency=<0|1>; picture=<width>x<height>|none[; probe=<c>:<n>,...]
 //   [; painted=<box>:<column>,<row>,<columns>,<rows>,<kept|withdrawn|noBand>|...|none]
+//   ; max=<maxScaleFactor>; footprint=<bytes>; peak=<bytes>
 //
 // - origin: the top-left corner, in window points, of the current page as
 //   displayed (its bounds for the display box, through `convert(_:from:)`,
@@ -35,6 +36,13 @@ import UIKit
 //   withdrawn for its line margin, or noBand when the run's plan gave the box
 //   none; "none" when the run reported no box there. Absent on any other
 //   document.
+// - max: the pinch ceiling as PDFKit returns it after the app set it.
+// - footprint, peak: the app's physical memory footprint now and its
+//   highest so far, in bytes, as the system counts it against the app's
+//   limit (`task_vm_info`); -1 when the system does not say.
+//
+// The last three come after every other field, so a reader of the fields
+// before them reads the same line as without them.
 //
 // Numbers are written in full, as Swift describes a Double.
 
@@ -86,7 +94,26 @@ extension FitFlooredPDFView {
             }
             fields.append("painted=" + (boxes.isEmpty ? "none" : boxes.joined(separator: "|")))
         }
+        let memory = Self.memoryFootprint()
+        fields.append("max=\(Double(maxScaleFactor))")
+        fields.append("footprint=\(memory.now)")
+        fields.append("peak=\(memory.peak)")
         return fields.joined(separator: "; ")
+    }
+
+    /// The app's physical memory footprint and its peak, in bytes, from
+    /// `task_vm_info`; both -1 when the call fails.
+    static func memoryFootprint() -> (now: Int64, peak: Int64) {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<task_vm_info_data_t>.stride / MemoryLayout<integer_t>.stride)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return (-1, -1) }
+        return (Int64(info.phys_footprint), info.ledger_phys_footprint_peak)
     }
 
     /// The size in pixels of the one picture `page`'s resources hold, read
