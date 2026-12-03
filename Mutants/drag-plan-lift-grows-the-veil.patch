@@ -5,11 +5,11 @@ Must go red: ResectaAppTests/DragPlanTests movedAloneIsTrueSize; ResectaAppTests
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
-index 18df415a5..1c25c7f18 100644
+index 527ae30cb..013753268 100644
 --- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
 +++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Ink.swift
-@@ -166,7 +166,11 @@ extension RedactionOverlayView {
-             + wholePageSteps(for: resting.filter(\.isWholePage), settings: settings, fingerScale: fingerScale)
+@@ -171,7 +171,11 @@ extension RedactionOverlayView {
+             + wholePageSteps(for: resting.filter(\.drawnAsPage), settings: settings, fingerScale: fingerScale)
              + marks(for: resting, selectionCount: selectionCount, handlesActive: handlesActive,
                      settings: settings, fingerScale: fingerScale)
 -            + (look(for: liftedBoxes, settings: settings, fingerScale: fingerScale)
@@ -18,6 +18,6 @@ index 18df415a5..1c25c7f18 100644
 +                       fill: b.fill.map { $0.insetBy(dx: -$0.width * 0.01, dy: -$0.height * 0.01) },
 +                       isSelected: b.isSelected, tag: b.tag)
 +            }, settings: settings, fingerScale: fingerScale)
-                 + wholePageSteps(for: lifted.filter(\.isWholePage), settings: settings, fingerScale: fingerScale))
+                 + wholePageSteps(for: lifted.filter(\.drawnAsPage), settings: settings, fingerScale: fingerScale))
                  .map { var s = $0; s.lifted = true; return s }
          return steps.map { step in

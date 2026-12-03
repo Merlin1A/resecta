@@ -315,6 +315,37 @@ struct CanvasInkMarksTests {
         }
     }
 
+    @Test("A marked page whose fill is not confirmed is drawn by its line alone, as any box is")
+    func aMarkedPageWithNoFillIsDrawnByItsLine() {
+        for f in Self.scales {
+            for settings in [Self.plain, Self.contrast] {
+                for selected in [false, true] {
+                    for moving in [false, true] {
+                        let what = "\(f) selected \(selected) moving \(moving)"
+                        let id = UUID()
+                        let whole = InkBox(id: id, tight: Self.page, fill: [], isSelected: selected, tag: nil,
+                                           isWholePage: true)
+                        let plain = InkBox(id: id, tight: Self.page, fill: [], isSelected: selected, tag: nil)
+                        func steps(_ box: InkBox) -> [InkStep] {
+                            RedactionOverlayView.inkSteps(boxes: [box], selectionCount: selected ? 1 : 0,
+                                                          handlesActive: true, moving: moving ? [id] : [],
+                                                          settings: settings, fingerScale: f, page: Self.page)
+                        }
+                        let drawn = steps(whole)
+                        #expect(!drawn.contains { Self.wholeLayers.contains($0.layer) }, "\(what): no veil, hatch or frame")
+                        #expect(drawn.contains { $0.layer == .line && $0.rects == [Self.page] }, "\(what): its line")
+                        #expect(!drawn.contains { $0.layer == .veil }, "\(what): no fill shown")
+                        #expect(drawn == steps(plain), "\(what): the steps of any box with no fill")
+                    }
+                }
+            }
+            let confirmed = RedactionOverlayView.inkSteps(boxes: [Self.wholePage()], selectionCount: 0,
+                                                          handlesActive: true, settings: Self.plain, fingerScale: f,
+                                                          page: Self.page)
+            #expect(confirmed.map(\.layer) == Self.wholeLayers, "\(f): with its fill confirmed it is the page")
+        }
+    }
+
     // MARK: - Guides
 
     @Test("A guide is page teal over a white under-stroke")

@@ -1,0 +1,17 @@
+Property: The canvas's pinch ceiling is 8 times the fit, in the editor and the preview.
+Area: canvas zoom (ceiling)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WorkingZoomTests -only-testing:ResectaAppUITests/ZoomCeilingUITests
+Must go red: ResectaAppTests/WorkingZoomTests theTableReadsTheCeiling(); ResectaAppUITests/ZoomCeilingUITests testTheSamplesPageStopsAtEightTimesFitAndStillDraws; ResectaAppUITests/ZoomCeilingUITests testTheLegalPageWithABoxOverItStopsAtEightTimesFit
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/CanvasFraming.swift b/Sources/ResectaApp/Views/CanvasFraming.swift
+index 0247cb134..7e711443f 100644
+--- a/Sources/ResectaApp/Views/CanvasFraming.swift
++++ b/Sources/ResectaApp/Views/CanvasFraming.swift
+@@ -148,5 +148,5 @@ nonisolated enum WorkingZoom {
+ /// moves; the editor and the preview of the redacted file share it. At
+ /// 8 × fit a one-line box (about 12.7 pt) is about 65 pt tall on screen.
+ nonisolated enum CanvasZoom {
+-    static let ceilingMultiple: CGFloat = 8
++    static let ceilingMultiple: CGFloat = 16
+ }
