@@ -94,7 +94,8 @@ struct SearchAndRedactSheet: View {
     @State private var resultNavRowHeight: CGFloat = 0
     /// The term added last, whose chip the scrolling top area keeps in
     /// view while the sheet settles: its search runs, the keyboard goes,
-    /// and the area changes height. Cleared when a term is removed.
+    /// and the area changes height. Cleared when a term is removed, and
+    /// after the scroll that follows its search's end.
     @State private var chipKeptInView: String?
     /// The top area's own height, drawn whole: at the accessibility text
     /// sizes its scroll view is this tall, up to the cap, and scrolls only
@@ -290,7 +291,14 @@ struct SearchAndRedactSheet: View {
                         chipKeptInView = new.last(where: { !old.contains($0) })
                         showChipKeptInView(proxy)
                     }
-                    .onChange(of: searchState.isSearching) { showChipKeptInView(proxy) }
+                    .onChange(of: searchState.isSearching) { wasSearching, isSearching in
+                        showChipKeptInView(proxy)
+                        // Kept once: after the scroll that follows its search's
+                        // end, the area is the user's to scroll. Kept on, every
+                        // later search or height change pulled the area back to
+                        // the chip and undid the user's drag toward the field.
+                        if wasSearching && !isSearching { chipKeptInView = nil }
+                    }
                     .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
                     .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
                 }
