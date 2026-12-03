@@ -31,6 +31,12 @@ GREP=/usr/bin/grep
 
 DEBUG_ARG='--openSavedSearches'
 
+# The old Searchable text-layer builder is compiled in Debug builds only
+# (its two call sites, in PageRasterizer.prepareTextLayer and
+# PDFStreamReconstructor, sit under `#if DEBUG`). A log literal found only
+# inside the builder's call site: 0 in Release, >=1 in Debug.
+BUILDER_LITERAL='whose drawn cell lay inside a redaction region were dropped from the text layer'
+
 SCRATCH="$(mktemp -d /tmp/release-flag-check.XXXXXX)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
@@ -40,17 +46,19 @@ FAIL=0
 # dylib. Under Xcode's debug-dylib layout the Debug main binary is a thin
 # launcher stub and ALL app code (and its literals) lives in
 # ResectaApp.debug.dylib — a main-binary-only census reads 0 forever.
-# Sets N_DEBUG_ARG.
+# Sets N_DEBUG_ARG and N_BUILDER.
 census_app() {
     APP="$1"
     IMAGES="$APP/ResectaApp"
     for d in "$APP"/*.dylib; do
         [ -e "$d" ] && IMAGES="$IMAGES $d"
     done
-    N_DEBUG_ARG=0
+    N_DEBUG_ARG=0; N_BUILDER=0
     for img in $IMAGES; do
         n="$(strings "$img" | $GREP -c -- "$DEBUG_ARG" || true)"
         N_DEBUG_ARG=$((N_DEBUG_ARG + n))
+        n="$(strings "$img" | $GREP -c -- "$BUILDER_LITERAL" || true)"
+        N_BUILDER=$((N_BUILDER + n))
     done
 }
 
@@ -132,7 +140,7 @@ count_in_binary() {
     fi
     census_app "$APP"
     echo "$CONFIG images: $IMAGES"
-    echo "$CONFIG counts: $DEBUG_ARG=$N_DEBUG_ARG"
+    echo "$CONFIG counts: $DEBUG_ARG=$N_DEBUG_ARG text-layer builder literal=$N_BUILDER"
 }
 
 check() {
@@ -148,10 +156,12 @@ check() {
 echo "== Release =="
 count_in_binary Release
 check "Release $DEBUG_ARG" "$N_DEBUG_ARG" zero
+check "Release text-layer builder literal" "$N_BUILDER" zero
 
 echo "== Debug =="
 count_in_binary Debug
 check "Debug $DEBUG_ARG (method positive control)" "$N_DEBUG_ARG" nonzero
+check "Debug text-layer builder literal (method positive control)" "$N_BUILDER" nonzero
 
 echo "== #if DEBUG census (drift alarm, not a gate) =="
 $GREP -rn '#if DEBUG' "$ROOT/Sources" | sed "s|$ROOT/||" || true
