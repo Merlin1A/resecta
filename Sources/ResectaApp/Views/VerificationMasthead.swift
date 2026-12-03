@@ -171,7 +171,7 @@ extension VerificationResultsView {
         case .fail:
             return isPageCountGateRun(report)
                 ? "\(keepEditing) and run Redact again; the other checks did not run."
-                : "\(keepEditing) to fix what failed, or share after review."
+                : "Keep\u{00A0}editing to fix what failed, or share after review."
         case .skipped:
             return skippedSubtitle(reason: report.skipReason, mode: mode)
         }
