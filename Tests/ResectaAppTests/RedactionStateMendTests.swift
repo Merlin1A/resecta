@@ -198,6 +198,31 @@ struct RedactionStateMendTests {
         #expect(desk.redaction.selectedRegionIDs.isEmpty, "the unapplied match has no box")
     }
 
+    @Test("With the applied filter on, pulling the current box off its word takes it out of scope, and the step lands in scope")
+    func appliedFilterAfterAPull() async throws {
+        let results = [Self.line(0.1, 0.8), Self.line(0.1, 0.6), Self.line(0.1, 0.4)]
+        let desk = Desk(results)
+        for result in results {
+            desk.current(result)
+            await desk.cardApply(result)
+        }
+        desk.redaction.refreshSearchMarkers(on: desk.search)
+        desk.search.appliedFilter = .applied
+        desk.current(results[1])
+        let pulled = try #require(desk.region(of: results[1]))
+        let word = results[1].normalizedRect
+        desk.redaction.resizeRegion(pulled, page: 0, newRect: CGRect(x: word.minX, y: word.minY, width: word.width / 2,
+                                                                    height: word.height), undoManager: nil)
+        desk.redaction.refreshSearchMarkers(on: desk.search)
+        #expect(desk.search.appliedResultIDs == [results[0].id, results[2].id], "the pulled one leaves the scope")
+
+        desk.search.walkToNext(fromPage: 0)
+        let landed = try #require(desk.search.currentResult)
+        #expect(desk.search.appliedResultIDs.contains(landed.id), "the step lands on a match in scope")
+        desk.redaction.followWalk(desk.search, pageInView: 0)
+        #expect(desk.redaction.selectedRegionIDs == [try #require(desk.region(of: landed))], "and selects its box")
+    }
+
     // MARK: - Host 4: after an Apply from the card
 
     @Test("The rule: a region made for some piece, and the result still current")

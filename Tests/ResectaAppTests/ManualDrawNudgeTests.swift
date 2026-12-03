@@ -443,6 +443,29 @@ struct ManualDrawNudgeTests {
         #expect(state.pendingManualDrawNudge == nil)
     }
 
+    @Test("A name whose applied box was pulled off it nudges again, as the card offers its Apply again")
+    func aNamePulledOffItsBoxNudgesAgain() async throws {
+        let state = RedactionState()
+        let search = SearchState()
+        let name = Self.piiResult(rect: CGRect(x: 0.18, y: 0.10, width: 0.05, height: 0.02))
+        search.results = [name]
+        state.activeSearch = search
+        _ = await state.applyFindings(.searchResult(id: name.id), undoManager: nil)
+        let own = try #require(state.appliedMatchAudit.first { $0.value.resultID == name.id }?.key)
+        state.refreshSearchMarkers(on: search)
+        #expect(search.appliedResultIDs == [name.id])
+
+        // The box is moved clear of the name; the sheet re-derives its markers.
+        state.resizeRegion(own, page: 0, newRect: CGRect(x: 0.60, y: 0.60, width: 0.05, height: 0.02), undoManager: nil)
+        state.refreshSearchMarkers(on: search)
+        #expect(search.appliedResultIDs.isEmpty)
+        state.pendingManualDrawNudge = nil
+
+        let beside = Self.manualRegion(at: CGRect(x: 0.10, y: 0.10, width: 0.05, height: 0.02))
+        state.addRegion(beside, page: 0, undoManager: nil)
+        #expect(state.pendingManualDrawNudge?.id == name.id)
+    }
+
     // MARK: - (e) The accept refuses while a run owns the regions
 
     @Test("An accept while a run owns the regions changes nothing")
