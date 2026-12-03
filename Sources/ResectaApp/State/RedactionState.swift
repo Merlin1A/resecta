@@ -319,9 +319,7 @@ class RedactionState {
         }
     }
 
-    /// The live walk through every box, if any (`BoxWalkSession.start`
-    /// assigns it, `end(_:)` clears it). At most one, never beside
-    /// `activeSearch`.
+    /// The live walk through every box, if any (RedactionState+BoxWalk).
     var boxWalk: BoxWalkSession?
 
     /// Pending manual-draw nudge candidate. Set by
@@ -503,13 +501,7 @@ class RedactionState {
         canvasProbeFailures = []
         pagesWithUnconfirmedFill = []
         selectedRegionIDs = []
-        // Cancel and drop any in-flight search so its sheet does not
-        // linger into the next document (the `activeSearch` didSet does
-        // not itself cancel the search task).
-        dismissActiveSearch()
-        // A walk through the prior document's boxes ends with it.
-        boxWalk?.end(.reset)
-        boxWalk = nil
+        dismissSearchAndWalk(walkEnds: .reset)
         // The detection-run record would describe a run
         // that never happened on the next document.
         lastDetectionRun = nil
