@@ -722,10 +722,9 @@ private struct RootGate<Content: View>: View {
                         insertion: .opacity,
                         removal: fadeOut))
             case .notice:
-                // The full page joins when its viewer case exists.
                 BoxWidthNoticeView(
                     copy: FirstRunNoticeCopy.page(), boxesAcrossColumn: boxesAcrossColumn,
-                    fullPage: nil, onContinue: onNoticeContinue)
+                    fullPage: .whatBoxesCanShow, onContinue: onNoticeContinue)
                     .transition(.asymmetric(insertion: fadeInAfterRemoval, removal: fadeOut))
             }
         }

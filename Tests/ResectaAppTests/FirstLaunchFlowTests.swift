@@ -129,6 +129,20 @@ struct FirstLaunchFlowTests {
         #expect(app.contains("reduceMotion: reduceMotion"))
     }
 
+    @Test("The first-run page's row opens What Boxes Can Show, the page Settings and the results open")
+    func noticeOpensTheFullPage() throws {
+        let app = try loadRepoFile(Self.appPath)
+        #expect(app.contains("fullPage: .whatBoxesCanShow, onContinue: onNoticeContinue)"))
+        #expect(!app.contains("fullPage: nil"), "the first-run page is built without its row to the full page")
+    }
+
+    @Test("Continue on the first-run page records the page's version and nothing else")
+    func noticeContinueRecordsOnlyTheVersion() throws {
+        let app = try loadRepoFile(Self.appPath)
+        #expect(app.contains("onNoticeContinue: { noticeVersionSeen = FirstLaunchFlow.currentNoticeVersion }) {"))
+        #expect(app.components(separatedBy: "noticeVersionSeen = ").count == 2, "the version seen is written in one place")
+    }
+
     @Test("--uitesting passes the gate and the first-run page; --resetEULA and --seedLegacyAcceptance show the gate; --resetNotice shows the page")
     func launchHooks() throws {
         let app = try loadRepoFile(Self.appPath)

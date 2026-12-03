@@ -94,6 +94,24 @@ nonisolated final class FirstRunNoticeUITests: XCTestCase {
         XCTAssertEqual(theSwitch.value as? String, "0", "Continue changed the switch.")
     }
 
+    func testTheRowToTheFullPageOpensWhatBoxesCanShow() {
+        launch(["--uitesting", "--resetNotice"])
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 30))
+        let row = app.buttons["boxWidthNoticeFullPage"]
+        var swipes = 0
+        while !(row.exists && row.isHittable && row.frame.maxY <= continueButton.frame.minY) && swipes < 8 {
+            app.scrollViews.firstMatch.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(row.exists && row.isHittable, "The first-run page has no row to What Boxes Can Show.")
+        XCTAssertEqual(row.label, "What Boxes Can Show")
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["legalDocumentView"].waitForExistence(timeout: 10), "The row opened no page.")
+        XCTAssertTrue(app.navigationBars["What Boxes Can Show"].exists, "The page opened is not What Boxes Can Show.")
+        app.buttons["legalDocumentDone"].tap()
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10), "Done did not lead back to the first-run page.")
+    }
+
     func testASwipeDownLeavesThePageUp() {
         launch(["--uitesting", "--resetNotice"])
         XCTAssertTrue(continueButton.waitForExistence(timeout: 30))
