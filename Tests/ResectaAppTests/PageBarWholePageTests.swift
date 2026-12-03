@@ -244,15 +244,17 @@ struct PageBarWholePageTests {
         #expect(source.contains("@Environment(\\.undoManager)"))
         #expect(source.contains("PageNavigationBar.toggleWholePage("))
         #expect(source.contains("PageNavigationBar.regionCountLabel("))
-        // The two chevrons are the only disabled controls: the action
+        // The two chevrons and the count that starts the walk are the only
+        // disabled controls (the count while no walk may start): the action
         // is enabled whenever the bar is shown.
-        #expect(source.components(separatedBy: ".disabled(").count - 1 == 2)
-        // Four floored controls, each framed to the token and given a
-        // rectangular content shape: the two arrows and the whole-page
-        // control (two uses each), and the counter that opens the page menu
-        // (one, its height).
-        #expect(source.components(separatedBy: "ResectaTokens.TouchTarget.minimum").count - 1 == 7)
-        #expect(source.components(separatedBy: ".contentShape(Rectangle())").count - 1 == 4)
+        #expect(source.components(separatedBy: ".disabled(").count - 1 == 3)
+        #expect(source.contains(".disabled(!mayStart)"))
+        // Five floored controls, each framed to the token and given a
+        // rectangular content shape: the two arrows, the whole-page control
+        // and the count that starts the walk (two uses each), and the
+        // counter that opens the page menu (one, its height).
+        #expect(source.components(separatedBy: "ResectaTokens.TouchTarget.minimum").count - 1 == 9)
+        #expect(source.components(separatedBy: ".contentShape(Rectangle())").count - 1 == 5)
         // The chevrons' identifiers are untouched.
         #expect(source.contains("accessibilityIdentifier(\"pageNavPrevious\")"))
         #expect(source.contains("accessibilityIdentifier(\"pageNavNext\")"))
@@ -342,5 +344,30 @@ struct PageBarWholePageTests {
         let source = try Self.repoFile("Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift")
         #expect(source.contains("\"Mark Whole Page\""))
         #expect(!source.contains("\"Redact Whole Page\""))
+    }
+
+    // MARK: - The count starts the walk
+
+    @Test("The count is its own button: it starts the walk, is disabled by mayStart, and is floored to the touch target both ways")
+    func theCountIsAButton() throws {
+        let source = try Self.repoFile("Sources/ResectaApp/Views/PageNavigationBar.swift")
+        let start = try #require(source.range(of: "BoxWalkSession.start(redaction: redactionState, document: documentState)"))
+        let id = try #require(source.range(of: "accessibilityIdentifier(\"pageNavReviewBoxes\")"))
+        let button = String(source[start.lowerBound..<id.upperBound])
+        #expect(button.contains(".disabled(!mayStart)"))
+        #expect(button.contains("minWidth: ResectaTokens.TouchTarget.minimum"))
+        #expect(button.contains("minHeight: ResectaTokens.TouchTarget.minimum, alignment: .leading"))
+        #expect(source.contains("let mayStart = BoxWalkSession.mayStart(redaction: redactionState, document: documentState)"))
+        // The position keeps its id and its full spoken label.
+        let label = try #require(source.range(of: "PageNavigationBar.pageAccessibilityLabel("))
+        let counter = try #require(source.range(of: "accessibilityIdentifier(\"pageNavCounter\")"))
+        #expect(label.lowerBound < counter.lowerBound && counter.lowerBound < start.lowerBound,
+                "the position's label and id, then the count")
+    }
+
+    @Test("The count is teal while a walk may start and grey while it may not")
+    func theCountsColour() {
+        #expect(PageNavigationBar.countStyle(mayStart: true) == ResectaTokens.BrandTeal.text)
+        #expect(PageNavigationBar.countStyle(mayStart: false) == ResectaTokens.SemanticColor.supportText)
     }
 }

@@ -1,0 +1,18 @@
+Property: The page bar's position keeps the page menu; only the count starts the walk.
+Area: page bar
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageBarWholePageTests -only-testing:ResectaAppUITests/BoxWalkUITests/testThePositionStillOpensThePageMenu
+Must go red: ResectaAppTests/PageBarWholePageTests theCountIsAButton(); ResectaAppUITests/BoxWalkUITests testThePositionStillOpensThePageMenu()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PageNavigationBar.swift b/Sources/ResectaApp/Views/PageNavigationBar.swift
+--- a/Sources/ResectaApp/Views/PageNavigationBar.swift
++++ b/Sources/ResectaApp/Views/PageNavigationBar.swift
+@@ -120,7 +120,7 @@
+                         // On two or more pages the position opens the page
+                         // menu. Its tappable frame is floored to the shared
+                         // touch target round the drawing, without moving it.
+-                        PageMenu(pageCount: pageCount) {
++                        Button { BoxWalkSession.start(redaction: redactionState, document: documentState) } label: {
+                             positionDrawing(pageCount: pageCount, stacks: stacks)
+                                 .frame(minHeight: ResectaTokens.TouchTarget.minimum)
+                                 .contentShape(Rectangle())

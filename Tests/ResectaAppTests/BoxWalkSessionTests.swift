@@ -562,6 +562,100 @@ struct BoxWalkSessionTests {
         #expect(!BoxWalkCard.speaksOnMove(newID: nil, lastSpoken: a))
     }
 
+    // MARK: - Where the walk starts and where Done returns
+
+    @Test("A walk may start only while editing, with no Search session, no walk live, and a box")
+    func mayStartTruthTable() {
+        for phase in [DocumentState.PhaseKind.editing, .detecting, .verified] {
+            for search in [false, true] {
+                for live in [false, true] {
+                    for boxes in [0, 1] {
+                        let expected = phase == .editing && !search && !live && boxes == 1
+                        #expect(BoxWalkSession.mayStart(phaseKind: phase, searchActive: search, walkLive: live,
+                                                        boxCount: boxes) == expected,
+                                "\(phase) search \(search) live \(live) boxes \(boxes)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("Start refuses by mayStart alone")
+    func startRefusesByMayStart() throws {
+        let file = "Sources/ResectaApp/State/BoxWalkSession.swift"
+        let body = try BoxWalkCardLayoutTests.span(file, from: "static func start(redaction", to: "let session = BoxWalkSession(")
+        #expect(MessageHostTests.count(body, ["mayStart(redaction: redaction, document: document)"]) == 1)
+        #expect(MessageHostTests.count(body, ["guard "]) == 1, "one refusal")
+        #expect(MessageHostTests.count(body, ["activeSearch", "boxWalk", "runChromePhaseKind", "isEmpty"]) == 0)
+    }
+
+    /// Boxes on pages 1, 3 and 5 (indices 0, 2, 4), the page shown page 2.
+    func startOnPageTwo() throws -> (Desk, BoxWalkSession, [UUID]) {
+        let desk = Desk()
+        let ids = [desk.box(page: 0, top: 0.3), desk.box(page: 2, top: 0.3), desk.box(page: 4, top: 0.3)]
+        desk.document.currentPageIndex = 1
+        let walk = try desk.start()
+        return (desk, walk, ids)
+    }
+
+    @Test("The start page is the page shown before the first step")
+    func theStartPage() throws {
+        let (desk, walk, ids) = try startOnPageTwo()
+        #expect(walk.startPage == 1)
+        #expect(walk.currentID == ids[1])
+        #expect(desk.document.currentPageIndex == 2, "the first step changed the page")
+    }
+
+    @Test("Done and a swipe return to the start page at fit with nothing selected, in that order")
+    func doneReturnsToTheStart() throws {
+        for reason in [BoxWalkSession.EndReason.done, .swipe] {
+            let (desk, walk, ids) = try startOnPageTwo()
+            walk.step(.forward)
+            #expect(walk.currentID == ids[2])
+            let before = desk.document.pendingCanvasScrollTarget?.token
+            let log = WriteLog()
+            let document = desk.document, redaction = desk.redaction
+            withObservationTracking { _ = redaction.selectedRegionIDs } onChange: { log.names.append("selection") }
+            withObservationTracking { _ = document.currentPageIndex } onChange: { log.names.append("page") }
+            withObservationTracking { _ = document.pendingCanvasScrollTarget } onChange: { log.names.append("request") }
+            walk.end(reason)
+            #expect(log.names == ["selection", "page", "request"], "\(reason)")
+            #expect(redaction.selectedRegionIDs.isEmpty, "\(reason)")
+            #expect(document.currentPageIndex == 1, "\(reason)")
+            let target = try #require(document.pendingCanvasScrollTarget)
+            #expect(target.zoom == .fit, "\(reason)")
+            #expect(target.pageIndex == 1, "\(reason)")
+            #expect(target.token != before, "a new request, \(reason)")
+            #expect(walk.endReason == reason)
+        }
+    }
+
+    @Test("Every other end leaves the page, the zoom and the selection as the last step left them")
+    func otherEndsStayPut() throws {
+        for reason in [BoxWalkSession.EndReason.tool, .home, .settings, .phaseLeft, .runStarted, .stopShown, .reset, .noBoxLeft] {
+            let (desk, walk, _) = try startOnPageTwo()
+            walk.step(.forward)
+            let selection = desk.redaction.selectedRegionIDs
+            let page = desk.document.currentPageIndex
+            let target = desk.document.pendingCanvasScrollTarget
+            walk.end(reason)
+            #expect(desk.redaction.selectedRegionIDs == selection, "\(reason)")
+            #expect(desk.document.currentPageIndex == page, "\(reason)")
+            #expect(desk.document.pendingCanvasScrollTarget == target, "no fit request, \(reason)")
+        }
+    }
+
+    @Test("A walk started at the one selected box ends with nothing selected")
+    func doneClearsAStartSelection() throws {
+        let desk = Desk()
+        let ids = desk.column(3)
+        desk.redaction.selectedRegionIDs = [ids[1]]
+        let walk = try desk.start()
+        #expect(walk.currentID == ids[1])
+        walk.end(.done)
+        #expect(desk.redaction.selectedRegionIDs.isEmpty)
+    }
+
     // MARK: - The sheet slot
 
     @Test("The walk takes the one sheet slot after the stop and Search, ahead of the canvas rationale")

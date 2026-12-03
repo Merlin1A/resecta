@@ -1,0 +1,17 @@
+Property: Done and a swipe down leave nothing selected.
+Area: box walk (end)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests -only-testing:ResectaAppUITests/BoxWalkUITests/testASwipeStraightAfterAStepReturnsAtFit
+Must go red: ResectaAppTests/BoxWalkSessionTests doneReturnsToTheStart(); ResectaAppTests/BoxWalkSessionTests doneClearsAStartSelection(); ResectaAppUITests/BoxWalkUITests testASwipeStraightAfterAStepReturnsAtFit()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -184,7 +184,6 @@
+     func end(_ reason: EndReason) {
+         guard endReason == nil else { return }
+         if reason == .done || reason == .swipe, let redaction, let document {
+-            redaction.selectedRegionIDs = []
+             document.currentPageIndex = startPage
+             document.requestCanvasScroll(toPageIndex: startPage, normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1),
+                                          zoom: .fit, anchor: .center)

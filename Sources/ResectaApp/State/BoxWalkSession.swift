@@ -42,6 +42,9 @@ import Observation
     private(set) var pageSeen: Int
     /// The token of the walk's own last scroll request.
     private(set) var scrollToken: UUID?
+    /// The page shown when the walk started, before its first step: Done
+    /// and a swipe down return to it, at fit.
+    let startPage: Int
     /// Why the walk ended; nil while it lives.
     private(set) var endReason: EndReason?
     /// Whether `reconcile()` has already answered the consumption of the
@@ -54,6 +57,7 @@ import Observation
         self.order = order
         self.index = index
         self.pageSeen = document.currentPageIndex
+        self.startPage = document.currentPageIndex
     }
 
     var currentID: UUID? { order.indices.contains(index) ? order[index] : nil }
@@ -66,20 +70,33 @@ import Observation
         return Count(k: k, n: n)
     }
 
-    /// Starts a walk and takes its first step, or refuses (nil): unless the
-    /// editor is editing, beside a Search session, while a walk is live (a
-    /// second start never replaces it), or when the document has no box.
+    /// Whether a walk may start: editing, no Search session, no walk live (a
+    /// second start never replaces it), and at least one box. Both ways in
+    /// (the page bar's count and the … menu's row) read it, and `start`
+    /// refuses by it alone.
+    nonisolated static func mayStart(
+        phaseKind: DocumentState.PhaseKind, searchActive: Bool, walkLive: Bool, boxCount: Int
+    ) -> Bool {
+        guard case .editing = phaseKind else { return false }
+        return !searchActive && !walkLive && boxCount > 0
+    }
+
+    /// `mayStart`, read from the editor's state.
+    static func mayStart(redaction: RedactionState, document: DocumentState) -> Bool {
+        mayStart(phaseKind: document.runChromePhaseKind, searchActive: redaction.activeSearch != nil,
+                 walkLive: redaction.boxWalk != nil, boxCount: BoxWalk.boxes(redaction.regions).count)
+    }
+
+    /// Starts a walk and takes its first step, or refuses (nil) when
+    /// `mayStart` is false.
     ///
     /// The first box is the selected one when exactly one is selected; else
     /// the first in order on the page shown or after it; else the first.
     @discardableResult
     static func start(redaction: RedactionState, document: DocumentState) -> BoxWalkSession? {
-        guard document.runChromePhaseKind == .editing,
-              redaction.activeSearch == nil,
-              redaction.boxWalk == nil else { return nil }
+        guard mayStart(redaction: redaction, document: document) else { return nil }
         let boxes = BoxWalk.boxes(redaction.regions)
         let order = BoxWalk.order(boxes)
-        guard !order.isEmpty else { return nil }
         let pages = Dictionary(uniqueKeysWithValues: boxes.map { ($0.id, $0.page) })
         let first: Int
         if redaction.selectedRegionIDs.count == 1,
@@ -161,9 +178,18 @@ import Observation
         pageSeen = document.currentPageIndex
     }
 
-    /// Ends the walk: records why and lets go of it. Changes no box.
+    /// Ends the walk: records why and lets go of it. Changes no box. Done
+    /// and a swipe down return to where the walk began: nothing selected,
+    /// the start page shown, at fit (written in that order). Every other end
+    /// leaves the page, the zoom and the selection where they are.
     func end(_ reason: EndReason) {
         guard endReason == nil else { return }
+        if reason == .done || reason == .swipe, let redaction, let document {
+            redaction.selectedRegionIDs = []
+            document.currentPageIndex = startPage
+            document.requestCanvasScroll(toPageIndex: startPage, normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1),
+                                         zoom: .fit, anchor: .center)
+        }
         endReason = reason
         if let redaction, redaction.boxWalk === self {
             redaction.boxWalk = nil

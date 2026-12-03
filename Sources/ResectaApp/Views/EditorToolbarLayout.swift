@@ -17,7 +17,7 @@ struct EditorToolbarLayout: Equatable {
     /// The controls the layout places.
     enum Control: Hashable {
         case undo, redact, overflow
-        case selectRegions, addToSelection, delete, markWholePage
+        case reviewBoxes, selectRegions, addToSelection, delete, markWholePage
         case settings
         case home
     }
@@ -42,7 +42,7 @@ struct EditorToolbarLayout: Equatable {
         let redactFolds = dynamicTypeSize >= .xxxLarge
         trailing = redactFolds ? [.undo, .overflow] : [.undo, .redact, .overflow]
         overflowSections = [
-            [.selectRegions, .addToSelection, .delete, .markWholePage],
+            [.reviewBoxes, .selectRegions, .addToSelection, .delete, .markWholePage],
             (redactFolds ? [.redact] : []) + [.settings],
             [.home],
         ]

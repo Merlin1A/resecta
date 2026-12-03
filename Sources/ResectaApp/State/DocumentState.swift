@@ -243,6 +243,9 @@ class DocumentState {
         /// The box framed for a finger to resize it
         /// (`PDFDocumentView.workingTargetScale`); the box walk asks for it.
         case working
+        /// The page at its fit scale (the rectangle and anchor are not read);
+        /// the box walk's Done asks for it.
+        case fit
     }
 
     var pendingCanvasScrollTarget: CanvasScrollTarget?

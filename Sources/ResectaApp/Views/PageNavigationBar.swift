@@ -8,8 +8,9 @@ import RedactionEngine
 // "Page"; the full words survive as accessibility labels. Matches the
 // sheet's result-nav chevron idiom. The whole-page control sits at the
 // leading end, behind a hairline, in the same glyph grammar: one tap marks
-// the page on screen as a region, the next tap unmarks it. The count is one
-// grey at every number. A one-page document gets
+// the page on screen as a region, the next tap unmarks it. The count is its
+// own control: teal while a walk through every box may start (a tap starts
+// it), grey while it may not. A one-page document gets
 // the bar for its region count, without the page arrows or the control
 // (the editor's … menu keeps Mark Whole Page for that case).
 
@@ -101,34 +102,57 @@ struct PageNavigationBar: View {
                 .disabled(documentState.currentPageIndex <= 0)
             }
 
-            // Page position + region count for iPhone — ONE spoken
-            // element ("Page k of N, n boxes"); the drawn pieces
-            // (the counter, the dot, the count) stay separate views.
-            // At accessibility sizes the position stacks over the count,
-            // each on one line (scaling down rather than breaking a word).
+            // Page position + region count for iPhone, in two halves side
+            // by side, or stacked at the accessibility sizes, each on one
+            // line (scaling down rather than breaking a word). The position
+            // (and the dot) is ONE spoken element ("Page k of N, n
+            // boxes"), the page menu on two or more pages. The count is
+            // its own control: it starts the walk through every box.
             let count = redactionState.regions[documentState.currentPageIndex]?.count ?? 0
-            Group {
-                if PageNavigationBar.showsPageMenu(pageCount: pageCount) {
-                    // On two or more pages the counter opens the page menu.
-                    // Its tappable frame is floored to the shared touch
-                    // target round the drawing, without moving it.
-                    PageMenu(pageCount: pageCount) {
-                        counterDrawing(count: count, pageCount: pageCount)
-                            .frame(minHeight: ResectaTokens.TouchTarget.minimum)
-                            .contentShape(Rectangle())
+            let mayStart = BoxWalkSession.mayStart(redaction: redactionState, document: documentState)
+            let stacks = PageNavigationBar.counterStacks(dynamicTypeSize: dynamicTypeSize)
+            let pairLayout = stacks
+                ? AnyLayout(VStackLayout(spacing: 0))
+                : AnyLayout(HStackLayout(spacing: ResectaTokens.Spacing.xs))
+            pairLayout {
+                Group {
+                    if PageNavigationBar.showsPageMenu(pageCount: pageCount) {
+                        // On two or more pages the position opens the page
+                        // menu. Its tappable frame is floored to the shared
+                        // touch target round the drawing, without moving it.
+                        PageMenu(pageCount: pageCount) {
+                            positionDrawing(pageCount: pageCount, stacks: stacks)
+                                .frame(minHeight: ResectaTokens.TouchTarget.minimum)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityHint(PageMenuWords.counterHint)
+                    } else {
+                        positionDrawing(pageCount: pageCount, stacks: stacks)
+                            .accessibilityElement(children: .ignore)
                     }
-                    .accessibilityHint(PageMenuWords.counterHint)
-                } else {
-                    counterDrawing(count: count, pageCount: pageCount)
-                        .accessibilityElement(children: .ignore)
                 }
+                .accessibilityLabel(PageNavigationBar.pageAccessibilityLabel(
+                    page: documentState.currentPageIndex + 1,
+                    pageCount: pageCount,
+                    regionCount: count
+                ))
+                .accessibilityIdentifier("pageNavCounter")
+
+                Button {
+                    BoxWalkSession.start(redaction: redactionState, document: documentState)
+                } label: {
+                    countDrawing(count: count, mayStart: mayStart)
+                        .frame(minWidth: ResectaTokens.TouchTarget.minimum,
+                               minHeight: ResectaTokens.TouchTarget.minimum, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(CountButtonStyle())
+                .disabled(!mayStart)
+                .accessibilityLabel(PageNavigationBar.reviewBoxesLabel)
+                .accessibilityValue(PageNavigationBar.regionCountLabel(count))
+                .accessibilityHint(PageNavigationBar.reviewBoxesHint)
+                .accessibilityIdentifier("pageNavReviewBoxes")
             }
-            .accessibilityLabel(PageNavigationBar.pageAccessibilityLabel(
-                page: documentState.currentPageIndex + 1,
-                pageCount: pageCount,
-                regionCount: count
-            ))
-            .accessibilityIdentifier("pageNavCounter")
 
             if PageNavigationBar.showsChevrons(pageCount: pageCount) {
                 Button {
@@ -160,14 +184,10 @@ struct PageNavigationBar: View {
         .accessibilityIdentifier("pageNav")
     }
 
-    /// The counter as drawn: the page position and the page's count, side by
-    /// side, or stacked at the accessibility sizes.
-    private func counterDrawing(count: Int, pageCount: Int) -> some View {
-        let stacks = PageNavigationBar.counterStacks(dynamicTypeSize: dynamicTypeSize)
-        let counterLayout = stacks
-            ? AnyLayout(VStackLayout(spacing: 0))
-            : AnyLayout(HStackLayout(spacing: ResectaTokens.Spacing.xs))
-        return counterLayout {
+    /// The position as drawn: "k of N", and the dot before the count when
+    /// the two halves sit side by side.
+    private func positionDrawing(pageCount: Int, stacks: Bool) -> some View {
+        HStack(spacing: ResectaTokens.Spacing.xs) {
             Text("\(documentState.currentPageIndex + 1) of \(pageCount)")
                 .font(.subheadline.monospacedDigit())
 
@@ -176,6 +196,14 @@ struct PageNavigationBar: View {
                     .foregroundStyle(.quaternary)
                     .padding(.horizontal, ResectaTokens.Spacing.xxs)
             }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+    }
+
+    /// The count as drawn, in its colour for whether a walk may start.
+    private func countDrawing(count: Int, mayStart: Bool) -> some View {
+        Group {
             // The count's slot is as wide as the wider of "0 boxes"
             // and the live count (both laid out, one hidden), so the
             // bar keeps its width — and the whole-page control its
@@ -186,7 +214,7 @@ struct PageNavigationBar: View {
                     .hidden()
                     .accessibilityHidden(true)
                 Text(PageNavigationBar.regionCountLabel(count))
-                    .foregroundStyle(ResectaTokens.SemanticColor.supportText)
+                    .foregroundStyle(PageNavigationBar.countStyle(mayStart: mayStart))
             }
             .font(.caption.monospacedDigit())
         }
@@ -195,7 +223,26 @@ struct PageNavigationBar: View {
     }
 }
 
+/// The count's press: a dim while held, and nothing when disabled, so the
+/// count keeps its own grey then.
+private struct CountButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
 extension PageNavigationBar {
+    /// The count as a control, as VoiceOver reads it; its value is the
+    /// count's words.
+    static let reviewBoxesLabel = "Review Boxes"
+    static let reviewBoxesHint = "Steps through every box, from this page."
+
+    /// The count's colour: teal while a walk may start, the support grey
+    /// while it may not.
+    static func countStyle(mayStart: Bool) -> Color {
+        mayStart ? ResectaTokens.BrandTeal.text : ResectaTokens.SemanticColor.supportText
+    }
+
     /// The marked control's disc: the 44-pt circle inside the control's
     /// 46-pt touch floor.
     static let markedDiscDiameter: CGFloat = 44
