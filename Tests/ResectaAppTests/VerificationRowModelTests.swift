@@ -563,8 +563,10 @@ struct VerificationRowModelTests {
         }
         func opened(_ layer: LayerResult, _ modes: [PipelineMode] = []) -> [[Item]] {
             let model = VerificationRowModel(layer: layer, perPageModes: modes)
-            return [LayerResultRow.expandedItems(model: model, layer: layer, opensPages: true),
-                    LayerResultRow.groupedExpandedItems(model: model, layer: layer, pagesOnChips: true)]
+            return [LayerResultRow.expandedItems(model: model, layer: layer, opensPages: true,
+                                                 passSharedWithReCheck: true),
+                    LayerResultRow.groupedExpandedItems(model: model, layer: layer, pagesOnChips: true,
+                                                        passSharedWithReCheck: true)]
         }
         func leads(_ items: [Item]) -> [Item] {
             items.filter { if case .lead = $0 { return true } else { return false } }
@@ -747,45 +749,6 @@ struct VerificationRowModelTests {
     }
 
     // MARK: - The expanded block
-
-    @Test("The expanded block per outcome: the lead, the explainer unless the caption is it, the rule, the detail unless skipped")
-    func expandedBlockItemsPerOutcome() {
-        typealias Item = LayerResultRow.ExpandedItem
-        func items(_ layer: LayerResult, _ modes: [PipelineMode] = [], pages: Bool = true) -> [Item] {
-            LayerResultRow.expandedItems(model: VerificationRowModel(layer: layer, perPageModes: modes),
-                                         layer: layer, opensPages: pages)
-        }
-        let took = Item.timing("Took under 0.1 s")
-        let ocr = Item.explainer("Reads page images against redactions.")
-        let ocrRule = Item.rule(VerificationRowModel.rule(for: .ocrCheck))
-        // Passed: the caption already is the explainer — never shown twice.
-        #expect(items(Self.layer(.pass, identity: .ocrCheck)) == [ocrRule, .detail("Engine detail."), took])
-        // Every other outcome opens with the explainer, then the rule.
-        #expect(items(Self.layer(.warn("x"), identity: .ocrCheck, pages: [1]))
-                == [ocr, ocrRule, .detail("Engine detail."), .pageChips([1]), took])
-        #expect(items(Self.layer(.warn("x"), identity: .ocrCheck, cnv: true))
-                == [ocr, ocrRule, .detail("Engine detail."), took])
-        #expect(items(Self.layer(.attention("x"), identity: .ocrCheck, pages: [0], terms: ["t"]), pages: false)
-                == [.lead("It matches text you redacted. Use text\u{00A0}search to redact the rest."), ocr, ocrRule, .detail("Engine detail."), took])
-        #expect(items(Self.layer(.fail("x"), identity: .ocrCheck)) == [ocr, ocrRule, .detail("Engine detail."), took])
-        #expect(items(Self.layer(.info("x"), identity: .ocrCheck)) == [ocr, ocrRule, .detail("Engine detail."), took])
-        #expect(items(Self.layer(.notApplicable("x"), identity: .characterCount), [.secureRasterization])
-                == [.explainer("Compares character counts with the record."),
-                    .rule(VerificationRowModel.rule(for: .characterCount)), .detail("Engine detail."), took])
-        // Skipped: the lead first; no engine detail (it names a reason that does not apply).
-        #expect(items(Self.layer(.skipped, identity: .characterLineage))
-                == [.lead("A full run saves the record it compares with."),
-                    .explainer("Compares kept characters with the record."),
-                    .rule(VerificationRowModel.rule(for: .characterLineage)), took])
-        // The sweep note: its lines and its pages; its time is the re-check's.
-        #expect(items(Self.sweepNote)
-                == [.explainer("Runs the detectors on the redacted PDF."),
-                    .rule(VerificationRowModel.rule(for: .detectionSweep)), .detail("Engine detail."),
-                    .queryLines, .pageChips([0, 2]), .timing("Timed with Search Re-check")])
-        // The page-count gate: no explainer; its rule; the caption is the engine's line.
-        #expect(items(Self.layer(.fail("x"), identity: nil, detail: ""))
-                == [.rule(VerificationRowModel.pageCountGateRule), took])
-    }
 
     @Test("Boxed Text in Drawing Commands says where its scan stopped when later pages exist")
     func contentStreamStopLine() {

@@ -1,0 +1,19 @@
+Property: The grouped block's timing line says the time is shared only when the run's Search Re-check carried the output pass; with no typed search the sweep row reads its own time.
+Area: results screen, the shared output pass's timing line (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/VerificationRowModelTests
+Must go red: ResectaAppTests/VerificationRowModelTests groupedTimingFollowsThePass
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/LayerResultRow.swift b/Sources/ResectaApp/Views/LayerResultRow.swift
+index 624006e5f..bceabd256 100644
+--- a/Sources/ResectaApp/Views/LayerResultRow.swift
++++ b/Sources/ResectaApp/Views/LayerResultRow.swift
+@@ -728,7 +728,7 @@ struct LayerResultRow: View {
+             items.append(.pageChips(pages))
+         }
+         items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,
+-                                                passSharedWithReCheck: passSharedWithReCheck)))
++                                                passSharedWithReCheck: true)))
+         return items
+     }
+ 

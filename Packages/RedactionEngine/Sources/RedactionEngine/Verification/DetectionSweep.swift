@@ -81,17 +81,31 @@ struct DetectionSweep: Sendable {
 
     // MARK: - Run
 
+    /// The requests this check folds: the Scans (the applied ones and the
+    /// run's own sweep; a typed search is the Search Re-check's).
+    static func isOwnRequest(_ request: SearchRecheckRequest) -> Bool {
+        request.record.query.isScan
+    }
+
+    /// Whether this check reads the shared output pass for `requests`: the
+    /// one rule its own filter and the schedule read.
+    static func readsTheOutputPass(_ requests: [SearchRecheckRequest]) -> Bool {
+        requests.contains(where: isOwnRequest)
+    }
+
     /// Fold the scan requests among `requests` (the applied scans and the
     /// sweep). `observations` are the shared runner's, keyed by index into
     /// the FULL request list; nil runs the page loop here for the scan
-    /// requests alone (the public `runLayer` contract).
+    /// requests alone (the public `runLayer` contract; the schedule hands the
+    /// pass to every check that reads it, so a run of the schedule never
+    /// takes this loop).
     func run(
         outputDocument: SendablePDFDocument,
         requests: [SearchRecheckRequest],
         observations: [RecheckObservation]?
     ) async throws -> Outcome {
         try Task.checkCancellation()
-        let scans = requests.enumerated().filter { $0.element.record.query.isScan }
+        let scans = requests.enumerated().filter { Self.isOwnRequest($0.element) }
         let scanRequests = scans.map(\.element)
         guard !scanRequests.isEmpty else { return Self.idle }
         let pageCount = outputDocument.document.pageCount
