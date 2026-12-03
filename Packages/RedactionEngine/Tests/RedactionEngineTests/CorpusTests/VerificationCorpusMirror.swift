@@ -117,13 +117,18 @@ extension VerificationCorpusRunnerTests {
     /// dimension floor and clamp (`PipelineCoordinator.buildPDFPageData`).
     /// Returns nil for a below-floor box so the caller can record the drop.
     /// `polygon` is always false (see `RegionSetSpec.polygon`).
+    /// Each region is a box drawn by hand (source `.manual`) that carries the
+    /// anchored mark, a pair the app never makes. Its kind is read from the
+    /// source first (`RegionKind(of:)`), so it is drawn by hand: under the
+    /// run's plan source it is painted as drawn, never ink-checked, widened
+    /// or given a default band (`RunnerRegionsAsPlacedTests`). The anchored
+    /// mark is read by the page's mode rule (`PageContentFacts.keepsTextLayer`),
+    /// so a runner box never sends a Searchable page to an image as a box
+    /// not placed from the page's text.
     /// This is the one place the runner sets `textAnchored`.
     static func region(from seed: RegionSeed, polygon: Bool) -> RedactionRegion? {
         guard seed.rect.width > 0.001, seed.rect.height > 0.001 else { return nil }
         let clamped = seed.rect.clampedToNormalized()
-        // The corpus's seeds stand for values a search found in the page's
-        // own text, so each region is marked as placed from that text, as
-        // the app marks a box made from a text-layer match.
         return RedactionRegion(id: UUID(), normalizedRect: clamped, source: .manual, textAnchored: true)
     }
 
