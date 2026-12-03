@@ -57,17 +57,18 @@ struct NoticeViewTests {
         let files = try Self.swiftFiles(under: "Sources/ResectaApp")
         #expect(files.count > 100, "the source tree was not found")
         var drawers: Set<String> = []
-        for file in files where try Self.codeLines(file).contains(where: { $0.contains("NoticeView(") }) {
+        // The notice's two views by name, so a view whose type name only
+        // ends in NoticeView (the first-run page's) is not taken for one.
+        let drawn = #"(^|[^A-Za-z])(Sheet)?NoticeView\("#
+        for file in files
+        where try Self.codeLines(file).contains(where: { $0.range(of: drawn, options: .regularExpression) != nil }) {
             drawers.insert(file)
         }
         // The band's file, the paused notice's file (its view keeps its
         // name there), the view's own measure, Settings' form, and the
         // Search sheet's notice place: its view on the notice surface and
-        // the place that holds it. The app's root matches by name only: it
-        // builds the first-run page's view, whose type name ends in
-        // NoticeView, and draws no notice.
+        // the place that holds it.
         #expect(drawers == [
-            "Sources/ResectaApp/App/ResectaApp.swift",
             "Sources/ResectaApp/Views/DocumentEditorView+TopBanner.swift",
             "Sources/ResectaApp/Views/DocumentEditorView+ResumeBanner.swift",
             "Sources/ResectaApp/Views/Messages/NoticeView.swift",
