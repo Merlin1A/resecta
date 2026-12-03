@@ -1,3 +1,9 @@
+Property: At the default text size, where today's words make the first-run page scroll, Continue stays pinned under the page and live at launch, and the switch is reached by scrolling.
+Area: first-run page (Continue at the default size)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/FirstRunNoticeUITests/testDefaultSize_continuePinnedAndLive_andTheSwitchByScrolling
+Must go red: ResectaAppUITests/FirstRunNoticeUITests testDefaultSize_continuePinnedAndLive_andTheSwitchByScrolling
+Apply in a scratch worktree with `git apply`; discard after.
+
 diff --git a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift b/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
 index e042cbd5..d9d31267 100644
 --- a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
