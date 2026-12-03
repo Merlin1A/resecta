@@ -1,0 +1,20 @@
+Property: A result whose own box was pulled off its word reads as one never applied: covered when another box on the page holds it.
+Area: search sheet markers
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedMarkerDerivationTests
+Must go red: ResectaAppTests/AppliedMarkerDerivationTests pulledClearUnderADrawnBoxReadsCovered()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+index 3f2e26c6d..a4e73d432 100644
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -73,7 +73,8 @@ extension RedactionState {
+             }
+             if ownRegionCovers {
+                 applied.insert(result.id)
+-            } else if resultIsCovered(result, paints: pageRegions.map(\.normalizedRect),
++            } else if !liveAppliedSearchResultIDs.contains(result.id),
++                      resultIsCovered(result, paints: pageRegions.map(\.normalizedRect),
+                                       strips: pageRegions.compactMap(\.textLayerRect)) {
+                 covered.insert(result.id)
+             }
