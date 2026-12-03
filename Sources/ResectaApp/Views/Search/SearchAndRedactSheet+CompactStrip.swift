@@ -8,9 +8,9 @@ import SwiftUI
 //
 // The strip is one row of full-size controls under the grabber
 // (`CompactFloatDetent`, hug 101): the per-item Apply capsule and the
-// ‹ › pair with its counter. The page bar
-// steps aside beneath it while the walk is live; the canvas ring and
-// the k/N counter are the orientation. With no walk the row carries the
+// ‹ › pair; the count is the "Result k of N" line under the row. The page
+// bar steps aside beneath it while the walk is live; the canvas ring and
+// that line are the orientation. With no walk the row carries the
 // interface title alone. What the current match IS — kind · page · text
 // — is VoiceOver's to read, as the Apply / Select button's value
 // (`+CompactApply.swift`); nothing is drawn for it. Every id the

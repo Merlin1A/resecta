@@ -431,6 +431,18 @@ struct CompactCardSaysItOnceTests {
         #expect(search.walkLeft == .allApplied)
     }
 
+    @Test("12. The card's line and Apply's hint read the walk's own state, not a fixed one")
+    func viewsPassTheWalkState() throws {
+        let strip = try loadRepoFile("Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactStrip.swift")
+        let apply = try loadRepoFile("Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactApply.swift")
+        #expect(strip.contains("Self.dimmedReason(hasCurrent: hasCurrent, left: searchState.walkLeft,"))
+        #expect(apply.contains("Self.applyHint(hasCurrent: searchState.currentResult != nil,\n"
+                               + "                                          left: searchState.walkLeft, size: dynamicTypeSize))"))
+        // Each file passes the state once, and only from the search state.
+        #expect(strip.components(separatedBy: "left: searchState.walkLeft").count - 1 == 1)
+        #expect(apply.components(separatedBy: "left: searchState.walkLeft").count - 1 == 1)
+    }
+
     // MARK: - Helpers
 
     static func inOrder(_ text: Substring, _ parts: [String]) -> Bool {
