@@ -72,6 +72,23 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "searchResultsList").firstMatch
     }
 
+    /// The sheet's controls are read by their identifiers, or inside the
+    /// top area, and not by a name matched from the app's root. A name
+    /// matched from the root reads the label of every element in the app,
+    /// the PDF page's own elements too, and PDFKit has crashed building
+    /// such a label while it re-reads the page's layout in the background
+    /// (the app ends, and the case reads "Application ... is not running").
+    /// An identifier match, or a query inside the top area, reads none of
+    /// the page's labels.
+    private func sheetButton(_ identifier: String) -> XCUIElement {
+        app.buttons.matching(identifier: identifier).firstMatch
+    }
+
+    /// The search field, inside the top area, where it stands at these sizes.
+    private var searchField: XCUIElement {
+        topArea.textFields["Search text"]
+    }
+
     /// The mode control at these sizes: from Accessibility 4 up the three
     /// tabs fold into one menu, `Picker("Mode")` in the menu style
     /// (`SearchModeContainer.menuFallbackThreshold`), so there are no tabs
@@ -79,7 +96,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// picker's title, then the container's `accessibilityLabel`, as the
     /// element tree at this size reads it.
     private var modeMenu: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label == %@", "Mode, Search mode")).firstMatch
+        topArea.buttons.matching(NSPredicate(format: "label == %@", "Mode, Search mode")).firstMatch
     }
 
     /// The mode menu opens to the other two modes. Opening it leaves the
@@ -133,7 +150,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// again once it is below large.
     private func drawBackToMedium(file: StaticString = #filePath, line: UInt = #line) {
         let window = app.windows.firstMatch
-        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        let dismiss = sheetButton("searchDismissButton")
         XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "No Dismiss button on the sheet.", file: file, line: line)
         let height = window.frame.height
         let top = { dismiss.exists ? dismiss.frame.minY : -1 }
@@ -247,14 +264,14 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     @MainActor
     private func assertEveryControlReachable(file: StaticString = #filePath, line: UInt = #line) {
         let controls: [(String, XCUIElement, inTopArea: Bool)] = [
-            ("search field", app.textFields["Search text"], true),
-            ("Previous result", app.buttons["resultNavPrevious"], false),
-            ("Next result", app.buttons["resultNavNext"], false),
+            ("search field", searchField, true),
+            ("Previous result", sheetButton("resultNavPrevious"), false),
+            ("Next result", sheetButton("resultNavNext"), false),
             ("first row's selection", rows.firstMatch, false),
-            ("Apply", app.buttons["searchApplyButton"], true),
+            ("Apply", sheetButton("searchApplyButton"), true),
             // Dismiss is pinned above the scrolling part, not in it: the
             // window clips it, as for every control that lives outside.
-            ("close", app.buttons["searchDismissButton"], false),
+            ("close", sheetButton("searchDismissButton"), false),
         ]
         var missed: [String] = []
         var fresh = true
@@ -282,7 +299,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// top area.
     private func assertResultChevronsShowWithoutAScroll(file: StaticString = #filePath, line: UInt = #line) {
         for (name, id) in [("Previous", "resultNavPrevious"), ("Next", "resultNavNext")] {
-            XCTAssertTrue(shows(app.buttons[id], inTopArea: false),
+            XCTAssertTrue(shows(sheetButton(id), inTopArea: false),
                           "\(name) result cannot be tapped as the sheet opens, without a scroll.", file: file, line: line)
         }
     }
@@ -294,7 +311,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// footer sits below the list). The frames read are attached and
     /// logged, so a run shows the numbers.
     private func assertTwoRowsDrawnWhole(file: StaticString = #filePath, line: UInt = #line) {
-        let next = app.buttons["resultNavNext"]
+        let next = sheetButton("resultNavNext")
         let list = searchResultsList
         XCTAssertTrue(next.exists && list.exists, "No Next result or no list to measure.", file: file, line: line)
         let firstTwo = rows.allElementsBoundByIndex.prefix(2).map { $0.frame }
@@ -360,11 +377,11 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// text clipped; read after it, it has not. So the audit waits for the
     /// search to end and the field's frame to hold still.
     private func assertNoClippedText(file: StaticString = #filePath, line: UInt = #line) throws {
-        let cancel = app.buttons["Cancel search"]
+        let cancel = topArea.buttons["Cancel search"]
         let ended = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: cancel)
         XCTAssertEqual(XCTWaiter().wait(for: [ended], timeout: 30), .completed,
                        "The search did not end within 30 seconds.", file: file, line: line)
-        XCTAssertTrue(waitForSteadyFrame(app.textFields["Search text"]),
+        XCTAssertTrue(waitForSteadyFrame(searchField),
                       "The search field did not hold still within ten seconds.", file: file, line: line)
         try app.performAccessibilityAudit(for: .textClipped)
     }
@@ -404,7 +421,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         waitForResults()
         let window = app.windows.firstMatch
         let height = window.frame.height
-        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        let dismiss = sheetButton("searchDismissButton")
         XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "No Dismiss button on the sheet.")
         XCTAssertLessThanOrEqual(dismiss.frame.minY, height * 0.3, "The sheet is not at the large detent before the pull.")
         let footer = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+ of [0-9]+ selected$'")).firstMatch
@@ -433,7 +450,7 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     func testLargestSize_largeDetent_dismissAndEscapeClose() throws {
         launch(detent: "large")
         waitForResults()
-        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        let dismiss = sheetButton("searchDismissButton")
         XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "No Dismiss button on the sheet.")
         dismiss.tap()
         XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5), "A tap on Dismiss did not close the sheet.")
