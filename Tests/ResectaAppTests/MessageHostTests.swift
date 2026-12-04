@@ -41,7 +41,8 @@ struct MessageHostTests {
     /// Per file: presentations (`.sheet(`, `.fullScreenCover(`, `.popover(`),
     /// `.messageLayer(` and `.messageHost(`. A presentation without a layer is
     /// an exemption named here: the agreement's legal page (no queue exists
-    /// before agreement) and the canvas's pointer-hover popover.
+    /// before agreement), the first-run page's full page (drawn in place of the
+    /// app, before its queue exists) and the canvas's pointer-hover popover.
     static let presentationTable: [String: [Int]] = [
         "Views/ContentView.swift": [0, 1, 1],
         "Views/DocumentEditorView.swift": [1, 3, 2],
@@ -54,6 +55,7 @@ struct MessageHostTests {
         "Views/ShareRiskConfirm.swift": [1, 1, 0],
         "Views/VerificationResultsView.swift": [1, 1, 0],
         "Views/EULAGateView.swift": [1, 0, 0],
+        "Views/BoxWidthNoticeView.swift": [1, 0, 0],
         "Views/EditorAnnouncementObservers.swift": [1, 0, 0],
     ]
 

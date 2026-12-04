@@ -1,0 +1,19 @@
+Property: The first-run page leaves its tile out before it scrolls.
+Area: first-run page (view)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWidthNoticeViewTests
+Must go red: ResectaAppTests/BoxWidthNoticeViewTests "The first-run page leaves its tile out before it lets the page scroll"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift b/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
+index e042cbd5..b093678b 100644
+--- a/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
++++ b/Sources/ResectaApp/Views/BoxWidthNoticeView.swift
+@@ -58,7 +58,7 @@ struct BoxWidthNoticeView: View {
+     static func fit(columnWithoutTile: Int, firstScreen: Int) -> Fit {
+         if columnWithoutTile <= 0 || firstScreen <= 0 { return .whole }
+         if columnWithoutTile + tileBlock <= firstScreen { return .whole }
+-        return columnWithoutTile <= firstScreen ? .withoutTile : .scrolls
++        return /* columnWithoutTile <= firstScreen ? .withoutTile : */ .scrolls
+     }
+ 
+     /// The tile shows at the ordinary text sizes, and only when the page fits with it.
