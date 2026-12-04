@@ -493,10 +493,13 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         waitForResults()
         let hittable = hittableRowCount()
         attachScreenshot(named: "largest-size-medium-detent")
+        // The chevron check comes first: the suite stops a case at its
+        // first failure, the expected one too, so a check after the
+        // known-issue block below would never run while that issue stands.
+        assertResultChevronsShowWithoutAScroll()
         XCTExpectFailure(Self.mediumAX5Item) {
             XCTAssertGreaterThanOrEqual(hittable, 1, "At the medium detent no result row is hittable.")
         }
-        assertResultChevronsShowWithoutAScroll()
     }
 
     @MainActor

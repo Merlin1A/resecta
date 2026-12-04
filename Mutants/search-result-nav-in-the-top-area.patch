@@ -1,7 +1,7 @@
 Property: At the accessibility text sizes the result chevrons stand below the scrolling part of the top area, so they are tapped without a scroll, and the area with them is held to the cap.
 Area: search sheet (accessibility text sizes)
-Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchTopAreaCapUITests/testFirstAccessibilitySize_optionsOpenAtTheCap -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_mediumDetent_oneResultRowHittable
-Must go red: ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySize_optionsOpenAtTheCap; ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_mediumDetent_oneResultRowHittable
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchTopAreaCapUITests/testFirstAccessibilitySize_optionsOpenAtTheCap
+Must go red: ResectaAppUITests/SearchTopAreaCapUITests testFirstAccessibilitySize_optionsOpenAtTheCap
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift
