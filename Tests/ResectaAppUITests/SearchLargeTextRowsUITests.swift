@@ -366,9 +366,32 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
                       file: file, line: line)
     }
 
-    /// The 1.4.1 item the medium cases at AX5 meet, on main as with this
-    /// change: read as a strict expected failure, so a fix turns it red.
-    private static let mediumAX5Item = "1.4.1 item: At AX5 the medium search sheet shows no result row, and the sheet's text clips (before this change the pages-with-hits line; with it, Select All); the medium top area's scrolling part is 6 pt at AX5."
+    /// The 1.4.1 known issues the medium cases meet at this size. Each
+    /// case first runs every check that should pass, strictly, and only
+    /// then meets its known issue with a skip that names it, thrown on
+    /// that exact condition and on no other. With the issue fixed, the
+    /// case passes.
+    private static let mediumNoRowIssue =
+        "1.4.1 known issue: at the largest text size the medium search sheet shows no result row."
+    private static let mediumClippedIssue =
+        "1.4.1 known issue: at the largest text size the medium search sheet clips the text in its footer (the selected count, or Select All)."
+
+    /// Whether the element is one of the footer's texts, whose clipping at
+    /// the medium detent is the known issue: the Select All button, by its
+    /// identifier, or the selected count, by its label (it has no
+    /// identifier). Both are read on the element the audit names, not by
+    /// a query from the app's root.
+    private static func isFooterText(_ element: XCUIElement) -> Bool {
+        if element.identifier == "footerSelectAllButton" { return true }
+        return element.elementType == .staticText
+            && element.label.range(of: "^[0-9]+ of [0-9]+ selected$", options: .regularExpression) != nil
+    }
+
+    /// The known issues an audit's handler held back, read after the
+    /// audit returns.
+    private final class KnownIssueTally {
+        var count = 0
+    }
 
     /// The audit reads the settled sheet. While a search runs, its Cancel
     /// search button stands in the search field's row and the field is
@@ -377,13 +400,19 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// text clipped; read after it, it has not. So the audit waits for the
     /// search to end and the field's frame to hold still.
     private func assertNoClippedText(file: StaticString = #filePath, line: UInt = #line) throws {
+        waitForSettledSheet(file: file, line: line)
+        try app.performAccessibilityAudit(for: .textClipped)
+    }
+
+    /// The search has ended and the field's frame holds still: the audit
+    /// reads the sheet only after both.
+    private func waitForSettledSheet(file: StaticString = #filePath, line: UInt = #line) {
         let cancel = topArea.buttons["Cancel search"]
         let ended = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: cancel)
         XCTAssertEqual(XCTWaiter().wait(for: [ended], timeout: 30), .completed,
                        "The search did not end within 30 seconds.", file: file, line: line)
         XCTAssertTrue(waitForSteadyFrame(searchField),
                       "The search field did not hold still within ten seconds.", file: file, line: line)
-        try app.performAccessibilityAudit(for: .textClipped)
     }
 
     /// Waits until the element's frame holds still for half a second (at
@@ -488,18 +517,15 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         XCTFail("Escape did not close the sheet, while hardware keys do reach it (k stepped the walk).")
     }
 
-    func testLargestSize_mediumDetent_oneResultRowHittable() {
+    func testLargestSize_mediumDetent_oneResultRowHittable() throws {
         launch(detent: "medium")
         waitForResults()
         let hittable = hittableRowCount()
         attachScreenshot(named: "largest-size-medium-detent")
-        // The chevron check comes first: the suite stops a case at its
-        // first failure, the expected one too, so a check after the
-        // known-issue block below would never run while that issue stands.
         assertResultChevronsShowWithoutAScroll()
-        XCTExpectFailure(Self.mediumAX5Item) {
-            XCTAssertGreaterThanOrEqual(hittable, 1, "At the medium detent no result row is hittable.")
-        }
+        // Every check that should pass has run. No hittable row is the
+        // known issue, and only that throws the skip.
+        if hittable == 0 { throw XCTSkip(Self.mediumNoRowIssue) }
     }
 
     @MainActor
@@ -523,8 +549,8 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     ///
     /// The swipe starts in the list's own frame, low enough to be below
     /// the top area laid over its top, not on a row: at this size the
-    /// medium sheet shows no result row (the 1.4.1 item named in
-    /// `mediumAX5Item`), so a row cannot be the start.
+    /// medium sheet shows no result row (the 1.4.1 known issue named in
+    /// `mediumNoRowIssue`), so a row cannot be the start.
     func testLargestSize_mediumDetent_listSwipeUpGrowsTheSheet() {
         launch(detent: "medium")
         waitForResults()
@@ -570,11 +596,25 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
         try assertNoClippedText()
     }
 
+    /// On the main actor, as the audit is a main-actor call: its handler
+    /// is formed there and no value crosses actors.
+    @MainActor
     func testLargestSize_mediumDetent_noClippedText() throws {
         launch(detent: "medium")
         waitForResults()
-        try XCTExpectFailure(Self.mediumAX5Item) {
-            try assertNoClippedText()
+        waitForSettledSheet()
+        // Clipped text in the footer is the known issue and is held back
+        // from the audit's failures; every other issue is reported and
+        // fails the case. The skip is thrown only when the audit met the
+        // known issue and nothing else.
+        let known = KnownIssueTally()
+        try app.performAccessibilityAudit(for: .textClipped) { issue in
+            guard issue.auditType == .textClipped,
+                  let element = issue.element,
+                  Self.isFooterText(element) else { return false }
+            known.count += 1
+            return true
         }
+        if known.count > 0 { throw XCTSkip(Self.mediumClippedIssue) }
     }
 }
