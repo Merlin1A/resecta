@@ -56,3 +56,17 @@ public struct PageSearchCoverage: Sendable, Equatable {
         self.paintingNotFollowed = paintingNotFollowed
     }
 }
+
+#if DEBUG
+extension PageSearchCoverage {
+    /// The app's `--uitestOCRSkipPage=N` hook (UI tests only): page N's
+    /// report is the one the searcher gives a page too large to scan for
+    /// text, and it is that page's only report, as on a scanned page past the
+    /// recognition caps. Every other report, and every report when `page` is
+    /// nil, is passed on unchanged.
+    public static func uitestReport(_ coverage: PageSearchCoverage, tooLargePage page: Int?) -> PageSearchCoverage {
+        guard let page, coverage.pageIndex == page else { return coverage }
+        return PageSearchCoverage(pageIndex: page, route: .ocrSkippedOversize)
+    }
+}
+#endif

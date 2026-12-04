@@ -427,8 +427,16 @@ import RedactionEngine
             }
         })
         // Install the page-coverage sink: each page's report goes into this
-        // run's account (`SearchState+Account.swift`).
+        // run's account (`SearchState+Account.swift`). The account is what the
+        // notice place reads, so the UI test hook for a page too large to scan
+        // changes that page's report here, before the account takes it.
+        #if DEBUG
+        let tooLargePage = ResectaApp.uitestOCRSkipPage(for: CommandLine.arguments)
+        #endif
         await searcher.setPageCoverageSink({ [weak searchState] coverage in
+            #if DEBUG
+            let coverage = PageSearchCoverage.uitestReport(coverage, tooLargePage: tooLargePage)
+            #endif
             Task { @MainActor in
                 searchState?.recordCoverage(coverage, run: run)
             }

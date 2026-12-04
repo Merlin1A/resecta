@@ -272,4 +272,50 @@ struct SearchNoticeAccountLinesTests {
         state.lastAccount = nil
         #expect(Place.runLines(state.noticeFacts).isEmpty)
     }
+
+    @Test("A page the searcher reports too large to scan shows the skipped-pages line, through the run's account")
+    func tooLargeReportReachesThePlace() {
+        let state = SearchState()
+        state.beginAccount(run: 4, pageCount: 3)
+        state.recordCoverage(PageSearchCoverage(pageIndex: 0, route: .textLayer), run: 4)
+        state.recordCoverage(PageSearchCoverage(pageIndex: 1, route: .ocrSkippedOversize), run: 4)
+        state.recordCoverage(PageSearchCoverage(pageIndex: 2, route: .textLayer), run: 4)
+        state.closeAccount(.completed, run: 4)
+        let lines = Place.runLines(state.noticeFacts)
+        #expect(lines.map(\.identifier) == ["ocrSkipBanner"])
+        #expect(lines.map(\.sentence) == ["Page 2 was too large to scan for text \u{2014} image content there was not searched."])
+        #expect(lines.map(\.pages) == [[1]])
+    }
+
+    @Test("A page with its own text whose pictures were too large to scan shows the pictures line")
+    func tooLargePicturesOnATextPage() {
+        let state = SearchState()
+        state.beginAccount(run: 2, pageCount: 2)
+        state.recordCoverage(PageSearchCoverage(pageIndex: 0, route: .textLayer), run: 2)
+        state.recordCoverage(PageSearchCoverage(pageIndex: 1, route: .textLayer, pictures: .required), run: 2)
+        state.recordCoverage(PageSearchCoverage(pageIndex: 1, route: .ocrSkippedOversize), run: 2)
+        state.closeAccount(.completed, run: 2)
+        let lines = Place.runLines(state.noticeFacts)
+        #expect(lines.map(\.identifier) == ["picturesNotReadNotice"])
+        #expect(lines.map(\.sentence)
+                == ["The pictures on page 2 were not searched, because the page was too large to scan for text."])
+    }
+
+    @Test("The skipped-page hook gives its page the too-large report alone, in the run's account")
+    func skippedPageHookFeedsTheAccount() throws {
+        let text = PageSearchCoverage(pageIndex: 0, route: .textLayer)
+        let other = PageSearchCoverage(pageIndex: 1, route: .textLayer)
+        #expect(PageSearchCoverage.uitestReport(text, tooLargePage: 0)
+                == PageSearchCoverage(pageIndex: 0, route: .ocrSkippedOversize))
+        #expect(PageSearchCoverage.uitestReport(other, tooLargePage: 0) == other)
+        #expect(PageSearchCoverage.uitestReport(text, tooLargePage: nil) == text)
+        let state = SearchState()
+        state.beginAccount(run: 1, pageCount: 1)
+        state.recordCoverage(PageSearchCoverage.uitestReport(text, tooLargePage: 0), run: 1)
+        state.closeAccount(.completed, run: 1)
+        #expect(Place.runLines(state.noticeFacts).map(\.identifier) == ["ocrSkipBanner"])
+        let run = try SearchNoticePlaceTests.source("Sources/ResectaApp/State/SearchRun.swift")
+        #expect(run.contains("let coverage = PageSearchCoverage.uitestReport(coverage, tooLargePage: tooLargePage)"),
+                "the search run's coverage sink applies the hook before the account takes the report")
+    }
 }
