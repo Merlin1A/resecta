@@ -57,16 +57,22 @@ public struct PageSearchCoverage: Sendable, Equatable {
     }
 }
 
-#if DEBUG
 extension PageSearchCoverage {
-    /// The app's `--uitestOCRSkipPage=N` hook (UI tests only): page N's
-    /// report is the one the searcher gives a page too large to scan for
-    /// text, and it is that page's only report, as on a scanned page past the
-    /// recognition caps. Every other report, and every report when `page` is
-    /// nil, is passed on unchanged.
-    public static func uitestReport(_ coverage: PageSearchCoverage, tooLargePage page: Int?) -> PageSearchCoverage {
-        guard let page, coverage.pageIndex == page else { return coverage }
-        return PageSearchCoverage(pageIndex: page, route: .ocrSkippedOversize)
+    /// The report as the run's account takes it. In Debug builds the app's
+    /// `--uitestOCRSkipPage=N` UI test hook gives page N the report the
+    /// searcher gives a page too large to scan for text, as that page's only
+    /// report, as on a scanned page past the recognition caps; every other
+    /// report passes unchanged. The hook is compiled in Debug builds only,
+    /// so a Release build passes every report unchanged:
+    /// `Scripts/release-flag-check.sh` counts the argument in both builds.
+    public static func takenUnderUITestHook(_ coverage: PageSearchCoverage, arguments: [String]) -> PageSearchCoverage {
+        #if DEBUG
+        let prefix = "--uitestOCRSkipPage="
+        if let argument = arguments.first(where: { $0.hasPrefix(prefix) }),
+           let page = Int(argument.dropFirst(prefix.count)), coverage.pageIndex == page {
+            return PageSearchCoverage(pageIndex: page, route: .ocrSkippedOversize)
+        }
+        #endif
+        return coverage
     }
 }
-#endif
