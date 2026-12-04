@@ -16,7 +16,7 @@ struct VerificationMastheadTests {
     typealias Results = VerificationResultsView
     typealias Fixtures = VerificationDebugFixtures
 
-    static let keepEditing = "Keep\u{00A0}Editing"
+    static let keepEditing = "Keep\u{00A0}editing"
 
     static func row(_ status: VerificationStatus, _ identity: VerificationLayer?,
                     terms: [String]? = nil, pages: [Int]? = nil, cnv: Bool = false,

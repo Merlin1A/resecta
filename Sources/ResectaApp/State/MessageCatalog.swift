@@ -525,7 +525,7 @@ enum MessageCatalog {
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .redrawLine:
             return MessageRow(
-                text: "The boxes or a setting changed since the preview was last drawn, so it has been drawn again. "
+                text: "The preview was not up to date, so it has been drawn again. "
                     + "Check the boxes, then start the redaction again.",
                 todaySeverity: nil, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)

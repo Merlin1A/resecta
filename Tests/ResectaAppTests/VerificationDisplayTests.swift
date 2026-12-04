@@ -127,7 +127,7 @@ struct VerificationDisplayTests {
         let report = VerificationReport(
             layers: [], overallStatus: .fail("f"), durationSeconds: 0)
         #expect(VerificationResultsView.mastheadSubtitle(report: report)
-                == "Keep\u{00A0}Editing to fix what failed, or share after review.")
+                == "Keep\u{00A0}editing to fix what failed, or share after review.")
         #expect(VerificationStatus.fail("f").title == "Checks Failed")
     }
 
@@ -218,7 +218,7 @@ struct VerificationDisplayTests {
             layers: [residual, echo],
             overallStatus: .attention("x"), durationSeconds: 0)
         #expect(VerificationResultsView.mastheadSubtitle(report: report)
-                == "Keep\u{00A0}Editing, then use text\u{00A0}search to redact \u{201C}DELIA\u{201D}.")
+                == "Keep\u{00A0}editing, then use text\u{00A0}search to redact \u{201C}DELIA\u{201D}.")
         #expect(VerificationResultsView.reviewTermTexts(report: report) == ["DELIA"])
     }
 

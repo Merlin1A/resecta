@@ -320,9 +320,9 @@ extension DocumentEditorView {
                                 settings: coordinator.planSettings(under: runSettings))
     }
 
-    /// The redraw line: a run was refused because the boxes or a setting
-    /// changed since the preview was last drawn, and the preview was drawn
-    /// again. A caution notice with no action and a close.
+    /// The redraw line: a run was refused because the preview was not up
+    /// to date, and the preview was drawn again. A caution notice with no
+    /// action and a close.
     var redrawNoticeContent: NoticeContent {
         NoticeContent(id: .redrawLine, closes: true, identifier: "redrawNotice")
     }
