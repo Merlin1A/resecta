@@ -1,0 +1,24 @@
+Property: The skipped-page UI test hook, which makes a run's account take a page as too large to scan, is compiled in Debug builds only: a Release image never holds it.
+Area: the release build's Debug-only surfaces
+Test command: /bin/sh Scripts/release-flag-check.sh
+Must go red: the census line "RELEASE-FLAG-CHECK FAIL: Release --uitestOCRSkipPage expected 0, got N" (N at least 1); the check ends "RELEASE-FLAG-CHECK FAIL", exit 1
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/PageSearchCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/PageSearchCoverage.swift
+index e0adecafd..b606c5547 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/PageSearchCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/PageSearchCoverage.swift
+@@ -66,13 +66,11 @@ extension PageSearchCoverage {
+     /// so a Release build passes every report unchanged:
+     /// `Scripts/release-flag-check.sh` counts the argument in both builds.
+     public static func takenUnderUITestHook(_ coverage: PageSearchCoverage, arguments: [String]) -> PageSearchCoverage {
+-        #if DEBUG
+         let prefix = "--uitestOCRSkipPage="
+         if let argument = arguments.first(where: { $0.hasPrefix(prefix) }),
+            let page = Int(argument.dropFirst(prefix.count)), coverage.pageIndex == page {
+             return PageSearchCoverage(pageIndex: page, route: .ocrSkippedOversize)
+         }
+-        #endif
+         return coverage
+     }
+ }
