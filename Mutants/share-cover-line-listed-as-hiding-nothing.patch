@@ -1,0 +1,19 @@
+Property: A line is not among the kinds that hide nothing; a thick line drawn across a word is judged by its drawing and names the page at share.
+Area: the share confirm's covered-pages read, its list of kinds that hide nothing (ConcealingAnnotations.hidesNothingSubtypes)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/LineAndUnlistedCoversTests
+Must go red: ResectaAppTests/LineAndUnlistedCoversTests thickLineNamedHairlineNot
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/ConcealingAnnotations.swift b/Sources/ResectaApp/Views/ConcealingAnnotations.swift
+index bc6d25a02..94e04e0f6 100644
+--- a/Sources/ResectaApp/Views/ConcealingAnnotations.swift
++++ b/Sources/ResectaApp/Views/ConcealingAnnotations.swift
+@@ -34,7 +34,7 @@ enum ConcealingAnnotations {
+     /// text, and any kind no list here names. A kind nobody listed is
+     /// drawn and judged, never passed over.
+     nonisolated static let hidesNothingSubtypes: Set<String> = [
+-        "Link", "Text", "Popup", "Underline", "StrikeOut", "Squiggly",
++        "Link", "Text", "Popup", "Underline", "StrikeOut", "Squiggly", "Line",
+     ]
+ 
+     /// Whether `annotation`'s own drawing hides what is under it: a widget
