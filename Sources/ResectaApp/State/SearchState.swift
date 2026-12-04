@@ -353,11 +353,9 @@ final class SearchState: Identifiable {
     /// Pages the cap-cancelled scan never reached. Snapshotted in
     /// `appendResult` at the moment the cap fires (`totalPages` minus the
     /// engine's last-reported `currentSearchPage`; the current page itself
-    /// may be partially scanned and is not counted). Read by the notice
-    /// place's result-limit line so the cap stops reading as full coverage. Reset wherever `resultsAtCap` resets.
+    /// may be partially scanned and is not counted). Read by the applied
+    /// record (`SearchState+AppliedRecord`). Reset wherever `resultsAtCap` resets.
     private(set) var capUnscannedPageCount: Int = 0
-    /// The page (1-based) the run was on when the cap fired; 0 before it.
-    private(set) var capStopPage: Int = 0
     /// What the notice place remembers (`SearchNoticeState`).
     var notices = SearchNoticeState()
 
@@ -583,7 +581,6 @@ final class SearchState: Identifiable {
         guard !resultsAtCap else { return }
         resultsAtCap = true
         capUnscannedPageCount = max(0, totalPages - currentSearchPage)
-        capStopPage = currentSearchPage
     }
 
     /// Clear results and increment version for overlay refresh. The
@@ -622,7 +619,6 @@ final class SearchState: Identifiable {
         regexTimeoutPages = []
         ocrSkippedPages = []
         capUnscannedPageCount = 0
-        capStopPage = 0
         notices = SearchNoticeState()
         // Run-state discriminators reset with results: the next empty
         // state must read as "not run yet" until a run completes, and a

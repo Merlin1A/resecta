@@ -26,10 +26,11 @@ struct SearchNoticePlaceView: View {
         let lines = SearchNoticePlace.shownLines(
             run: SearchNoticePlace.runLines(searchState.noticeFacts), held: searchState.notices.held,
             isSearching: searchState.isSearching, degraded: degradedLine)
-        if let occupant = occupant(of: lines) {
+        if let occupant = occupant(of: SearchNoticePlace.placeLines(lines)) {
             SheetNoticeView(
                 text: occupant.text, spokenLine: occupant.line.sentence, lineLimit: occupant.lineLimit,
                 control: occupant.control, isHeld: occupant.isHeld, identifier: occupant.line.identifier,
+                hint: occupant.line.kind == .folded ? SearchStatement.foldedHint : nil,
                 onTap: { tap(occupant) })
                 .dynamicTypeSize(drawSize(for: occupant))
                 .padding(.horizontal, NoticeView.Metrics.sideInset)
@@ -39,6 +40,11 @@ struct SearchNoticePlaceView: View {
                     searchState.notices.announced.insert(occupant.line.key)
                     onAnnounce(occupant.line.sentence)
                 }
+        } else if let quiet = SearchNoticePlace.quiet(lines) {
+            // Alone, the quiet line stands in the place; never spoken on arrival.
+            QuietNoticeLine(text: quiet.sentence)
+                .padding(.horizontal, NoticeView.Metrics.sideInset)
+                .padding(.vertical, Self.verticalMargin)
         }
     }
 
@@ -50,7 +56,7 @@ struct SearchNoticePlaceView: View {
     private func occupant(of lines: [SearchNoticeLine]) -> SearchNoticePlace.Occupant? {
         guard let line = lines.first else { return nil }
         let first = SearchNoticePlace.firstSentence(of: line.sentence)
-        let control: SearchNoticePlace.Control = lines.count > 1 ? .opensDetails : .none
+        let control: SearchNoticePlace.Control = lines.count > 1 || line.kind == .folded ? .opensDetails : .none
         let whole = SheetNoticeView.height(
             text: line.sentence, lineLimit: nil, control: control, size: dynamicTypeSize, width: noticeWidth)
         let twoLines = SheetNoticeView.height(

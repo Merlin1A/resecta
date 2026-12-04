@@ -19,6 +19,8 @@ struct SheetNoticeView: View {
     let control: SearchNoticePlace.Control
     let isHeld: Bool
     let identifier: String
+    /// What a tap does, spoken after the sentence; nil when the tap needs no word.
+    var hint: String? = nil
     var onTap: () -> Void = {}
 
     @Environment(\.colorScheme) private var appearance
@@ -42,6 +44,7 @@ struct SheetNoticeView: View {
         .accessibilityLabel(spokenLine)
         .accessibilityAddTraits(control == .opensDetails ? .isButton : .isStaticText)
         .accessibilityIdentifier(identifier)
+        .accessibilityHint(hint ?? "")
     }
 
     /// The chevron the pill holds, or nil when the notice shows no pill: a
