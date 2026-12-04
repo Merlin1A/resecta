@@ -275,7 +275,7 @@ struct SelectionBarHitArea: ViewModifier {
 /// A word's tappable shape: its drawn frame grown by `vertical` above and
 /// below and `side` beside it, and at least `leastWidth` wide, on the same
 /// centre.
-struct SelectionBarWordHitShape: Shape {
+nonisolated struct SelectionBarWordHitShape: Shape {
     let vertical: CGFloat
     let side: CGFloat
     let leastWidth: CGFloat
