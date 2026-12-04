@@ -3,7 +3,8 @@ import Foundation
 @testable import ResectaApp
 
 // The first-launch sequence: the agreement under a key bumped for the 1.3.0
-// terms (so a 1.2.0 install agrees again), then the app. The order is pure
+// terms (so a 1.2.0 install agrees again), then the first-run page once per
+// version of it, then the app. The order is pure
 // (`FirstLaunchFlow.screen`); the keys are read from a scratch defaults
 // suite the way the app reads the standard one; the wiring is read from the
 // sources, as the home screen's contract tests read theirs.
@@ -41,20 +42,56 @@ struct FirstLaunchFlowTests {
         }
     }
 
-    @Test("Agree leads straight to the app; a relaunch stays in the app")
-    func agreeThenApp() {
+    @Test("Agree leads to the first-run page; Continue leads to the app, and a relaunch stays there")
+    func agreeThenNoticeThenApp() {
         withScratchDefaults { defaults in
             defaults.set(true, forKey: FirstLaunchFlow.agreementKey)
+            #expect(screen(in: defaults) == .notice)
+            defaults.set(FirstLaunchFlow.currentNoticeVersion, forKey: FirstLaunchFlow.noticeVersionKey)
             #expect(screen(in: defaults) == .app)
-            // A relaunch reads the same flag.
+            // A relaunch reads the same keys.
             #expect(screen(in: defaults) == .app)
         }
     }
 
-    @Test("The agreement is the only first-launch screen: unaccepted shows it, accepted shows the app")
-    func agreementOnlyFlow() {
-        #expect(FirstLaunchFlow.screen(agreementAccepted: false) == .agreement)
-        #expect(FirstLaunchFlow.screen(agreementAccepted: true) == .app)
+    @Test("The first-run page shows once per version of it, after the agreement and never before it",
+          arguments: [
+            // agreement, version seen, current version, screen
+            (false, nil as Int?, 1, FirstLaunchFlow.Screen.agreement),   // a new install
+            (true, nil as Int?, 1, FirstLaunchFlow.Screen.notice),       // an update from 1.3.x, or a launch ended on the page
+            (true, 1 as Int?, 1, FirstLaunchFlow.Screen.app),            // after Continue, and after an app update that leaves the page as it is
+            (true, 1 as Int?, 2, FirstLaunchFlow.Screen.notice),         // the page's words raised: once more
+            (true, 2 as Int?, 2, FirstLaunchFlow.Screen.app),
+            (false, 1 as Int?, 1, FirstLaunchFlow.Screen.agreement),     // never the page before the agreement
+          ])
+    func noticeCases(agreement: Bool, seen: Int?, current: Int, want: FirstLaunchFlow.Screen) {
+        #expect(FirstLaunchFlow.screen(agreementAccepted: agreement, noticeVersionSeen: seen,
+                                       currentNoticeVersion: current) == want)
+    }
+
+    @Test("The first-run page's version is 1, and the app reads it through the flow")
+    func noticeVersion() {
+        #expect(FirstLaunchFlow.currentNoticeVersion == 1)
+        #expect(FirstLaunchFlow.screen(agreementAccepted: true, noticeVersionSeen: 1) == .app)
+    }
+
+    // MARK: - The page's words
+
+    @Test("The first-run page's paragraphs, switch name and hint are the Settings section's own")
+    func noticeWordsAreSettings() {
+        let page = FirstRunNoticeCopy.page()
+        #expect(page.firstParagraph + "\n\n" + page.secondParagraph == RedactionBoxesCopy.footer())
+        #expect(page.switchName == RedactionBoxesCopy.switchName)
+        #expect(page.switchHint == RedactionBoxesCopy.switchHint)
+    }
+
+    @Test("The first-run page's own words: its title, the row to the full page, the off note and Continue")
+    func noticeOwnWords() {
+        let page = FirstRunNoticeCopy.page()
+        #expect(page.title == "What Boxes Can Show")
+        #expect(page.fullPageRow == page.title)
+        #expect(page.offNote == RedactionBoxesCopy.switchName + " is off. You can turn it on here or later in Settings.")
+        #expect(page.continueTitle == "Continue")
     }
 
     @Test("The developer's note does not come back: no view file and no seen-flag key under Sources")
@@ -92,10 +129,29 @@ struct FirstLaunchFlowTests {
         #expect(app.contains("reduceMotion: reduceMotion"))
     }
 
-    @Test("--uitesting passes the gate; --resetEULA and --seedLegacyAcceptance show it")
+    @Test("The first-run page's row opens What Boxes Can Show, the page Settings and the results open")
+    func noticeOpensTheFullPage() throws {
+        let app = try loadRepoFile(Self.appPath)
+        #expect(app.contains("fullPage: .whatBoxesCanShow, onContinue: onNoticeContinue)"))
+        #expect(!app.contains("fullPage: nil"), "the first-run page is built without its row to the full page")
+    }
+
+    @Test("Continue on the first-run page records the page's version and nothing else")
+    func noticeContinueRecordsOnlyTheVersion() throws {
+        let app = try loadRepoFile(Self.appPath)
+        #expect(app.contains("onNoticeContinue: { noticeVersionSeen = FirstLaunchFlow.currentNoticeVersion }) {"))
+        #expect(app.components(separatedBy: "noticeVersionSeen = ").count == 2, "the version seen is written in one place")
+    }
+
+    @Test("--uitesting passes the gate and the first-run page; --resetEULA and --seedLegacyAcceptance show the gate; --resetNotice shows the page")
     func launchHooks() throws {
         let app = try loadRepoFile(Self.appPath)
         #expect(app.contains("defaults.set(true, forKey: FirstLaunchFlow.agreementKey)"))
+        #expect(app.contains("defaults.set(FirstLaunchFlow.currentNoticeVersion, forKey: FirstLaunchFlow.noticeVersionKey)"))
+        let record = try #require(app.range(of: "defaults.set(FirstLaunchFlow.currentNoticeVersion, forKey: FirstLaunchFlow.noticeVersionKey)"))
+        let clear = try #require(app.range(of: "defaults.removeObject(forKey: FirstLaunchFlow.noticeVersionKey)"))
+        #expect(record.lowerBound < clear.lowerBound, "--resetNotice clears what --uitesting records")
+        #expect(app.contains("\"--resetNotice\""))
         #expect(app.contains("defaults.set(false, forKey: FirstLaunchFlow.agreementKey)"))
         #expect(app.contains("\"--seedLegacyAcceptance\""))
         #expect(app.contains("\"--resetEULA\""))
@@ -109,7 +165,8 @@ struct FirstLaunchFlowTests {
 
     private func screen(in defaults: UserDefaults) -> FirstLaunchFlow.Screen {
         FirstLaunchFlow.screen(
-            agreementAccepted: defaults.bool(forKey: FirstLaunchFlow.agreementKey))
+            agreementAccepted: defaults.bool(forKey: FirstLaunchFlow.agreementKey),
+            noticeVersionSeen: defaults.object(forKey: FirstLaunchFlow.noticeVersionKey) as? Int)
     }
 
     private func repoRoot(file: StaticString = #filePath) -> URL {

@@ -5,12 +5,12 @@ Must go red: ResectaAppUITests/ShareRiskSheetUITests testShareSkippedConfirm_sli
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/App/ResectaApp.swift b/Sources/ResectaApp/App/ResectaApp.swift
-index 4f6dacb0f..581a36dce 100644
+index b82a50496..453ee8d97 100644
 --- a/Sources/ResectaApp/App/ResectaApp.swift
 +++ b/Sources/ResectaApp/App/ResectaApp.swift
-@@ -120,9 +120,7 @@ struct ResectaApp: App {
-         } else if CommandLine.arguments.contains("--uitesting") {
+@@ -126,9 +126,7 @@ struct ResectaApp: App {
              defaults.set(true, forKey: FirstLaunchFlow.agreementKey)
+             defaults.set(FirstLaunchFlow.currentNoticeVersion, forKey: FirstLaunchFlow.noticeVersionKey)
              defaults.removeObject(forKey: "search.lastFilter.v1")
 -            if !CommandLine.arguments.contains("--keepVerifySetting") {
 -                defaults.removeObject(forKey: "autoVerify")

@@ -5,10 +5,10 @@ Must go red: ResectaAppUITests/FirstDocumentHintUITests testUITestLaunch_withNei
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/App/ResectaApp.swift b/Sources/ResectaApp/App/ResectaApp.swift
-index 064462a5..a737eb08 100644
+index b82a50496..914cc3b78 100644
 --- a/Sources/ResectaApp/App/ResectaApp.swift
 +++ b/Sources/ResectaApp/App/ResectaApp.swift
-@@ -126,8 +126,6 @@ struct ResectaApp: App {
+@@ -141,8 +141,6 @@ struct ResectaApp: App {
              let hint = FirstDocumentHintStore(defaults: defaults)
              if CommandLine.arguments.contains("--firstDocumentHintFresh") {
                  hint.clear()
@@ -16,4 +16,4 @@ index 064462a5..a737eb08 100644
 -                hint.markDone()
              }
          }
-         if CommandLine.arguments.contains("--searchSourceFilter=ocr"),
+         if CommandLine.arguments.contains("--resetNotice") {

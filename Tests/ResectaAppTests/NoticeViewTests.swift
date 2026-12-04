@@ -57,7 +57,11 @@ struct NoticeViewTests {
         let files = try Self.swiftFiles(under: "Sources/ResectaApp")
         #expect(files.count > 100, "the source tree was not found")
         var drawers: Set<String> = []
-        for file in files where try Self.codeLines(file).contains(where: { $0.contains("NoticeView(") }) {
+        // The notice's two views by name, so a view whose type name only
+        // ends in NoticeView (the first-run page's) is not taken for one.
+        let drawn = #"(^|[^A-Za-z])(Sheet)?NoticeView\("#
+        for file in files
+        where try Self.codeLines(file).contains(where: { $0.range(of: drawn, options: .regularExpression) != nil }) {
             drawers.insert(file)
         }
         // The band's file, the paused notice's file (its view keeps its
