@@ -7,7 +7,8 @@ import Foundation
 // the phase switch, so a Search/Scan session that survives Redact rides the
 // compact float over the progress card, the results screen and its pushes,
 // and Keep Editing comes back with Scan / Search disabled. The shared
-// teardown (`dismissActiveSearch()`) now runs in `runFullPipeline` right
+// teardown (`dismissActiveSearch()`, called by `dismissSearchAndWalk(walkEnds:)`,
+// which also ends a walk through the boxes) runs in `runFullPipeline` right
 // after its start guard, which the purge re-run also goes through, and
 // `clearAll()` and `clearForNewDocument()` use the same helper. Pinned here without a
 // SwiftUI host: the helper's behaviour and the seams that call it.
@@ -37,7 +38,7 @@ struct RedactionStateDismissActiveSearchTests {
                 of: "if let refusal = documentState.redactRefusal(with: redactionState, planShown: planShown(under: runSettings)) {",
                 range: fn.upperBound..<source.endIndex),
               let teardown = source.range(
-                of: "redactionState.dismissActiveSearch()",
+                of: "redactionState.dismissSearchAndWalk(walkEnds: .runStarted)",
                 range: startGuard.upperBound..<source.endIndex),
               let firstTransition = source.range(
                 of: ".transition(to:",
@@ -66,8 +67,18 @@ struct RedactionStateDismissActiveSearchTests {
                 "the preamble leaves the session to the run's start guard; runFullPipeline tears it down")
 
         let state = try loadRepoFile("Sources/ResectaApp/State/RedactionState.swift")
-        let uses = state.components(separatedBy: "dismissActiveSearch()").count - 1
-        #expect(uses >= 2, "declaration + the one teardown both lifecycle resets call (read \(uses))")
+        #expect(state.contains("    func dismissActiveSearch() {"), "the one teardown")
+        #expect(state.contains("\n        dismissSearchAndWalk(walkEnds: .reset)\n"),
+                "the teardown both lifecycle resets reach, with the walk's end beside it")
+        let both = try loadRepoFile("Sources/ResectaApp/State/RedactionState+BoxWalk.swift")
+        guard let call = both.range(of: "func dismissSearchAndWalk(walkEnds reason: BoxWalkSession.EndReason) {"),
+              let callEnd = both.range(of: "\n    }\n", range: call.upperBound..<both.endIndex)
+        else {
+            Issue.record("Could not locate dismissSearchAndWalk")
+            return
+        }
+        #expect(both[call.upperBound..<callEnd.lowerBound].contains("\n        dismissActiveSearch()\n"),
+                "the search goes through the shared teardown first")
         // The call form (indented, on its own line) — the declaration and
         // the doc comments that name the helper are not calls.
         let resets = state.components(separatedBy: "\n        resetDocumentSession()\n").count - 1
