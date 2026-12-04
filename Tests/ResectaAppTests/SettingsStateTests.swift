@@ -289,10 +289,17 @@ final class SettingsStateTests {
         // editor, so a change makes each kept plan again. The keyboard
         // nudge's plan reads the switch from the settings state too. Each
         // reads the property, and only the settings state names the key.
+        // the first-run page's view takes the switch as a binding from its host and reads nothing itself
+        let notice = try String(contentsOf: sources.appendingPathComponent("Views/BoxWidthNoticeView.swift"), encoding: .utf8)
+        #expect(!notice.contains("UserDefaults") && !notice.contains("settingsState"))
+        // the first-run page's host hands the page a binding through the settings state
+        let host = try String(contentsOf: sources.appendingPathComponent("App/ResectaApp.swift"), encoding: .utf8)
+        #expect(host.contains("get: { settingsState.boxesAcrossColumn }"))
         #expect(Set(readers) == ["SettingsState.swift", "SettingsView.swift",
                                  "PipelineCoordinator.swift", "PipelineCoordinator+PlanShown.swift",
                                  "RunInputs.swift", "PDFViewCoordinator.swift",
-                                 "PDFDocumentView.swift", "DocumentEditorKeyboard.swift"])
+                                 "PDFDocumentView.swift", "DocumentEditorKeyboard.swift",
+                                 "BoxWidthNoticeView.swift", "ResectaApp.swift"])
         #expect(keyReaders == ["SettingsState.swift"])
     }
 }
