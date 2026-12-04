@@ -353,8 +353,34 @@ nonisolated final class SearchLargeTextRowsUITests: XCTestCase {
     /// change: read as a strict expected failure, so a fix turns it red.
     private static let mediumAX5Item = "1.4.1 item: At AX5 the medium search sheet shows no result row, and the sheet's text clips (before this change the pages-with-hits line; with it, Select All); the medium top area's scrolling part is 6 pt at AX5."
 
-    private func assertNoClippedText() throws {
+    /// The audit reads the settled sheet. While a search runs, its Cancel
+    /// search button stands in the search field's row and the field is
+    /// narrower; when the search ends the button leaves and the field
+    /// widens. Read during that change, the audit has reported the field's
+    /// text clipped; read after it, it has not. So the audit waits for the
+    /// search to end and the field's frame to hold still.
+    private func assertNoClippedText(file: StaticString = #filePath, line: UInt = #line) throws {
+        let cancel = app.buttons["Cancel search"]
+        let ended = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: cancel)
+        XCTAssertEqual(XCTWaiter().wait(for: [ended], timeout: 30), .completed,
+                       "The search did not end within 30 seconds.", file: file, line: line)
+        XCTAssertTrue(waitForSteadyFrame(app.textFields["Search text"]),
+                      "The search field did not hold still within ten seconds.", file: file, line: line)
         try app.performAccessibilityAudit(for: .textClipped)
+    }
+
+    /// Waits until the element's frame holds still for half a second (at
+    /// most ten seconds). Returns whether it held still in time.
+    private func waitForSteadyFrame(_ element: XCUIElement) -> Bool {
+        var last = element.frame
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            let now = element.frame
+            if now == last { return true }
+            last = now
+        }
+        return false
     }
 
     func testLargestSize_largeDetent_twoResultRowsHittable() {
