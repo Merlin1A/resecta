@@ -51,7 +51,18 @@ import RedactionCore
     struct Made {
         var plan: PaintPlan
         var facts: PlanFacts
-        func box(_ region: PlanRegion) -> PaintedBox { plan.boxes.first { $0.regionIDs.contains(region.id) }! }
+        /// The box that holds a region. A plan that leaves the region out of
+        /// every box records an issue at the caller and gives a stand-in that
+        /// holds no region, so the case fails where it stands and the other
+        /// cases in the process still run.
+        func box(_ region: PlanRegion, sourceLocation: SourceLocation = #_sourceLocation) -> PaintedBox {
+            if let held = plan.boxes.first(where: { $0.regionIDs.contains(region.id) }) { return held }
+            Issue.record("no box of the plan holds the region", sourceLocation: sourceLocation)
+            let rect = PaintPlanMakeTests.placed(region)
+            return PaintedBox(regionIDs: [], inner: rect, paint: rect, tight: rect, limitAbove: nil, limitBelow: nil,
+                              exposure: .canShowLength, treatment: .notAsked, bandMade: false,
+                              inkEnlargedCovered: false, inkEnlargedToCap: false, asDrawn: false)
+        }
     }
 
     /// The plan of a page. Every plan any case makes is checked for the
