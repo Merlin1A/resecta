@@ -200,7 +200,7 @@ struct DocumentEditorHomeCloseTests {
         let park = try #require(parking.range(of: "func parkEditorSheet(ending reason: BoxWalkSession.EndReason) {"))
         let parkEnd = try #require(parking.range(of: "\n    }\n", range: park.upperBound..<parking.endIndex))
         let parkBody = parking[park.upperBound..<parkEnd.lowerBound]
-        #expect(parkBody.contains("parked: &parkedEditorSearch, stopParked: &stopParkedSession)"), "in the hub's slot")
+        #expect(parkBody.contains("parked: &parkedEditorSearch, stopParked: &stopParkedSession, walkEnds: reason)"), "in the hub's slot")
         let step = try #require(parking.range(of: "static func parkSlot("))
         let stepEnd = try #require(parking.range(of: "\n    }\n", range: step.upperBound..<parking.endIndex))
         #expect(parking[step.upperBound..<stepEnd.lowerBound].contains("parkSearchSession(redactionState, document: document, parked: &parked)"),
