@@ -14,7 +14,9 @@
 #                                                # Debug:  >=1 of the arg
 #   Scripts/release-flag-check.sh --archive PATH/ResectaApp.app
 #                                                # the archived app itself: the
-#                                                # arg 0 in its code images and
+#                                                # arg, the builder literal and
+#                                                # the skipped-page hook argument
+#                                                # 0 in its code images and
 #                                                # no UITestFixtures file name
 #                                                # anywhere in the bundle. Run at
 #                                                # the archive SHA; its two
@@ -37,6 +39,10 @@ DEBUG_ARG='--openSavedSearches'
 # inside the builder's call site: 0 in Release, >=1 in Debug.
 BUILDER_LITERAL='whose drawn cell lay inside a redaction region were dropped from the text layer'
 
+# The skipped-page UI test hook's argument (the census below says why):
+# 0 in Release, >=1 in Debug.
+HOOK_ARG='--uitestOCRSkipPage'
+
 SCRATCH="$(mktemp -d /tmp/release-flag-check.XXXXXX)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
@@ -46,19 +52,21 @@ FAIL=0
 # dylib. Under Xcode's debug-dylib layout the Debug main binary is a thin
 # launcher stub and ALL app code (and its literals) lives in
 # ResectaApp.debug.dylib — a main-binary-only census reads 0 forever.
-# Sets N_DEBUG_ARG and N_BUILDER.
+# Sets N_DEBUG_ARG, N_BUILDER and N_HOOK_ARG.
 census_app() {
     APP="$1"
     IMAGES="$APP/ResectaApp"
     for d in "$APP"/*.dylib; do
         [ -e "$d" ] && IMAGES="$IMAGES $d"
     done
-    N_DEBUG_ARG=0; N_BUILDER=0
+    N_DEBUG_ARG=0; N_BUILDER=0; N_HOOK_ARG=0
     for img in $IMAGES; do
         n="$(strings "$img" | $GREP -c -- "$DEBUG_ARG" || true)"
         N_DEBUG_ARG=$((N_DEBUG_ARG + n))
         n="$(strings "$img" | $GREP -c -- "$BUILDER_LITERAL" || true)"
         N_BUILDER=$((N_BUILDER + n))
+        n="$(strings "$img" | $GREP -c -- "$HOOK_ARG" || true)"
+        N_HOOK_ARG=$((N_HOOK_ARG + n))
     done
 }
 
@@ -89,9 +97,9 @@ archive_check() {
     fi
     census_app "$APP"
     fixtures_in_app "$APP" "$ROOT/UITestFixtures"
-    echo "archive counts: $DEBUG_ARG=$N_DEBUG_ARG"
+    echo "archive counts: $DEBUG_ARG=$N_DEBUG_ARG text-layer builder literal=$N_BUILDER $HOOK_ARG=$N_HOOK_ARG"
     echo "archive fixtures: $N_FIXTURES of $N_FIXTURE_NAMES UITestFixtures file names present${FIXTURE_HITS:+ (}${FIXTURE_HITS# }${FIXTURE_HITS:+)}"
-    [ "$N_DEBUG_ARG" -eq 0 ] && [ "$N_FIXTURES" -eq 0 ]
+    [ "$N_DEBUG_ARG" -eq 0 ] && [ "$N_BUILDER" -eq 0 ] && [ "$N_HOOK_ARG" -eq 0 ] && [ "$N_FIXTURES" -eq 0 ]
 }
 
 if [ "${1:-}" = "--archive" ]; then
@@ -108,13 +116,17 @@ if [ "${1:-}" = "--self-test" ]; then
     make_app fixture "plain launcher text"
     cp "$ROOT/UITestFixtures/test_sample.pdf" "$SCRATCH/fixture.app/"
     make_app literal "release build $DEBUG_ARG"
+    make_app builder "release build $BUILDER_LITERAL"
+    make_app hook "release build $HOOK_ARG=0"
     archive_check "$SCRATCH/clean.app" >/dev/null || ok=0
     archive_check "$SCRATCH/fixture.app" >/dev/null && ok=0
     archive_check "$SCRATCH/literal.app" >/dev/null && ok=0
+    archive_check "$SCRATCH/builder.app" >/dev/null && ok=0
+    archive_check "$SCRATCH/hook.app" >/dev/null && ok=0
     fixtures_in_app "$SCRATCH/fixture.app" "$ROOT/UITestFixtures"
     [ "$N_FIXTURES" -eq 1 ] || ok=0
     if [ "$ok" -eq 1 ]; then
-        echo "release-flag-check --self-test: OK (a clean bundle passes; a bundled fixture and a compiled-in launch argument each fail)"
+        echo "release-flag-check --self-test: OK (a clean bundle passes; a bundled fixture, a compiled-in launch argument, the text-layer builder's literal and the skipped-page hook argument each fail)"
         exit 0
     fi
     echo "release-flag-check --self-test: DRIFTED — the census or the fixture check misread a synthetic bundle" >&2
@@ -174,8 +186,7 @@ echo "#if DEBUG sites in Sources/: $N_DEBUG"
 # `#if DEBUG` on the live path of every report (the search run's coverage
 # sink), and the app's own reader of the argument is Debug-only too: a
 # Release image holding the argument could change what a run says it read.
-# 0 in Release, >=1 in Debug.
-HOOK_ARG='--uitestOCRSkipPage'
+# 0 in Release, >=1 in Debug. HOOK_ARG is set at the top.
 echo "== skipped-page hook =="
 for CONFIG in Release Debug; do
     HOOK_APP="$(/usr/bin/find "$SCRATCH/$CONFIG" -name ResectaApp.app -type d | head -1)"
