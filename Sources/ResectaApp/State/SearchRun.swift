@@ -427,8 +427,13 @@ import RedactionEngine
             }
         })
         // Install the page-coverage sink: each page's report goes into this
-        // run's account (`SearchState+Account.swift`).
+        // run's account (`SearchState+Account.swift`). The account is what the
+        // notice place reads, so the UI test hook for a page too large to scan
+        // (Debug builds only) changes that page's report here, before the
+        // account takes it; in Release every report passes unchanged.
+        let arguments = CommandLine.arguments
         await searcher.setPageCoverageSink({ [weak searchState] coverage in
+            let coverage = PageSearchCoverage.takenUnderUITestHook(coverage, arguments: arguments)
             Task { @MainActor in
                 searchState?.recordCoverage(coverage, run: run)
             }

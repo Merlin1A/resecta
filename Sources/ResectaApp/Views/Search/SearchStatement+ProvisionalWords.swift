@@ -2,8 +2,8 @@ import Foundation
 
 // Two lines the approved rows have no words for, both provisional until
 // their words are approved: a page no report reached, and pictures that had to be
-// read with no cause given. Not drawn yet. Pages are zero-based here and
-// named one-based.
+// read with no cause given. The notice place above the results draws them.
+// Pages are zero-based here and named one-based.
 
 extension SearchStatement {
 

@@ -158,6 +158,28 @@ $GREP -rn '#if DEBUG' "$ROOT/Sources" | sed "s|$ROOT/||" || true
 N_DEBUG="$($GREP -rn '#if DEBUG' "$ROOT/Sources" | wc -l | tr -d ' ')"
 echo "#if DEBUG sites in Sources/: $N_DEBUG"
 
+# The skipped-page UI test hook: `--uitestOCRSkipPage=N` makes the search
+# run's account take page N as too large to scan, so the page reads as not
+# searched. Its branch in PageSearchCoverage.takenUnderUITestHook sits under
+# `#if DEBUG` on the live path of every report (the search run's coverage
+# sink), and the app's own reader of the argument is Debug-only too: a
+# Release image holding the argument could change what a run says it read.
+# 0 in Release, >=1 in Debug.
+HOOK_ARG='--uitestOCRSkipPage'
+echo "== skipped-page hook =="
+for CONFIG in Release Debug; do
+    HOOK_APP="$(/usr/bin/find "$SCRATCH/$CONFIG" -name ResectaApp.app -type d | head -1)"
+    N_HOOK_ARG=0
+    for img in "$HOOK_APP/ResectaApp" "$HOOK_APP"/*.dylib; do
+        [ -e "$img" ] || continue
+        n="$(strings "$img" | $GREP -c -- "$HOOK_ARG" || true)"
+        N_HOOK_ARG=$((N_HOOK_ARG + n))
+    done
+    echo "$CONFIG counts: $HOOK_ARG=$N_HOOK_ARG"
+    if [ "$CONFIG" = Release ]; then check "Release $HOOK_ARG" "$N_HOOK_ARG" zero
+    else check "Debug $HOOK_ARG (method positive control)" "$N_HOOK_ARG" nonzero; fi
+done
+
 if [ "$FAIL" -ne 0 ]; then
     echo "RELEASE-FLAG-CHECK FAIL"
     exit 1

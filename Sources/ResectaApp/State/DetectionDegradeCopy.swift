@@ -17,13 +17,13 @@ enum DetectionDegradeCopy {
 
     static func toast(failedGazetteers: [String]) -> String {
         isNEROnly(failedGazetteers)
-            ? "Name detection degraded \u{2014} this OS version doesn't provide the on-device name model. Other detectors still run."
+            ? "Name detection degraded \u{2014} the on-device name model isn't available on this device. Other detectors still run."
             : "Detection degraded \u{2014} detection corpus failed to load. Manual redaction tools remain available."
     }
 
     static func banner(failedGazetteers: [String]) -> String {
         isNEROnly(failedGazetteers)
-            ? "Name detection is degraded for this session because the on-device name model isn't available on this OS version. Other detectors and manual redaction tools remain available."
+            ? "Name detection is degraded for this session because the on-device name model isn't available on this device. Other detectors and manual redaction tools remain available."
             : "Detection is degraded for this session because the detection corpus failed to load. Manual redaction tools remain available."
     }
 }

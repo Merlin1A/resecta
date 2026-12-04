@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 @testable import ResectaApp
-import RedactionEngine
+@testable import RedactionEngine
 
 // The notice place above the results: its rules as tables, and source
 // readings of where it is mounted. Expected values are written out, never
@@ -42,25 +42,39 @@ struct SearchNoticePlaceTests {
 
     // MARK: - The lines
 
+    static func facts(
+        _ lines: [SearchStatement.Line], ending: SearchAccount.Ending? = nil, pageCount: Int = 0,
+        interface: SearchInterface = .search, widened: Set<Int> = []
+    ) -> Place.Facts {
+        Place.Facts(
+            statement: SearchStatement.Statement(headline: nil, lines: lines, quietCount: nil, hiddenCount: nil),
+            ending: ending, pageCount: pageCount, interface: interface, widenedPages: widened)
+    }
+
+    static let limitLine = SearchStatement.Line(
+        reason: .notReached, pages: Array(40..<120), stopPage: 39, atResultLimit: true)
+
     @Test("The run's lines are the shipped sentences, in a fixed order")
     func runLines() {
-        typealias F = Place.Facts
-        let rows: [(F, [String], [String], [[Int]])] = [
-            (F(), [], [], []),
-            (F(tooLargePages: [6]), ["ocrSkipBanner"], [Self.tooLarge7], [[6]]),
-            (F(timedOutPages: [4, 2]), ["regexTimeoutNotice"], [Self.timedOut3and5], [[2, 4]]),
-            (F(atResultLimit: true, limitStopPage: 40, unscannedPageCount: 80), ["resultLimitNotice"],
+        typealias L = SearchStatement.Line
+        let limit = SearchAccount.Ending.stoppedAtResultLimit(page: 39)
+        let rows: [(Place.Facts, [String], [String], [[Int]])] = [
+            (Place.Facts(), [], [], []),
+            (Self.facts([L(reason: .tooLarge, pages: [6])]), ["ocrSkipBanner"], [Self.tooLarge7], [[6]]),
+            (Self.facts([L(reason: .patternTimedOut, pages: [4, 2])]), ["regexTimeoutNotice"], [Self.timedOut3and5],
+             [[2, 4]]),
+            (Self.facts([Self.limitLine], ending: limit, pageCount: 120), ["resultLimitNotice"],
              [Self.limit40of120], [[39]]),
-            (F(widenedPages: [0]), ["widenedBoxBanner"], [Self.fit.sentence], [[0]]),
-            (F(tooLargePages: [6], timedOutPages: [2, 4], atResultLimit: true, limitStopPage: 40,
-               unscannedPageCount: 80, widenedPages: [0]),
+            (Self.facts([], widened: [0]), ["widenedBoxBanner"], [Self.fit.sentence], [[0]]),
+            (Self.facts([L(reason: .tooLarge, pages: [6]), L(reason: .patternTimedOut, pages: [2, 4]), Self.limitLine],
+                        ending: limit, pageCount: 120, widened: [0]),
              ["ocrSkipBanner", "regexTimeoutNotice", "resultLimitNotice", "widenedBoxBanner"],
              [Self.tooLarge7, Self.timedOut3and5, Self.limit40of120, Self.fit.sentence], [[6], [2, 4], [39], [0]]),
-            (F(atResultLimit: true, limitStopPage: 40, unscannedPageCount: 80, interface: .scan),
+            (Self.facts([Self.limitLine], ending: limit, pageCount: 120, interface: .scan),
              ["resultLimitNotice"],
              ["Showing first 1,000 results. Search stopped at page 40 of 120, which it searched in part. "
               + "The 80 pages after it were not searched."], [[39]]),
-            (F(tooLargePages: [8, 6]), ["ocrSkipBanner"],
+            (Self.facts([L(reason: .tooLarge, pages: [8, 6])]), ["ocrSkipBanner"],
              ["Pages 7 and 9 were too large to scan for text \u{2014} image content there was not searched."],
              [[6, 8]]),
         ]
@@ -71,7 +85,7 @@ struct SearchNoticePlaceTests {
             #expect(lines.map(\.sentence) == sentences)
             #expect(lines.map(\.pages) == pages)
         }
-        // The lines read no filtered count: `Facts` has no field for it, so
+        // The lines read no filtered count: the facts are built with none, so
         // the limit's line holds when a filter hides every result.
         #expect(Place.degradedLine(shows: true, failures: [])?.sentence == Self.degradedCorpus)
         #expect(Place.degradedLine(shows: true, failures: [])?.identifier == "degradedDetectionBanner")
@@ -102,20 +116,37 @@ struct SearchNoticePlaceTests {
     // whole); the line never says more of the document was read than was.
     @Test("At the result limit the stop page is said to be searched in part, even when the limit falls at its end")
     func stopPageSaidInPart() {
-        let state = SearchState()
-        state.totalPages = 3
-        state.currentSearchPage = 2
-        state.noteCapReached()
-        let facts = state.noticeFacts
-        #expect(facts.atResultLimit)
-        #expect(facts.limitStopPage == 2)
-        #expect(facts.unscannedPageCount == 1)
+        // Page 2 reported its own text whole: the limit fell on its last match.
+        var account = SearchAccount(pageCount: 3)
+        account.record([.ownText], forPage: 0)
+        account.record([.ownText], forPage: 1)
+        account.end(.stoppedAtResultLimit(page: 1))
+        let statement = SearchStatement.statement(mode: .text, hasResults: true, account: account, hiddenCount: 0)
+        let facts = Place.Facts(statement: statement, ending: account.ending, pageCount: account.pageCount)
         #expect(Place.runLines(facts).map(\.sentence) == [
             "Showing first 1,000 results. Search stopped at page 2 of 3, which it searched in part. "
                 + "The page after it was not searched. Refine your search for more specific matches."])
-        state.clearResults()
-        #expect(state.noticeFacts.limitStopPage == 0)
-        #expect(!state.noticeFacts.atResultLimit)
+        let state = SearchState()
+        #expect(state.noticeFacts.statement == nil)
+    }
+
+    @Test("At the result limit the line's total is the document's page count, as the stopped line's is, when a page after the stop has a report of its own")
+    func limitTotalIsThePageCount() {
+        // Page 4 was reported before the close; only page 3 is left unreached.
+        var account = SearchAccount(pageCount: 4)
+        account.record([.ownText], forPage: 0)
+        account.record([.ownText], forPage: 1)
+        account.recordRecognitionOff(page: 3)
+        account.end(.stoppedAtResultLimit(page: 1))
+        let statement = SearchStatement.statement(mode: .text, hasResults: true, account: account, hiddenCount: 0)
+        let facts = Place.Facts(statement: statement, ending: account.ending, pageCount: account.pageCount)
+        #expect(Place.runLines(facts).first { $0.identifier == Place.resultLimitIdentifier }?.sentence ==
+            "Showing first 1,000 results. Search stopped at page 2 of 4, which it searched in part. "
+                + "The page after it was not searched. Refine your search for more specific matches.")
+        // With no page count given the sentence is as it was.
+        #expect(Place.resultLimitSentence(stopPage: 2, unscannedPageCount: 1, interface: .search)
+            == "Showing first 1,000 results. Search stopped at page 2 of 3, which it searched in part. "
+                + "The page after it was not searched. Refine your search for more specific matches.")
     }
 
     // MARK: - Rank and room
@@ -206,7 +237,7 @@ struct SearchNoticePlaceTests {
             (DetectionDegradeCopy.banner(failedGazetteers: []),
              "Detection is degraded for this session because the detection corpus failed to load."),
             (DetectionDegradeCopy.banner(failedGazetteers: ner), "Name detection is degraded for this session "
-                + "because the on-device name model isn't available on this OS version."),
+                + "because the on-device name model isn't available on this device."),
             (Self.limit40of120, "Showing first 1,000 results."),
             (Place.resultLimitSentence(stopPage: 40, unscannedPageCount: 80, interface: .scan),
              "Showing first 1,000 results."),
@@ -374,12 +405,16 @@ struct SearchNoticePlaceTests {
 
     @Test("The notice seed reads its facts")
     func seed() {
-        let parsed = SearchState.noticeSeed(from: ["x", "--uitestNoticeSeed=tooLarge:6;timedOut:2,4;limit:40/120;degraded"])
-        #expect(parsed?.facts.tooLargePages == [6])
-        #expect(parsed?.facts.timedOutPages == [2, 4])
-        #expect(parsed?.facts.atResultLimit == true)
-        #expect(parsed?.facts.limitStopPage == 40)
-        #expect(parsed?.facts.unscannedPageCount == 80)
+        let parsed = SearchState.noticeSeed(
+            from: ["x", "--uitestNoticeSeed=timedOut:2,4;tooLarge:6;limit:40/120;quiet:38;degraded"])
+        let lines = parsed?.facts.statement?.lines ?? []
+        #expect(lines.map(\.reason) == [.tooLarge, .patternTimedOut, .notReached])
+        #expect(lines.map(\.pages) == [[6], [2, 4], Array(40..<120)])
+        #expect(lines.last?.stopPage == 39)
+        #expect(lines.last?.atResultLimit == true)
+        #expect(parsed?.facts.ending == .stoppedAtResultLimit(page: 39))
+        #expect(parsed?.facts.pageCount == 120)
+        #expect(parsed?.facts.statement?.quietCount == 38)
         #expect(parsed?.degraded == true)
         #expect(SearchState.noticeSeed(from: ["x"]) == nil)
     }

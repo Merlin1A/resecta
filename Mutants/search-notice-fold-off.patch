@@ -1,0 +1,19 @@
+Property: Two lines or more of pages a search did not read fold into one row in the notice place, counting the pages not read and the pages read only in part.
+Area: the Search sheet's notice place
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchNoticeAccountLinesTests
+Must go red: ResectaAppTests/SearchNoticeAccountLinesTests folds
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift b/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift
+index 38456dd8..30b98376 100644
+--- a/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift
++++ b/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift
+@@ -125,7 +125,7 @@ enum SearchNoticePlace {
+     static func placeLines(_ lines: [SearchNoticeLine]) -> [SearchNoticeLine] {
+         let notices = lines.filter { $0.kind != .quiet }
+         let notSearched = notices.filter { $0.kind == .notSearched }
+-        guard notSearched.count >= 2 else { return notices }
++        guard notSearched.count >= 2, false /* planted: two lines or more never fold */ else { return notices }
+         let counts = SearchStatement.foldCounts(
+             notRead: notSearched.map(\.notReadPages), partlyRead: notSearched.map(\.partlyReadPages))
+         guard let sentence = SearchStatement.foldedSentence(notRead: counts.notRead, partlyRead: counts.partlyRead)

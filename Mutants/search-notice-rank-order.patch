@@ -5,10 +5,10 @@ Must go red: ResectaAppTests/SearchNoticePlaceTests rank
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift b/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift
-index cc1972c2..25bd51a1 100644
+index 38456dd8..3b8be686 100644
 --- a/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift
 +++ b/Sources/ResectaApp/Views/Search/SearchNoticePlace.swift
-@@ -124,9 +124,9 @@ enum SearchNoticePlace {
+@@ -113,9 +113,9 @@ enum SearchNoticePlace {
          run: [SearchNoticeLine], held: [SearchNoticeLine], isSearching: Bool, degraded: SearchNoticeLine?
      ) -> [SearchNoticeLine] {
          let runPart = isSearching ? held : run
@@ -17,6 +17,6 @@ index cc1972c2..25bd51a1 100644
 +            + runPart.filter { $0.kind == .notSearched }
              + (degraded.map { [$0] } ?? [])
 -            + runPart.filter { $0.kind == .fit }
+             + runPart.filter { $0.kind == .quiet }
      }
  
-     enum Control: Equatable {

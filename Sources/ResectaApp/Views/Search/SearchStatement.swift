@@ -3,8 +3,9 @@ import RedactionEngine
 // What the Search sheet says about one run, as one pure function of the
 // mode, whether the list has results, the run's account and the count of
 // results a filter hides. It decides the parts and their pages; the words
-// of each part are the approved row it names. Not drawn yet: the sheet's
-// view still shows today's empty state and banners.
+// of each part are the approved row it names. Its lines are drawn by the
+// notice place above the results; its headline is not drawn yet: the
+// sheet's view still shows today's empty state.
 
 enum SearchStatement {
 
