@@ -21,7 +21,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
         app.launch()
-        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 30), "The editor never appeared.")
+        XCTAssertTrue(app.buttons.matching(identifier: "drawTool").element.waitForExistence(timeout: 30), "The editor never appeared.")
     }
 
     override func tearDown() {
@@ -68,7 +68,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         XCTAssertTrue(barPart("selectionBar").waitForNonExistence(timeout: 5), "With nothing selected the bar must leave.")
         let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Deleted'")).firstMatch
         XCTAssertFalse(notice.waitForExistence(timeout: 2), "Deleting one box shows no message.")
-        app.buttons["undoButton"].tap()
+        app.buttons.matching(identifier: "undoButton").element.tap()
         XCTAssertTrue(waitForRegionCount(1), "Undo must bring the box back")
         XCTAssertTrue(barPart("selectionBar").waitForExistence(timeout: 5), "Undo brings the box back selected, and the bar with it.")
         XCTAssertEqual(barPart("selectionBarCount").label, "Selection, 1 box")
@@ -80,12 +80,12 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         XCTAssertTrue(waitForRegionCount(2), "Duplicate must add a copy; the counter read \(currentRegionCount())")
         XCTAssertEqual(barPart("selectionBarCount").label, "Selection, 1 box", "the copy is the one selected")
         attachScreenshot(named: "selection-bar-after-duplicate")
-        app.buttons["undoButton"].tap()
+        app.buttons.matching(identifier: "undoButton").element.tap()
         XCTAssertTrue(waitForRegionCount(1), "Undo must remove the copy")
     }
 
     func testSelectionBar_wholePageDimsDuplicate() {
-        let mark = app.buttons["pageNavMarkWholePage"]
+        let mark = app.buttons.matching(identifier: "pageNavMarkWholePage").element
         XCTAssertTrue(mark.waitForExistence(timeout: 10))
         mark.tap()
         XCTAssertTrue(waitForRegionCount(1), "Mark Whole Page did not add a region.")
@@ -102,7 +102,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 30), "The editor never appeared.")
+        XCTAssertTrue(app.buttons.matching(identifier: "drawTool").element.waitForExistence(timeout: 30), "The editor never appeared.")
         XCTAssertTrue(counter.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(counter.frame.height, 40, "The largest text size did not take.")
         // Let the page settle before measuring the page and drawing (as the
@@ -130,7 +130,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
     // MARK: - (i) A whole-page region and the gutter
 
     func testTapOnTheGutterClearsAWholePageSelection() {
-        let mark = app.buttons["pageNavMarkWholePage"]
+        let mark = app.buttons.matching(identifier: "pageNavMarkWholePage").element
         XCTAssertTrue(mark.waitForExistence(timeout: 10))
         mark.tap()
         XCTAssertTrue(waitForRegionCount(1), "Mark Whole Page did not add a region.")
@@ -172,9 +172,9 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         selectAllOnPage()
         hold(Self.centreA)
         XCTAssertTrue(menuRow("Delete 2 Boxes").waitForExistence(timeout: 5), "the menu deletes the pair")
-        XCTAssertTrue(app.buttons["Deselect All"].exists)
+        XCTAssertTrue(menuButton("Deselect All").exists)
         XCTAssertFalse(menuRow("Duplicate Box").exists, "no Duplicate on a selection")
-        app.buttons["Deselect All"].tap()
+        menuButton("Deselect All").tap()
         XCTAssertNil(deleteRow(), "Deselect All empties the selection")
         XCTAssertEqual(currentRegionCount(), 2, "and deletes nothing")
 
@@ -185,7 +185,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         delete.tap()
         XCTAssertTrue(waitForRegionCount(0), "both boxes are deleted at once")
         XCTAssertEqual(app.alerts.count, 0, "no confirmation dialog")
-        app.buttons["undoButton"].tap()
+        app.buttons.matching(identifier: "undoButton").element.tap()
         XCTAssertTrue(waitForRegionCount(2), "one Undo brings both back")
     }
 
@@ -197,7 +197,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.40))
             .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.53)))
         XCTAssertEqual(deleteRow(), "Delete 2 Boxes", "the marquee selects both")
-        app.buttons["undoButton"].tap()
+        app.buttons.matching(identifier: "undoButton").element.tap()
         XCTAssertTrue(waitForRegionCount(1), "Undo undoes the last drawing, not the marquee")
     }
 
@@ -289,7 +289,7 @@ private extension CanvasSelectionUITests {
     nonisolated func leaveDrawMode() { setDrawTool(value: "Tap to enter drawing mode") }
 
     nonisolated func setDrawTool(value: String) {
-        let tool = app.buttons["drawTool"]
+        let tool = app.buttons.matching(identifier: "drawTool").element
         XCTAssertTrue(tool.waitForExistence(timeout: 10))
         for _ in 0..<3 {
             tool.tap()
@@ -302,17 +302,25 @@ private extension CanvasSelectionUITests {
         XCTFail("The Rectangle tool never read \(value).")
     }
 
+    /// A menu row, read inside the menu: every menu row is a button in a
+    /// collection view. A name matched from the app's root reads the label
+    /// of every element in the app, the PDF page's own elements too, and
+    /// PDFKit has crashed building such a label.
+    nonisolated func menuButton(_ label: String) -> XCUIElement {
+        app.collectionViews.buttons[label]
+    }
+
     /// The overflow menu's delete row's label, or nil when it offers none.
     /// A row of the open menu by its label: the selection bar's buttons
     /// carry the same words, so they are left out by their identifiers.
     nonisolated func menuRow(_ label: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(
+        app.collectionViews.buttons.matching(NSPredicate(
             format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
     }
 
     nonisolated func deleteRow() -> String? {
         openOverflow()
-        let row = app.buttons.matching(NSPredicate(
+        let row = app.collectionViews.buttons.matching(NSPredicate(
             format: "label BEGINSWITH 'Delete' AND identifier != 'selectionBarDelete'")).firstMatch
         let label = row.waitForExistence(timeout: 2) ? row.label : nil
         dismissMenus()
@@ -323,14 +331,14 @@ private extension CanvasSelectionUITests {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "Toolbar overflow button never appeared.")
         overflow.tap()
-        XCTAssertTrue(app.buttons["Select Boxes"].waitForExistence(timeout: 5)
-                      || app.buttons["Home"].waitForExistence(timeout: 1), "the overflow menu did not open")
+        XCTAssertTrue(menuButton("Select Boxes").waitForExistence(timeout: 5)
+                      || menuButton("Home").waitForExistence(timeout: 1), "the overflow menu did not open")
     }
 
     nonisolated func selectAllOnPage() {
         openOverflow()
-        app.buttons["Select Boxes"].tap()
-        let row = app.buttons["Select All on Page"]
+        menuButton("Select Boxes").tap()
+        let row = menuButton("Select All on Page")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         usleep(500_000)
@@ -339,7 +347,7 @@ private extension CanvasSelectionUITests {
     /// Set Add to Selection by its row's checkmark; the row is a toggle.
     nonisolated func setAddToSelection(on: Bool) {
         openOverflow()
-        let row = app.buttons["Add to Selection"]
+        let row = menuButton("Add to Selection")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let isOn = (row.value as? String).map { $0.hasPrefix("On") || $0 == "1" } ?? row.isSelected
         if isOn != on { row.tap() }
