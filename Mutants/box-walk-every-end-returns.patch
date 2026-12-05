@@ -7,12 +7,12 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
 --- a/Sources/ResectaApp/State/BoxWalkSession.swift
 +++ b/Sources/ResectaApp/State/BoxWalkSession.swift
-@@ -183,7 +183,7 @@
+@@ -186,7 +186,7 @@
      /// leaves the page, the zoom and the selection where they are.
      func end(_ reason: EndReason) {
          guard endReason == nil else { return }
 -        if reason == .done || reason == .swipe, let redaction, let document {
 +        if let redaction, let document {
+             redaction.holdSelectionLine(for: [])
              redaction.selectedRegionIDs = []
              document.currentPageIndex = startPage
-             document.requestCanvasScroll(toPageIndex: startPage, normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1),
