@@ -485,6 +485,7 @@ class RedactionState {
         canvasProbeFailures = []
         pagesWithUnconfirmedFill = []
         selectedRegionIDs = []
+        walkSelection = nil
         dismissSearchAndWalk(walkEnds: .reset)
         // The detection-run record would describe a run
         // that never happened on the next document.

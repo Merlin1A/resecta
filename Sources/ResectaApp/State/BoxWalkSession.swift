@@ -187,6 +187,7 @@ import Observation
     func end(_ reason: EndReason) {
         guard endReason == nil else { return }
         if reason == .done || reason == .swipe, let redaction, let document {
+            redaction.holdSelectionLine(for: [])
             redaction.selectedRegionIDs = []
             document.currentPageIndex = startPage
             document.requestCanvasScroll(toPageIndex: startPage, normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1),
