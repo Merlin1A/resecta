@@ -319,6 +319,9 @@ class RedactionState {
         }
     }
 
+    /// The live walk through every box, if any (RedactionState+BoxWalk).
+    var boxWalk: BoxWalkSession?
+
     /// Pending manual-draw nudge candidate. Set by
     /// `addRegion` after a `.manual` region commits, when
     /// `activeSearch.results` carries a high-confidence PII match
@@ -498,10 +501,7 @@ class RedactionState {
         canvasProbeFailures = []
         pagesWithUnconfirmedFill = []
         selectedRegionIDs = []
-        // Cancel and drop any in-flight search so its sheet does not
-        // linger into the next document (the `activeSearch` didSet does
-        // not itself cancel the search task).
-        dismissActiveSearch()
+        dismissSearchAndWalk(walkEnds: .reset)
         // The detection-run record would describe a run
         // that never happened on the next document.
         lastDetectionRun = nil

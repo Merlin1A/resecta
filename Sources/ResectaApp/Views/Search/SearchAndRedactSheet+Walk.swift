@@ -7,7 +7,8 @@ import SwiftUI
 // keyboard step. The two former inline copies — the hub's
 // `navigateToCurrentResult(dropToCompact:)` and the results section's
 // row-tap body — are gone; `WalkSeamTests` pins that every caller names
-// the seam and that no other file asks the canvas to scroll.
+// the seam and that no other sheet file asks the canvas to scroll. The
+// one other requester is the walk through every box (`BoxWalkSession`).
 //
 // Two detent targets behind the one seam: the sheet-parking walk
 // (`parking: true` — the chevrons, ⌘G, the row taps) frames the item at

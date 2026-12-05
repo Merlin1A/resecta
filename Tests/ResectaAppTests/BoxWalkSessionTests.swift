@@ -1,0 +1,375 @@
+import Testing
+import Foundation
+import CoreGraphics
+import Observation
+import PDFKit
+@testable import ResectaApp
+import RedactionEngine
+
+/// The names of the observed writes, in the order they came. Appended from
+/// the observation's change handler, on the thread that writes.
+private nonisolated final class WriteLog: @unchecked Sendable {
+    var names: [String] = []
+}
+
+/// The walk through every box, at state level: the order taken once, the
+/// steps, the refusals, the ends, the page-change prune and its answers,
+/// deletions and Undo, and the count. Against the real `RedactionState` and
+/// `DocumentState`; the canvas's part is played by writing what it writes.
+@Suite("Box walk session")
+@MainActor
+struct BoxWalkSessionTests {
+
+    /// A loaded five-page document with no box, in the editing phase.
+    @MainActor
+    final class Desk {
+        let pipeline = makeLoadedCoordinator(document: makeMultiPagePDFDocument(pages: 5))
+        let undo = makeUndoManager()
+        var redaction: RedactionState { pipeline.redactionState }
+        var document: DocumentState { pipeline.documentState }
+
+        /// Adds one box on `page`, its top at `top` (a share from the page's
+        /// top), and returns its id.
+        @discardableResult
+        func box(page: Int, top: CGFloat, left: CGFloat = 0.1, height: CGFloat = 0.05) -> UUID {
+            let rect = CGRect(x: left, y: 1 - top - height, width: 0.3, height: height)
+            let region = RedactionRegion(id: UUID(), normalizedRect: rect, source: .manual)
+            redaction.addRegion(region, page: page, undoManager: nil)
+            return region.id
+        }
+
+        /// `count` boxes stacked down `page`, in reading order.
+        func column(_ count: Int, page: Int = 0) -> [UUID] {
+            (0..<count).map { box(page: page, top: 0.05 + CGFloat($0) * 0.1) }
+        }
+
+        func stored(_ id: UUID) -> CGRect? {
+            redaction.pageIndex(for: id).flatMap { page in
+                redaction.regions[page]?.first { $0.id == id }?.normalizedRect
+            }
+        }
+
+        /// One undoable step, as the editor groups it.
+        func undoable(_ body: () -> Void) {
+            undo.beginUndoGrouping()
+            body()
+            undo.endUndoGrouping()
+        }
+
+        func start() throws -> BoxWalkSession {
+            try #require(BoxWalkSession.start(redaction: redaction, document: document))
+        }
+    }
+
+    // MARK: - Starting and stepping
+
+    @Test("Start with seven boxes, none selected: the first, framed centred at the working zoom")
+    func startFramesTheFirstBox() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        let walk = try desk.start()
+        #expect(walk.index == 0)
+        #expect(walk.currentID == ids[0])
+        #expect(desk.redaction.selectedRegionIDs == [ids[0]])
+        #expect(desk.redaction.boxWalk === walk)
+        let target = try #require(desk.document.pendingCanvasScrollTarget)
+        #expect(target.zoom == .working)
+        #expect(target.anchor == .center)
+        #expect(target.pageIndex == 0)
+        #expect(target.normalizedRect == desk.stored(ids[0]))
+        #expect(walk.scrollToken == target.token, "the walk keeps its own request's token")
+    }
+
+    @Test("Start with exactly one box selected: the walk starts at it")
+    func startAtTheSelectedBox() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        #expect(walk.currentID == ids[3])
+        #expect(desk.redaction.selectedRegionIDs == [ids[3]])
+    }
+
+    @Test("Start on page 3 with boxes on pages 1, 3 and 5: the first box of page 3")
+    func startOnThePageShown() throws {
+        let desk = Desk()
+        desk.box(page: 0, top: 0.1)
+        let third = desk.box(page: 2, top: 0.4)
+        desk.box(page: 2, top: 0.6)
+        desk.box(page: 4, top: 0.1)
+        desk.document.currentPageIndex = 2
+        let walk = try desk.start()
+        #expect(walk.currentID == third)
+    }
+
+    @Test("At the ends the arrows go round; with one box each arrow lands on it again")
+    func theEndsWrap() throws {
+        let desk = Desk()
+        let ids = desk.column(3)
+        let walk = try desk.start()
+        walk.step(.back)
+        #expect(walk.currentID == ids[2], "back from the first: the last")
+        walk.step(.forward)
+        #expect(walk.currentID == ids[0], "forward from the last: the first")
+
+        let single = Desk()
+        let only = single.box(page: 1, top: 0.3)
+        let one = try single.start()
+        one.step(.forward)
+        #expect(one.currentID == only)
+        one.step(.back)
+        #expect(one.currentID == only)
+        #expect(single.redaction.selectedRegionIDs == [only])
+    }
+
+    @Test("A step to another page writes the page, then the selection, then the request")
+    func aStepWritesInOrder() throws {
+        let desk = Desk()
+        desk.box(page: 0, top: 0.2)
+        desk.box(page: 3, top: 0.2)
+        let walk = try desk.start()
+        let log = WriteLog()
+        let document = desk.document, redaction = desk.redaction
+        withObservationTracking { _ = document.currentPageIndex } onChange: { log.names.append("page") }
+        withObservationTracking { _ = redaction.selectedRegionIDs } onChange: { log.names.append("selection") }
+        withObservationTracking { _ = document.pendingCanvasScrollTarget } onChange: { log.names.append("request") }
+        walk.step(.forward)
+        #expect(log.names == ["page", "selection", "request"])
+        #expect(document.currentPageIndex == 3)
+    }
+
+    @Test("A box resized mid-walk keeps the order and the index")
+    func aResizeKeepsTheOrder() throws {
+        let desk = Desk()
+        let ids = desk.column(4)
+        desk.redaction.selectedRegionIDs = [ids[1]]
+        let walk = try desk.start()
+        let order = walk.order
+        // Grown upward past the box above it: a fresh order would put it first.
+        let rect = try #require(desk.stored(ids[1]))
+        #expect(desk.redaction.resizeRegion(ids[1], page: 0,
+                                            newRect: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: 0.2),
+                                            undoManager: nil))
+        walk.reconcile()
+        #expect(walk.order == order)
+        #expect(walk.index == 1)
+        walk.step(.forward)
+        #expect(walk.currentID == ids[2])
+        #expect(walk.order == order, "a step does not take the order again")
+    }
+
+    // MARK: - Refusals and ends
+
+    @Test("Start is refused beside Search, outside editing, with no box, and while a walk is live")
+    func startIsRefused() throws {
+        let search = Desk()
+        search.column(2)
+        search.redaction.activeSearch = SearchState()
+        #expect(BoxWalkSession.start(redaction: search.redaction, document: search.document) == nil)
+        #expect(search.redaction.boxWalk == nil)
+
+        let notEditing = Desk()
+        notEditing.column(2)
+        notEditing.document.phase = .exporting
+        #expect(BoxWalkSession.start(redaction: notEditing.redaction, document: notEditing.document) == nil)
+
+        let empty = Desk()
+        #expect(BoxWalkSession.start(redaction: empty.redaction, document: empty.document) == nil)
+
+        let live = Desk()
+        let ids = live.column(3)
+        let walk = try live.start()
+        walk.step(.forward)
+        #expect(BoxWalkSession.start(redaction: live.redaction, document: live.document) == nil)
+        #expect(live.redaction.boxWalk === walk, "the live walk is not replaced")
+        #expect(walk.currentID == ids[1])
+        #expect(walk.endReason == nil)
+    }
+
+    @Test("A run's start, the phase leaving editing, and a document reset each end the walk")
+    func theStateLevelEnds() async throws {
+        let run = Desk()
+        run.pipeline.settingsState.paranoidMode = false
+        run.pipeline.settingsState.autoVerify = false
+        run.pipeline.toastManager = ToastQueueManager()
+        run.box(page: 0, top: 0.3)
+        let walked = try run.start()
+        run.pipeline.runFullPipeline(documentOverride: .secureRasterization)
+        let task = try #require(run.document.activePipelineTask, "the run started")
+        run.document.cancelActivePipeline(redactionState: run.redaction)
+        _ = await task.value
+        #expect(walked.endReason == .runStarted)
+        #expect(run.redaction.boxWalk == nil)
+
+        let phase = Desk()
+        phase.column(2)
+        let left = try phase.start()
+        phase.document.phase = .exporting
+        left.reconcile()
+        #expect(left.endReason == .phaseLeft)
+        #expect(phase.redaction.boxWalk == nil)
+
+        let reset = Desk()
+        reset.column(2)
+        let cleared = try reset.start()
+        reset.redaction.clearForNewDocument()
+        #expect(reset.redaction.boxWalk == nil)
+        #expect(cleared.endReason == .reset)
+    }
+
+    // MARK: - The selection and the page-change prune
+
+    @Test("The prune: nothing while the neighbour is shown; the box selected again when its page returns")
+    func thePruneAndTheReturn() throws {
+        let desk = Desk()
+        desk.box(page: 0, top: 0.2)
+        let second = desk.box(page: 1, top: 0.5)
+        let walk = try desk.start()
+        walk.step(.forward)
+        #expect(walk.currentID == second)
+        // The coordinator's closure: the selection emptied, then the page moved.
+        desk.redaction.selectedRegionIDs = []
+        desk.document.currentPageIndex = 2
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs.isEmpty, "nothing while the neighbour is shown")
+        desk.document.currentPageIndex = 1
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs == [second])
+    }
+
+    @Test("A selection emptied with no page change is left empty, and the walk lives")
+    func aDeselectingTapIsLeft() throws {
+        let desk = Desk()
+        desk.column(2)
+        let walk = try desk.start()
+        desk.redaction.selectedRegionIDs = []
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs.isEmpty)
+        #expect(walk.endReason == nil)
+        #expect(desk.redaction.boxWalk === walk)
+    }
+
+    @Test("Its own request consumed with the neighbour still shown: the box selected once, the page left")
+    func theConsumedRequestReselectsOnce() throws {
+        let desk = Desk()
+        desk.box(page: 0, top: 0.2)
+        let foot = desk.box(page: 1, top: 0.93)
+        let walk = try desk.start()
+        walk.step(.forward)
+        #expect(walk.currentID == foot)
+        desk.redaction.selectedRegionIDs = []
+        desk.document.currentPageIndex = 2
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs.isEmpty)
+        desk.document.lastConsumedCanvasScrollToken = walk.scrollToken
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs == [foot])
+        #expect(desk.document.currentPageIndex == 2, "the page is left where PDFKit put it")
+        // Once: a later tap on nothing is left alone.
+        desk.redaction.selectedRegionIDs = []
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs.isEmpty)
+    }
+
+    @Test("The page it saw: the box's page after a step, the page shown after a reconcile")
+    func thePageItSaw() throws {
+        let desk = Desk()
+        desk.box(page: 0, top: 0.2)
+        desk.box(page: 3, top: 0.2)
+        let walk = try desk.start()
+        walk.step(.forward)
+        #expect(walk.pageSeen == 3)
+        desk.document.currentPageIndex = 4
+        walk.reconcile()
+        #expect(walk.pageSeen == 4)
+    }
+
+    // MARK: - Deletions, Undo and Duplicate
+
+    @Test("The current box deleted: the walk lands on the next and frames it; Undo puts it back in its place")
+    func aDeleteAndItsUndo() throws {
+        let desk = Desk()
+        let ids = desk.column(3)
+        desk.redaction.selectedRegionIDs = [ids[1]]
+        let walk = try desk.start()
+        let order = walk.order
+        desk.undoable { _ = desk.redaction.deleteSelected(undoManager: desk.undo) }
+        walk.reconcile()
+        #expect(walk.currentID == ids[2])
+        #expect(desk.redaction.selectedRegionIDs == [ids[2]])
+        #expect(desk.document.pendingCanvasScrollTarget?.normalizedRect == desk.stored(ids[2]))
+        #expect(walk.scrollToken == desk.document.pendingCanvasScrollTarget?.token)
+
+        desk.undo.undo()
+        walk.reconcile()
+        #expect(desk.redaction.pageIndex(for: ids[1]) == 0, "alive again")
+        #expect(walk.order == order, "in its old place")
+        walk.step(.back)
+        #expect(walk.currentID == ids[1])
+
+        let last = Desk()
+        last.box(page: 2, top: 0.4)
+        let ending = try last.start()
+        last.undoable { _ = last.redaction.deleteSelected(undoManager: last.undo) }
+        ending.reconcile()
+        #expect(ending.endReason == .noBoxLeft)
+        #expect(last.redaction.boxWalk == nil)
+    }
+
+    @Test("An Undo's page jump to a restored box leaves the walk on its own box")
+    func anUndoOnAnotherPageKeepsTheWalk() throws {
+        let desk = Desk()
+        desk.box(page: 0, top: 0.2)
+        let restored = desk.box(page: 1, top: 0.2)
+        let after = desk.box(page: 2, top: 0.2)
+        let next = desk.box(page: 2, top: 0.6)
+        desk.redaction.selectedRegionIDs = [restored]
+        let walk = try desk.start()
+        desk.undoable { _ = desk.redaction.deleteSelected(undoManager: desk.undo) }
+        walk.reconcile()
+        #expect(walk.currentID == after)
+        // The Undo, and the editor showing the page it touched.
+        desk.undo.undo()
+        desk.document.currentPageIndex = 1
+        #expect(desk.redaction.selectedRegionIDs.contains(restored))
+        walk.reconcile()
+        #expect(walk.currentID == after, "the walk keeps its own box")
+        walk.step(.forward)
+        #expect(walk.currentID == next, "the next arrow steps from it")
+    }
+
+    @Test("A Duplicate mid-walk: the copy selected, the walk lives, the next arrow steps from the current box")
+    func aDuplicateLeavesTheWalk() throws {
+        let desk = Desk()
+        let ids = desk.column(3)
+        let walk = try desk.start()
+        desk.redaction.duplicateRegion(ids[0], page: 0, undoManager: nil)
+        let copy = try #require(desk.redaction.selectedRegionIDs.first)
+        #expect(copy != ids[0])
+        walk.reconcile()
+        #expect(walk.endReason == nil)
+        #expect(desk.redaction.selectedRegionIDs == [copy])
+        #expect(!walk.order.contains(copy))
+        walk.step(.forward)
+        #expect(walk.currentID == ids[1])
+    }
+
+    @Test("The count: the boxes of the order still alive, the copy not counted")
+    func theCount() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        #expect(walk.count == .init(k: 4, n: 7))
+        desk.redaction.selectedRegionIDs = [ids[1]]
+        desk.undoable { _ = desk.redaction.deleteSelected(undoManager: desk.undo) }
+        walk.reconcile()
+        #expect(walk.count == .init(k: 3, n: 6))
+        desk.undo.undo()
+        walk.reconcile()
+        #expect(walk.count == .init(k: 4, n: 7))
+        desk.redaction.duplicateRegion(ids[3], page: 0, undoManager: nil)
+        walk.reconcile()
+        #expect(walk.count == .init(k: 4, n: 7))
+    }
+}

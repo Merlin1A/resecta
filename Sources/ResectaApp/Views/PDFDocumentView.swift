@@ -161,6 +161,11 @@ struct PDFDocumentView: UIViewRepresentable {
             if handled != coordinator.lastHandledCanvasScrollToken {
                 coordinator.lastHandledCanvasScrollToken = handled
                 framedThisPass = true
+                // Published on the next turn, not during this update pass,
+                // once the framing above has returned and the page-change
+                // notices it caused have been delivered.
+                let documentState = documentState
+                Task { @MainActor in documentState.lastConsumedCanvasScrollToken = handled }
             }
         }
 
