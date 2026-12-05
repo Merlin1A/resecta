@@ -1,0 +1,20 @@
+Property: At the accessibility text sizes the search field leads the scrolling part of the top area, above the title, Apply and the pages line; the reach case reaches the field with no swipe in the top area.
+Area: search sheet (accessibility text sizes)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_everyControlReachable
+Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_everyControlReachable, on "does not lead the top area" (the field needs swipes in the top area)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+index 61e0413d3..6167cd9ef 100644
+--- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
++++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+@@ -278,8 +278,8 @@ struct SearchAndRedactSheet: View {
+                 ScrollViewReader { proxy in
+                     ScrollView(.vertical) {
+                         VStack(spacing: 0) {
+-                            searchBar
+                             sheetHeaderChrome(.titleAndApply)
++                            searchBar
+                             topAreaToolbar
+                         }
+                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0.rounded(.up) }

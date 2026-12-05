@@ -1,0 +1,20 @@
+Property: A term chip's remove button keeps the touch-target floor at the largest text size.
+Area: search sheet (term chips)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchChipNameUITests/testLargestSize_removeButtonHittable
+Must go red: ResectaAppUITests/SearchChipNameUITests testLargestSize_removeButtonHittable
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
+index f5107dea3..9ea654727 100644
+--- a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
++++ b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
+@@ -655,8 +655,7 @@ struct SearchToolbarSection: View {
+                     } label: {
+                         Image(systemName: "xmark.circle.fill")
+                             .font(.caption2)
+-                            .frame(minWidth: ResectaTokens.TouchTarget.minimum,
+-                                   minHeight: ResectaTokens.TouchTarget.minimum)
++                            .frame(width: 20, height: 20)
+                             .contentShape(Rectangle())
+                     }
+                     .buttonStyle(.plain)

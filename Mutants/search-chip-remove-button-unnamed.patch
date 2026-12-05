@@ -1,0 +1,18 @@
+Property: A term chip's remove button is read as "Remove <term>".
+Area: search sheet (term chips)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchChipNameUITests/testRemoveButtonSpokenNameIsRemoveTerm
+Must go red: ResectaAppUITests/SearchChipNameUITests testRemoveButtonSpokenNameIsRemoveTerm
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
+index f5107dea3..002d598cb 100644
+--- a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
++++ b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
+@@ -660,7 +660,6 @@ struct SearchToolbarSection: View {
+                             .contentShape(Rectangle())
+                     }
+                     .buttonStyle(.plain)
+-                    .accessibilityLabel(Self.removeTermAccessibilityLabel(term))
+                     .disabled(searchState.isSearching)
+                 }
+                 .padding(.horizontal, ResectaTokens.Spacing.sm)

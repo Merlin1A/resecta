@@ -68,6 +68,7 @@ struct SearchResultsSection: View {
     /// inside the existing show/hide branching of `livePreviewRow`).
     /// Threaded through so future per-button feedback stays guarded.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         // ONE root in every state: the List, with the section's own
@@ -301,12 +302,19 @@ struct SearchResultsSection: View {
                     let pages = searchState.rowsByPage.keys.sorted()
                     ForEach(pages, id: \.self) { page in
                         let pageResults = searchState.rowsByPage[page] ?? []
+                        // One section in every case, its header left
+                        // empty where it is not shown: the rows keep their
+                        // identity when the text size or the detent
+                        // changes, rather than being rebuilt as another
+                        // section.
                         Section {
                             ForEach(pageResults) { result in
                                 resultRow(for: result, showTermLabel: isMultiTerm, showsPageLabel: false)
                             }
                         } header: {
-                            pageHeader(page: page, rowCount: pageResults.count)
+                            if showsPageHeaders {
+                                pageHeader(page: page, rowCount: pageResults.count)
+                            }
                         }
                     }
                 }
@@ -355,6 +363,14 @@ struct SearchResultsSection: View {
             // false affordance whose taps hit the footer. Clip so rows
             // never draw outside the list's own bounds.
             .clipped()
+    }
+
+    /// Whether the page sections show their header. At the largest type
+    /// size on the large detent they do not: the header takes the height
+    /// of a row, and without it two result rows are drawn whole under the
+    /// result chevrons. The medium detent and every smaller size keep it.
+    private var showsPageHeaders: Bool {
+        !(dynamicTypeSize >= .accessibility5 && selectedDetent == .large)
     }
 
     /// A page section's header: one compact line, the page's name as its

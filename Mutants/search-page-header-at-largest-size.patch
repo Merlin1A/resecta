@@ -1,0 +1,19 @@
+Property: At the largest text size on the large detent the page sections are listed without their header, so two result rows are drawn whole under the result chevrons.
+Area: search sheet (largest text size)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_twoResultRowsHittable
+Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_twoResultRowsHittable
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchResultsSection.swift b/Sources/ResectaApp/Views/Search/SearchResultsSection.swift
+index a754ada4e..28d6776a2 100644
+--- a/Sources/ResectaApp/Views/Search/SearchResultsSection.swift
++++ b/Sources/ResectaApp/Views/Search/SearchResultsSection.swift
+@@ -362,7 +362,7 @@ struct SearchResultsSection: View {
+     /// of a row, and without it two result rows are drawn whole under the
+     /// result chevrons. The medium detent and every smaller size keep it.
+     private var showsPageHeaders: Bool {
+-        !(dynamicTypeSize >= .accessibility5 && selectedDetent == .large)
++        true
+     }
+ 
+     /// A page section's header: one compact line, the page's name as its

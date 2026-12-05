@@ -1,0 +1,23 @@
+Property: At the accessibility text sizes Dismiss stands above the scrolling part of the top area, so a slow pull by the grabber settles the sheet at medium and does not close it.
+Area: search sheet (accessibility text sizes)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchLargeTextRowsUITests/testLargestSize_largeDetent_slowPullFromGrabberSettlesAtMedium
+Must go red: ResectaAppUITests/SearchLargeTextRowsUITests testLargestSize_largeDetent_slowPullFromGrabberSettlesAtMedium
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+index 61e0413d3..860a8a5e6 100644
+--- a/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
++++ b/Sources/ResectaApp/Views/SearchAndRedactSheet.swift
+@@ -273,11 +273,10 @@ struct SearchAndRedactSheet: View {
+             // Rounding up only lowers the cap, by under a point.
+             let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
+             VStack(spacing: 0) {
+-                sheetHeaderChrome(.dismiss)
+-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0.rounded(.up) }
+                 ScrollViewReader { proxy in
+                     ScrollView(.vertical) {
+                         VStack(spacing: 0) {
++                            sheetHeaderChrome(.dismiss)
+                             searchBar
+                             sheetHeaderChrome(.titleAndApply)
+                             topAreaToolbar

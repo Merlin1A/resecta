@@ -121,8 +121,10 @@ extension SearchAndRedactSheet {
                 .accessibilityLabel("Cancel search")
             }
 
-            // Prev/Next navigation + position indicator.
-            if showsResultNavCluster {
+            // Prev/Next navigation + position indicator. While the top
+            // area is held to its cap they stand in their own row below it
+            // (`resultNavBelowTopArea`), so they are tapped without a scroll.
+            if showsResultNavCluster && !resultNavBelowTopArea {
                 resultNavigationControls
             }
         }
