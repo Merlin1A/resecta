@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import ImageIO
 import PDFKit
 import Testing
 @testable import RedactionCore
@@ -124,6 +125,8 @@ struct DefaultBandBesideAWordTests {
         let ownLine: PixelPlan.PixelRect
         /// The next word's box, in whole pixels.
         let next: PixelPlan.PixelRect
+        /// The run's page as the producer hands it to the writer.
+        let outputPage: PageOutput
     }
 
     /// "Alpha" found by Search and carried through the record with the page's
@@ -175,7 +178,59 @@ struct DefaultBandBesideAWordTests {
                    next: PixelPlan.PixelRect(minX: Int((bravo.minX * s).rounded(.down)),
                                              minY: Int((bravo.minY * s).rounded(.down)),
                                              maxX: Int((bravo.maxX * s).rounded(.up)),
-                                             maxY: Int((bravo.maxY * s).rounded(.up))))
+                                             maxY: Int((bravo.maxY * s).rounded(.up))),
+                   outputPage: result.pageOutput)
+    }
+
+    /// The run's page as the exported file holds it: written through the real
+    /// writer, which encodes the page image as JPEG, and the one image the
+    /// file's page embeds, decoded.
+    static func written(_ page: PageOutput) async throws -> Pixels {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("default-band-written-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = PDFStreamReconstructor(tempURL: url)
+        try await writer.begin(firstPageSize: page.size)
+        try await writer.appendPage(page)
+        await writer.finalize()
+        let provider = try #require(CGDataProvider(data: try Data(contentsOf: url) as CFData))
+        let file = try #require(CGPDFDocument(provider))
+        try #require(file.numberOfPages == 1)
+        let dictionary = try #require(file.page(at: 1)?.dictionary)
+        var resources: CGPDFDictionaryRef?
+        var objects: CGPDFDictionaryRef?
+        try #require(CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources))
+        try #require(CGPDFDictionaryGetDictionary(try #require(resources), "XObject", &objects))
+        var images: [Data] = []
+        CGPDFDictionaryApplyBlock(try #require(objects), { _, value, _ in
+            var stream: CGPDFStreamRef?
+            var format = CGPDFDataFormat.raw
+            if CGPDFObjectGetValue(value, .stream, &stream), let stream,
+               let data = CGPDFStreamCopyData(stream, &format), format == .jpegEncoded {
+                images.append(data as Data)
+            }
+            return true
+        }, nil)
+        try #require(images.count == 1, "the page embeds one image")
+        let source = try #require(CGImageSourceCreateWithData(images[0] as CFData, nil))
+        return Pixels(try #require(CGImageSourceCreateImageAtIndex(source, 0, nil)))
+    }
+
+    /// The pixels of `rect` whose ink or paper the written file does not keep:
+    /// clearly ink on the bare page (darker than 64) that reads as paper in the
+    /// written file (128 or lighter), or clearly paper (lighter than 192) that
+    /// reads as ink (darker than 128). The writer's JPEG, at its quality of
+    /// 0.92, moves these pages' pixels by at most 7 levels (measured), well
+    /// inside both limits. Even at the encoder's lowest quality the next
+    /// word's and the descenders' clear ink reads at 119 or darker and their
+    /// paper at 128 or lighter (measured), so the quality setting
+    /// alone does not break the pair.
+    static func strayed(_ rect: PixelPlan.PixelRect, _ written: Pixels, _ bare: Pixels) -> Int {
+        bare.points(rect).filter { x, y in
+            let o = bare.offset(x, y)
+            let w = written.bytes[o], b = bare.bytes[o]
+            return (b < 64 && w >= 128) || (b > 192 && w < 128)
+        }.count
     }
 
     @Test("Kept: a Search box before a wide gap, the setting off: the band is kept along the gap, and the next word's ink is all in the output")
@@ -212,5 +267,42 @@ struct DefaultBandBesideAWordTests {
         #expect(run.withdrawn == [0], "the band is withdrawn")
         #expect(run.reported.maxX == run.margin.maxX, "the box is filled with its line margin")
         #expect(Self.differing(slot, run.output, run.clean) == 0, "the descenders' ink is all in the output")
+    }
+
+    // The same two cases in the exported file: the run's page written through
+    // the real writer and its embedded image read back, so a change the
+    // writer's image encoding makes to the next word or the descenders shows.
+
+    @Test("Kept, in the written file: with the band taken along the gap, where the bare page has the next word's ink or paper, the exported file's page image has it too")
+    func keptBandLeavesTheNextWordsInkInTheWrittenFile() async throws {
+        let run = try await Self.run(Self.line + Self.column)
+        try #require(run.box.defaultWidth == .taken)
+        try #require(run.band.maxX > run.margin.maxX + Self.dpi / 2, "the band reaches along the gap")
+        try #require(Self.inked(run.next, run.clean) > 0, "the next word has ink")
+        let written = try await Self.written(run.outputPage)
+        try #require(written.width == run.clean.width && written.height == run.clean.height,
+                     "the file's page image is the producer's size")
+        #expect(Self.strayed(run.next, written, run.clean) == 0,
+                "the next word's ink and paper are in the written file as the bare page has them")
+    }
+
+    @Test("Withdrawn, in the written file: where the bare page has the line above's descenders and the paper around them in the band's paint, the exported file's page image has them too")
+    func descendersInTheBandsPaintStayInTheWrittenFile() async throws {
+        let run = try await Self.run(Self.above + Self.line + Self.column)
+        try #require(run.box.defaultWidth == .taken)
+        let slot = PixelPlan.PixelRect(minX: run.margin.maxX, minY: run.band.minY,
+                                       maxX: run.band.maxX, maxY: run.band.maxY)
+        let lineRows = PixelPlan.PixelRect(minX: run.margin.maxX, minY: run.band.minY,
+                                           maxX: run.band.maxX, maxY: run.ownLine.maxY)
+        let aboveLine = PixelPlan.PixelRect(minX: run.margin.maxX, minY: run.ownLine.maxY,
+                                            maxX: run.band.maxX, maxY: run.band.maxY)
+        try #require(Self.marked(lineRows, run.clean) == 0, "no ink in the rows the box's own line takes")
+        try #require(Self.inked(aboveLine, run.clean) > 0,
+                     "the descenders reach into the band's paint above those rows")
+        let written = try await Self.written(run.outputPage)
+        try #require(written.width == run.clean.width && written.height == run.clean.height,
+                     "the file's page image is the producer's size")
+        #expect(Self.strayed(slot, written, run.clean) == 0,
+                "the descenders' ink and the paper around them are in the written file as the bare page has them")
     }
 }
