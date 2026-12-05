@@ -5,22 +5,21 @@ Must go red: ResectaAppTests/BoxWalkCardLayoutTests countIsALineUnderTheRow(); R
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
-index 9eaaa1497..7c8f855df 100644
 --- a/Sources/ResectaApp/Views/BoxWalkCard.swift
 +++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
-@@ -40,6 +40,7 @@ struct BoxWalkCard: View {
+@@ -50,6 +50,7 @@
  
      var body: some View {
          VStack(spacing: Self.countLineGap) {
 +            HStack(spacing: ResectaTokens.Spacing.xs) {
              BoxWalkCardRow(
-                 back: { step(.back) }, forward: { step(.forward) }, done: { session.end(.done) })
-             if Self.showsCountLine(at: dynamicTypeSize) {
-@@ -53,6 +54,7 @@ struct BoxWalkCard: View {
+                 back: { step(.back) }, forward: { step(.forward) }, done: { session.end(.done) },
+                 delete: onDelete,
+@@ -65,6 +66,7 @@
                      .accessibilityLabel(Self.spokenLine(session.count, page: shownPage))
                      .accessibilityIdentifier("boxWalkCounter")
-             }
+                     .accessibilitySortPriority(BoxWalkCardRow.SortPriority.counter)
 +            }
+             }
          }
          .padding(.top, CompactFloatDetent.grabberInset)
-         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

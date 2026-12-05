@@ -1,0 +1,18 @@
+Property: Following the selection moves only the walk's index: no page write, no selection write, no scroll request.
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests theWalkFollowsATap()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -138,7 +138,7 @@
+         // the walk is not in the order and is not followed.
+         if selection.count == 1, let picked = selection.first, picked != current, alive(picked),
+            let at = order.firstIndex(of: picked) {
+-            index = at
++            frame(at)
+         }
+         let page = document.currentPageIndex
+         // The prune: a page change empties the selection of boxes on other

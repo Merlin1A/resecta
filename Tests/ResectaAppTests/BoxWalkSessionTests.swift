@@ -340,8 +340,8 @@ struct BoxWalkSessionTests {
         #expect(last.redaction.boxWalk == nil)
     }
 
-    @Test("An Undo's page jump to a restored box leaves the walk on its own box")
-    func anUndoOnAnotherPageKeepsTheWalk() throws {
+    @Test("An Undo on another page: the walk follows the restored box, and the next arrow steps on from it")
+    func anUndoOnAnotherPageIsFollowed() throws {
         let desk = Desk()
         desk.box(page: 0, top: 0.2)
         let restored = desk.box(page: 1, top: 0.2)
@@ -352,14 +352,21 @@ struct BoxWalkSessionTests {
         desk.undoable { _ = desk.redaction.deleteSelected(undoManager: desk.undo) }
         walk.reconcile()
         #expect(walk.currentID == after)
-        // The Undo, and the editor showing the page it touched.
+        // The Undo through the real undo manager, then, as the views would,
+        // the page it touched shown and the selection kept to that page.
+        let undoBefore = desk.redaction.lastUndoRedo
         desk.undo.undo()
+        #expect(desk.redaction.lastUndoRedo != undoBefore, "the Undo is seen as one")
         desk.document.currentPageIndex = 1
-        #expect(desk.redaction.selectedRegionIDs.contains(restored))
+        desk.redaction.selectedRegionIDs = desk.redaction.selectedRegionIDs
+            .filter { desk.redaction.pageIndex(for: $0) == 1 }
+        #expect(desk.redaction.selectedRegionIDs == [restored])
         walk.reconcile()
-        #expect(walk.currentID == after, "the walk keeps its own box")
+        #expect(walk.currentID == restored, "the walk follows the restored box")
+        Self.expectNamesTheSelectedBox(walk, desk.redaction)
         walk.step(.forward)
-        #expect(walk.currentID == next, "the next arrow steps from it")
+        #expect(walk.currentID == after, "the next arrow steps on from it")
+        _ = next
     }
 
     @Test("A Duplicate mid-walk: the copy selected, the walk lives, the next arrow steps from the current box")
@@ -385,16 +392,174 @@ struct BoxWalkSessionTests {
         desk.redaction.selectedRegionIDs = [ids[3]]
         let walk = try desk.start()
         #expect(walk.count == .init(k: 4, n: 7))
-        desk.redaction.selectedRegionIDs = [ids[1]]
-        desk.undoable { _ = desk.redaction.deleteSelected(undoManager: desk.undo) }
+        // The long-press menu's Delete of a box not selected: by its id.
+        desk.undoable { desk.redaction.removeRegion(ids[1], page: 0, undoManager: desk.undo) }
         walk.reconcile()
         #expect(walk.count == .init(k: 3, n: 6))
         desk.undo.undo()
         walk.reconcile()
+        // The Undo selects nothing: the box was not selected when it was deleted.
         #expect(walk.count == .init(k: 4, n: 7))
         desk.redaction.duplicateRegion(ids[3], page: 0, undoManager: nil)
         walk.reconcile()
+        #expect(walk.count == .init(k: 4, n: 7), "the copy is not counted")
+    }
+
+    // MARK: - Following the selection, and the card's Delete
+
+    /// The invariant: after any reconcile, exactly one box selected that is
+    /// in the walk's order is the walk's current box.
+    static func expectNamesTheSelectedBox(
+        _ session: BoxWalkSession, _ redaction: RedactionState,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard redaction.selectedRegionIDs.count == 1, let only = redaction.selectedRegionIDs.first,
+              session.order.contains(only) else { return }
+        #expect(session.currentID == only, "the card names the selected box", sourceLocation: sourceLocation)
+    }
+
+    /// The card's Delete: the editor's one delete door, with the notice for one.
+    static func cardDelete(_ desk: Desk, _ toasts: ToastQueueManager) {
+        desk.undoable {
+            _ = RegionDeleteRule.deleteSelection(
+                redactionState: desk.redaction, undoManager: desk.undo, toastManager: toasts, noticeForOne: true)
+        }
+    }
+
+    @Test("A tap on another box of the walk: the walk follows it, and writes no page and no request")
+    func theWalkFollowsATap() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        let page = desk.document.currentPageIndex
+        let token = desk.document.pendingCanvasScrollTarget?.token
+        desk.redaction.selectedRegionIDs = [ids[5]]
+        walk.reconcile()
+        #expect(walk.currentID == ids[5])
+        #expect(walk.count == .init(k: 6, n: 7))
+        #expect(desk.document.currentPageIndex == page)
+        #expect(desk.document.pendingCanvasScrollTarget?.token == token, "no scroll request")
+        Self.expectNamesTheSelectedBox(walk, desk.redaction)
+    }
+
+    @Test("Not followed: a copy made during the walk, several selected, nothing selected")
+    func whatTheWalkDoesNotFollow() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        desk.redaction.duplicateRegion(ids[3], page: 0, undoManager: nil)
+        let copy = try #require(desk.redaction.selectedRegionIDs.first)
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs == [copy])
+        #expect(walk.currentID == ids[3], "a copy is not in the order")
+        desk.redaction.selectedRegionIDs = Set(ids)
+        walk.reconcile()
+        #expect(walk.currentID == ids[3], "seven selected")
+        desk.redaction.selectedRegionIDs = []
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs.isEmpty)
+        #expect(walk.currentID == ids[3], "nothing selected")
+        #expect(walk.endReason == nil)
+    }
+
+    @Test("The prune after a follow: nothing while the neighbour is shown; the followed box selected again on its page")
+    func thePruneAfterAFollow() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        desk.redaction.selectedRegionIDs = [ids[5]]
+        walk.reconcile()
+        desk.redaction.selectedRegionIDs = []
+        desk.document.currentPageIndex = 1
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs.isEmpty)
+        #expect(walk.currentID == ids[5])
+        desk.document.currentPageIndex = 0
+        walk.reconcile()
+        #expect(desk.redaction.selectedRegionIDs == [ids[5]])
+        Self.expectNamesTheSelectedBox(walk, desk.redaction)
+    }
+
+    @Test("The card's Delete: the next box framed and selected, the notice with Undo for one box; the last ends the walk")
+    func theCardsDelete() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        let toasts = ToastQueueManager()
+        Self.cardDelete(desk, toasts)
+        walk.reconcile()
+        #expect(walk.currentID == ids[4])
+        #expect(desk.redaction.selectedRegionIDs == [ids[4]])
+        #expect(desk.document.pendingCanvasScrollTarget?.normalizedRect == desk.stored(ids[4]))
+        #expect(walk.count == .init(k: 4, n: 6))
+        let toast = try #require(toasts.activeToasts.first)
+        #expect(toast.message == RegionDeleteRule.deletedMessage(count: 1))
+        #expect(toast.actionLabel == "Undo")
+        Self.expectNamesTheSelectedBox(walk, desk.redaction)
+
+        let last = Desk()
+        last.box(page: 2, top: 0.4)
+        let ending = try last.start()
+        let lastToasts = ToastQueueManager()
+        Self.cardDelete(last, lastToasts)
+        ending.reconcile()
+        #expect(ending.endReason == .noBoxLeft)
+        #expect(lastToasts.activeToasts.count == 1, "the notice for the last box too")
+    }
+
+    @Test("The card's Delete with a copy selected: the copy goes, the walk stays on its own box")
+    func theCardsDeleteOfACopy() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        desk.redaction.duplicateRegion(ids[3], page: 0, undoManager: nil)
+        let copy = try #require(desk.redaction.selectedRegionIDs.first)
+        Self.cardDelete(desk, ToastQueueManager())
+        walk.reconcile()
+        #expect(desk.redaction.pageIndex(for: copy) == nil)
+        #expect(walk.currentID == ids[3])
+        #expect(walk.endReason == nil)
+        #expect(desk.redaction.selectedRegionIDs.isEmpty)
         #expect(walk.count == .init(k: 4, n: 7))
+    }
+
+    @Test("The card's Delete is live with exactly one box selected")
+    func deleteIsLiveForOne() {
+        #expect(!BoxWalkCard.deleteEnabled(selectedCount: 0))
+        #expect(BoxWalkCard.deleteEnabled(selectedCount: 1))
+        #expect(!BoxWalkCard.deleteEnabled(selectedCount: 2))
+        #expect(!BoxWalkCard.deleteEnabled(selectedCount: 500))
+    }
+
+    @Test("The card's Delete, then Undo: the box back in its place beside the next, two selected, Delete dimmed")
+    func theCardsDeleteUndone() throws {
+        let desk = Desk()
+        let ids = desk.column(7)
+        desk.redaction.selectedRegionIDs = [ids[3]]
+        let walk = try desk.start()
+        Self.cardDelete(desk, ToastQueueManager())
+        walk.reconcile()
+        desk.undo.undo()
+        walk.reconcile()
+        #expect(desk.redaction.pageIndex(for: ids[3]) == 0)
+        #expect(desk.redaction.selectedRegionIDs == [ids[3], ids[4]])
+        #expect(walk.currentID == ids[4])
+        #expect(walk.count == .init(k: 5, n: 7))
+        #expect(!BoxWalkCard.deleteEnabled(selectedCount: desk.redaction.selectedRegionIDs.count))
+        Self.expectNamesTheSelectedBox(walk, desk.redaction)
+    }
+
+    @Test("The walk's line is spoken on a move it did not speak for")
+    func speaksOnMove() {
+        let a = UUID(), b = UUID()
+        #expect(!BoxWalkCard.speaksOnMove(newID: a, lastSpoken: a))
+        #expect(BoxWalkCard.speaksOnMove(newID: b, lastSpoken: a))
+        #expect(!BoxWalkCard.speaksOnMove(newID: nil, lastSpoken: a))
     }
 
     // MARK: - The sheet slot

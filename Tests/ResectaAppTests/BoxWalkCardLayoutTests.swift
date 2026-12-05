@@ -99,7 +99,7 @@ struct BoxWalkCardLayoutTests {
 
     @Test("The row is never under the Search card's row floor, at the default size and at AX3")
     func rowKeepsItsFloor() {
-        let row = BoxWalkCardRow(back: {}, forward: {}, done: {})
+        let row = BoxWalkCardRow(back: {}, forward: {}, done: {}, delete: {}, deleteEnabled: true)
         for type in [DynamicTypeSize.large, .accessibility3] {
             #expect(Self.height(row, type) >= ResectaTokens.TouchTarget.minimum, "\(type)")
         }
@@ -166,5 +166,46 @@ struct BoxWalkCardLayoutTests {
         let count = BoxWalkSession.Count(k: 3, n: 17)
         #expect(BoxWalkCard.countLine(count, page: 1) == "Box 3 of 17 \u{00B7} Page 1")
         #expect(BoxWalkCard.spokenLine(count, page: 2) == "Box 3 of 17, page 2")
+    }
+
+    // MARK: - Delete on the card; the bar steps aside
+
+    static let caption = "Sources/ResectaApp/Views/DocumentEditorView+Caption.swift"
+
+    @Test("The row with Delete fits the 6.3-inch phone at the default size, XXXL, AX3 and AX5; Delete is a symbol from the first accessibility size")
+    func rowWithDeleteFits() throws {
+        let row = BoxWalkCardRow(back: {}, forward: {}, done: {}, delete: {}, deleteEnabled: true).fixedSize()
+        for type in [DynamicTypeSize.large, .xxxLarge, .accessibility3, .accessibility5] {
+            let width = UIHostingController(rootView: row.environment(\.dynamicTypeSize, type))
+                .sizeThatFits(in: CGSize(width: 4_000, height: 4_000)).width
+            #expect(width <= 393, "\(type): \(width)")
+        }
+        #expect(!DocumentEditorView.selectionBarUsesSymbols(.xxxLarge))
+        #expect(DocumentEditorView.selectionBarUsesSymbols(.accessibility1))
+        let button = try Self.span(Self.card, from: "private var deleteButton: some View", to: "struct DeleteButtonTraits")
+        #expect(MessageHostTests.count(button, ["Bar.selectionBarUsesSymbols(dynamicTypeSize)"]) == 1)
+        // Read as the drawn symbol and the drawn word: each name is also
+        // the start of its colour's name, which the button reads too.
+        #expect(MessageHostTests.count(button, ["Image(systemName: Bar.selectionBarDeleteSymbol)"]) == 1)
+        #expect(MessageHostTests.count(button, ["Text(Bar.selectionBarDeleteWord)"]) == 1)
+    }
+
+    @Test("The slot is told the layout's one value, and the caption reads no walk and no detent of its own")
+    func captionReadsTheLayoutsValue() throws {
+        let lines = try MessageHostTests.codeLines(Self.caption)
+        #expect(MessageHostTests.count(lines, ["selectionBarStepsAside: parkedChromeLayout.stepsAsideForWalk"]) == 1)
+        #expect(MessageHostTests.count(lines, ["walkLive"]) == 0)
+        #expect(lines.filter { $0.lowercased().contains("detent") }.isEmpty)
+    }
+
+    @Test("The card's Delete calls the closure it is given; the editor gives the delete door with the notice for one")
+    func deleteGoesThroughTheDoor() throws {
+        let button = try Self.span(Self.card, from: "private var deleteButton: some View", to: "struct DeleteButtonTraits")
+        #expect(MessageHostTests.count(button, ["delete()"]) == 2, "both forms")
+        #expect(MessageHostTests.count(button, ["deleteSelection", "redactionState", "boxWalk"]) == 0)
+        let card = try MessageHostTests.codeLines(Self.card)
+        #expect(MessageHostTests.count(card, ["delete: onDelete,"]) == 1)
+        let editor = try MessageHostTests.codeLines(Self.editor)
+        #expect(MessageHostTests.count(editor, ["onDelete: { editorToolbar.deleteSelection(noticeForOne: true) }"]) == 1)
     }
 }

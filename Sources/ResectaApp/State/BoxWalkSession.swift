@@ -111,7 +111,8 @@ import Observation
     }
 
     /// Reads what changed since the last step or reconcile: the phase, a
-    /// deleted current box, and the canvas's page-change prune.
+    /// deleted current box, the selection (the walk follows it), and the
+    /// canvas's page-change prune.
     func reconcile() {
         guard endReason == nil else { return }
         guard let redaction, let document else { return }
@@ -130,6 +131,15 @@ import Observation
             return
         }
         let selection = redaction.selectedRegionIDs
+        // The walk follows the selection: exactly one box selected, alive and
+        // in the order, and not the current box, becomes the current box,
+        // whichever way it came to be selected (a tap, an Undo). Only the
+        // index moves: no page, selection or scroll write. A box made during
+        // the walk is not in the order and is not followed.
+        if selection.count == 1, let picked = selection.first, picked != current, alive(picked),
+           let at = order.firstIndex(of: picked) {
+            index = at
+        }
         let page = document.currentPageIndex
         // The prune: a page change empties the selection of boxes on other
         // pages. When the page shown comes back to the box's page, the box is

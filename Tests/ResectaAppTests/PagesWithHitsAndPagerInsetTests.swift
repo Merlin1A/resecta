@@ -84,6 +84,28 @@ struct ParkedChromeLayoutTests {
         return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
     }
 
+    @Test("The chrome steps aside for a walk only when the sheet is parked at the compact float with a walk live, on every size class")
+    func stepsAsideForAWalk() {
+        for size in [UserInterfaceSizeClass.compact, .regular] {
+            for sheet in [false, true] {
+                for detent in [PresentationDetent.compactFloat, .medium] {
+                    for walk in [false, true] {
+                        let value = layout(sheet: sheet, detent: detent, walk: walk, size: size)
+                        let expected = sheet && detent == .compactFloat && walk
+                        let label = "size \(String(describing: size)) sheet \(sheet) detent \(detent) walk \(walk)"
+                        #expect(value.stepsAsideForWalk == expected, "\(label)")
+                        #expect(value.showsPageBar == (size == .compact && !value.stepsAsideForWalk), "\(label)")
+                    }
+                }
+            }
+        }
+        // The bar not eligible: no page bar, and the value as before.
+        let noPage = layout(pages: 0)
+        #expect(!noPage.showsPageBar)
+        #expect(noPage.stepsAsideForWalk)
+        #expect(!layout(walk: false, pages: 0).stepsAsideForWalk)
+    }
+
     @Test("The page bar mounts only at compact width, with a page open, in the editing phase")
     func pageBarEligibility() {
         #expect(layout(sheet: false, walk: false).showsPageBar)

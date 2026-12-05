@@ -5,21 +5,20 @@ Must go red: ResectaAppTests/BoxWalkCardLayoutTests arrowsCarryTheShortcuts()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
-index 9eaaa1497..83a75b662 100644
 --- a/Sources/ResectaApp/Views/BoxWalkCard.swift
 +++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
-@@ -122,7 +122,6 @@ struct BoxWalkCardRow: View {
-                 .buttonStyle(.circularIcon)
+@@ -179,7 +179,6 @@
                  .accessibilityLabel("Previous box")
                  .accessibilityIdentifier("boxWalkPrevious")
+                 .accessibilitySortPriority(SortPriority.back)
 -                .keyboardShortcut("g", modifiers: [.command, .shift])
                  Button {
                      forward()
                  } label: {
-@@ -133,7 +132,6 @@ struct BoxWalkCardRow: View {
-                 .buttonStyle(.circularIcon)
+@@ -191,7 +190,6 @@
                  .accessibilityLabel("Next box")
                  .accessibilityIdentifier("boxWalkNext")
+                 .accessibilitySortPriority(SortPriority.forward)
 -                .keyboardShortcut("g", modifiers: .command)
              }
              Spacer(minLength: ResectaTokens.Spacing.sm)

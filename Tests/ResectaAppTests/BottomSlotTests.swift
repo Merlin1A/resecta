@@ -34,7 +34,8 @@ struct BottomSlotTests {
             firstTimeLineDue: askers.contains(.firstTimeLine),
             selectedCount: askers.contains(.selection) ? 2 : 0,
             addToSelection: askers.contains(.addToSelection),
-            activeTool: askers.contains(.drawingCaption) ? .rectangle : nil
+            activeTool: askers.contains(.drawingCaption) ? .rectangle : nil,
+            selectionBarStepsAside: false
         )
     }
 
@@ -106,7 +107,7 @@ struct BottomSlotTests {
             DocumentEditorView.bottomSlotOccupant(
                 phaseKind: .editing, messageShowing: false, selectionNewerThanMessage: false,
                 firstTimeLineDue: false, selectedCount: count, addToSelection: adding,
-                activeTool: tool)
+                activeTool: tool, selectionBarStepsAside: false)
         }
         #expect(plain(0) == nil)
         #expect(plain(1) == .selection(adding: false))
@@ -125,6 +126,28 @@ struct BottomSlotTests {
             "Sources/ResectaApp/Views/DocumentEditorView+Caption.swift"), encoding: .utf8)
         #expect(source.contains("selectedCount: redactionState.selectedRegionIDs.count,"))
         #expect(source.contains("case .selection(adding: false): SelectionBar(toolbar: editorToolbar)"))
+    }
+
+    @Test("While a walk is live on the small card, the bar steps aside and its place in the slot stays empty")
+    func selectionBarStepsAsideDuringAWalk() {
+        func walking(_ count: Int, tool: DocumentEditorView.DrawingTool? = nil, adding: Bool = false,
+                     message: Bool = false, selectionNewer: Bool = false) -> BottomSlotOccupant? {
+            DocumentEditorView.bottomSlotOccupant(
+                phaseKind: .editing, messageShowing: message, selectionNewerThanMessage: selectionNewer,
+                firstTimeLineDue: false, selectedCount: count, addToSelection: adding,
+                activeTool: tool, selectionBarStepsAside: true)
+        }
+        // One selected: the bar is not drawn.
+        #expect(walking(1) == nil)
+        // Add to Selection's capsule is not the bar, and keeps the slot.
+        #expect(walking(1, adding: true) == .selection(adding: true))
+        // The selection still holds its place: no fall-through to the drawing caption.
+        #expect(walking(1, tool: .rectangle) == nil)
+        // With nothing selected, the drawing caption as today.
+        #expect(walking(0, tool: .rectangle) == .drawingCaption)
+        #expect(walking(0) == nil)
+        // A stepped-aside selection takes the slot from no message.
+        #expect(walking(1, message: true, selectionNewer: true) == .message)
     }
 
     @Test("The bottom slot holds no widened-box notice")

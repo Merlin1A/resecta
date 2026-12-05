@@ -6,7 +6,9 @@ import XCTest
 /// it and Settings never presents over it; Done and a swipe down end it and
 /// bring the page bar back; each step frames its box in the visible canvas;
 /// a message raised in the walk is drawn above the card and outlives Done;
-/// and the count is one line under the row.
+/// the count is one line under the row; the selection bar steps aside while
+/// the card is up; the card's Delete removes the box with a notice and Undo;
+/// and the walk follows a tapped box.
 ///
 /// nonisolated: an XCUITest drives a separate process and touches no
 /// @MainActor state.
@@ -37,6 +39,8 @@ nonisolated final class BoxWalkUITests: XCTestCase {
     private var card: XCUIElement { element("boxWalkCard") }
     private var counter: XCUIElement { element("boxWalkCounter") }
     private var pageBar: XCUIElement { element("pageNav") }
+    private var selectionBar: XCUIElement { element("selectionBar") }
+    private var delete: XCUIElement { app.buttons["boxWalkDelete"] }
 
     private func launchWalking() {
         app.launch()
@@ -46,6 +50,12 @@ nonisolated final class BoxWalkUITests: XCTestCase {
 
     private func waitForLabel(_ element: XCUIElement, _ label: String, timeout: TimeInterval = 10) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    private func waitEnabled(_ element: XCUIElement, _ enabled: Bool, timeout: TimeInterval = 10) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isEnabled == %@", NSNumber(value: enabled)), object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
@@ -172,7 +182,9 @@ nonisolated final class BoxWalkUITests: XCTestCase {
             XCTAssertLessThanOrEqual(abs(framed.frame.midX - band.midX), 12, "\(step): off centre across.", file: file, line: line)
             XCTAssertLessThanOrEqual(abs(framed.frame.midY - band.midY), 12, "\(step): off centre down.", file: file, line: line)
         }
-        XCTAssertTrue(element("selectionBar").waitForExistence(timeout: 5), "\(step): the box is not selected.",
+        // The selection bar steps aside during the walk: the card's Delete is
+        // live exactly when one box is selected.
+        XCTAssertTrue(waitEnabled(delete, true, timeout: 5), "\(step): the box is not selected.",
                       file: file, line: line)
     }
 
@@ -241,5 +253,70 @@ nonisolated final class BoxWalkUITests: XCTestCase {
         XCTAssertLessThanOrEqual(counter.frame.maxY, card.frame.maxY, "The line at \(counter.frame) leaves the card at \(card.frame).")
         XCTAssertLessThanOrEqual(abs(counter.frame.midX - card.frame.midX), 0.5, "The line is not centred across the card.")
         attachScreenshot(named: "box-walk-card-at-rest")
+    }
+
+    // MARK: - Delete on the card; the bar steps aside; the walk follows
+
+    func testTheSelectionBarStepsAsideDuringTheWalk() {
+        launchWalking()
+        XCTAssertTrue(waitEnabled(delete, true), "The card's Delete is not live with the first box selected.")
+        XCTAssertFalse(selectionBar.exists, "The selection bar must step aside at the first box.")
+        step("boxWalkNext", times: 2)
+        XCTAssertTrue(waitForLabel(counter, "Box 3 of 12, page 1"))
+        XCTAssertTrue(waitEnabled(delete, true), "The card's Delete is not live at the third box.")
+        XCTAssertFalse(selectionBar.exists, "The selection bar must step aside at the third box.")
+    }
+
+    func testTheCardsDeleteRemovesTheBoxWithANoticeAndUndo() {
+        launchWalking()
+        step("boxWalkNext", times: 2)
+        XCTAssertTrue(waitForLabel(counter, "Box 3 of 12, page 1"))
+        XCTAssertTrue(waitEnabled(delete, true))
+        delete.tap()
+        XCTAssertTrue(waitForLabel(counter, "Box 3 of 11, page 1"), "Delete did not move on to the next box: \(counter.label)")
+        XCTAssertTrue(waitEnabled(delete, true), "The next box is not selected after Delete.")
+        let notice = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Deleted 1 box.'")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 5), "Delete on the card must show the notice for one box.")
+        XCTAssertTrue(app.buttons["Undo action"].firstMatch.waitForExistence(timeout: 5), "The notice must offer Undo.")
+        attachScreenshot(named: "box-walk-delete-notice")
+        app.buttons["undoButton"].firstMatch.tap()
+        XCTAssertTrue(waitForLabel(counter, "Box 4 of 12, page 1"), "After Undo the walk is not on its box: \(counter.label)")
+        XCTAssertTrue(waitEnabled(delete, false), "Two boxes are selected after Undo: Delete must be dimmed.")
+    }
+
+    func testTheWalkFollowsATappedBox() {
+        launchWalking()
+        // The pinch is made on the canvas: a pinch out made on the window
+        // does not reach the canvas's zoom.
+        let canvas = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Document editor'")).firstMatch
+        canvas.pinch(withScale: 0.5, velocity: -1)
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { [weak self] _, _ in self?.box(5) != nil }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 10), .completed, "Box 5 is not on the screen.")
+        guard let fifth = box(5) else { return }
+        fifth.tap()
+        XCTAssertTrue(waitForLabel(counter, "Box 5 of 12, page 1"), "The walk did not follow the tap: \(counter.label)")
+        step("boxWalkNext", times: 1)
+        XCTAssertTrue(waitForLabel(counter, "Box 6 of 12, page 1"), "The next arrow did not step on from it: \(counter.label)")
+        assertFramed(6, centred: false, "the box after the followed one")
+    }
+
+    func testAfterDoneTheSelectionBarAndItsSilentDeleteReturn() {
+        launchWalking()
+        app.buttons["boxWalkDone"].tap()
+        waitGone(card, "Done must end the walk.")
+        // The card is gone, so the box is found on its own, not inside the band.
+        let first = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Redaction box 1")).allElementsBoundByIndex
+            .first { $0.isHittable }
+        guard let first else { return XCTFail("Box 1 is not on the screen.") }
+        first.tap()
+        XCTAssertTrue(selectionBar.waitForExistence(timeout: 5), "The selection bar must return outside a walk.")
+        let barDelete = app.buttons["selectionBarDelete"].firstMatch
+        XCTAssertTrue(barDelete.exists, "The bar has no Delete.")
+        barDelete.tap()
+        let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Deleted'")).firstMatch
+        XCTAssertFalse(notice.waitForExistence(timeout: 3), "The bar's Delete of one box must post no notice.")
     }
 }

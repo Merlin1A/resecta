@@ -472,9 +472,10 @@ struct DocumentEditorToolbar {
 
     /// The … menu's Delete and ⌘⌫: the one delete rule (its notice for
     /// several), then Add to Selection ends through the one reset.
-    func deleteSelection() {
+    func deleteSelection(noticeForOne: Bool = false) {
         let outcome = RegionDeleteRule.deleteSelection(
-            redactionState: redactionState, undoManager: undoManager, toastManager: coordinator.toastManager)
+            redactionState: redactionState, undoManager: undoManager, toastManager: coordinator.toastManager,
+            noticeForOne: noticeForOne)
         if outcome.endsAddToSelection { resetCanvasTools() }
     }
 
