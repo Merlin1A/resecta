@@ -306,6 +306,7 @@ struct DocumentEditorToolbar {
     @ViewBuilder
     private func overflowRow(_ control: EditorToolbarLayout.Control) -> some View {
         switch control {
+        case .reviewBoxes: reviewBoxesButton
         case .selectRegions: selectionMenu
         case .addToSelection: selectMoreToggle
         case .delete: deleteButton
@@ -331,6 +332,17 @@ struct DocumentEditorToolbar {
     }
 
     // MARK: - Toolbar Components
+
+    /// The … menu's first row: starts the walk through every box. Always
+    /// shown, so the rows below it never move; dimmed while a walk may not
+    /// start.
+    private var reviewBoxesButton: some View {
+        Button(PageNavigationBar.reviewBoxesLabel, systemImage: "chevron.right.2") {
+            BoxWalkSession.start(redaction: redactionState, document: documentState)
+        }
+        .disabled(!BoxWalkSession.mayStart(redaction: redactionState, document: documentState))
+        .accessibilityIdentifier("reviewBoxesMenuItem")
+    }
 
     /// Mark Whole Page in the overflow: the page bar's own toggle on the
     /// page in view. It shows for every page count; the page bar's

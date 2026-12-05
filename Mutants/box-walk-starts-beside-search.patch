@@ -5,14 +5,14 @@ Must go red: ResectaAppTests/BoxWalkSessionTests startIsRefused()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
-index 2210c2587..3ee8760d8 100644
 --- a/Sources/ResectaApp/State/BoxWalkSession.swift
 +++ b/Sources/ResectaApp/State/BoxWalkSession.swift
-@@ -75,7 +75,6 @@ import Observation
-     @discardableResult
-     static func start(redaction: RedactionState, document: DocumentState) -> BoxWalkSession? {
-         guard document.runChromePhaseKind == .editing,
--              redaction.activeSearch == nil,
-               redaction.boxWalk == nil else { return nil }
-         let boxes = BoxWalk.boxes(redaction.regions)
-         let order = BoxWalk.order(boxes)
+@@ -82,7 +82,7 @@
+ 
+     /// `mayStart`, read from the editor's state.
+     static func mayStart(redaction: RedactionState, document: DocumentState) -> Bool {
+-        mayStart(phaseKind: document.runChromePhaseKind, searchActive: redaction.activeSearch != nil,
++        mayStart(phaseKind: document.runChromePhaseKind, searchActive: false,
+                  walkLive: redaction.boxWalk != nil, boxCount: BoxWalk.boxes(redaction.regions).count)
+     }
+ 

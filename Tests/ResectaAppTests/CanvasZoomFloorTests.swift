@@ -219,6 +219,88 @@ struct CanvasZoomFloorTests {
     }
 
 
+    // MARK: - The walk's Done: the page at fit
+
+    /// Frame case 1's box on page 2 with `zoom`; inside the re-assert's
+    /// window consume a `.fit` target for page 1 through the canvas's own
+    /// consumer; then grow the canvas by 100 pt and lay out once.
+    private func fitHoldsAfterFraming(
+        _ zoom: DocumentState.CanvasZoomIntent, pageSizes: [CGSize], size: CGSize, _ row: String
+    ) throws {
+        let (view, window) = makeView(pageSizes: pageSizes, size: size)
+        let document = try #require(view.document)
+        let first = try #require(document.page(at: 0)), second = try #require(document.page(at: 1))
+        let geometry = RunRecord.PageGeometry(page: second, box: view.displayBox)
+        view.frameForReadability(share: Self.nameBox, geometry: geometry, on: second, anchor: .center, zoom: zoom)
+        #expect(view.framingIsArmed, "\(row): the framing is armed")
+        let target = DocumentState.CanvasScrollTarget(
+            pageIndex: 0, normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1), zoom: .fit, anchor: .center,
+            token: UUID())
+        #expect(PDFDocumentView.consumeCanvasScrollTarget(target, in: view, lastHandledToken: nil) == target.token)
+        window.frame.size.height += 100
+        view.frame = window.bounds
+        view.layoutIfNeeded()
+        #expect(view.currentPage == first, "\(row): page 1 shown")
+        #expect(near(view.scaleFactor, view.scaleFactorForSizeToFit, rel: 0.01),
+                "\(row): scale \(view.scaleFactor) vs fit \(view.scaleFactorForSizeToFit)")
+        #expect(!view.framingIsArmed, "\(row): nothing armed")
+        #expect(view.autoScales, "\(row): the resize re-fit stays on")
+        let drawn = view.convert(first.bounds(for: view.displayBox), from: first)
+        #expect(view.bounds.insetBy(dx: -1, dy: -1).contains(drawn), "\(row): page 1 at \(drawn) in \(view.bounds)")
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("A .fit target consumed inside the re-assert's window holds page 1 at fit through the next resize")
+    func aFitTargetHoldsThroughAResize() throws {
+        for zoom in [DocumentState.CanvasZoomIntent.readability, .working] {
+            try fitHoldsAfterFraming(zoom, pageSizes: [Self.letter, Self.letter], size: Self.canvas,
+                                     "\(zoom), fit by width")
+            try fitHoldsAfterFraming(zoom, pageSizes: [Self.letter, Self.letter],
+                                     size: CGSize(width: Self.canvas.height, height: Self.canvas.width),
+                                     "\(zoom), fit by height")
+            try fitHoldsAfterFraming(zoom, pageSizes: [Self.letter, CGSize(width: 396, height: 612)], size: Self.canvas,
+                                     "\(zoom), page 2 smaller")
+        }
+    }
+
+    @Test("frameToFit writes the fit scale and keeps the resize re-fit on")
+    func frameToFitWritesTheScale() throws {
+        let (view, window) = makeView()
+        let page = try #require(view.currentPage)
+        let fit = view.scaleFactorForSizeToFit
+        view.scaleFactor = fit * 3
+        view.layoutIfNeeded()
+        view.frameToFit(on: page)
+        #expect(near(view.scaleFactor, fit, rel: 0.01), "scale \(view.scaleFactor) vs fit \(fit)")
+        #expect(view.autoScales)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("The consumer tests .fit after clearing the armed framing and before the plain path, and only fits")
+    func theFitBranchIsPinned() throws {
+        let file = "Sources/ResectaApp/Views/PDFDocumentView.swift"
+        let body = try BoxWalkCardLayoutTests.span(file, from: "static func consumeCanvasScrollTarget(", to: "func updateUIView(")
+        let clear = try #require(body.firstIndex { $0.contains("pdfView.clearReadabilityFraming()") })
+        let fit = try #require(body.firstIndex { $0.contains("if target.zoom == .fit {") })
+        let plain = try #require(body.firstIndex { $0.contains("Self.shouldRectScroll(") })
+        #expect(clear < fit && fit < plain, "the clear, then .fit, then the plain path")
+        let branchEnd = try #require(body[fit...].firstIndex { $0.contains("return target.token") })
+        let branch = Array(body[fit...branchEnd])
+        #expect(MessageHostTests.count(branch, ["pdfView.frameToFit(on:"]) == 1)
+        #expect(MessageHostTests.count(branch, ["go(to:", "shouldRectScroll(", "scaleFactor"]) == 0)
+        let method = try BoxWalkCardLayoutTests.span(file, from: "func frameToFit(on page: PDFPage)", to: "var framingIsArmed")
+        #expect(MessageHostTests.count(method, ["pendingReadabilityFraming"]) == 0)
+        // Called nowhere else in the app's sources.
+        let root = MessageHostTests.repoRoot().appendingPathComponent("Sources")
+        let files = try #require(FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String])
+        var calls = 0
+        for relative in files where relative.hasSuffix(".swift") {
+            let lines = try MessageHostTests.codeLines("Sources/" + relative)
+            calls += MessageHostTests.count(lines, ["frameToFit("]) - MessageHostTests.count(lines, ["func frameToFit("])
+        }
+        #expect(calls == 1, "one call, the consumer's")
+    }
+
     @Test("the floor follows a canvas resize both ways")
     func floorTracksACanvasResize() {
         let (view, window) = makeView()

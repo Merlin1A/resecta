@@ -13,13 +13,22 @@ struct EditorToolbarLayoutTests {
 
     private typealias C = EditorToolbarLayout.Control
 
+    @Test("At every size the … menu's first section is Review Boxes, then the selection actions")
+    func reviewBoxesLeadsTheMenu() {
+        for size in DynamicTypeSize.allCases {
+            let layout = EditorToolbarLayout(dynamicTypeSize: size, canUndo: false, canRedo: false)
+            #expect(layout.overflowSections[0] == [C.reviewBoxes, .selectRegions, .addToSelection, .delete, .markWholePage],
+                    "at \(size)")
+        }
+    }
+
     @Test("Default sizes: Undo, Redact and … in the bar; the … menu lists the selection actions, then Settings, then Home")
     func defaultSizes() {
         for size in [DynamicTypeSize.large, .xLarge, .xxLarge] {
             let layout = EditorToolbarLayout(dynamicTypeSize: size, canUndo: true, canRedo: false)
             #expect(layout.trailing == [C.undo, .redact, .overflow], "at \(size)")
             #expect(layout.overflowSections == [
-                [.selectRegions, .addToSelection, .delete, .markWholePage],
+                [.reviewBoxes, .selectRegions, .addToSelection, .delete, .markWholePage],
                 [.settings],
                 [.home],
             ], "at \(size)")

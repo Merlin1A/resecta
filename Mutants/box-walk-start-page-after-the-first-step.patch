@@ -1,0 +1,26 @@
+Property: The walk records the page shown before its first step, and Done returns there.
+Area: box walk (start)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests -only-testing:ResectaAppUITests/BoxWalkUITests/testFromAPageWithNoBoxTheWalkGoesRoundAndDoneReturnsThere
+Must go red: ResectaAppTests/BoxWalkSessionTests theStartPage(); ResectaAppTests/BoxWalkSessionTests doneReturnsToTheStart(); ResectaAppUITests/BoxWalkUITests testFromAPageWithNoBoxTheWalkGoesRoundAndDoneReturnsThere()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -44,7 +44,7 @@
+     private(set) var scrollToken: UUID?
+     /// The page shown when the walk started, before its first step: Done
+     /// and a swipe down return to it, at fit.
+-    let startPage: Int
++    private(set) var startPage: Int
+     /// Why the walk ended; nil while it lives.
+     private(set) var endReason: EndReason?
+     /// Whether `reconcile()` has already answered the consumption of the
+@@ -110,6 +110,7 @@
+         let session = BoxWalkSession(redaction: redaction, document: document, order: order, index: first)
+         redaction.boxWalk = session
+         session.frame(first)
++        session.startPage = document.currentPageIndex
+         return session
+     }
+ 

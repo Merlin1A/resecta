@@ -1,0 +1,18 @@
+Property: Review Boxes is always the … menu's first row, dimmed while a walk may not start, so the rows never move.
+Area: editor (menu)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/BoxWalkUITests/testWithNoBoxNeitherWayInIsLive
+Must go red: ResectaAppUITests/BoxWalkUITests testWithNoBoxNeitherWayInIsLive()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorToolbar.swift b/Sources/ResectaApp/Views/DocumentEditorToolbar.swift
+--- a/Sources/ResectaApp/Views/DocumentEditorToolbar.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorToolbar.swift
+@@ -278,7 +278,7 @@
+     @ViewBuilder
+     private func overflowRow(_ control: EditorToolbarLayout.Control) -> some View {
+         switch control {
+-        case .reviewBoxes: reviewBoxesButton
++        case .reviewBoxes: if BoxWalkSession.mayStart(redaction: redactionState, document: documentState) { reviewBoxesButton }
+         case .selectRegions: selectionMenu
+         case .addToSelection: selectMoreToggle
+         case .delete: deleteButton

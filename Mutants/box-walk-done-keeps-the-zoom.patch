@@ -1,0 +1,18 @@
+Property: Done asks for the start page at fit, not at the zoom the walk left.
+Area: box walk (end)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests -only-testing:ResectaAppUITests/BoxWalkUITests/testASwipeStraightAfterAStepReturnsAtFit -only-testing:ResectaAppUITests/BoxWalkUITests/testDoneReturnsToTheStartPageAtFit
+Must go red: ResectaAppTests/BoxWalkSessionTests doneReturnsToTheStart(); ResectaAppUITests/BoxWalkUITests testASwipeStraightAfterAStepReturnsAtFit(); ResectaAppUITests/BoxWalkUITests testDoneReturnsToTheStartPageAtFit()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -187,7 +187,7 @@
+             redaction.selectedRegionIDs = []
+             document.currentPageIndex = startPage
+             document.requestCanvasScroll(toPageIndex: startPage, normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1),
+-                                         zoom: .fit, anchor: .center)
++                                         zoom: .none, anchor: .center)
+         }
+         endReason = reason
+         if let redaction, redaction.boxWalk === self {
