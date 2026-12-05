@@ -637,10 +637,14 @@ struct SearchToolbarSection: View {
             ForEach(searchState.searchTerms, id: \.self) { term in
                 let count = searchState.resultsByTerm[term]?.count ?? 0
                 HStack(spacing: 4) {
+                    // The chip's spoken name sits on its text, not on the
+                    // stack: on the stack it would name the remove button
+                    // too, which keeps its own name below.
                     Text("\(term) (\(count))")
                         .font(.caption)
                         .monospacedDigit()
                         .privacySensitive()
+                        .accessibilityLabel("\(term), \(count) match\(count == 1 ? "" : "es")")
                     // The remove control at the 46-pt LAYOUT floor
                     // (the glyph stays caption-sized; the frame is the
                     // hit area, never an expansion past it) with its
@@ -663,10 +667,15 @@ struct SearchToolbarSection: View {
                 .padding(.vertical, ResectaTokens.Spacing.xxs)
                 .background(.quaternary, in: Capsule())
                 .opacity(count == 0 ? 0.6 : 1.0)
-                .accessibilityLabel("\(term), \(count) match\(count == 1 ? "" : "es")")
+                .id(Self.chipScrollID(term))
             }
         }
         .padding(.horizontal, ResectaTokens.Spacing.md)
+    }
+
+    /// A staged term chip's place for scrolling to it.
+    nonisolated static func chipScrollID(_ term: String) -> String {
+        "searchTermChip-\(term)"
     }
 
     /// The staged term chip's remove control: "Remove ⟨term⟩".

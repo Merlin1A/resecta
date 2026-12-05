@@ -1,0 +1,18 @@
+Property: A term chip's text is read as the term and its match count.
+Area: search sheet (term chips)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchChipNameUITests/testChipTextSpokenNameIsTermAndCount
+Must go red: ResectaAppUITests/SearchChipNameUITests testChipTextSpokenNameIsTermAndCount
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
+index 9095061d2..94986c697 100644
+--- a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
++++ b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
+@@ -644,7 +644,6 @@ struct SearchToolbarSection: View {
+                         .font(.caption)
+                         .monospacedDigit()
+                         .privacySensitive()
+-                        .accessibilityLabel("\(term), \(count) match\(count == 1 ? "" : "es")")
+                     // The remove control at the 46-pt LAYOUT floor
+                     // (the glyph stays caption-sized; the frame is the
+                     // hit area, never an expansion past it) with its

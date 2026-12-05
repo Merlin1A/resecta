@@ -1,0 +1,27 @@
+Property: A tap on a term chip removes nothing; only its remove button removes the term.
+Area: search sheet (term chips)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/SearchChipNameUITests/testChipTapRemovesNothing
+Must go red: ResectaAppUITests/SearchChipNameUITests testChipTapRemovesNothing
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
++++ b/Sources/ResectaApp/Views/Search/SearchToolbarSection.swift
+@@ -636,6 +636,9 @@
+         FlowLayout(spacing: ResectaTokens.Spacing.xs) {
+             ForEach(searchState.searchTerms, id: \.self) { term in
+                 let count = searchState.resultsByTerm[term]?.count ?? 0
++                Button {
++                    searchState.searchTerms.removeAll { $0 == term }
++                } label: {
+                 HStack(spacing: 4) {
+                     // The chip's spoken name sits on its text, not on the
+                     // stack: on the stack it would name the remove button
+@@ -668,6 +671,8 @@
+                 .background(.quaternary, in: Capsule())
+                 .opacity(count == 0 ? 0.6 : 1.0)
+                 .id(Self.chipScrollID(term))
++                }
++                .buttonStyle(.plain)
+             }
+         }
+         .padding(.horizontal, ResectaTokens.Spacing.md)

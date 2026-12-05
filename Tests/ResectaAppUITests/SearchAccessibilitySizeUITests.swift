@@ -57,15 +57,25 @@ nonisolated final class SearchAccessibilitySizeUITests: XCTestCase {
         let next = app.buttons["resultNavNext"]
         XCTAssertTrue(next.waitForExistence(timeout: 30), "The seeded query returned nothing or the sheet never presented.")
         // Tap the chevron once the seeded search has finished and the sheet
-        // has settled; a tap while it is still presenting is lost.
+        // has settled; a tap while it is still presenting is lost. At this
+        // size the hits line stands in the top area's scrolling part, out
+        // of view, so its words say the search finished; the chevron, which
+        // stands below that part, is read tappable and then still.
         let hits = app.staticTexts["pagesWithHitsLine"]
-        let settled = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label CONTAINS %@ AND hittable == true", "with hits"), object: hits
+        let finished = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND label CONTAINS %@", "with hits"), object: hits
         )
-        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 30), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [finished], timeout: 30), .completed,
                        "The seeded search never finished (line: \(hits.label)).")
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: next)
         XCTAssertEqual(XCTWaiter().wait(for: [ready], timeout: 10), .completed, "The result chevron never became tappable.")
+        var still = false
+        for _ in 0..<20 where !still {
+            let before = next.frame
+            Thread.sleep(forTimeInterval: 0.5)
+            still = next.frame == before
+        }
+        XCTAssertTrue(still, "The result chevron never stood still: the sheet was still presenting.")
         next.tap()
         let strip = app.descendants(matching: .any).matching(identifier: "compactFloatStrip").firstMatch
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "The first chevron tap did not park the sheet.")

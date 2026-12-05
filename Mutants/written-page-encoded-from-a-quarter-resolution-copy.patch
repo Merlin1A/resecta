@@ -1,0 +1,37 @@
+Property: The exported file keeps the page image's ink and paper beside a default band: the image the writer embeds turns no clear ink to paper and no clear paper to ink in the next word or in the line above's descenders.
+Area: the writer's page image encoding (PDFStreamReconstructor.encodeBufferedPage)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter DefaultBandBesideAWordTests
+Must go red: RedactionEngineTests/DefaultBandBesideAWordTests keptBandLeavesTheNextWordsInkInTheWrittenFile; RedactionEngineTests/DefaultBandBesideAWordTests descendersInTheBandsPaintStayInTheWrittenFile
+Note: the fault encodes each page from a copy drawn at a quarter of its resolution and back to full size, so the written file's page image is the producer's size but has lost the letters' strokes. The producer's page image does not change, so the two cases that read it stay green; the two that read the written file's embedded image go red at their ink and paper check. Lowering the JPEG quality alone is no such fault: at the encoder's lowest quality the ink in both places still reads as ink.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
+index 1555a6284..9da46cec6 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
+@@ -723,7 +723,24 @@ public actor PDFStreamReconstructor {
+         ) else {
+             throw PipelineError.redactionError(.reconstructionFailed)
+         }
+-        CGImageDestinationAddImage(dest, output.image, [
++        let space = CGColorSpace(name: CGColorSpace.sRGB)!
++        let bitmapInfo = CGImageAlphaInfo.noneSkipLast.rawValue
++        let width = output.image.width, height = output.image.height
++        guard let small = CGContext(data: nil, width: width / 4, height: height / 4, bitsPerComponent: 8,
++                                    bytesPerRow: 0, space: space, bitmapInfo: bitmapInfo) else {
++            throw PipelineError.redactionError(.reconstructionFailed)
++        }
++        small.draw(output.image, in: CGRect(x: 0, y: 0, width: width / 4, height: height / 4))
++        guard let quarter = small.makeImage(),
++              let full = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
++                                   bytesPerRow: 0, space: space, bitmapInfo: bitmapInfo) else {
++            throw PipelineError.redactionError(.reconstructionFailed)
++        }
++        full.draw(quarter, in: CGRect(x: 0, y: 0, width: width, height: height))
++        guard let resampled = full.makeImage() else {
++            throw PipelineError.redactionError(.reconstructionFailed)
++        }
++        CGImageDestinationAddImage(dest, resampled, [
+             kCGImageDestinationLossyCompressionQuality: 0.92
+         ] as CFDictionary)
+         guard CGImageDestinationFinalize(dest) else {

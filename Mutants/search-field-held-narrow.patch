@@ -1,0 +1,12 @@
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift
+index 0b9f21fcb..6995d28d0 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+SearchBar.swift
+@@ -72,6 +72,7 @@ extension SearchAndRedactSheet {
+             } else {
+                 TextField("Search text…", text: $searchState.queryText)
+                     .textFieldStyle(.roundedBorder)
++                    .frame(width: 80)
+                     // The typed query may itself be PII.
+                     .privacySensitive()
+                     // Verbatim input: autocapitalization breaks

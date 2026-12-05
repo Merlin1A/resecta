@@ -86,6 +86,24 @@ struct SearchAndRedactSheet: View {
     // visibility that compiles).
     @State var showDismissConfirmation = false
     @State private var footerHeight: CGFloat = 0  // the toast host sits above the footer
+    /// The height of the list and footer together: at the accessibility
+    /// text sizes the top area is held to a third of it.
+    @State private var resultsAreaHeight: CGFloat = 0
+    /// The height of the result chevrons' own row, below the scrolling
+    /// part of the top area at the accessibility text sizes.
+    @State private var resultNavRowHeight: CGFloat = 0
+    /// The term added last, whose chip the scrolling top area keeps in
+    /// view while the sheet settles: its search runs, the keyboard goes,
+    /// and the area changes height. Cleared when a term is removed, and
+    /// after the scroll that follows its search's end.
+    @State private var chipKeptInView: String?
+    /// The top area's own height, drawn whole: at the accessibility text
+    /// sizes its scroll view is this tall, up to the cap, and scrolls only
+    /// past it.
+    @State private var topAreaContentHeight: CGFloat = 0
+    /// The pinned Dismiss row's height, above the scrolling part of the
+    /// top area at the accessibility text sizes.
+    @State private var pinnedDismissRowHeight: CGFloat = 0
     @State var duplicateTermMessage: String?
     @FocusState var isSearchFieldFocused: Bool
     // `appliedResultIDs` lives on `SearchState`. View-side reads/writes go
@@ -168,22 +186,7 @@ struct SearchAndRedactSheet: View {
                     // search bar, toolbar, and separator must not
                     // re-offset the results list's frame (the same
                     // safe-area threshold noted above).
-                    VStack(spacing: 0) {
-                        sheetHeaderChrome
-                        searchBar
-                        SearchToolbarSection(
-                            searchState: searchState,
-                            duplicateTermMessage: $duplicateTermMessage,
-                            onTriggerSearch: triggerSearch,
-                            onRequestSaveCurrentRegex: {
-                                savedRegexSaveLabel = ""
-                                savedRegexSaveError = nil
-                                showSavedRegexSavePrompt = true
-                            }
-                        )
-                        Divider()
-                    }
-                    .background(.background)
+                    topArea
                 }
 
                 if searchState.filteredCount > 0 {
@@ -193,6 +196,7 @@ struct SearchAndRedactSheet: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resultsAreaHeight = $0 }
         }
         // Conditional dismiss confirmation. Copy is a mechanism description —
         // names what the action does without an outcome promise.
@@ -212,6 +216,145 @@ struct SearchAndRedactSheet: View {
             Button("Cancel", role: .cancel) { }
         } message: {
             Text(Self.dismissMessage)
+        }
+    }
+
+    /// The fixed top area: header, search bar, toolbar. At the
+    /// accessibility text sizes it is held to a third of the results
+    /// area and scrolls inside itself when it is taller, so the list
+    /// keeps rows in view at every detent; below those sizes it is
+    /// drawn whole, as always. When it scrolls, a term just added brings
+    /// its chip into view, and keeps it there as its search ends and the
+    /// area changes height, until another term is added or one removed.
+    ///
+    /// One copy of the area at every height: its scroll view is as tall as
+    /// the area drawn whole, up to the cap, and does not scroll while the
+    /// area fits. Its bounce goes by size, so while the area fits its pan
+    /// declines a vertical drag and the sheet takes it, as on the chip
+    /// row; `scrollDisabled` would pass down and turn the chip row's own
+    /// scroll view off with it. Before the area is first measured the
+    /// frame is the cap. Two copies (one plain, one scrolling, the one that fits
+    /// shown) would swap as the area crosses the cap, and the swap drops
+    /// what the copy on screen held: Options left open, the focused field,
+    /// and the chip just added kept in view.
+    ///
+    /// Dismiss stands above the scrolling part, never in it. A button in a
+    /// scroll view in the sheet still fires at the end of a pull of the
+    /// sheet that began on it or at its edge, and the grabber sits just
+    /// above Dismiss: a pull by the grabber would close the sheet. The
+    /// title, Apply and the pages line scroll with the rest: the header
+    /// drawn whole is as tall as the cap at these sizes, or taller, and
+    /// pinned whole it left the scrolling part no room. The scrolling part
+    /// gives up the Dismiss row's height, so the area is still held to the
+    /// cap.
+    ///
+    /// In the scrolling part the search field comes first, then the
+    /// title, Apply and the pages line, then the toolbar. With the title
+    /// and Apply above it, the field sat below more than the part's whole
+    /// height at the largest size, and one swipe did not bring it into
+    /// view. Below these sizes the top area keeps the header above the
+    /// field.
+    ///
+    /// While the area is held to the cap the result chevrons are not in
+    /// the search bar: they stand in a row of their own below the
+    /// scrolling part, so Previous and Next are tapped without a scroll.
+    /// The scrolling part gives up that row's height, so the area with the
+    /// row is still held to the cap and the list keeps its rows.
+    var resultNavBelowTopArea: Bool {
+        dynamicTypeSize.isAccessibilitySize && resultsAreaHeight > 0
+    }
+
+    @ViewBuilder private var topArea: some View {
+        if resultNavBelowTopArea {
+            let navRow = showsResultNavCluster ? resultNavRowHeight : 0
+            // The heights read back here are kept in whole points, rounded
+            // up. Kept as measured, the pinned row's height changed in its
+            // last bits on every pass once the cap rose above 0, each change
+            // drew the area again, and the main thread never went idle.
+            // Rounding up only lowers the cap, by under a point.
+            let cap = max(resultsAreaHeight / 3 - navRow - pinnedDismissRowHeight, 0)
+            VStack(spacing: 0) {
+                sheetHeaderChrome(.dismiss)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedDismissRowHeight = $0.rounded(.up) }
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        VStack(spacing: 0) {
+                            searchBar
+                            sheetHeaderChrome(.titleAndApply)
+                            topAreaToolbar
+                        }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topAreaContentHeight = $0.rounded(.up) }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .accessibilityIdentifier("searchTopArea")
+                    .onChange(of: searchState.searchTerms) { old, new in
+                        chipKeptInView = new.last(where: { !old.contains($0) })
+                        showChipKeptInView(proxy)
+                    }
+                    .onChange(of: searchState.isSearching) { wasSearching, isSearching in
+                        showChipKeptInView(proxy)
+                        // Kept once: after the scroll that follows its search's
+                        // end, the area is the user's to scroll. Kept on, every
+                        // later search or height change pulled the area back to
+                        // the chip and undid the user's drag toward the field.
+                        if wasSearching && !isSearching { chipKeptInView = nil }
+                    }
+                    .onChange(of: resultsAreaHeight) { showChipKeptInView(proxy) }
+                    .onChange(of: topAreaContentHeight) { showChipKeptInView(proxy) }
+                }
+                .frame(height: topAreaContentHeight > 0 ? min(topAreaContentHeight, cap) : cap)
+                if showsResultNavCluster {
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        resultNavigationControls
+                    }
+                    .padding(.horizontal, ResectaTokens.Spacing.md)
+                    .padding(.vertical, ResectaTokens.Spacing.sm)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resultNavRowHeight = $0.rounded(.up) }
+                }
+            }
+            .background(.background)
+        } else {
+            topAreaStack
+        }
+    }
+
+    private func showChipKeptInView(_ proxy: ScrollViewProxy) {
+        guard let term = chipKeptInView, searchState.searchTerms.contains(term) else { return }
+        proxy.scrollTo(SearchToolbarSection.chipScrollID(term), anchor: .bottom)
+    }
+
+    private var topAreaStack: some View {
+        VStack(spacing: 0) {
+            sheetHeaderChrome
+            topAreaBelowHeader
+        }
+        .background(.background)
+    }
+
+    /// The top area under its header row: the search bar and the toolbar.
+    private var topAreaBelowHeader: some View {
+        VStack(spacing: 0) {
+            searchBar
+            topAreaToolbar
+        }
+    }
+
+    /// The toolbar under the search bar, and the line that closes the
+    /// top area.
+    private var topAreaToolbar: some View {
+        VStack(spacing: 0) {
+            SearchToolbarSection(
+                searchState: searchState,
+                duplicateTermMessage: $duplicateTermMessage,
+                onTriggerSearch: triggerSearch,
+                onRequestSaveCurrentRegex: {
+                    savedRegexSaveLabel = ""
+                    savedRegexSaveError = nil
+                    showSavedRegexSavePrompt = true
+                }
+            )
+            Divider()
         }
     }
 

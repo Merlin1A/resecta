@@ -38,16 +38,28 @@ struct SearchSheetHeaderSection: View {
     let applyDisabled: Bool
     let onDismiss: () -> Void
     let onApply: () -> Void
+    /// Which pieces this section draws. The search sheet's capped top area
+    /// at the accessibility sizes pins Dismiss above its scrolling part
+    /// (`.dismiss`) and scrolls the title and Apply with the rest
+    /// (`.titleAndApply`); everywhere else the header is drawn whole.
+    var pieces: Pieces = .all
+
+    enum Pieces { case all, dismiss, titleAndApply }
 
     var body: some View {
         Group {
-            if Self.stacksAtAccessibilitySizes(dynamicTypeSize) {
+            if pieces != .all || Self.stacksAtAccessibilitySizes(dynamicTypeSize) {
                 // Each piece on a line of its own: the row's reading
                 // order (Dismiss → title → Apply) is the stack's order.
-                VStack(alignment: .leading, spacing: ResectaTokens.Spacing.xs) {
-                    dismissButton
-                    titleText
-                    applyButton
+                ZStack(alignment: .topLeading) {
+                    if pieces != .all { stackWidth }
+                    VStack(alignment: .leading, spacing: ResectaTokens.Spacing.xs) {
+                        if pieces != .titleAndApply { dismissButton }
+                        if pieces != .dismiss {
+                            titleText
+                            applyButton
+                        }
+                    }
                 }
             } else {
                 HStack(spacing: ResectaTokens.Spacing.sm) {
@@ -60,7 +72,22 @@ struct SearchSheetHeaderSection: View {
             }
         }
         .padding(.horizontal, ResectaTokens.Spacing.md)
-        .padding(.vertical, ResectaTokens.Spacing.sm)
+        .padding(.top, pieces == .titleAndApply ? ResectaTokens.Spacing.xs : ResectaTokens.Spacing.sm)
+        .padding(.bottom, pieces == .dismiss ? 0 : ResectaTokens.Spacing.sm)
+    }
+
+    /// The whole stack's width with no height, unseen and unspoken: the
+    /// pinned Dismiss and the scrolling title and Apply each take it, so
+    /// the three pieces keep one leading edge, as in the stack drawn whole.
+    private var stackWidth: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Dismiss").lineLimit(1)
+            titleText
+            Text("Apply \(applyCount)").fontWeight(.semibold).lineLimit(1)
+        }
+        .hidden()
+        .accessibilityHidden(true)
+        .frame(height: 0)
     }
 
     /// The header stacks its three pieces from the first accessibility
@@ -134,6 +161,12 @@ extension SearchAndRedactSheet {
     /// notice place above the results. Opaque background: list rows scroll UNDER the
     /// inset region.
     var sheetHeaderChrome: some View {
+        sheetHeaderChrome(.all)
+    }
+
+    /// The chrome's pieces: `.dismiss` is Dismiss alone, `.titleAndApply`
+    /// the rest of the header with the pages line.
+    func sheetHeaderChrome(_ pieces: SearchSheetHeaderSection.Pieces) -> some View {
         VStack(spacing: 0) {
             SearchSheetHeaderSection(
                 title: searchState.searchModeType.interface.displayName,
@@ -159,7 +192,8 @@ extension SearchAndRedactSheet {
                     // The selected search results promote through
                     // the one `applyFindings` path.
                     applySelectedSearchResults()
-                }
+                },
+                pieces: pieces
             )
 
             // Orientation line — pages with
@@ -169,7 +203,7 @@ extension SearchAndRedactSheet {
             // "clear" wording — the builder below is the only copy
             // for this line. Search reads the UNFILTERED result set
             // (document-wide distribution, not the filtered view).
-            if Self.shouldShowPagesWithHitsLine(
+            if pieces != .dismiss, Self.shouldShowPagesWithHitsLine(
                 hasCompletedRun: searchState.hasCompletedRunSinceClear,
                 resultCount: searchState.results.count,
                 atCap: searchState.resultsAtCap
