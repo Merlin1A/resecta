@@ -40,7 +40,7 @@ nonisolated final class SearchNoticePlaceUITests: XCTestCase {
     /// chrome tests do.
     private func raiseSheetToDismiss() -> XCUIElement? {
         let window = app.windows.firstMatch
-        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        let dismiss = app.buttons.matching(identifier: "searchDismissButton").firstMatch
         for _ in 0..<3 {
             let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
@@ -216,7 +216,7 @@ nonisolated final class SearchNoticePlaceUITests: XCTestCase {
         let mark = element("parkedStripNoticeMark")
         XCTAssertTrue(mark.waitForExistence(timeout: 30), "The parked strip has no mark.")
         XCTAssertEqual(mark.label, Self.tooLarge7)
-        let previous = app.buttons["resultNavPrevious"]
+        let previous = app.buttons.matching(identifier: "resultNavPrevious").element
         XCTAssertTrue(previous.waitForExistence(timeout: 10))
         XCTAssertLessThanOrEqual(mark.frame.maxX, previous.frame.minX + 1, "The mark stands before the arrows.")
         for other in app.buttons.allElementsBoundByIndex where other.identifier != "parkedStripNoticeMark" && other.isHittable {
@@ -225,7 +225,7 @@ nonisolated final class SearchNoticePlaceUITests: XCTestCase {
         }
         attachScreenshot(named: "notice-strip-mark")
         mark.tap()
-        XCTAssertTrue(app.buttons["searchDismissButton"].waitForExistence(timeout: 10), "The mark did not raise the sheet.")
+        XCTAssertTrue(app.buttons.matching(identifier: "searchDismissButton").element.waitForExistence(timeout: 10), "The mark did not raise the sheet.")
         XCTAssertTrue(element("ocrSkipBanner").waitForExistence(timeout: 10))
     }
 
@@ -233,7 +233,7 @@ nonisolated final class SearchNoticePlaceUITests: XCTestCase {
         launch(["--searchDetent=compact", "--uitestNoticeSeed=tooLarge:6"], query: "Zqx")
         let mark = element("parkedStripNoticeMark")
         XCTAssertTrue(mark.waitForExistence(timeout: 30))
-        XCTAssertFalse(app.buttons["resultNavNext"].exists)
+        XCTAssertFalse(app.buttons.matching(identifier: "resultNavNext").element.exists)
         let title = app.staticTexts["Search"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         let withMark = title.frame
@@ -265,7 +265,7 @@ nonisolated final class SearchNoticePlaceUITests: XCTestCase {
         launch(["--searchDetent=medium", "--uitestNoticeSeed=tooLarge:6"], query: "Zqx")
         XCTAssertTrue(element("ocrSkipBanner").waitForExistence(timeout: 30))
         let window = app.windows.firstMatch
-        let dismiss = app.buttons["searchDismissButton"]
+        let dismiss = app.buttons.matching(identifier: "searchDismissButton").element
         XCTAssertTrue(dismiss.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(dismiss.frame.minY, window.frame.height * 0.3, "The sheet did not start at half height.")
         // The drag the detent tests make: from the half-height grabber to the top.
