@@ -61,7 +61,8 @@ enum ConcealingAnnotations {
         }
         let words = readsText ? wordRects(in: area, on: page) : []
         let targets = words.isEmpty ? [area] : words
-        guard let samples = CoverSamples() else { return false }
+        // No bitmaps to draw into: count it as covering, so a check that cannot run asks at Share.
+        guard let samples = CoverSamples() else { return true }
         return targets.contains { samples.hiddenFraction(of: annotation, over: $0) >= 0.6 }
     }
 
