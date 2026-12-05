@@ -34,6 +34,13 @@ nonisolated final class LineCoverUITests: XCTestCase {
 
         let redact = app.buttons["redactButton"].firstMatch
         XCTAssertTrue(redact.waitForExistence(timeout: 10), "Redact never appeared in the bar.")
+        // The import notice sits over the top of the page, where the line is: close it first.
+        let notice = element("importAnnotationNotice")
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "The import notice did not come up.")
+        let close = notice.buttons["noticeClose"].firstMatch
+        XCTAssertTrue(close.exists, "The notice has no Dismiss.")
+        close.tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "The import notice did not close.")
         // The editor, with the line drawn over the number, kept for the look.
         attachScreenshot(named: "editor-line-over-the-number")
         redact.tap()
