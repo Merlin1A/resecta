@@ -31,11 +31,15 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
     private func openSearchWithKeyboard() throws -> (field: XCUIElement, keyboard: XCUIElement, headerY: CGFloat) {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
         app.launch()
-        let search = app.buttons["searchRedact"]
+        let search = app.buttons.matching(identifier: "searchRedact").element
         XCTAssertTrue(search.waitForExistence(timeout: 40), "Editor toolbar never appeared.")
         search.tap()
-        let field = app.textFields["Search text"]
+        // The sheet's one text field, by its type: a name matched from the
+        // app's root reads the label of every element in the app, the PDF
+        // page's own elements too. Its own label is read once, here.
+        let field = app.textFields.element
         XCTAssertTrue(field.waitForExistence(timeout: 15), "Search field never appeared.")
+        XCTAssertEqual(field.label, "Search text", "The one text field is not the search field.")
         // A simulator raises the software keyboard with the first typed
         // key. Type and delete one, then start from rest: keyboard up,
         // field empty, the state a phone is in as soon as the sheet opens.
@@ -46,7 +50,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         sleep(2)
         try requireKeyboardOnScreen(keyboard)
         XCTAssertTrue(hasKeyboardFocus(field), "Field not focused at rest.")
-        return (field, keyboard, app.buttons["searchDismissButton"].frame.minY)
+        return (field, keyboard, app.buttons.matching(identifier: "searchDismissButton").element.frame.minY)
     }
 
     /// Some simulators never bring the software keyboard on screen (seen
@@ -76,7 +80,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
     private enum SheetPlace: String { case closed, parked, half, full }
 
     private func sheetPlace() -> SheetPlace {
-        let dismiss = app.buttons["searchDismissButton"]
+        let dismiss = app.buttons.matching(identifier: "searchDismissButton").element
         if dismiss.exists {
             return dismiss.frame.minY < app.windows.firstMatch.frame.height * 0.25 ? .full : .half
         }
@@ -152,19 +156,32 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
     private func openSearch() -> XCUIElement {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
         app.launch()
-        let search = app.buttons["searchRedact"]
+        let search = app.buttons.matching(identifier: "searchRedact").element
         XCTAssertTrue(search.waitForExistence(timeout: 40), "Editor toolbar never appeared.")
         search.tap()
-        let field = app.textFields["Search text"]
+        // The sheet's one text field, by its type: a name matched from the
+        // app's root reads the label of every element in the app, the PDF
+        // page's own elements too. Its own label is read once, here.
+        let field = app.textFields.element
         XCTAssertTrue(field.waitForExistence(timeout: 15), "Search field never appeared.")
+        XCTAssertEqual(field.label, "Search text", "The one text field is not the search field.")
         return field
     }
 
     /// The notice a run posts when it clears listed matches. It is on
-    /// screen for a few seconds after such a run starts.
+    /// screen for a few seconds after such a run starts. It is read inside
+    /// the receipts, found by their identifier: a label matched from the app's
+    /// root reads the label of every element in the app, the PDF page's
+    /// own elements too, and PDFKit has crashed building such a label.
     private var rerunNotice: XCUIElement {
-        app.descendants(matching: .any)
+        app.descendants(matching: .any).matching(identifier: "toastMessage")
+            .descendants(matching: .any)
             .matching(NSPredicate(format: #"label CONTAINS "Search re-run""#)).firstMatch
+    }
+
+    /// The results list, by its identifier.
+    private var resultsList: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "searchResultsList").element
     }
 
     /// The footer's "M of N selected" line.
@@ -176,7 +193,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
     private func listResults(for query: String, in field: XCUIElement) {
         field.typeText(query)
         XCTAssertTrue(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 15),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 15),
             "The typed query returned no results."
         )
         sleep(4)
@@ -188,7 +205,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
     /// with nothing ticked it says nothing.
     @discardableResult
     private func tickAll() -> String {
-        app.buttons["footerSelectAllButton"].tap()
+        app.buttons.matching(identifier: "footerSelectAllButton").element.tap()
         sleep(1)
         let selected = selectionLine.label
         XCTAssertFalse(selected.hasPrefix("0 of"), "Select All selected nothing: \(selected)")
@@ -218,7 +235,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         // Return puts the keyboard away so the footer is in reach.
         field.typeText("\n")
         sleep(5)
-        app.buttons["footerSelectAllButton"].tap()
+        app.buttons.matching(identifier: "footerSelectAllButton").element.tap()
         sleep(1)
         let selected = selectionLine.label
         XCTAssertFalse(selected.hasPrefix("0 of"), "Select All selected nothing: \(selected)")
@@ -238,7 +255,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         // on this fixture the run stops at the result cap.
         field.typeText("e\n")
         XCTAssertTrue(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 20),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 20),
             "The one-letter query returned no results."
         )
         sleep(6)
@@ -260,12 +277,12 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         // Two letters are below the as-you-type floor: nothing runs.
         field.typeText("Am")
         XCTAssertFalse(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 4),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 4),
             "A two-letter query ran without Return."
         )
         field.typeText("\n")
         XCTAssertTrue(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 15),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 15),
             "Return did not run the two-letter query."
         )
         sleep(4)
@@ -279,7 +296,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "Am", "The query was not edited back to two letters.")
         // Tick a row first: the run's notice names ticked matches only.
         // A scroll of the list puts the keyboard away without a run.
-        app.descendants(matching: .any)["searchResultsList"].swipeUp()
+        resultsList.swipeUp()
         sleep(2)
         tickAll()
         field.tap()
@@ -328,13 +345,13 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         let (field, keyboard, headerY) = try openSearchWithKeyboard()
         field.typeText("Amo\n")
         XCTAssertTrue(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 15),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 15),
             "The typed query returned no results."
         )
         sleep(2)
         XCTAssertFalse(keyboardIsOnScreen(keyboard), "Return left the keyboard up.")
         XCTAssertEqual(
-            app.buttons["searchDismissButton"].frame.minY, headerY, accuracy: 1,
+            app.buttons.matching(identifier: "searchDismissButton").element.frame.minY, headerY, accuracy: 1,
             "The sheet moved when Return put the keyboard away."
         )
     }
@@ -343,13 +360,13 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         let (field, keyboard, headerY) = try openSearchWithKeyboard()
         field.typeText("Amo")
         XCTAssertTrue(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 15),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 15),
             "The typed query returned no results."
         )
         sleep(2)
         XCTAssertTrue(keyboardIsOnScreen(keyboard), "The keyboard left before any scroll.")
         // A short upward drag that starts on the first result row.
-        let row = app.descendants(matching: .any)
+        let row = resultsList.descendants(matching: .any)
             .matching(NSPredicate(format: #"label == "Search match, page 1""#)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "First result row not found.")
         let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -358,14 +375,14 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         sleep(2)
         XCTAssertFalse(keyboardIsOnScreen(keyboard), "Scrolling the results left the keyboard up.")
         XCTAssertEqual(
-            app.buttons["searchDismissButton"].frame.minY, headerY, accuracy: 1,
+            app.buttons.matching(identifier: "searchDismissButton").element.frame.minY, headerY, accuracy: 1,
             "The sheet moved when a scroll put the keyboard away."
         )
     }
 
     func testTypingFirstResults_fieldKeepsFocusAndSheetHolds() throws {
         let (field, keyboard, restHeaderY) = try openSearchWithKeyboard()
-        let dismiss = app.buttons["searchDismissButton"]
+        let dismiss = app.buttons.matching(identifier: "searchDismissButton").element
         let restKeyboardY = keyboard.frame.minY
 
         // Three letters start the as-you-type run by themselves.
@@ -374,7 +391,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
             XCTAssertTrue(hasKeyboardFocus(field), "Focus lost after key \(index + 1).")
         }
         XCTAssertTrue(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 15),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 15),
             "The typed query returned no results."
         )
         sleep(2)
@@ -420,7 +437,7 @@ nonisolated final class SearchTypingFocusUITests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
         field.typeText("Amo")
         XCTAssertTrue(
-            app.buttons["footerSelectAllButton"].waitForExistence(timeout: 15),
+            app.buttons.matching(identifier: "footerSelectAllButton").element.waitForExistence(timeout: 15),
             "The second query returned no results."
         )
         sleep(2)
