@@ -448,7 +448,7 @@ struct RedactionStateMendTests {
         desk.current(open)
         #expect(await desk.observe { desk.redaction.followWalk(desk.search, pageInView: 0) } == .none, "case 12b: nothing to nothing")
         #expect(desk.redaction.walkSelection == nil, "case 12b: no hold")
-        #expect(await desk.observe { desk.redaction.selectedRegionIDs = [box] } == .some("1 region selected"))
+        #expect(await desk.observe { desk.redaction.selectedRegionIDs = [box] } == .some("1 box selected"))
         #expect(await desk.observe { desk.redaction.selectedRegionIDs = [] } == .some("Selection cleared"))
 
         let mine = Self.line(0.1, 0.8)
@@ -459,7 +459,7 @@ struct RedactionStateMendTests {
         swap.current(mine)
         await swap.cardApply(mine)
         #expect(await swap.observe { swap.redaction.selectedRegionIDs = [] } == .some("Selection cleared"), "case 12c")
-        #expect(await swap.observe { swap.redaction.selectedRegionIDs = [tapped] } == .some("1 region selected"), "case 12c")
+        #expect(await swap.observe { swap.redaction.selectedRegionIDs = [tapped] } == .some("1 box selected"), "case 12c")
     }
 
     @Test("VoiceOver off at the Apply: the first fire still clears the hold, so a later tap is spoken")
@@ -471,7 +471,7 @@ struct RedactionStateMendTests {
         #expect(desk.redaction.walkSelection == nil, "case 12d: cleared though nothing was posted")
         let box = try #require(desk.region(of: applied))
         #expect(await desk.observe(voiceOver: false) { desk.redaction.selectedRegionIDs = [] } == .some(nil))
-        #expect(await desk.observe { desk.redaction.selectedRegionIDs = [box] } == .some("1 region selected"),
+        #expect(await desk.observe { desk.redaction.selectedRegionIDs = [box] } == .some("1 box selected"),
                 "case 12d: the tap's line is spoken")
     }
 
