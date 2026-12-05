@@ -56,7 +56,7 @@ extension DocumentEditorView {
     /// is the existing `.empty` auto-return; nothing here calls
     /// `appCoordinator.returnHome()` directly. While the
     /// sheet slot is presenting, the confirm route parks the sheet first
-    /// (`parkEditorSheet()`) and the dialog presents from the
+    /// (`parkEditorSheet(ending:)`) and the dialog presents from the
     /// slot's `onDismiss`.
     func handleHomeTap() {
         guard !homeCloseAwaitsSheetDismissal else { return }
@@ -72,7 +72,7 @@ extension DocumentEditorView {
             showDoneConfirmation = true
         case .parkSheetThenDialog:
             homeCloseAwaitsSheetDismissal = true
-            parkEditorSheet()
+            parkEditorSheet(ending: .home)
         }
     }
 

@@ -1,0 +1,19 @@
+Property: A walk starting turns the canvas tools off.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkCardLayoutTests
+Must go red: ResectaAppTests/BoxWalkCardLayoutTests walkStartResetsTools()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView.swift b/Sources/ResectaApp/Views/DocumentEditorView.swift
+index 86c5213ba..2842d160d 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView.swift
+@@ -139,7 +139,7 @@ struct DocumentEditorView: View {
+     /// True exactly when a walk through the boxes starts: the canvas tools
+     /// then turn off.
+     nonisolated static func walkStartResetsTools(wasLive: Bool, isLive: Bool) -> Bool {
+-        !wasLive && isLive
++        false
+     }
+ 
+     /// The sheet slot as the bottom chrome reads it: either card up, the box

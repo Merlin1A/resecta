@@ -21,7 +21,7 @@ import Observation
 /// never beside a Search session.
 @MainActor @Observable final class BoxWalkSession {
     nonisolated enum EndReason: Equatable, Sendable {
-        case done, swipe, tool, home, settings, phaseLeft, runStarted, reset, noBoxLeft
+        case done, swipe, tool, home, settings, phaseLeft, runStarted, stopShown, reset, noBoxLeft
     }
 
     /// The card's count: the current box's place among the boxes of the

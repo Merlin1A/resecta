@@ -1,0 +1,20 @@
+Property: The Rectangle tool or Add to Selection turned on during a walk ends it.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/BoxWalkUITests/testRectangleToolEndsTheWalk -only-testing:ResectaAppUITests/BoxWalkUITests/testAddToSelectionEndsTheWalk
+Must go red: ResectaAppUITests/BoxWalkUITests testRectangleToolEndsTheWalk(); ResectaAppUITests/BoxWalkUITests testAddToSelectionEndsTheWalk()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView.swift b/Sources/ResectaApp/Views/DocumentEditorView.swift
+index 86c5213ba..21119b94d 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView.swift
+@@ -553,9 +553,6 @@ struct DocumentEditorView: View {
+         .onChange(of: redactionState.boxWalk != nil) { wasLive, isLive in
+             if Self.walkStartResetsTools(wasLive: wasLive, isLive: isLive) { editorToolbar.resetCanvasTools() }
+         }
+-        .onChange(of: activeTool != nil || isMultiSelectActive) { _, toolOn in
+-            if toolOn { redactionState.boxWalk?.end(.tool) }
+-        }
+         // Page navigation bar on iPhone only (editing
+         // phase). Extracted to a small helper
+         // property so the compact-float inset math stays out of this

@@ -1,0 +1,19 @@
+Property: The bottom chrome parks at the compact float while the box card is up, whatever detent Search last had.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkCardLayoutTests
+Must go red: ResectaAppTests/BoxWalkCardLayoutTests parkedChromeInputs()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView.swift b/Sources/ResectaApp/Views/DocumentEditorView.swift
+index 86c5213ba..bc175b1d8 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView.swift
+@@ -149,7 +149,7 @@ struct DocumentEditorView: View {
+     static func parkedChromeInputs(
+         searchPresented: Bool, boxWalkLive: Bool, searchSheetDetent: PresentationDetent, walkLive: Bool
+     ) -> (sheetPresented: Bool, detent: PresentationDetent, walkLive: Bool) {
+-        (searchPresented || boxWalkLive, boxWalkLive ? .compactFloat : searchSheetDetent, walkLive || boxWalkLive)
++        (searchPresented || boxWalkLive, searchSheetDetent, walkLive || boxWalkLive)
+     }
+ 
+     /// Map a `DrawingTool` to the overlay's `ShapeTool`. `nil` is

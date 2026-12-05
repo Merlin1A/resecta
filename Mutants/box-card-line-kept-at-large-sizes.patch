@@ -1,0 +1,19 @@
+Property: The line under the box card's row hides from XXXL up, as the Search card's counter does.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkCardLayoutTests
+Must go red: ResectaAppTests/BoxWalkCardLayoutTests lineHidesAtTheLargestSizes()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
+index 9eaaa1497..c8fdcbbae 100644
+--- a/Sources/ResectaApp/Views/BoxWalkCard.swift
++++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
+@@ -96,7 +96,7 @@ struct BoxWalkCard: View {
+     }
+ 
+     nonisolated static func showsCountLine(at size: DynamicTypeSize) -> Bool {
+-        size < countLineHiddenFrom
++        true
+     }
+ }
+ 

@@ -1,0 +1,26 @@
+Property: The box card's count is one line under the row, never beside the arrows in it.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkCardLayoutTests -only-testing:ResectaAppUITests/BoxWalkUITests/testTheCountIsOneLineUnderTheRow
+Must go red: ResectaAppTests/BoxWalkCardLayoutTests countIsALineUnderTheRow(); ResectaAppUITests/BoxWalkUITests testTheCountIsOneLineUnderTheRow()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
+index 9eaaa1497..7c8f855df 100644
+--- a/Sources/ResectaApp/Views/BoxWalkCard.swift
++++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
+@@ -40,6 +40,7 @@ struct BoxWalkCard: View {
+ 
+     var body: some View {
+         VStack(spacing: Self.countLineGap) {
++            HStack(spacing: ResectaTokens.Spacing.xs) {
+             BoxWalkCardRow(
+                 back: { step(.back) }, forward: { step(.forward) }, done: { session.end(.done) })
+             if Self.showsCountLine(at: dynamicTypeSize) {
+@@ -53,6 +54,7 @@ struct BoxWalkCard: View {
+                     .accessibilityLabel(Self.spokenLine(session.count, page: shownPage))
+                     .accessibilityIdentifier("boxWalkCounter")
+             }
++            }
+         }
+         .padding(.top, CompactFloatDetent.grabberInset)
+         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
