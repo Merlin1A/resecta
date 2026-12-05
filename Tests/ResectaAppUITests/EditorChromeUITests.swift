@@ -213,8 +213,11 @@ nonisolated final class EditorChromeUITests: XCTestCase {
                       "Mark Whole Page must add one region; the counter read '\(counter.label)'.")
         let probe = try screenshotProbe()
         attachScreenshot(named: "chrome-page-bar-count-with-a-box")
-        XCTAssertNil(probe.tintBounds(.red, in: counter.frame),
-                     "The count on a page with a box must be the support grey, not orange.")
+        // The count is its own control beside the position: probe both.
+        let count = element("pageNavReviewBoxes")
+        XCTAssertTrue(count.exists, "The page bar has no count.")
+        XCTAssertNil(probe.tintBounds(.red, in: counter.frame.union(count.frame)),
+                     "The count on a page with a box must not be orange.")
     }
 
     func testPageBar_atTheLargestTextSize_controlLeadsAndNothingIsCut() {

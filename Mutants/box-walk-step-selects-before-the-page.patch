@@ -1,0 +1,20 @@
+Property: A step writes the box's page before it writes the selection.
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests aStepWritesInOrder()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+index 2210c2587..5d6af4470 100644
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -167,8 +167,8 @@ import Observation
+               let page = redaction.pageIndex(for: order[at]),
+               let region = redaction.regions[page]?.first(where: { $0.id == order[at] }) else { return }
+         index = at
+-        document.currentPageIndex = page
+         redaction.selectedRegionIDs = [region.id]
++        document.currentPageIndex = page
+         document.requestCanvasScroll(toPageIndex: page, normalizedRect: region.normalizedRect,
+                                      zoom: .working, anchor: .center)
+         scrollToken = document.pendingCanvasScrollTarget?.token

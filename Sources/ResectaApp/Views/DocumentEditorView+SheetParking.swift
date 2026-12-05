@@ -68,6 +68,7 @@ extension DocumentEditorView {
     /// door asks it before presenting its own dialog).
     static func sheetSlotIsPresenting(_ redactionState: RedactionState) -> Bool {
         redactionState.activeSearch != nil
+            || redactionState.boxWalk != nil
             || redactionState.pendingCanvasRationaleRequest != nil
     }
 
@@ -75,11 +76,12 @@ extension DocumentEditorView {
     /// Only `activeSearch` is cleared — the search session is kept whole
     /// in `parkedEditorSearch`, its
     /// results and selections intact, flagged so the sheet's teardown
-    /// spares it; a rationale sheet is simply dropped.
-    func parkEditorSheet() {
+    /// spares it; a walk through the boxes ends, for `reason` (it is not
+    /// parked: nothing brings it back); a rationale sheet is simply dropped.
+    func parkEditorSheet(ending reason: BoxWalkSession.EndReason) {
         Self.parkSlot(stopAwaits: sheetSlotShowsStop, redactionState: redactionState,
                       document: documentState.sourceDocumentToken,
-                      parked: &parkedEditorSearch, stopParked: &stopParkedSession) {
+                      parked: &parkedEditorSearch, stopParked: &stopParkedSession, walkEnds: reason) {
             Self.applyStopAnswer(.cancel, documentState: documentState, redactionState: redactionState,
                                  coordinator: coordinator, documentOverride: documentOverride)
         }
@@ -90,11 +92,11 @@ extension DocumentEditorView {
     /// holds moves to `parked`, so this park's own restore brings it back.
     /// When the stop waited under a Search session, that session is parked
     /// in `parked` and the stop's own stays in its slot until the slot is
-    /// free. With no stop, a Search session up is parked, or a rationale
-    /// sheet is dropped.
+    /// free. With no stop, a Search session up is parked, or a walk through
+    /// the boxes ends for `walkEnds`, or a rationale sheet is dropped.
     static func parkSlot(stopAwaits: Bool, redactionState: RedactionState, document: UUID,
                          parked: inout SearchState?, stopParked: inout SearchState?,
-                         answerCancel: () -> Void) {
+                         walkEnds reason: BoxWalkSession.EndReason, answerCancel: () -> Void) {
         if stopAwaits {
             answerCancel()
             guard redactionState.activeSearch != nil else {
@@ -107,6 +109,8 @@ extension DocumentEditorView {
         }
         if redactionState.activeSearch != nil {
             _ = parkSearchSession(redactionState, document: document, parked: &parked)
+        } else if let walk = redactionState.boxWalk {
+            walk.end(reason)
         } else if redactionState.pendingCanvasRationaleRequest != nil {
             redactionState.pendingCanvasRationaleRequest = nil
         }
@@ -170,7 +174,7 @@ extension DocumentEditorView {
     func openSettings() {
         if editorSheetIsPresented {
             settingsAwaitsSheetDismissal = true
-            parkEditorSheet()
+            parkEditorSheet(ending: .settings)
         } else {
             showSettings = true
         }

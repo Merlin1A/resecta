@@ -34,11 +34,13 @@ extension DocumentEditorView {
     }
 
     /// What the one sheet slot shows: the stop first, when `stopIsShown`;
-    /// then Search, in the phases that present it; then the canvas rationale.
+    /// then Search, in the phases that present it; then a walk through the
+    /// boxes; then the canvas rationale.
     static func slotItem(stopUp: Bool, activeSearch: SearchState?, mayPresentSearch: Bool,
-                         rationale: UUID?) -> ActiveSheet? {
+                         boxWalk: BoxWalkSession?, rationale: UUID?) -> ActiveSheet? {
         if stopIsShown(stopUp: stopUp, searchUp: activeSearch != nil) { return .beforeRedact }
         if let activeSearch, mayPresentSearch { return .search(activeSearch) }
+        if let boxWalk { return .boxWalk(boxWalk) }
         if let rationale { return .rationale(rationale) }
         return nil
     }

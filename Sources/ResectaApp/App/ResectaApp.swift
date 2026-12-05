@@ -590,6 +590,17 @@ struct ResectaApp: App {
                                             ))
                                         }
                                     }
+                                    // `--seedEditorBoxes`: twelve hand boxes on
+                                    // the first two pages; `--startBoxWalk`:
+                                    // the walk through every box started once
+                                    // they are in (`DebugSeedOptions`).
+                                    if editorSeeds.editorBoxes {
+                                        DebugSeedOptions.seedEditorBoxes(into: ws.redactionState)
+                                    }
+                                    if editorSeeds.startBoxWalk {
+                                        BoxWalkSession.start(
+                                            redaction: ws.redactionState, document: ws.documentState)
+                                    }
                                 }
                             }
                             // Sim-verification hook: drive the screen-capture

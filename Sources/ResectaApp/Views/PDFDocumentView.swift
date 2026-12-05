@@ -120,6 +120,15 @@ struct PDFDocumentView: UIViewRepresentable {
             return target.token
         }
         pdfView.clearReadabilityFraming()
+        // `.fit` (the box walk's Done): the page at its fit scale. The armed
+        // framing is already cleared above, so the card's leaving does not
+        // re-apply the last box's framing.
+        if target.zoom == .fit {
+            if let page = pdfView.document?.page(at: target.pageIndex) {
+                pdfView.frameToFit(on: page)
+            }
+            return target.token
+        }
         if let page = pdfView.document?.page(at: target.pageIndex),
            Self.shouldRectScroll(scaleFactor: pdfView.scaleFactor, fitScaleFactor: pdfView.scaleFactorForSizeToFit) {
             let geometry = RunRecord.PageGeometry(page: page, box: pdfView.displayBox)
@@ -161,6 +170,11 @@ struct PDFDocumentView: UIViewRepresentable {
             if handled != coordinator.lastHandledCanvasScrollToken {
                 coordinator.lastHandledCanvasScrollToken = handled
                 framedThisPass = true
+                // Published on the next turn, not during this update pass,
+                // once the framing above has returned and the page-change
+                // notices it caused have been delivered.
+                let documentState = documentState
+                Task { @MainActor in documentState.lastConsumedCanvasScrollToken = handled }
             }
         }
 
@@ -311,8 +325,10 @@ final class FitFlooredPDFView: PDFView {
     /// (animated, so over several layout passes), and the page bar
     /// steps aside in the same step. A framing applied once against the
     /// bounds at consumption is thrown away or lands off-centre.
-    /// Contract: every framed consumption (`.readability` or `.working`)
-    /// replaces this store, the intent with it;
+    /// Contract: every consumed scroll request replaces this store or
+    /// clears it: `.readability` and `.working` replace it, the intent with
+    /// it; every other request, `.fit` and `.none` among them, clears it
+    /// through `clearReadabilityFraming()`;
     /// `layoutSubviews`, after `applyFitFloor()`, re-applies the framing
     /// on every pass whose bounds differ from the last applied ones,
     /// until the bounds settle — bounded by `reassertPassCap` passes and
@@ -352,6 +368,21 @@ final class FitFlooredPDFView: PDFView {
             armedAt: CACurrentMediaTime(), lastAppliedBounds: bounds, passes: 0
         )
     }
+
+    /// Consume a `.fit` scroll target (the armed framing is already
+    /// cleared by the scroll block): show the page, write the fit scale
+    /// now, and keep PDFKit's resize re-fit on. The fit is read after the
+    /// page change: in single-page mode each page fits on its own.
+    func frameToFit(on page: PDFPage) {
+        if currentPage != page { go(to: page) }
+        let fit = scaleFactorForSizeToFit
+        guard fit > 0 else { return }
+        scaleFactor = fit
+        autoScales = true
+    }
+
+    /// For the hosted tests: whether a framing is armed for re-assertion.
+    var framingIsArmed: Bool { pendingReadabilityFraming != nil }
 
     /// Drops the armed framing: a scroll target that is not framed for
     /// readability replaces it, so a later layout pass does not re-apply it.

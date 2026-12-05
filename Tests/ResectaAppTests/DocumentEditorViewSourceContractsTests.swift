@@ -65,7 +65,8 @@ struct DocumentEditorViewSourceContractsTests {
         for size in DynamicTypeSize.allCases {
             let sections = EditorToolbarLayout(dynamicTypeSize: size, canUndo: false, canRedo: false)
                 .overflowSections
-            #expect(sections.first?.first == .selectRegions, "the selection rows lead, at \(size)")
+            #expect(sections.first?.first == .reviewBoxes, "Review Boxes leads the … menu, at \(size)")
+            #expect(sections.first?.dropFirst().first == .selectRegions, "the selection rows follow it, at \(size)")
             #expect(sections.last == [.home], "Home ends the … menu, alone in its section, at \(size)")
         }
         #expect(source.contains("case .home: homeButton"), "the … menu mounts the editor's Home")

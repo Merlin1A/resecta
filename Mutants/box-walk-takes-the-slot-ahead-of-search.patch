@@ -1,0 +1,20 @@
+Property: The walk takes the one sheet slot after the stop and Search, ahead of the canvas rationale.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests walkInTheSlotOrder()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
+index 8392f4e..3bd3b0b 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+BeforeRedact.swift
+@@ -39,8 +39,8 @@ extension DocumentEditorView {
+     static func slotItem(stopUp: Bool, activeSearch: SearchState?, mayPresentSearch: Bool,
+                          boxWalk: BoxWalkSession?, rationale: UUID?) -> ActiveSheet? {
+         if stopIsShown(stopUp: stopUp, searchUp: activeSearch != nil) { return .beforeRedact }
+-        if let activeSearch, mayPresentSearch { return .search(activeSearch) }
+         if let boxWalk { return .boxWalk(boxWalk) }
++        if let activeSearch, mayPresentSearch { return .search(activeSearch) }
+         if let rationale { return .rationale(rationale) }
+         return nil
+     }

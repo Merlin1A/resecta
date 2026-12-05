@@ -57,6 +57,10 @@ import RedactionEngine
 ///   page of the loaded document was searched, because Include OCR Pages was
 ///   off, as a document of scanned pages searched with recognition off
 ///   reads. It is put into the run log directly, after the hand boxes.
+/// - `--seedEditorBoxes`: twelve hand-drawn boxes, six on each of the
+///   document's first two pages, added through the editor's own state.
+/// - `--startBoxWalk`: the walk through every box starts once the boxes are
+///   in, through the session's own start.
 ///
 /// Honest limits: hand boxes, form values, the left items, the applied
 /// search, the burned boxes, the output's size, the pages and the unread
@@ -100,6 +104,8 @@ nonisolated struct DebugSeedOptions: Equatable, Sendable {
     var outputBytes: Int?
     var securePages: Int?
     var unread: Unread?
+    var editorBoxes = false
+    var startBoxWalk = false
     var handBoxesAt: [HandBox] = []
     var exportQuality: Int?
     var runQualityCap: Int?
@@ -127,6 +133,8 @@ nonisolated struct DebugSeedOptions: Equatable, Sendable {
         options.outputBytes = value(of: "--seedOutputBytes=", in: arguments).flatMap(positive)
         options.securePages = value(of: "--seedSecurePages=", in: arguments).flatMap(positive)
         options.unread = value(of: "--seedUnread=", in: arguments).flatMap(unread)
+        options.editorBoxes = arguments.contains("--seedEditorBoxes")
+        options.startBoxWalk = arguments.contains("--startBoxWalk")
         options.handBoxesAt = arguments.filter { $0.hasPrefix("--seedHandBoxAt=") }
             .compactMap { handBox(String($0.dropFirst("--seedHandBoxAt=".count))) }
         options.exportQuality = value(of: "--seedExportQuality=", in: arguments).flatMap(nonNegative)
@@ -277,6 +285,29 @@ extension DebugSeedOptions {
     static func changedBox() -> RedactionRegion {
         RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.04),
                         source: .manual)
+    }
+
+    /// The rectangles `--seedEditorBoxes` adds on each of the first two
+    /// pages, in `normalizedRect`'s space (origin bottom-left): two rows of
+    /// two, a wide one under them, and one at the page's foot.
+    static let editorBoxRects: [CGRect] = [
+        CGRect(x: 0.10, y: 0.85, width: 0.30, height: 0.03),
+        CGRect(x: 0.55, y: 0.85, width: 0.30, height: 0.03),
+        CGRect(x: 0.10, y: 0.60, width: 0.25, height: 0.03),
+        CGRect(x: 0.55, y: 0.60, width: 0.25, height: 0.03),
+        CGRect(x: 0.10, y: 0.35, width: 0.40, height: 0.03),
+        CGRect(x: 0.10, y: 0.02, width: 0.30, height: 0.03),
+    ]
+
+    /// Adds the editor's twelve seeded boxes to `redactionState`: each a
+    /// hand-drawn box made by the state's own `addRegion`, with no undo step.
+    static func seedEditorBoxes(into redactionState: RedactionState) {
+        for page in 0..<2 {
+            for rect in editorBoxRects {
+                redactionState.addRegion(
+                    RedactionRegion(id: UUID(), normalizedRect: rect, source: .manual), page: page, undoManager: nil)
+            }
+        }
     }
 
     /// Adds to page 1 of `document`, in memory, an opaque black square

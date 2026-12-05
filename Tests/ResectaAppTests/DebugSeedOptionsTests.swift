@@ -86,6 +86,10 @@ struct DebugSeedOptionsTests {
         Case(name: "unread pages both zero", arguments: [report, "--seedUnread=0/0"], expected: DebugSeedOptions()),
         Case(name: "unread pages without a second count", arguments: [report, "--seedUnread=3"],
              expected: DebugSeedOptions()),
+        Case(name: "editor boxes", arguments: ["--loadTestDocument", "--seedEditorBoxes"],
+             expected: options { $0.editorBoxes = true }),
+        Case(name: "editor boxes and the walk started", arguments: ["--seedEditorBoxes", "--startBoxWalk"],
+             expected: options { $0.editorBoxes = true; $0.startBoxWalk = true }),
         Case(name: "a malformed seed leaves the others",
              arguments: [report, "--seedHandBoxes=x", "--seedFormValues=2", "--seedLeft=5", "--seedCoveredText"],
              expected: options { $0.formValues = 2; $0.coveredText = true }),
@@ -116,7 +120,7 @@ struct DebugSeedOptionsTests {
     ]
 
     @Test("The table's length is pinned")
-    func tableLength() { #expect(Self.cases.count == 43) }
+    func tableLength() { #expect(Self.cases.count == 45) }
 
     @Test("Each argument seeds its one option; a malformed value seeds nothing", arguments: cases)
     func parsesEachSeedAndIgnoresMalformedOnes(_ c: Case) {
@@ -147,13 +151,14 @@ struct DebugSeedOptionsTests {
 
     // MARK: - Debug builds only
 
-    /// The seeds' own names: the options type and its fourteen arguments.
+    /// The seeds' own names: the options type and its sixteen arguments.
     /// (`--seedVerifiedReport` and `--seedOutput` are the hook's older
     /// arguments and are not pinned here.)
     nonisolated static let seedNames = [
         "DebugSeedOptions", "--seedHandBoxes", "--seedFormValues", "--seedCoveredText", "--seedLeft",
         "--seedAppliedSearch", "--seedBoxesChanged", "--seedVerifying", "--seedBurnedBoxes", "--seedOutputBytes",
         "--seedSecurePages", "--seedUnread",
+        "--seedEditorBoxes", "--startBoxWalk",
         "--seedHandBoxAt", "--seedExportQuality", "--pinRunQualityCap",
     ]
 

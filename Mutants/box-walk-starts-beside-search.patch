@@ -1,0 +1,18 @@
+Property: A walk is refused while a Search session is open.
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests startIsRefused()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -82,7 +82,7 @@
+ 
+     /// `mayStart`, read from the editor's state.
+     static func mayStart(redaction: RedactionState, document: DocumentState) -> Bool {
+-        mayStart(phaseKind: document.runChromePhaseKind, searchActive: redaction.activeSearch != nil,
++        mayStart(phaseKind: document.runChromePhaseKind, searchActive: false,
+                  walkLive: redaction.boxWalk != nil, boxCount: BoxWalk.boxes(redaction.regions).count)
+     }
+ 

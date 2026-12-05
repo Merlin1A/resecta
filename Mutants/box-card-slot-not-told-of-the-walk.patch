@@ -1,0 +1,18 @@
+Property: The sheet slot reads as presenting while a walk is live, so Settings parks it instead of presenting over the card.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkCardLayoutTests
+Must go red: ResectaAppTests/BoxWalkCardLayoutTests slotPresentsWithAWalk()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift b/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift
+index 8b0a1cf4c..64e474720 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift
+@@ -61,7 +61,6 @@ extension DocumentEditorView {
+     /// door asks it before presenting its own dialog).
+     static func sheetSlotIsPresenting(_ redactionState: RedactionState) -> Bool {
+         redactionState.activeSearch != nil
+-            || redactionState.boxWalk != nil
+             || redactionState.pendingCanvasRationaleRequest != nil
+     }
+ 

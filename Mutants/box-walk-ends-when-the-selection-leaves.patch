@@ -1,0 +1,20 @@
+Property: The walk lives when the selection leaves its box (a tap on another box, a Duplicate's copy).
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests aDuplicateLeavesTheWalk()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -131,6 +131,10 @@
+             return
+         }
+         let selection = redaction.selectedRegionIDs
++        guard selection.isEmpty || selection.contains(current) else {
++            end(.done)
++            return
++        }
+         // The walk follows the selection: exactly one box selected, alive and
+         // in the order, and not the current box, becomes the current box,
+         // whichever way it came to be selected (a tap, an Undo). Only the

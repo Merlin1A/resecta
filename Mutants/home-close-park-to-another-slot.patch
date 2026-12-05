@@ -5,18 +5,18 @@ Must go red: ResectaAppTests/DocumentEditorHomeCloseTests parkedSearchWiringSour
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift b/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift
-index 9d03c6c6a..19a50598c 100644
+index 1ef7c41..416fe64 100644
 --- a/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift
 +++ b/Sources/ResectaApp/Views/DocumentEditorView+SheetParking.swift
-@@ -77,9 +77,10 @@ extension DocumentEditorView {
-     /// results and selections intact, flagged so the sheet's teardown
-     /// spares it; a rationale sheet is simply dropped.
-     func parkEditorSheet() {
+@@ -79,9 +79,10 @@ extension DocumentEditorView {
+     /// spares it; a walk through the boxes ends, for `reason` (it is not
+     /// parked: nothing brings it back); a rationale sheet is simply dropped.
+     func parkEditorSheet(ending reason: BoxWalkSession.EndReason) {
 +        var elsewhere: SearchState?
          Self.parkSlot(stopAwaits: sheetSlotShowsStop, redactionState: redactionState,
                        document: documentState.sourceDocumentToken,
--                      parked: &parkedEditorSearch, stopParked: &stopParkedSession) {
-+                      parked: &elsewhere, stopParked: &stopParkedSession) {
+-                      parked: &parkedEditorSearch, stopParked: &stopParkedSession, walkEnds: reason) {
++                      parked: &elsewhere, stopParked: &stopParkedSession, walkEnds: reason) {
              Self.applyStopAnswer(.cancel, documentState: documentState, redactionState: redactionState,
                                   coordinator: coordinator, documentOverride: documentOverride)
          }

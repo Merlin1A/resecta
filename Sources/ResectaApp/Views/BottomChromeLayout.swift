@@ -34,6 +34,11 @@ struct ParkedChromeLayout: Equatable {
     /// open (one page included, for its region count), the editing
     /// phase, and no result walk parked at the compact float.
     let showsPageBar: Bool
+    /// Whether the bottom chrome steps aside for a live walk on the small
+    /// card: the sheet parked at the compact float with a walk live (the
+    /// box walk, or a Search or Scan walk with results). The page bar and
+    /// the selection bar both read this one value, on every size class.
+    let stepsAsideForWalk: Bool
     /// The bottom safe-area inset under the page bar, or the bare inset
     /// when no bar mounts: the hug while the sheet is parked, else 0.
     /// Zoomed content structurally cannot sit under the float.
@@ -63,7 +68,8 @@ struct ParkedChromeLayout: Equatable {
     ) {
         let parked = sheetPresented && detent == .compactFloat
         let barEligible = sizeClass == .compact && pageCount >= 1 && phase == .editing
-        showsPageBar = barEligible && !(parked && walkLive)
+        stepsAsideForWalk = parked && walkLive
+        showsPageBar = barEligible && !stepsAsideForWalk
         canvasBottomInset = parked ? hugHeight : 0
         let barUncovered = showsPageBar && !(sheetPresented && !parked)
         toastClearance = (parked ? hugHeight : 0)

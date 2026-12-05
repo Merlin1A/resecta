@@ -1,0 +1,25 @@
+Property: The session takes its boxes from BoxWalk.boxes over the stored regions and builds none itself.
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSeamTests
+Must go red: ResectaAppTests/BoxWalkSeamTests theOrdersSource()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -94,7 +94,14 @@
+     @discardableResult
+     static func start(redaction: RedactionState, document: DocumentState) -> BoxWalkSession? {
+         guard mayStart(redaction: redaction, document: document) else { return nil }
+-        let boxes = BoxWalk.boxes(redaction.regions)
++        let boxes = redaction.regions.keys.sorted().flatMap { page in
++            (redaction.regions[page] ?? []).enumerated().map { index, region in
++                BoxWalk.Box(id: region.id, page: page,
++                            rect: CGRect(x: region.normalizedRect.minX, y: 1 - region.normalizedRect.maxY,
++                                         width: region.normalizedRect.width, height: region.normalizedRect.height),
++                            created: index)
++            }
++        }
+         let order = BoxWalk.order(boxes)
+         let pages = Dictionary(uniqueKeysWithValues: boxes.map { ($0.id, $0.page) })
+         let first: Int

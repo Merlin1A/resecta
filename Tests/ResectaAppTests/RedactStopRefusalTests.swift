@@ -76,7 +76,7 @@ struct RedactStopRefusalTests {
         let stopUp = DocumentEditorView.sheetSlotShowsStop(
             stopAwaitsAnswer: DocumentEditorView.stopAwaitsAnswer(documentState), phaseKind: documentState.phaseKind)
         #expect(DocumentEditorView.slotItem(stopUp: stopUp, activeSearch: coordinator.redactionState.activeSearch,
-                                            mayPresentSearch: true, rationale: nil)?.id == "before-redact")
+                                            mayPresentSearch: true, boxWalk: nil, rationale: nil)?.id == "before-redact")
     }
 
     @Test("Every caller enters the funnel, and only the funnel starts the run (source pin)")

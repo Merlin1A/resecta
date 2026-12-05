@@ -278,7 +278,7 @@ final class PipelineCoordinator: @unchecked Sendable {
             switch refusal.presentation {
             case .notice: if let id = refusal.message { postMessage(id) }
             // The editor presents the sheet; its answer enters this funnel again.
-            case .sheet: documentState.redactRefusalAwaitingAnswer = refusal
+            case .sheet: holdForStopAnswer(refusal)
             case .redraw: publishPlanNotShown(under: runSettings)
             }
             return
@@ -301,7 +301,7 @@ final class PipelineCoordinator: @unchecked Sendable {
         // ⇧⌘R, the resume banner's Restart and the purge re-run. Neither
         // unapplied selections nor a staged review can be pending here
         // (`redactRefusal(with:)`).
-        redactionState.dismissActiveSearch()
+        redactionState.dismissSearchAndWalk(walkEnds: .runStarted)
         // At the start of a full run, every message that carries an action
         // (an Undo, a Mark, a Re-run) is withdrawn, shown or waiting: the
         // run now owns the document, and the action no longer means what

@@ -132,7 +132,7 @@ extension RedactionOverlayView: UIContextMenuInteractionDelegate {
                     ? state?.regionMetadata[region.id]?.accessibilityDescription : nil,
                 canSelectAllOnPage: state?.canSelectAllOnPage(self.pageIndex) == true,
                 showsRationale: RedactionOverlayView.rationaleMenuShouldShow(region: region)
-                    && state?.activeSearch == nil
+                    && state?.activeSearch == nil && state?.boxWalk == nil
             )
             return UIMenu(children: rows.map { row in
                 UIAction(title: row.title, image: UIImage(systemName: row.systemImage),

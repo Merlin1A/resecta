@@ -1,0 +1,27 @@
+Property: The canvas tests a fit request only after the armed framing is cleared, so the card's leaving never re-applies the last box's framing.
+Area: canvas (zoom)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasZoomFloorTests
+Must go red: ResectaAppTests/CanvasZoomFloorTests aFitTargetHoldsThroughAResize(); ResectaAppTests/CanvasZoomFloorTests theFitBranchIsPinned()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+--- a/Sources/ResectaApp/Views/PDFDocumentView.swift
++++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
+@@ -119,16 +119,13 @@
+                 on: page, anchor: target.anchor, zoom: target.zoom)
+             return target.token
+         }
+-        pdfView.clearReadabilityFraming()
+-        // `.fit` (the box walk's Done): the page at its fit scale. The armed
+-        // framing is already cleared above, so the card's leaving does not
+-        // re-apply the last box's framing.
+         if target.zoom == .fit {
+             if let page = pdfView.document?.page(at: target.pageIndex) {
+                 pdfView.frameToFit(on: page)
+             }
+             return target.token
+         }
++        pdfView.clearReadabilityFraming()
+         if let page = pdfView.document?.page(at: target.pageIndex),
+            Self.shouldRectScroll(scaleFactor: pdfView.scaleFactor, fitScaleFactor: pdfView.scaleFactorForSizeToFit) {
+             let geometry = RunRecord.PageGeometry(page: page, box: pdfView.displayBox)

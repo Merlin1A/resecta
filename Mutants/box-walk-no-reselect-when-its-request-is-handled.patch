@@ -1,0 +1,20 @@
+Property: Once the canvas has handled the walk's own request, an emptied selection is given the box again, once.
+Area: box walk (session)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
+Must go red: ResectaAppTests/BoxWalkSessionTests theConsumedRequestReselectsOnce()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
+index 2210c2587..3fe5d922e 100644
+--- a/Sources/ResectaApp/State/BoxWalkSession.swift
++++ b/Sources/ResectaApp/State/BoxWalkSession.swift
+@@ -144,9 +144,6 @@ import Observation
+             // page never comes back: the box is selected once, on whatever
+             // page is shown, unless the selection was written since the step.
+             consumptionAnswered = true
+-            if selection.isEmpty {
+-                redaction.selectedRegionIDs = [current]
+-            }
+         }
+         pageSeen = document.currentPageIndex
+     }

@@ -1,0 +1,18 @@
+Property: A delete from the box card posts the delete notice with Undo, for one box too.
+Area: editor (delete)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RegionDeleteRuleTests -only-testing:ResectaAppTests/BoxWalkSessionTests -only-testing:ResectaAppUITests/BoxWalkUITests/testTheCardsDeleteRemovesTheBoxWithANoticeAndUndo
+Must go red: ResectaAppTests/RegionDeleteRuleTests oneBoxWithTheNoticeForOne(); ResectaAppTests/BoxWalkSessionTests theCardsDelete(); ResectaAppUITests/BoxWalkUITests testTheCardsDeleteRemovesTheBoxWithANoticeAndUndo()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RegionDeleteRule.swift b/Sources/ResectaApp/State/RegionDeleteRule.swift
+--- a/Sources/ResectaApp/State/RegionDeleteRule.swift
++++ b/Sources/ResectaApp/State/RegionDeleteRule.swift
+@@ -33,7 +33,7 @@
+         let count = redactionState.selectedRegionIDs.count
+         guard count > 0 else { return Outcome(deletedCount: 0, pages: []) }
+         let pages = redactionState.deleteSelected(undoManager: undoManager)
+-        if count > 1 || (noticeForOne && count == 1), let toastManager {
++        if count > 1, let toastManager {
+             let versionAfterDelete = redactionState.regionVersion
+             // The guard: the regions are as the delete left them and the
+             // step is still there to undo. A tap runs the Undo only while it

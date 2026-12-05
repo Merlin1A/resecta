@@ -1,0 +1,18 @@
+Property: The box card's Delete is live only with exactly one box selected, never for several.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests -only-testing:ResectaAppUITests/BoxWalkUITests/testTheCardsDeleteRemovesTheBoxWithANoticeAndUndo
+Must go red: ResectaAppTests/BoxWalkSessionTests deleteIsLiveForOne(); ResectaAppTests/BoxWalkSessionTests theCardsDeleteUndone(); ResectaAppUITests/BoxWalkUITests testTheCardsDeleteRemovesTheBoxWithANoticeAndUndo()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
+--- a/Sources/ResectaApp/Views/BoxWalkCard.swift
++++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
+@@ -104,7 +104,7 @@
+     /// Delete is live with exactly one box selected: the one whose handles
+     /// show. The card shows no selection count, so it never deletes several.
+     nonisolated static func deleteEnabled(selectedCount: Int) -> Bool {
+-        selectedCount == 1
++        selectedCount >= 1
+     }
+ 
+     /// Whether the walk's line is spoken when the current box changes by a
