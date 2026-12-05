@@ -1,0 +1,18 @@
+Property: A scroll request no canvas has used is dropped when the document changes (Start Over, a replacement document).
+Area: canvas (scroll requests)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasTargetRemountTests
+Must go red: ResectaAppTests/CanvasTargetRemountTests anUnusedRequestDoesNotCrossStartOver; ResectaAppTests/CanvasTargetRemountTests anUnusedRequestDoesNotReachTheNextDocument
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/DocumentState.swift b/Sources/ResectaApp/State/DocumentState.swift
+index ce3d6a23b..139b5e9ae 100644
+--- a/Sources/ResectaApp/State/DocumentState.swift
++++ b/Sources/ResectaApp/State/DocumentState.swift
+@@ -137,7 +137,6 @@ class DocumentState {
+                 sourceDocumentToken = UUID()
+                 pageReads = [:]
+                 pageReadsFailed = []
+-                pendingCanvasScrollTarget = nil  // a request no canvas used is the old document's
+             }
+         }
+     }
