@@ -148,7 +148,7 @@ struct BoxWalkCardLayoutTests {
     @Test("The count is a line under the row, outside it, at the one named gap")
     func countIsALineUnderTheRow() throws {
         let body = try Self.span(
-            Self.card, from: "VStack(spacing: 0)", to: ".padding(.top, CompactFloatDetent.grabberInset")
+            Self.card, from: "VStack(spacing: 0)", to: ".accessibilityLabel(\"Boxes\")")
         let rowAt = try #require(body.firstIndex { $0.contains("BoxWalkCardRow(") })
         let lineAt = try #require(body.firstIndex { $0.contains("Text(Self.countLine(") })
         #expect(rowAt < lineAt)

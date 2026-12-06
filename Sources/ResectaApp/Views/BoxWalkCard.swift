@@ -14,9 +14,10 @@ import SwiftUI
 /// one centred line of text under it: "Box 3 of 17 · Page 1". The line hides from XXXL up, as
 /// the Search card's counter does; each step is still spoken.
 ///
-/// The card pads its top by the Search card's grabber inset and draws no
-/// grabber: it has one detent and nothing to drag up to, and a swipe down
-/// ends the walk. So its row sits where the Search card's row sits.
+/// The card pads its top by the Search card's grabber inset and the card's
+/// own top padding, and draws no grabber: it has one detent and nothing to
+/// drag up to, and a swipe down ends the walk. So its row sits where the
+/// Search card's row sits.
 ///
 /// The card writes the toast hosts' clearance, as the Search sheet does, so
 /// a message posted during the walk is drawn above it. It reconciles the
@@ -63,10 +64,11 @@ struct BoxWalkCard: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, CompactCard.sideInset)
-                    .padding(.top, CompactCard.countLineGap)
                     .accessibilityLabel(Self.spokenLine(session.count, page: shownPage))
                     .accessibilityIdentifier("boxWalkCounter")
                     .accessibilitySortPriority(BoxWalkCardRow.SortPriority.counter)
+                    // Outside the line's element, so its frame starts under the gap.
+                    .padding(.top, CompactCard.countLineGap)
             }
         }
         .padding(.top, CompactFloatDetent.grabberInset + CompactCard.rowTopPadding)
