@@ -59,6 +59,16 @@ struct RedactionStateMendTests {
             redaction.appliedMatchAudit.first { $0.value.resultID == piece.id }?.key
         }
 
+        /// The page-change notice's prune, as the coordinator runs it
+        /// (`PDFViewCoordinator.setupObservers`): the selection keeps only
+        /// the boxes on the page in view, written only when that changes it.
+        func prune(toPage index: Int) {
+            let visible = redaction.selectedRegionIDs.filter { redaction.pageIndex(for: $0) == index }
+            if visible != redaction.selectedRegionIDs {
+                redaction.selectedRegionIDs = visible
+            }
+        }
+
         func facts() -> EditorAnnouncementObservers.SelectionFacts {
             .init(selected: redaction.selectedRegionIDs.count,
                   regions: redaction.regions.values.reduce(0) { $0 + $1.count })
@@ -473,6 +483,49 @@ struct RedactionStateMendTests {
         #expect(await desk.observe(voiceOver: false) { desk.redaction.selectedRegionIDs = [] } == .some(nil))
         #expect(await desk.observe { desk.redaction.selectedRegionIDs = [box] } == .some("1 box selected"),
                 "case 12d: the tap's line is spoken")
+    }
+
+    @Test("A step across a page edge: the prune keeps the box on the page in view, the step's one fire takes the hold, and a later tap is spoken")
+    func aStepAcrossAPageEdgeLeavesNoHold() async throws {
+        let last = Self.line(0.1, 0.84)            // page 1's last row
+        let first = Self.line(0.1, 0.25, page: 1)  // page 2's first row
+        let desk = Desk([last, first])
+        desk.current(last)
+        #expect(await desk.observe { await desk.cardApply(last); desk.prune(toPage: 0) } == .some(nil),
+                "the Apply at the page's foot: its line held")
+        let lastBox = try #require(desk.region(of: last))
+        #expect(desk.redaction.selectedRegionIDs == [lastBox], "the prune for the page in view keeps the Apply's box")
+        #expect(desk.redaction.walkSelection == nil, "the Apply's fire took the hold")
+
+        await desk.apply(first)
+        let firstBox = try #require(desk.region(of: first))
+        #expect(await desk.observe { desk.redaction.selectedRegionIDs = [] } == .some("Selection cleared"))
+
+        // From nothing selected, across the edge to page 2's applied first row.
+        desk.current(first)
+        #expect(await desk.observe { desk.redaction.followWalk(desk.search, pageInView: 1); desk.prune(toPage: 1) } == .some(nil),
+                "case 10: the step's line held")
+        #expect(desk.redaction.selectedRegionIDs == [firstBox], "case 10: the prune keeps the new page's box")
+        #expect(desk.redaction.walkSelection == nil, "case 10: the step's fire took the hold")
+
+        // Back across the edge, box to box: one for one, no hold and no fire.
+        desk.current(last)
+        #expect(await desk.observe { desk.redaction.followWalk(desk.search, pageInView: 0); desk.prune(toPage: 0) } == .none)
+        #expect(desk.redaction.selectedRegionIDs == [lastBox])
+        #expect(desk.redaction.walkSelection == nil, "a one-for-one step writes no hold")
+
+        // The person's own taps on the walk's box are spoken: no hold is left to swallow them.
+        #expect(await desk.observe { desk.redaction.selectedRegionIDs = [] } == .some("Selection cleared"))
+        #expect(await desk.observe { desk.redaction.selectedRegionIDs = [lastBox] } == .some("1 box selected"))
+    }
+
+    @Test("The test's prune is the coordinator's: the page-change notice keeps the boxes on the page in view")
+    func thePruneIsTheCoordinators() throws {
+        let coordinator = try Self.loadRepoFile("Sources/ResectaApp/Overlay/PDFViewCoordinator.swift")
+        let notice = try Self.slice(coordinator, from: "forName: .PDFViewPageChanged,", to: "forName: .PDFViewScaleChanged,")
+        #expect(notice.contains("let visible = state.selectedRegionIDs.filter { state.pageIndex(for: $0) == index }"))
+        #expect(notice.contains("if visible != state.selectedRegionIDs {"))
+        #expect(notice.components(separatedBy: "state.selectedRegionIDs =").count == 2, "the prune is the notice's only selection write")
     }
 
     // MARK: - Host 8: Undo and Redo of an Apply
