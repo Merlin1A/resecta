@@ -1,0 +1,21 @@
+Property: The walk's ring is left out only when the result's own boxes are selected; another box selected beside it leaves the ring drawn.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests -only-testing:ResectaAppUITests/WalkSelectionEdgeUITests/testAnotherBoxSelectedBesideTheRingIsNotTheWalksResult
+Must go red: ResectaAppTests/RedactionStateMendTests focusSkipsLineByLine(); ResectaAppUITests/WalkSelectionEdgeUITests testAnotherBoxSelectedBesideTheRingIsNotTheWalksResult()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+index 3ca862f30..9d5538b71 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Draw.swift
+@@ -206,9 +206,7 @@ extension RedactionOverlayView {
+     static func searchFocusSkipsRing(
+         focusedPieceIDs: Set<UUID>, focusedPieceBoxes: [UUID: UUID], selectedIDs: Set<UUID>
+     ) -> Bool {
+-        !focusedPieceIDs.isEmpty && focusedPieceIDs.allSatisfy { piece in
+-            focusedPieceBoxes[piece].map(selectedIDs.contains) ?? false
+-        }
++        !focusedPieceIDs.isEmpty && !selectedIDs.isEmpty
+     }
+ 
+     /// The search layer's two strokes, in overlay units: the picked
