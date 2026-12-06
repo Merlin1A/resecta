@@ -76,10 +76,10 @@ public struct UserTermsIndex: Sendable {
     }
 
     /// Apply never-flag suppression to a sequence of detector matches
-    /// before threshold filtering. Called from
-    /// `DocumentSearcher.searchPII()` between `resolveOverlaps` and
-    /// `applying(thresholdVector:)`. `doctype` is forwarded for V1.1+
-    /// scoping; ignored in V1.
+    /// before threshold filtering. Both Scan legs call it before
+    /// `resolveOverlaps`, so a dropped match never takes its overlap group
+    /// with it, and the text leg again on the survivors. `doctype` is
+    /// forwarded for V1.1+ scoping; ignored in V1.
     public func merge(
         into matches: [PIIDetector.PIIMatch],
         doctype: DoctypeClass?
