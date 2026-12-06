@@ -1,0 +1,21 @@
+Property: On the picture leg, a never-flag term drops its own match before the overlap step, so the matches it overlaps keep their boxes. Planted: the term is applied after the overlap step only, so a never-flagged winner takes its group with it.
+Area: Search, Scan's never-flag terms
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanNeverFlagOverlapTests'
+Must go red: RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlaggedOnThePictureLeg
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index aa6142b78..98dea9c2b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -395,10 +395,6 @@ extension DocumentSearcher {
+             spatialRectByText = assembly.spatialRectByText
+             boxesByPlace = assembly.boxesByPlace
+         }
+-        // Never-flag before the overlap step, as on the text leg: a
+-        // match whose text equals a term is dropped, and it never wins a
+-        // group and takes the other matches of that group with it.
+-        rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
+         // The overlap resolver runs on the OCR path too. Resolver is a
+         // pure static function on DetectionOrchestrator.
+         let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)

@@ -1,0 +1,33 @@
+Property: On both legs, a never-flag term drops its own match before the overlap step. Planted: the order before this change on both legs, the term applied after the overlap step only.
+Area: Search, Scan's never-flag terms
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanNeverFlagOverlapTests'
+Must go red: RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlagged; RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlaggedOnThePictureLeg; RedactionEngineTests/ScanNeverFlagOverlapTests overlapCountLeavesOutTheNeverFlaggedMatch
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index aa6142b78..655d2c355 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -59,11 +59,6 @@ extension DocumentSearcher {
+                     spatialRectByText = assembly.spatialRectByText
+                     boxesByPlace = assembly.boxesByPlace
+                 }
+-                // The user's never-flag terms drop their own matches before
+-                // the overlap step: a match whose text equals a term is
+-                // dropped, and it never wins a group and takes the other
+-                // matches of that group with it.
+-                rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
+                 // Cross-category overlap resolution before the threshold filter.
+                 let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
+                 if !resolution.suppressedCountByCategory.isEmpty {
+@@ -395,10 +390,6 @@ extension DocumentSearcher {
+             spatialRectByText = assembly.spatialRectByText
+             boxesByPlace = assembly.boxesByPlace
+         }
+-        // Never-flag before the overlap step, as on the text leg: a
+-        // match whose text equals a term is dropped, and it never wins a
+-        // group and takes the other matches of that group with it.
+-        rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
+         // The overlap resolver runs on the OCR path too. Resolver is a
+         // pure static function on DetectionOrchestrator.
+         let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
