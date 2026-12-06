@@ -8,9 +8,9 @@ import SwiftUI
 //
 // The strip is one row of full-size controls under the grabber
 // (`CompactFloatDetent`, hug 101): the per-item Apply capsule and the
-// ‹ › pair with its counter. The page bar
-// steps aside beneath it while the walk is live; the canvas ring and
-// the k/N counter are the orientation. With no walk the row carries the
+// ‹ › pair; the count is the "Result k of N" line under the row. The page
+// bar steps aside beneath it while the walk is live; the canvas ring and
+// that line are the orientation. With no walk the row carries the
 // interface title alone. What the current match IS — kind · page · text
 // — is VoiceOver's to read, as the Apply / Select button's value
 // (`+CompactApply.swift`); nothing is drawn for it. Every id the
@@ -50,12 +50,13 @@ enum ResultNavSite {
 
 extension SearchAndRedactSheet {
 
-    /// The row — Apply leading, the cluster (‹ › + counter) trailing —
-    /// hugging the top under the grabber; the title centred in the row
-    /// only while no walk is live (it would collide with the full-size
-    /// cluster from xLarge). At accessibility sizes the row is a plain
-    /// HStack. Identifier kept for the detent-layout pins;
-    /// `children: .contain` keeps the inner ids.
+    /// The row — Apply leading, the ‹ › pair trailing — hugging the top
+    /// under the grabber; the title centred in the row only while no walk
+    /// is live (it would collide with the full-size cluster from xLarge).
+    /// At accessibility sizes the row is a plain HStack. While the walk is
+    /// live, one centred line sits under the row (`cardLineUnderTheRow`).
+    /// Identifier kept for the detent-layout pins; `children: .contain`
+    /// keeps the inner ids.
     var compactFloatStrip: some View {
         VStack(spacing: 0) {
             Group {
@@ -99,10 +100,48 @@ extension SearchAndRedactSheet {
             }
             // Inside the identified element, so its frame does not move.
             .padding(.top, CompactCard.rowTopPadding)
+            if showsResultNavCluster {
+                cardLineUnderTheRow
+                    .padding(.top, CompactCard.countLineGap)
+                    .padding(.horizontal, CompactCard.sideInset)
+                    .frame(maxWidth: .infinity)
+            }
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("compactFloatStrip")
+    }
+
+    /// Which line the card draws under its row: the count with a current
+    /// result, the dimmed Apply's reason without one, and neither from
+    /// xxxLarge (the counter's own cut-off), where Apply's hint carries the
+    /// reason. Never both.
+    nonisolated enum CardLine: Equatable { case count, reason }
+
+    nonisolated static func cardLine(hasCurrent: Bool, size: DynamicTypeSize) -> CardLine? {
+        guard size < .xxxLarge else { return nil }
+        return hasCurrent ? .count : .reason
+    }
+
+    /// The one line under the card's row.
+    @ViewBuilder
+    var cardLineUnderTheRow: some View {
+        let hasCurrent = searchState.currentResult != nil
+        switch Self.cardLine(hasCurrent: hasCurrent, size: dynamicTypeSize) {
+        case .count:
+            resultNavCounter(site: .parked)
+                .lineLimit(1)
+        case .reason:
+            if let reason = Self.dimmedReason(hasCurrent: hasCurrent, left: searchState.walkLeft,
+                                              size: dynamicTypeSize) {
+                Text(reason)
+                    .font(.footnote)
+                    .foregroundStyle(ResectaTokens.SemanticColor.supportText)
+                    .lineLimit(1)
+            }
+        case nil:
+            EmptyView()
+        }
     }
 
     /// The parked strip's custom action that raises the sheet to the

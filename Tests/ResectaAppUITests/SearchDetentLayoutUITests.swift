@@ -358,8 +358,8 @@ nonisolated final class SearchDetentLayoutUITests: XCTestCase {
             "The Previous-result chevron is missing or not hittable on the compact handle."
         )
         XCTAssertTrue(
-            app.staticTexts["Result 1 of 1"].exists || app.staticTexts["1/1"].exists,
-            "The result counter is missing from the compact handle."
+            app.staticTexts["Result 1 of 1"].exists,
+            "The result count is missing from the line under the compact handle's row."
         )
 
         // One detent later: the grabber expand restores the full
@@ -583,6 +583,48 @@ nonisolated final class SearchDetentLayoutUITests: XCTestCase {
             "Undo did not remove the applied region — the page bar still reports it."
         )
         attachScreenshot(named: "uxc51-compact-apply-undo")
+    }
+
+    /// The result set's first Apply from the card shows the "Marked"
+    /// reminder; once it has been seen, a later Apply from the card in the
+    /// same result set shows none (it says "Applied" to VoiceOver). Its own
+    /// method: a second Apply here puts a second box on the page, which
+    /// the Apply-and-Undo method above reads against.
+    func testCompactHandle_reminderOncePerResultSet() {
+        app.launchArguments = [
+            "--uitesting", "--loadTestDocument", "--multipageDoc",
+            "--openSearchSheet", "--searchQuery=Amount", "--searchDetent=medium",
+        ]
+        app.launch()
+
+        let next = app.buttons["resultNavNext"]
+        XCTAssertTrue(next.waitForExistence(timeout: 30), "Search sheet never presented with results.")
+        next.tap()
+        let strip = app.descendants(matching: .any).matching(identifier: "compactFloatStrip").firstMatch
+        XCTAssertTrue(strip.waitForExistence(timeout: 10), "The chevron tap did not park the sheet at the compact float.")
+        let apply = app.buttons["applyCurrentResultButton"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 5) && apply.isEnabled, "The card's Apply is not live for result 1.")
+
+        // The first Apply: the reminder shows, then its life ends.
+        apply.tap()
+        let receipt = app.descendants(matching: .any).matching(identifier: "toastMessage").firstMatch
+        XCTAssertTrue(receipt.waitForExistence(timeout: 5), "The result set's first Apply from the card showed no receipt.")
+        XCTAssertTrue(
+            receipt.waitForNonExistence(timeout: 9),
+            "The receipt outlived its 6-second life.")
+
+        // A later Apply in the same result set: no receipt.
+        next.tap()
+        let resultTwo = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Result 2 of ")).firstMatch
+        XCTAssertTrue(resultTwo.waitForExistence(timeout: 10), "The walk did not step to result 2.")
+        XCTAssertTrue(apply.isEnabled, "The card's Apply is not live for result 2.")
+        apply.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { !apply.isEnabled }, "The second Apply did not mark result 2.")
+        let marked = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Marked")).firstMatch
+        XCTAssertFalse(
+            marked.waitForExistence(timeout: 3),
+            "A later Apply from the card showed the reminder again in the same result set.")
+        attachScreenshot(named: "card-reminder-once-per-result-set")
     }
 
     /// Step the sheet from the medium detent back down to the compact

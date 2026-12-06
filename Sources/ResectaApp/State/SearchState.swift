@@ -359,6 +359,22 @@ final class SearchState: Identifiable {
     /// What the notice place remembers (`SearchNoticeState`).
     var notices = SearchNoticeState()
 
+    /// The Apply reminder for this result set: the event of the last
+    /// "Marked" receipt posted for it and not yet drawn, and whether one
+    /// has been drawn. Once drawn, an Apply from the card says "Applied"
+    /// in its place (`ApplyFeedback`). Undo keeps the flag; the mode
+    /// switch's Undo restores it. No view reads either.
+    @ObservationIgnored var reminderEvent: MessageEvent?
+    @ObservationIgnored var reminderShownForResultSet = false
+
+    /// The queue drew a receipt: it counts for this result set only while
+    /// it is the set's own, so one left from a cleared set never does.
+    func reminderDrawn(_ event: MessageEvent) {
+        guard event == reminderEvent else { return }
+        reminderShownForResultSet = true
+        reminderEvent = nil
+    }
+
     // @ObservationIgnored: the memo store is a memoization internal, not
     // view state. The getters WRITE it mid-body-evaluation; if the macro
     // wrapped it, that write would re-enter the ObservationRegistrar
@@ -620,6 +636,8 @@ final class SearchState: Identifiable {
         ocrSkippedPages = []
         capUnscannedPageCount = 0
         notices = SearchNoticeState()
+        reminderEvent = nil
+        reminderShownForResultSet = false
         // Run-state discriminators reset with results: the next empty
         // state must read as "not run yet" until a run completes, and a
         // prior failed-start must not outlive the state it described.

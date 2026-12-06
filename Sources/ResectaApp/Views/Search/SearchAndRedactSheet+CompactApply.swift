@@ -67,9 +67,9 @@ extension SearchAndRedactSheet {
     /// `.capsulePress` — that reads applied once the current match is
     /// marked: ✓ "Applied" (the applied-filter chip's word) on the
     /// circle wash, `.secondary` label, disabled without the disabled
-    /// dim; while there is nothing to apply (no current match, hidden
-    /// by filters, regions locked) the capsule dims to the disabled
-    /// opacity. The 46-pt LAYOUT floor and the `contentShape` sit AFTER
+    /// dim; with no current match the capsule dims to the disabled
+    /// opacity, and the line under the row says why (`dimmedReason`, by
+    /// what the walk leaves; from xxxLarge the hint says it). The 46-pt LAYOUT floor and the `contentShape` sit AFTER
     /// the chrome — the hit area is the drawn frame, never an expansion.
     /// Identifier BEFORE `.disabled` so it stays on the AX surface while
     /// disabled (the detent-layout leg reads the disabled → enabled
@@ -107,7 +107,8 @@ extension SearchAndRedactSheet {
         // control) — and the value keeps the position.
         .accessibilityLabel(Self.applyAccessibilityLabel(applied: applyCurrentResultApplied))
         .accessibilityValue(walkAccessibilityValue)
-        .accessibilityHint("Marks the current match for redaction.")
+        .accessibilityHint(Self.applyHint(hasCurrent: searchState.currentResult != nil,
+                                          left: searchState.walkLeft, size: dynamicTypeSize))
         .accessibilityIdentifier("applyCurrentResultButton")
         .disabled(applyCurrentResultDisabled)
     }
@@ -116,6 +117,36 @@ extension SearchAndRedactSheet {
     /// applied-filter chip's word once the match is marked.
     nonisolated static func applyAccessibilityLabel(applied: Bool) -> String {
         applied ? AppliedFilter.applied.rawValue : "Apply"
+    }
+
+    /// Why Apply is dimmed, drawn under the row: only with no current
+    /// match, and not from xxxLarge.
+    nonisolated static func dimmedReason(hasCurrent: Bool, left: SearchState.WalkLeft,
+                                         size: DynamicTypeSize) -> String? {
+        guard !hasCurrent, size < .xxxLarge else { return nil }
+        return reasonText(left)
+    }
+
+    nonisolated static let dimmedReasonText = "Step to a match to apply it."
+    nonisolated static let noneShownReasonText = "Filters hide every match."
+    nonisolated static let allAppliedReasonText = "Every shown match is applied."
+
+    /// The reason for what the walk leaves: a step to take only when one
+    /// lands on a match still to apply.
+    nonisolated static func reasonText(_ left: SearchState.WalkLeft) -> String {
+        switch left {
+        case .noneShown: noneShownReasonText
+        case .allApplied: allAppliedReasonText
+        case .oneToApply: dimmedReasonText
+        }
+    }
+
+    /// Apply's hint: the reason, from xxxLarge with no current match, where
+    /// no line is drawn; otherwise what Apply does.
+    nonisolated static func applyHint(hasCurrent: Bool, left: SearchState.WalkLeft,
+                                      size: DynamicTypeSize) -> String {
+        if !hasCurrent, size >= .xxxLarge { return reasonText(left) }
+        return "Marks the current match for redaction."
     }
 
     // MARK: - The current match, for VoiceOver
@@ -163,8 +194,9 @@ extension SearchAndRedactSheet {
     /// waits its turn; the seam resolves the id against the live results
     /// and refuses a stale one with zero mutations). On success the
     /// survivors join the applied set and the dedup-covered ids the
-    /// graying set, then the toast through the one `CommitFeedback`
-    /// builder. Focus does not move and the page does not navigate.
+    /// graying set, then what the apply says through `ApplyFeedback`
+    /// (the receipt, or "Applied" once the result set's reminder was
+    /// drawn). Focus does not move and the page does not navigate.
     private func applyCurrentResult() {
         guard let id = searchState.currentResult?.id else { return }
         applySearchSelection(origin: .searchResult(id: id), navigateToFirst: false)

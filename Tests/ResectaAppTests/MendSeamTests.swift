@@ -15,7 +15,7 @@ struct MendSeamTests {
         let trigger = try loadRepoFile("Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Trigger.swift")
         let body = try slice(trigger, from: "func applySearchSelection(", to: "func applySelectedSearchResults(")
         #expect(Self.inOrder(body, ["guard let outcome", "if case .searchResult(let id) = origin {\n                redactionState.selectAfterCardApply(",
-                                    "toastManager.post(.marked"]),
+                                    "ApplyFeedback.deliver("]),
                 "the select is the first line inside the card's origin, after the outcome and before the receipt")
         #expect(body.components(separatedBy: "selectAfterCardApply(").count - 1 == 1, "one call, in the card's origin")
     }

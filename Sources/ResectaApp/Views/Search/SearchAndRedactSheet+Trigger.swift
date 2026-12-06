@@ -284,9 +284,9 @@ extension SearchAndRedactSheet {
                     resultID: id, outcome: outcome, in: searchState, pageInView: documentState.currentPageIndex)
             }
             let counts = searchState.markedCounts(outcome)
-            if CommitFeedback.markedMessage(applied: counts.applied, alreadyCovered: counts.alreadyCovered) != nil {
-                toastManager.post(.marked(applied: counts.applied, alreadyCovered: counts.alreadyCovered))
-            }
+            ApplyFeedback.deliver(
+                applied: counts.applied, alreadyCovered: counts.alreadyCovered,
+                origin: origin, search: searchState, toasts: toastManager)
             if navigateToFirst,
                let firstPage = searchState.results.first(where: { selectedIDs.contains($0.id) })?.pageIndex {
                 documentState.currentPageIndex = firstPage

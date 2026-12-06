@@ -1,0 +1,19 @@
+Property: Clearing the results (a new search, a Scan, the empty query, the sheet closing, a mode switch, a pattern error) resets the reminder.
+Area: the small Search card (it says it once)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Must go red: ResectaAppTests/CompactCardSaysItOnceTests flagResets(); ResectaAppTests/CompactCardSaysItOnceTests receiptFromAClearedSet(); ResectaAppTests/CompactCardSaysItOnceTests modeSwitchRestoresTheFlag()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/SearchState.swift b/Sources/ResectaApp/State/SearchState.swift
+index 3aae6321e..e9adeaa50 100644
+--- a/Sources/ResectaApp/State/SearchState.swift
++++ b/Sources/ResectaApp/State/SearchState.swift
+@@ -636,8 +636,6 @@ final class SearchState: Identifiable {
+         ocrSkippedPages = []
+         capUnscannedPageCount = 0
+         notices = SearchNoticeState()
+-        reminderEvent = nil
+-        reminderShownForResultSet = false
+         // Run-state discriminators reset with results: the next empty
+         // state must read as "not run yet" until a run completes, and a
+         // prior failed-start must not outlive the state it described.

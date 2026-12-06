@@ -1,0 +1,18 @@
+Property: The reminder counts as seen when the queue first draws it, not when it is posted.
+Area: the small Search card (it says it once)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Must go red: ResectaAppTests/CompactCardSaysItOnceTests waitingReceipt(); ResectaAppTests/CompactCardSaysItOnceTests droppedReceipt()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/ApplyFeedback.swift b/Sources/ResectaApp/State/ApplyFeedback.swift
+index 6c86cce6b..c048299a1 100644
+--- a/Sources/ResectaApp/State/ApplyFeedback.swift
++++ b/Sources/ResectaApp/State/ApplyFeedback.swift
+@@ -62,6 +62,7 @@ enum ApplyFeedback {
+                 search?.reminderDrawn(shown)
+             }
+             toasts.post(.marked(applied: applied, alreadyCovered: alreadyCovered), event: event, onFirstShown: drawn)
++            search.reminderShownForResultSet = true
+             if fromCard, !search.reminderShownForResultSet { haptic() }
+         }
+         return answer
