@@ -81,14 +81,14 @@ nonisolated final class CaptureCoverSheetUITests: XCTestCase {
         share.tap()
         let title = app.staticTexts["Share without verification?"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "The skipped confirm never presented.")
-        XCTAssertTrue(app.buttons["shareRiskConfirmGoBack"].waitForExistence(timeout: 5), "Go back never appeared.")
+        XCTAssertTrue(app.buttons.matching(identifier: "shareRiskConfirmGoBack").element.waitForExistence(timeout: 5), "Go back never appeared.")
         assertRouteBeforeCover("share-confirm", launchedAt: launchedAt, coverAfter: Self.shareConfirmCoverAfter)
         keepPicture("the confirm before the cover")
 
         let goneBy = launchedAt.addingTimeInterval(Double(Self.shareConfirmCoverAfter + 15))
         XCTAssertTrue(wait(until: goneBy) { !title.exists }, "the confirm's title stayed after the capture began")
         assertCovered("share confirm")
-        XCTAssertFalse(app.buttons["shareRiskConfirmGoBack"].exists, "Go back is on screen under the cover")
+        XCTAssertFalse(app.buttons.matching(identifier: "shareRiskConfirmGoBack").element.exists, "Go back is on screen under the cover")
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "shareSkippedConfirm").firstMatch.exists,
             "the confirm's slide is on screen under the cover")
@@ -103,12 +103,12 @@ nonisolated final class CaptureCoverSheetUITests: XCTestCase {
         let launchedAt = Date()
         app.launch()
 
-        let scan = app.buttons["autoDetect"]
+        let scan = app.buttons.matching(identifier: "autoDetect").element
         XCTAssertTrue(scan.waitForExistence(timeout: 30), "Editor Scan button not found.")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: scan)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 30), .completed, "Editor Scan button never enabled.")
         scan.tap()
-        let chevron = app.buttons["rationaleDisclosureButton"].firstMatch
+        let chevron = app.buttons.matching(identifier: "rationaleDisclosureButton").firstMatch
         XCTAssertTrue(chevron.waitForExistence(timeout: 90), "No context row rendered.")
         chevron.tap()
         let expanded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Show less'"), object: chevron)
@@ -117,7 +117,8 @@ nonisolated final class CaptureCoverSheetUITests: XCTestCase {
         let details = app.buttons["View full rationale"].firstMatch
         XCTAssertTrue(details.waitForExistence(timeout: 5), "Expanding the row did not reveal its Details button.")
         details.tap()
-        let bar = app.navigationBars["Match rationale"]
+        // The bar by its identifier, which UIKit takes from the sheet's title.
+        let bar = app.navigationBars.matching(identifier: "Match rationale").element
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "The Match rationale sheet never presented.")
         let matched = app.cells.firstMatch.staticTexts.firstMatch
         XCTAssertTrue(matched.waitForExistence(timeout: 5), "The sheet's first row shows no text.")
@@ -127,7 +128,8 @@ nonisolated final class CaptureCoverSheetUITests: XCTestCase {
         keepPicture("the rationale before the cover")
 
         let goneBy = launchedAt.addingTimeInterval(Double(Self.rowRationaleCoverAfter + 15))
-        XCTAssertTrue(wait(until: goneBy) { !bar.exists }, "the rationale's bar stayed after the capture began")
+        XCTAssertTrue(bar.waitForNonExistence(timeout: max(0, goneBy.timeIntervalSinceNow)),
+                      "the rationale's bar stayed after the capture began")
         assertCovered("row rationale")
         XCTAssertFalse(app.staticTexts[matchedText].exists, "the matched text is on screen under the cover")
         keepPicture("the rationale under the cover")
@@ -141,7 +143,7 @@ nonisolated final class CaptureCoverSheetUITests: XCTestCase {
         // Nothing is typed: `--uitesting` does not clear the person's terms.
         app.launchArguments = ["--uitesting", "--simulateCapture", "--openSettings", "--settingsScrollToWorkflow"]
         app.launch()
-        XCTAssertTrue(app.descendants(matching: .any)["settingsView"].waitForExistence(timeout: 15),
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settingsView").element.waitForExistence(timeout: 15),
                       "Settings never presented under --openSettings.")
         let customTerms = app.buttons["Custom Terms"]
         XCTAssertTrue(customTerms.waitForExistence(timeout: 10), "Settings' page is not readable under capture")
