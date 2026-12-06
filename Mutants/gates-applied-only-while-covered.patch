@@ -1,0 +1,28 @@
+Property: The Redact gate, the Home dialog, the sheet's dismiss rule and the run's deselection facts count a result as applied while its applied box is live, wherever it lies; only the sheet's markers read the cover check.
+Area: applied results join (gates)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedMarkerDerivationTests
+Must go red: ResectaAppTests/AppliedMarkerDerivationTests theGatesStillCountItApplied()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+index 3f2e26c6d..9c73b2064 100644
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -13,9 +13,15 @@ extension RedactionState {
+     /// The result ids whose applied region is still on its page, wherever
+     /// on the page it now lies.
+     var liveAppliedSearchResultIDs: Set<UUID> {
+-        let live = Set(regions.values.joined().map(\.id))
++        let live = Dictionary(regions.values.joined().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
++        let results = Dictionary((activeSearch?.results ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+         return Set(appliedMatchAudit.values.lazy
+-            .filter { live.contains($0.regionID) }
++            .filter { audit in
++                guard let region = live[audit.regionID] else { return false }
++                guard let result = results[audit.resultID] else { return true }
++                return resultIsCovered(result, paints: [region.normalizedRect],
++                                       strips: region.textLayerRect.map { [$0] } ?? [])
++            }
+             .map(\.resultID))
+     }
+ 

@@ -1,0 +1,18 @@
+Property: The page chip's park moves the selection to the walk's box on that page, or to nothing.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/MendSeamTests
+Must go red: ResectaAppTests/MendSeamTests followOnlyWhereTheSheetParks()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Walk.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Walk.swift
+index e1786d59b..fb594abdd 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Walk.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+Walk.swift
+@@ -65,7 +65,6 @@ extension SearchAndRedactSheet {
+         if selectedDetent != .compactFloat {
+             selectedDetent = .compactFloat
+         }
+-        redactionState.followWalk(searchState, pageInView: documentState.currentPageIndex)
+     }
+ 
+     /// One chevron tap at either site: step the search walk from the page

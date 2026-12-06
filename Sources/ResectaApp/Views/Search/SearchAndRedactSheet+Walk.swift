@@ -49,6 +49,8 @@ extension SearchAndRedactSheet {
             if selectedDetent != .compactFloat {
                 selectedDetent = .compactFloat
             }
+            // The selection follows the walk: the current result's box.
+            redactionState.followWalk(searchState, pageInView: page)
         } else if selectedDetent == .large {
             // Only minimize from .large; .medium keeps the list visible.
             selectedDetent = .medium
@@ -63,6 +65,7 @@ extension SearchAndRedactSheet {
         if selectedDetent != .compactFloat {
             selectedDetent = .compactFloat
         }
+        redactionState.followWalk(searchState, pageInView: documentState.currentPageIndex)
     }
 
     /// One chevron tap at either site: step the search walk from the page

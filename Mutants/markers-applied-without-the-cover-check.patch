@@ -1,0 +1,19 @@
+Property: A result reads applied in the sheet only while one of its own boxes covers it; a box pulled off its word makes the word's Apply live again.
+Area: search sheet markers
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedMarkerDerivationTests -only-testing:ResectaAppTests/ManualDrawNudgeTests
+Must go red: ResectaAppTests/AppliedMarkerDerivationTests pulledHalfOffReadsUnapplied(), ResectaAppTests/AppliedMarkerDerivationTests wrappedMatchWithOneLinePulledOff(), ResectaAppTests/ManualDrawNudgeTests aNamePulledOffItsBoxNudgesAgain()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+index 3f2e26c6d..2ad1cb546 100644
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -68,8 +68,6 @@ extension RedactionState {
+             let pageRegions = regions[result.pageIndex] ?? []
+             let ownRegionCovers = pageRegions.contains { region in
+                 appliedMatchAudit[region.id]?.resultID == result.id
+-                    && resultIsCovered(result, paints: [region.normalizedRect],
+-                                       strips: region.textLayerRect.map { [$0] } ?? [])
+             }
+             if ownRegionCovers {
+                 applied.insert(result.id)

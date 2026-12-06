@@ -100,6 +100,9 @@ extension RedactionOverlayView {
         for highlight in searchHighlights {
             let viewRect = pdfNormalizedToOverlay(highlight.normalizedRect)
             guard viewRect.intersects(rect) else { continue }
+            // The walk's piece whose own box is selected: the box shows it.
+            if Self.searchFocusSkipsHighlight(
+                pieceID: highlight.id, focusedPieceBoxes: focusedPieceBoxes, selectedIDs: selectedIDs) { continue }
             if highlight.isSelected {
                 // Selected: amber fill 30%, amber 2pt border
                 ctx.setFillColor(UIColor.systemYellow.withAlphaComponent(0.3).cgColor)
@@ -122,7 +125,10 @@ extension RedactionOverlayView {
         // appearances from this same UIColor conversion) and `cgColor`
         // resolves against the trait collection UIKit installs for
         // `draw(_:)`.
+        // No ring while every piece of the result here is shown by its selected box.
         if let focusedHighlightID,
+           !Self.searchFocusSkipsRing(
+               focusedPieceIDs: focusedPieceIDs, focusedPieceBoxes: focusedPieceBoxes, selectedIDs: selectedIDs),
            let focused = searchHighlights.first(where: { $0.id == focusedHighlightID }) {
             let ringRect = pdfNormalizedToOverlay(focused.normalizedRect)
                 .insetBy(dx: -strokes.ringOutset, dy: -strokes.ringOutset)
@@ -184,6 +190,25 @@ extension RedactionOverlayView {
     /// `Canvas.lineSelected` selected, `Canvas.line` at rest.
     static func regionLineWidth(isSelected: Bool, fingerScale: CGFloat) -> CGFloat {
         (isSelected ? ResectaTokens.Canvas.lineSelected : ResectaTokens.Canvas.line).width * fingerScale
+    }
+
+    /// The walk's highlight for `pieceID` is not drawn when that piece's
+    /// own box is selected.
+    static func searchFocusSkipsHighlight(
+        pieceID: UUID, focusedPieceBoxes: [UUID: UUID], selectedIDs: Set<UUID>
+    ) -> Bool {
+        guard let box = focusedPieceBoxes[pieceID] else { return false }
+        return selectedIDs.contains(box)
+    }
+
+    /// The walk's ring is not drawn only when every piece of the focused
+    /// result on this page has a box and every one of those boxes is selected.
+    static func searchFocusSkipsRing(
+        focusedPieceIDs: Set<UUID>, focusedPieceBoxes: [UUID: UUID], selectedIDs: Set<UUID>
+    ) -> Bool {
+        !focusedPieceIDs.isEmpty && focusedPieceIDs.allSatisfy { piece in
+            focusedPieceBoxes[piece].map(selectedIDs.contains) ?? false
+        }
     }
 
     /// The search layer's two strokes, in overlay units: the picked

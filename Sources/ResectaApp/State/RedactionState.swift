@@ -315,6 +315,7 @@ class RedactionState {
             manualDrawNudgeSuppressedForSession = false
             if activeSearch == nil {
                 pendingManualDrawNudge = nil
+                walkSelection = nil
             }
         }
     }
@@ -410,23 +411,6 @@ class RedactionState {
     // Stored on @Observable RedactionState so SwiftUI can observe changes.
     var hoveredRegionID: UUID?
 
-    /// Look up the `MatchRationale` a region's
-    /// `Source` carries, if any. Used by `RegionInfoPopover` (iPad) and
-    /// the canvas long-press action sheet (iPhone) to surface a "View
-    /// rationale" disclosure without bouncing through `appliedMatchAudit`.
-    func rationale(forRegionID id: UUID) -> MatchRationale? {
-        for pageRegions in regions.values {
-            if let region = pageRegions.first(where: { $0.id == id }) {
-                switch region.source {
-                case .detectedPII(_, let rationale): return rationale
-                case .searchMatch(_, let rationale): return rationale
-                case .manual, .detectedFace:        return nil
-                }
-            }
-        }
-        return nil
-    }
-
     /// Tracks whether regions have been modified since the last verification run.
     /// Security-relevant: stale verification is a data-leakage vector.
     var regionsModifiedSinceVerification = false
@@ -501,6 +485,7 @@ class RedactionState {
         canvasProbeFailures = []
         pagesWithUnconfirmedFill = []
         selectedRegionIDs = []
+        walkSelection = nil
         dismissSearchAndWalk(walkEnds: .reset)
         // The detection-run record would describe a run
         // that never happened on the next document.
@@ -776,6 +761,8 @@ class RedactionState {
     /// closes it.
     var lastUndoRedo: UndoRedoStep?
     @ObservationIgnored var undoRedoStepOpen = false
+    /// The selection a walk wrote, whose spoken line is held once (`+Mend`).
+    @ObservationIgnored var walkSelection: Set<UUID>?
     @ObservationIgnored weak var mutationGate: DocumentState?  // whether a region step may run now (+MutationGuard)
 
     // MARK: - The canvas's touch (the run door)

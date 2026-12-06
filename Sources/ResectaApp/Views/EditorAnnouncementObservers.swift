@@ -44,6 +44,24 @@ struct EditorAnnouncementObservers: ViewModifier {
         }
     }
 
+    /// Whether a fire of the selection observer is the one a walk held:
+    /// the selection is the one the walk wrote.
+    static func selectionLineHeld(walkSelection: Set<UUID>?, selected: Set<UUID>) -> Bool {
+        guard let walkSelection else { return false }
+        return walkSelection == selected
+    }
+
+    /// The selection observer's line for one fire: nil when the walk held
+    /// it, else today's guard and line.
+    static func selectionLine(
+        old: SelectionFacts, new: SelectionFacts, held: Set<UUID>?, selected: Set<UUID>,
+        voiceOverRunning: Bool, editing: Bool
+    ) -> String? {
+        if selectionLineHeld(walkSelection: held, selected: selected) { return nil }
+        guard new.selected != old.selected, voiceOverRunning, editing else { return nil }
+        return selectionAnnouncement(newCount: new.selected, regionsRemoved: max(0, old.regions - new.regions))
+    }
+
     /// The hover popover opens for a region with metadata, never over the
     /// search sheet and never under the capture cover.
     static func showsHoverPopover(hasMetadata: Bool, searchSheetUp: Bool, shielded: Bool) -> Bool {
@@ -52,7 +70,7 @@ struct EditorAnnouncementObservers: ViewModifier {
 
     /// The selection size and the document's region count, observed
     /// together so a selection drop that removed regions reads as a delete.
-    private struct SelectionFacts: Equatable {
+    struct SelectionFacts: Equatable {
         let selected: Int
         let regions: Int
     }
@@ -64,10 +82,13 @@ struct EditorAnnouncementObservers: ViewModifier {
                 selected: redactionState.selectedRegionIDs.count,
                 regions: redactionState.regions.values.reduce(0) { $0 + $1.count }
             )) { old, new in
-                guard new.selected != old.selected, UIAccessibility.isVoiceOverRunning,
-                      documentState.phaseKind == .editing,
-                      let line = Self.selectionAnnouncement(
-                          newCount: new.selected, regionsRemoved: max(0, old.regions - new.regions))
+                // Read and clear the walk's hold on every fire, before the guard.
+                let held = redactionState.walkSelection
+                redactionState.walkSelection = nil
+                guard let line = Self.selectionLine(
+                    old: old, new: new, held: held, selected: redactionState.selectedRegionIDs,
+                    voiceOverRunning: UIAccessibility.isVoiceOverRunning,
+                    editing: documentState.phaseKind == .editing)
                 else { return }
                 toastManager.announce(line)
             }

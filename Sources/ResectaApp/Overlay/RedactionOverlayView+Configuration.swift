@@ -17,7 +17,9 @@ extension RedactionOverlayView {
         selectedIDs: Set<UUID>,
         searchHighlights: [SearchResult] = [],
         livePreviewRects: [CGRect] = [],
-        focusedHighlightID: UUID? = nil
+        focusedHighlightID: UUID? = nil,
+        focusedPieceBoxes: [UUID: UUID] = [:],
+        focusedPieceIDs: Set<UUID> = []
     ) {
         guard !isActivelyDragging else { return }
         let geometryChanged = regions != self.regions
@@ -27,11 +29,14 @@ extension RedactionOverlayView {
         // The result walk can move the ring without any other
         // input changing — its own dirty bit.
         let focusChanged = focusedHighlightID != self.focusedHighlightID
+            || focusedPieceBoxes != self.focusedPieceBoxes || focusedPieceIDs != self.focusedPieceIDs
         self.regions = regions
         self.selectedIDs = selectedIDs
         self.searchHighlights = searchHighlights
         self.livePreviewRects = livePreviewRects
         self.focusedHighlightID = focusedHighlightID
+        self.focusedPieceBoxes = focusedPieceBoxes
+        self.focusedPieceIDs = focusedPieceIDs
         if geometryChanged || selectionChanged || searchChanged || previewChanged || focusChanged {
             cachedAccessibilityElements = nil
             setNeedsDisplay()
