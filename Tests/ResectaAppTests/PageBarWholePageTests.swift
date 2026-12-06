@@ -370,4 +370,22 @@ struct PageBarWholePageTests {
         #expect(PageNavigationBar.countStyle(mayStart: true) == ResectaTokens.BrandTeal.text)
         #expect(PageNavigationBar.countStyle(mayStart: false) == ResectaTokens.SemanticColor.supportText)
     }
+
+    // MARK: - The dot between the position and the count
+
+    /// The dot is decoration in the quaternary grey. The iOS 27
+    /// accessibility audit read it as a text element that fails contrast;
+    /// hidden from accessibility, the audit passes it by. The test reads the
+    /// source because the screen tests' element tree keeps a hidden text,
+    /// so it cannot tell a hidden dot from a shown one.
+    @Test("The dot between the position and the count is hidden from accessibility")
+    func theDotIsHidden() throws {
+        let source = try Self.repoFile("Sources/ResectaApp/Views/PageNavigationBar.swift")
+        #expect(source.components(separatedBy: "Text(\"\\u{B7}\")").count == 2, "the bar draws one dot")
+        let dot = try #require(source.range(of: "Text(\"\\u{B7}\")"), "the bar draws the dot")
+        let rest = source[dot.upperBound...]
+        let end = try #require(rest.range(of: "}"), "the dot's block closes")
+        #expect(rest[..<end.lowerBound].contains(".accessibilityHidden(true)"),
+                "the dot's own modifiers hide it from accessibility")
+    }
 }
