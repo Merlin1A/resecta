@@ -192,9 +192,12 @@ struct PageNavigationBar: View {
                 .font(.subheadline.monospacedDigit())
 
             if !stacks {
+                // Decoration in the quaternary grey, hidden from
+                // accessibility: the position's own label speaks the bar.
                 Text("\u{B7}")
                     .foregroundStyle(.quaternary)
                     .padding(.horizontal, ResectaTokens.Spacing.xxs)
+                    .accessibilityHidden(true)
             }
         }
         .lineLimit(1)
