@@ -103,22 +103,29 @@ nonisolated final class WalkSelectionEdgeUITests: XCTestCase {
         try apply()
         previous.tap()
         try waitForResult(1)
-        let ring = try ringResult("1, back from 2's box")
-        XCTAssertLessThanOrEqual(abs(ring.midY - r1.midY), 4, "the step back centres result 1 where the first step did: \(ring) vs \(r1)")
-        try expectNoHandles(around: ring, "1 with the ring")
-
-        // Result 2's box sits one row (13 page points) below result 1. The
-        // page's scale on screen is the result's width over "Amount" in
-        // 9 pt Courier (6 x 5.4 = 32.4 page points).
-        let pitch = 13 * ring.width / 32.4
-        let r2 = ring.offsetBy(dx: 0, dy: pitch)
+        // The band now holds the ring on 1 and result 2's box line one row
+        // below it, both teal: read the ring where the first step put it, and
+        // the box as the teal below the ring.
+        let ring = r1
+        let back = try probe()
+        let ringBack = Self.ringShare(of: back, along: ring)
+        XCTAssertGreaterThanOrEqual(ringBack, 0.8, "the step back centres result 1 where the first step did (\(ring)): \(ringBack) of the top samples teal")
+        // Result 2's box sits a few points under the ring, inside the
+        // 16-point window round the ring's bottom corners: "not selected" is
+        // read at the corners away from the other: the ring's top, the box's foot.
+        XCTAssertTrue(Self.handles(in: back, around: ring, at: [.topLeft, .topRight]).isEmpty, "step 1 with the ring: no box selected")
+        let below = CGRect(x: ring.minX - 20, y: ring.maxY + 6, width: ring.width + 40, height: ring.height * 3)
+        let box = try XCTUnwrap(back.tintBounds(.teal, in: below), "result 2's box line below the ring, in \(below)")
+        let r2 = box.insetBy(dx: 1.5, dy: 1.5)
+        print("walk edge: beside: ring \(ring), result 2's box line \(box)")
+        XCTAssertTrue(Self.handles(in: back, around: r2, at: [.bottomLeft, .bottomRight]).isEmpty, "result 2's box is not selected before the tap")
         point(CGPoint(x: r2.midX, y: r2.midY)).tap()
         sleep(1)
         let shot = try probe()
         keep("beside-1-another-box-selected-with-the-ring")
         let found = MendUnderCardUITests.handles(in: shot, around: r2)
         XCTAssertGreaterThanOrEqual(found.count, 3, "the tapped box (result 2, \(r2)) is selected: handles at \(found.count) corners \(found)")
-        XCTAssertTrue(MendUnderCardUITests.handles(in: shot, around: ring).isEmpty,
+        XCTAssertTrue(Self.handles(in: shot, around: ring, at: [.topLeft, .topRight]).isEmpty,
                       "the walk's own result (\(ring)) is not drawn as the selected box")
         let share = Self.ringShare(of: shot, along: ring)
         XCTAssertGreaterThanOrEqual(share, 0.8, "the ring stays on the walk's result \(ring): \(share) of the top samples teal")
@@ -169,6 +176,12 @@ nonisolated final class WalkSelectionEdgeUITests: XCTestCase {
     private func expectNoHandles(around result: CGRect, _ step: String, file: StaticString = #filePath, line: UInt = #line) throws {
         let found = MendUnderCardUITests.handles(in: try probe(), around: result)
         XCTAssertTrue(found.isEmpty, "step \(step): no box selected, yet handles at \(found)", file: file, line: line)
+    }
+
+    /// The handles found at `corners` of `result` only.
+    static func handles(in probe: CanvasPixelProbe, around result: CGRect,
+                        at corners: Set<MendUnderCardUITests.Corner>) -> [MendUnderCardUITests.Corner: CGPoint] {
+        MendUnderCardUITests.handles(in: probe, around: result).filter { corners.contains($0.key) }
     }
 
     /// The ring's share along the top side only, 3 points above `result`
