@@ -1,0 +1,23 @@
+Property: Every kind outside the two lists is drawn and judged; a list of the kinds that may cover, with every other kind passed over, misses a line, a polyline and a kind nobody listed.
+Area: the share confirm's covered-pages read, the subtype gate (ConcealingAnnotations.pages)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/LineAndUnlistedCoversTests
+Must go red: ResectaAppTests/LineAndUnlistedCoversTests thickLineNamedHairlineNot; ResectaAppTests/LineAndUnlistedCoversTests thickPolyLineNamed; ResectaAppTests/LineAndUnlistedCoversTests unlistedKindDrawnOpaqueNamed
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/ConcealingAnnotations.swift b/Sources/ResectaApp/Views/ConcealingAnnotations.swift
+index bc6d25a02..538cac5aa 100644
+--- a/Sources/ResectaApp/Views/ConcealingAnnotations.swift
++++ b/Sources/ResectaApp/Views/ConcealingAnnotations.swift
+@@ -268,9 +268,9 @@ enum ConcealingAnnotations {
+             let boxes = regions[index] ?? []
+             for annotation in page.annotations {
+                 let subtype = annotation.type ?? ""
+-                guard !hidesNothingSubtypes.contains(subtype) else { continue }
+-                let whenOpaque = !concealingSubtypes.contains(subtype)
+-                guard let area = areaOverContent(annotation, on: page, crop: crop, readsText: reads),
++                let whenOpaque = ["Widget", "Highlight"].contains(subtype)
++                guard whenOpaque || concealingSubtypes.contains(subtype),
++                      let area = areaOverContent(annotation, on: page, crop: crop, readsText: reads),
+                       let normalized = displayNormalized(area, crop: crop, rotation: page.rotation),
+                       !covered(normalized, by: boxes) else { continue }
+                 // The drawing test last: it draws the annotation twice.

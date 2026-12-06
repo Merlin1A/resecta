@@ -188,6 +188,10 @@ struct ResectaApp: App {
         // One page carrying one note annotation and no popup
         // (Scripts/generate_uitest_annotated.py): the import notice.
         "--annotatedDoc": "uitest_annotated",
+        // One page with a 12 pt black line annotation drawn across the
+        // number on its first line (Scripts/generate_uitest_line_cover.py):
+        // a cover of a kind the share confirm judges by its drawing.
+        "--lineCoverDoc": "uitest_line_cover",
         // Two US Legal pages, 612 x 1008 pt, with a text line at each page's
         // foot (Scripts/generate_uitest_legal.py): a page taller than
         // Letter, whose foot the bottom controls cover at fit zoom.

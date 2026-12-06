@@ -8,12 +8,13 @@ diff --git a/Sources/ResectaApp/Views/ConcealingAnnotations.swift b/Sources/Rese
 index ae10121..41f696e 100644
 --- a/Sources/ResectaApp/Views/ConcealingAnnotations.swift
 +++ b/Sources/ResectaApp/Views/ConcealingAnnotations.swift
-@@ -51,14 +51,14 @@ enum ConcealingAnnotations {
+@@ -51,15 +51,15 @@ enum ConcealingAnnotations {
          }
          let words = readsText ? wordRects(in: area, on: page) : []
          let targets = words.isEmpty ? [area] : words
--        guard let samples = CoverSamples() else { return false }
-+        guard let samples = CoverSamples.shared else { return false }
+         // No bitmaps to draw into: count it as covering, so a check that cannot run asks at Share.
+-        guard let samples = CoverSamples() else { return true }
++        guard let samples = CoverSamples.shared else { return true }
          return targets.contains { samples.hiddenFraction(of: annotation, over: $0) >= 0.6 }
      }
  

@@ -108,7 +108,7 @@ struct DebugLaunchHookTests {
     nonisolated static let hookNames = [
         "--showToast", "--seedFailure", "--forceDetectionDegrade", "--uitestOCRSkipPage",
         "--forceSnapshotOverlay", "--lockedDoc", "--annotatedFormDoc", "--turnedDoc", "--annotatedDoc",
-        "--clearPageDoc", "--clearPageTurnedDoc", "--clearPageTurned270Doc", "--clearPagesMixedDoc",
+        "--lineCoverDoc", "--clearPageDoc", "--clearPageTurnedDoc", "--clearPageTurned270Doc", "--clearPagesMixedDoc",
         "--canvasReadOut", "--canvasReadOutProbe=",
     ]
 
