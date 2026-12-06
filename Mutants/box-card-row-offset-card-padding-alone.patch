@@ -5,11 +5,11 @@ Must go red: ResectaAppTests/CompactCardMetricsTests boxCardReadsTheNames; Resec
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
-index f53d1cbd3..2d0e662a3 100644
+index d9c7440f3..f8b759283 100644
 --- a/Sources/ResectaApp/Views/BoxWalkCard.swift
 +++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
-@@ -69,7 +69,7 @@ struct BoxWalkCard: View {
-                     .accessibilitySortPriority(BoxWalkCardRow.SortPriority.counter)
+@@ -71,7 +71,7 @@ struct BoxWalkCard: View {
+                     .padding(.top, CompactCard.countLineGap)
              }
          }
 -        .padding(.top, CompactFloatDetent.grabberInset + CompactCard.rowTopPadding)

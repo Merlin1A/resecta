@@ -5,10 +5,10 @@ Must go red: ResectaAppTests/BoxWalkCardLayoutTests countIsALineUnderTheRow(); R
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
-index f53d1cbd3..7be8aa776 100644
+index d9c7440f3..f77f0e8cb 100644
 --- a/Sources/ResectaApp/Views/BoxWalkCard.swift
 +++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
-@@ -51,6 +51,7 @@ struct BoxWalkCard: View {
+@@ -52,6 +52,7 @@ struct BoxWalkCard: View {
          // The line pads its top by the Search card's one named gap; the
          // stack adds none, so the two cards' lines sit alike.
          VStack(spacing: 0) {
@@ -16,9 +16,9 @@ index f53d1cbd3..7be8aa776 100644
              BoxWalkCardRow(
                  back: { step(.back) }, forward: { step(.forward) }, done: { session.end(.done) },
                  delete: onDelete,
-@@ -68,6 +69,7 @@ struct BoxWalkCard: View {
-                     .accessibilityIdentifier("boxWalkCounter")
-                     .accessibilitySortPriority(BoxWalkCardRow.SortPriority.counter)
+@@ -70,6 +71,7 @@ struct BoxWalkCard: View {
+                     // Outside the line's element, so its frame starts under the gap.
+                     .padding(.top, CompactCard.countLineGap)
              }
 +            }
          }
