@@ -51,7 +51,18 @@ import RedactionCore
     struct Made {
         var plan: PaintPlan
         var facts: PlanFacts
-        func box(_ region: PlanRegion) -> PaintedBox { plan.boxes.first { $0.regionIDs.contains(region.id) }! }
+        /// The box that holds a region. A plan that leaves the region out of
+        /// every box records an issue at the caller and gives a stand-in that
+        /// holds no region, so the case fails where it stands and the other
+        /// cases in the process still run.
+        func box(_ region: PlanRegion, sourceLocation: SourceLocation = #_sourceLocation) -> PaintedBox {
+            if let held = plan.boxes.first(where: { $0.regionIDs.contains(region.id) }) { return held }
+            Issue.record("no box of the plan holds the region", sourceLocation: sourceLocation)
+            let rect = PaintPlanMakeTests.placed(region)
+            return PaintedBox(regionIDs: [], inner: rect, paint: rect, tight: rect, limitAbove: nil, limitBelow: nil,
+                              exposure: .canShowLength, treatment: .notAsked, bandMade: false,
+                              inkEnlargedCovered: false, inkEnlargedToCap: false, asDrawn: false)
+        }
     }
 
     /// The plan of a page. Every plan any case makes is checked for the
@@ -390,8 +401,8 @@ import RedactionCore
         }
     }
 
-    @Test("Only a box placed from typed text and still anchored is marked for the ink check: never by hand, edited, on a scan, by recognition or on turned print")
-    func inkCheckableOnlyOnTypedText() {
+    @Test("Only a box placed from typed text and still anchored is marked for the ink check: never by hand, edited, on a scan or by recognition; on turned print too")
+    func inkCheckableOnlyOnTypedText() throws {
         var sheet = Sheet()
         let lines = ComplementReadingTests.paragraph(&sheet, counts: [6, 6, 6])
         let typed = Self.matched(sheet, lines[0][1])
@@ -408,7 +419,11 @@ import RedactionCore
         }
         // As placed, no box is marked: the check runs only at the switch's policy.
         #expect(!Self.plan(sheet, [typed], source: .asPlaced).box(typed).inkCheckable)
-        // Turned print reads no layout.
+        // Turned print reads no layout, and its box is marked too: a box on a
+        // line that does not run level, upright and left to right can leave
+        // its own word's ink past it (PDFKit places a mirrored word's box as if
+        // its letters hung below the baseline), and the check covers that ink.
+        // Its line height is the shorter side of its tight rectangle.
         var turned = Sheet()
         turned.line(count: 6, y: 700)
         var box: Set<Int> = []
@@ -418,7 +433,14 @@ import RedactionCore
         }
         turned.line(count: 6, y: 650)
         let region = Self.matched(turned, box)
-        #expect(!Self.plan(turned, [region], on: true).box(region).inkCheckable, "turned print")
+        let made = Self.plan(turned, [region], on: true)
+        let marked = made.box(region)
+        #expect(marked.treatment == .couldNotWiden(.direction), "turned print reads as not upright")
+        #expect(marked.inkCheckable, "turned print")
+        let index = try #require(made.plan.boxes.firstIndex { $0.regionIDs.contains(region.id) })
+        #expect(made.facts.inkLineHeights[index] == min(marked.tight.width, marked.tight.height),
+                "its line height: the shorter side of its tight rectangle")
+        #expect(Self.plan(turned, [region], on: false).box(region).inkCheckable, "turned print, switch off")
     }
 
     @Test("A hand-drawn box with the switch on: as drawn, by hand")

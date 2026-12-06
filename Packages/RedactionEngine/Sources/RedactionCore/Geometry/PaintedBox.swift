@@ -166,7 +166,8 @@ package struct PaintedBox: Hashable, Sendable {
     package var asDrawn: Bool
     /// The ink check may judge the box: it was placed from the page's own
     /// text, is still anchored to it, and stands on a typed line (one the plan
-    /// reads as a column or as no column), and it is not painted as drawn.
+    /// reads as a column, as no column, or as not running level, upright and
+    /// left to right), and it is not painted as drawn.
     /// Never a box drawn by hand, edited since, or placed from the page's
     /// picture. The plan sets it; the producer reads it.
     package var inkCheckable: Bool

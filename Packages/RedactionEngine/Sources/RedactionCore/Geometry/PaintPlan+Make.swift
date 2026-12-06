@@ -58,7 +58,9 @@ package struct PlanFacts: Hashable, Sendable {
     package var unselectedWordsInsidePaint = 0
     /// What the ink check reads, for each box it may judge (`inkCheckable`),
     /// by the box's place in the plan: the height of the box's line of
-    /// text, the tallest line its rows lie on, in sixty-fourths.
+    /// text, the tallest line its rows lie on, in sixty-fourths; for a box on
+    /// a line that does not run level, upright and left to right, the shorter
+    /// side of its tight rectangle.
     package var inkLineHeights: [Int: Int] = [:]
     /// The boxes of the page's words that no box selects or covers, in
     /// whole sixty-fourths: the ink check's flood never enters them.
@@ -383,9 +385,15 @@ private struct Maker {
                                  limitBelow: below, exposure: rule.exposure, treatment: treatment, bandMade: band,
                                  inkEnlargedCovered: false, inkEnlargedToCap: false, asDrawn: asDrawn,
                                  inkCheckable: anchored && !asDrawn
-                                     && (lineReading == .column || lineReading == .noColumn),
+                                     && (lineReading == .column || lineReading == .noColumn
+                                         || lineReading == .direction),
                                  defaultWidth: width),
-                 regions: group, lineHeight: (read?.rows ?? []).map { self.lineHeight($0) }.max(),
+                 regions: group,
+                 // A line that does not run level, upright and left to right
+                 // has no rows read: its height is the shorter side of the
+                 // box's tight rectangle.
+                 lineHeight: lineReading == .direction ? min(tight.width, tight.height)
+                     : (read?.rows ?? []).map { self.lineHeight($0) }.max(),
                  rowTights: (read?.rows ?? []).map(\.tight))
         }
         let outcome: SwitchTreatment = switch rule.outcome {
