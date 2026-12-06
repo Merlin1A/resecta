@@ -3,13 +3,12 @@ Area: box walk (session)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/BoxWalkSessionTests
 Must go red: ResectaAppTests/BoxWalkSessionTests startFramesTheFirstBox()
 Apply in a scratch worktree with `git apply`; discard after.
-
 diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
-index 2210c2587..ed67cc76f 100644
+index 23eef0357..45e7365af 100644
 --- a/Sources/ResectaApp/State/BoxWalkSession.swift
 +++ b/Sources/ResectaApp/State/BoxWalkSession.swift
-@@ -170,7 +170,7 @@ import Observation
-         document.currentPageIndex = page
+@@ -183,7 +183,7 @@ import Observation
+         redaction.holdSelectionLine(for: [region.id])
          redaction.selectedRegionIDs = [region.id]
          document.requestCanvasScroll(toPageIndex: page, normalizedRect: region.normalizedRect,
 -                                     zoom: .working, anchor: .center)

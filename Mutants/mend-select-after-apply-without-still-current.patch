@@ -1,0 +1,19 @@
+Property: An Apply from the card selects its box only while its result is still the current one.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
+Must go red: ResectaAppTests/RedactionStateMendTests selectsAfterCardApplyRule(); ResectaAppTests/RedactionStateMendTests selectAfterCardApplyLeaves()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
+index 812d277fe..aa379ce78 100644
+--- a/Sources/ResectaApp/State/RedactionState+Mend.swift
++++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
+@@ -93,7 +93,7 @@ extension RedactionState {
+     static func selectsAfterCardApply(
+         resultID: UUID, pieceIDs: Set<UUID>, appliedResultIDs: Set<UUID>, currentResultID: UUID?
+     ) -> Bool {
+-        !pieceIDs.isDisjoint(with: appliedResultIDs) && resultID == currentResultID
++        !pieceIDs.isDisjoint(with: appliedResultIDs)
+     }
+ 
+     /// After the card's Apply of `resultID`: the result's boxes on the page

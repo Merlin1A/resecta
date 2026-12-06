@@ -1,0 +1,19 @@
+Property: Backing out of the close dialog taps outside the dialog's own frame, read each time; a fixed tap three quarters down the window lands on the card at the foot of the screen and the dialog stays up.
+Area: the editor's screen tests that back out of the close dialog (XCUIApplication.backOutOfCloseDialog)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/EditorHomeUITests -only-testing:ResectaAppUITests/HomeCancelKeepsSearchSelectionsUITests -only-testing:ResectaAppUITests/BoxWalkUITests
+Must go red: ResectaAppUITests/EditorHomeUITests testHomeWithRegionsConfirmsThroughSharedCloseDialog; ResectaAppUITests/HomeCancelKeepsSearchSelectionsUITests testHomeThenCancelKeepsTheTickedMatches; ResectaAppUITests/BoxWalkUITests testHomeEndsTheWalk
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Tests/ResectaAppUITests/Support/CloseDialogBackOut.swift b/Tests/ResectaAppUITests/Support/CloseDialogBackOut.swift
+index 42655bedf..1fda0f9e9 100644
+--- a/Tests/ResectaAppUITests/Support/CloseDialogBackOut.swift
++++ b/Tests/ResectaAppUITests/Support/CloseDialogBackOut.swift
+@@ -33,7 +33,7 @@ extension XCUIApplication {
+         let above = dialog.minY - window.minY
+         let below = window.maxY - dialog.maxY
+         guard max(above, below) >= minimumBand else { return nil }
+-        let y = above >= below ? window.minY + above / 2 : dialog.maxY + below / 2
++        let y = window.minY + window.height * 0.75
+         return CGPoint(x: window.midX, y: y)
+     }
+ 

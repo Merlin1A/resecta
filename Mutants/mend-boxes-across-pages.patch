@@ -1,0 +1,22 @@
+Property: A result's boxes are the ones on the page asked for, never a seam's other page.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
+Must go red: ResectaAppTests/RedactionStateMendTests walkBoxesPieceByPiece(); ResectaAppTests/RedactionStateMendTests selectAfterCardApplyLeaves(); ResectaAppTests/RedactionStateMendTests walkFocusOnAPage()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
+index 7b4cb3093..3c8270731 100644
+--- a/Sources/ResectaApp/State/RedactionState+Mend.swift
++++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
+@@ -21,9 +21,9 @@ extension RedactionState {
+     /// leaves the word to a box that still covers it, or to none, so while
+     /// the pulled box is selected the word's highlight and the ring are drawn.
+     func walkPieceBoxes(forResult id: UUID, in search: SearchState, onPage page: Int) -> [UUID: UUID] {
+-        let pageRegions = regions[page] ?? []
++        let pageRegions = regions.values.flatMap { $0 }
+         var boxes: [UUID: UUID] = [:]
+-        for piece in search.pieces(of: id) where piece.pageIndex == page && piece.hasBox {
++        for piece in search.pieces(of: id) where piece.hasBox {
+             let own = pageRegions.first { region in
+                 appliedMatchAudit[region.id]?.resultID == piece.id
+                     && resultIsCovered(piece, paints: [region.normalizedRect],

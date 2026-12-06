@@ -1,0 +1,19 @@
+Property: A piece's own box stands in for it only while it still covers the piece; one pulled off its word leaves the highlight and the ring drawn.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
+Must go red: ResectaAppTests/RedactionStateMendTests aBoxPulledOffItsWordShowsTheMark()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
+index 7b4cb3093..b326f45cc 100644
+--- a/Sources/ResectaApp/State/RedactionState+Mend.swift
++++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
+@@ -26,8 +26,6 @@ extension RedactionState {
+         for piece in search.pieces(of: id) where piece.pageIndex == page && piece.hasBox {
+             let own = pageRegions.first { region in
+                 appliedMatchAudit[region.id]?.resultID == piece.id
+-                    && resultIsCovered(piece, paints: [region.normalizedRect],
+-                                       strips: region.textLayerRect.map { [$0] } ?? [])
+             }
+             if let box = own?.id ?? coveringRegionID(of: piece, onPage: page) {
+                 boxes[piece.id] = box

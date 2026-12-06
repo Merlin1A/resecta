@@ -85,19 +85,6 @@ nonisolated final class BoxWalkUITests: XCTestCase {
         byIdentifier.tap()
     }
 
-    /// Back out of the close dialog without closing: its Cancel row where it
-    /// has one; on a phone it is a popover with none, so a tap outside it,
-    /// well above its sheet. The dialog must then be gone.
-    private func backOutOfCloseDialog(title: XCUIElement) {
-        let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.waitForExistence(timeout: 2) {
-            cancel.tap()
-        } else {
-            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-        }
-        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "Backing out must dismiss the close dialog.")
-    }
-
     // MARK: - D2: a tool turned on ends the walk
 
     func testRectangleToolEndsTheWalk() {
@@ -122,7 +109,7 @@ nonisolated final class BoxWalkUITests: XCTestCase {
         waitGone(card, "Home must end the walk.")
         let closeTitle = app.staticTexts["Close this document?"]
         XCTAssertTrue(closeTitle.waitForExistence(timeout: 10), "With hand boxes, Home asks before it closes.")
-        backOutOfCloseDialog(title: closeTitle)
+        app.backOutOfCloseDialog(title: closeTitle)
         XCTAssertFalse(card.waitForExistence(timeout: 3), "A walk is not parked: Cancel does not bring it back.")
     }
 

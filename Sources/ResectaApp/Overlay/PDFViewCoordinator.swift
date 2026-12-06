@@ -364,7 +364,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
             selectedIDs: redactionState?.selectedRegionIDs ?? [],
             searchHighlights: searchHighlights,
             livePreviewRects: livePreviewRects,
-            focusedHighlightID: focusedHighlightID
+            focusedHighlightID: focusedHighlightID, focusedPieceBoxes: redactionState?.walkFocusBoxes(onPage: pageIndex) ?? [:], focusedPieceIDs: redactionState?.walkFocusPieceIDs(onPage: pageIndex) ?? []
         )
 
         activeOverlays[pageIndex] = overlay
@@ -621,7 +621,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
             selectedIDs: redactionState?.selectedRegionIDs ?? [],
             searchHighlights: searchHighlights,
             livePreviewRects: livePreviewRects(forPage: pageIndex),
-            focusedHighlightID: focusedHighlightID
+            focusedHighlightID: focusedHighlightID, focusedPieceBoxes: redactionState?.walkFocusBoxes(onPage: pageIndex) ?? [:], focusedPieceIDs: redactionState?.walkFocusPieceIDs(onPage: pageIndex) ?? []
         )
     }
 
@@ -636,7 +636,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
                 selectedIDs: selectedIDs,
                 searchHighlights: searchHighlights,
                 livePreviewRects: livePreviewRects(forPage: pageIndex),
-                focusedHighlightID: focusedHighlightID
+                focusedHighlightID: focusedHighlightID, focusedPieceBoxes: redactionState?.walkFocusBoxes(onPage: pageIndex) ?? [:], focusedPieceIDs: redactionState?.walkFocusPieceIDs(onPage: pageIndex) ?? []
             )
         }
     }

@@ -75,7 +75,7 @@ nonisolated final class EditorHomeUITests: XCTestCase {
             "Home on a session with regions must present the shared close dialog."
         )
 
-        backOutOfCloseDialog(title: title)
+        app.backOutOfCloseDialog(title: title)
         XCTAssertTrue(
             app.editorOverflowButton.waitForExistence(timeout: 10),
             "Backing out must leave the editor in place."
@@ -124,34 +124,6 @@ nonisolated final class EditorHomeUITests: XCTestCase {
         XCTContext.runActivity(named: "Home resolved by identifier editorHomeButton") { _ in
             byIdentifier.tap()
         }
-    }
-
-    /// Back out of the close dialog without closing. On iOS 26 the
-    /// `.confirmationDialog` presents as a popover anchored to the
-    /// overflow button with NO Cancel row (dismissal is a tap outside the
-    /// sheet — observed on the iPhone 17 / iOS 26.4 sim); other
-    /// presentations render an explicit Cancel. Try the row first, then
-    /// tap the canvas well below the sheet.
-    private func backOutOfCloseDialog(title: XCUIElement) {
-        let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.waitForExistence(timeout: 2) {
-            XCTContext.runActivity(named: "Back out via the Cancel row") { _ in
-                cancel.tap()
-            }
-        } else {
-            // Resolved outside the activity closure: the closure is
-            // main-actor-isolated and must not capture this nonisolated
-            // test case (Swift 6 strict concurrency).
-            let outside = app.windows.firstMatch
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            XCTContext.runActivity(named: "Back out via a tap outside the popover") { _ in
-                outside.tap()
-            }
-        }
-        XCTAssertTrue(
-            title.waitForNonExistence(timeout: 5),
-            "Backing out must dismiss the close dialog."
-        )
     }
 
     /// Confirm the destructive Close — identifier first (SwiftUI's

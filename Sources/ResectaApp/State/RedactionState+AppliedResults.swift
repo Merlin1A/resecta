@@ -10,7 +10,8 @@ import RedactionEngine
 
 extension RedactionState {
 
-    /// The result ids whose applied region is still on its page.
+    /// The result ids whose applied region is still on its page, wherever
+    /// on the page it now lies.
     var liveAppliedSearchResultIDs: Set<UUID> {
         let live = Set(regions.values.joined().map(\.id))
         return Set(appliedMatchAudit.values.lazy
@@ -50,17 +51,32 @@ extension RedactionState {
     }
 
     /// The sheet's markers, derived from the live document: the results
-    /// whose applied region is live, and the results a live region covers
-    /// (`resultIsCovered`, the apply's own skip rule). Never stored apart
+    /// one of whose own applied regions still covers them, and the results
+    /// a live region covers (`resultIsCovered`, the apply's own skip rule).
+    /// A result whose own region was moved or resized off it reads as one
+    /// never applied: covered if the page's regions cover it, else neither,
+    /// so its Apply is live again. The own region's test is the one the
+    /// walk uses to pick a piece's box (`walkPieceBoxes`), so the card and
+    /// the highlight agree. The gates read `liveAppliedSearchResultIDs`,
+    /// which still counts such a result as applied. Never stored apart
     /// from the regions, so an unrelated edit cannot wipe a marker and an
     /// undo or a redo moves it with its region.
     func derivedSearchMarkers(for results: [SearchResult]) -> (applied: Set<UUID>, covered: Set<UUID>) {
-        let applied = liveAppliedSearchResultIDs.intersection(results.map(\.id))
+        var applied: Set<UUID> = []
         var covered: Set<UUID> = []
-        for result in results where !applied.contains(result.id) {
+        for result in results {
             let pageRegions = regions[result.pageIndex] ?? []
-            if resultIsCovered(result, paints: pageRegions.map(\.normalizedRect),
-                               strips: pageRegions.compactMap(\.textLayerRect)) { covered.insert(result.id) }
+            let ownRegionCovers = pageRegions.contains { region in
+                appliedMatchAudit[region.id]?.resultID == result.id
+                    && resultIsCovered(result, paints: [region.normalizedRect],
+                                       strips: region.textLayerRect.map { [$0] } ?? [])
+            }
+            if ownRegionCovers {
+                applied.insert(result.id)
+            } else if resultIsCovered(result, paints: pageRegions.map(\.normalizedRect),
+                                      strips: pageRegions.compactMap(\.textLayerRect)) {
+                covered.insert(result.id)
+            }
         }
         return (applied, covered)
     }

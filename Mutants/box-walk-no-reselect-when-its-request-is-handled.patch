@@ -5,14 +5,15 @@ Must go red: ResectaAppTests/BoxWalkSessionTests theConsumedRequestReselectsOnce
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/BoxWalkSession.swift b/Sources/ResectaApp/State/BoxWalkSession.swift
-index 2210c2587..3fe5d922e 100644
+index 23eef0357..2cb379c58 100644
 --- a/Sources/ResectaApp/State/BoxWalkSession.swift
 +++ b/Sources/ResectaApp/State/BoxWalkSession.swift
-@@ -144,9 +144,6 @@ import Observation
+@@ -155,10 +155,6 @@ import Observation
              // page never comes back: the box is selected once, on whatever
              // page is shown, unless the selection was written since the step.
              consumptionAnswered = true
 -            if selection.isEmpty {
+-                redaction.holdSelectionLine(for: [current])
 -                redaction.selectedRegionIDs = [current]
 -            }
          }

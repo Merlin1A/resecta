@@ -55,7 +55,7 @@ nonisolated final class HomeCancelKeepsSearchSelectionsUITests: XCTestCase {
         openOverflowAndTapHome()
         let title = app.staticTexts["Close this document?"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Home with ticked matches must present the close dialog.")
-        backOutOfCloseDialog(title: title)
+        app.backOutOfCloseDialog(title: title)
 
         // The parked session comes back: at the compact float or in full chrome.
         let dismiss = app.buttons["searchDismissButton"].firstMatch
@@ -83,15 +83,5 @@ nonisolated final class HomeCancelKeepsSearchSelectionsUITests: XCTestCase {
         let byIdentifier = app.buttons["editorHomeButton"].firstMatch
         XCTAssertTrue(byIdentifier.waitForExistence(timeout: 5), "Home never appeared in the overflow menu.")
         byIdentifier.tap()
-    }
-
-    private func backOutOfCloseDialog(title: XCUIElement) {
-        let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.waitForExistence(timeout: 2) {
-            cancel.tap()
-        } else {
-            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap()
-        }
-        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "Backing out must dismiss the close dialog.")
     }
 }
