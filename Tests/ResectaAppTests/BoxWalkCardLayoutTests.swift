@@ -101,7 +101,7 @@ struct BoxWalkCardLayoutTests {
     func rowKeepsItsFloor() {
         let row = BoxWalkCardRow(back: {}, forward: {}, done: {}, delete: {}, deleteEnabled: true)
         for type in [DynamicTypeSize.large, .accessibility3] {
-            #expect(Self.height(row, type) >= ResectaTokens.TouchTarget.minimum, "\(type)")
+            #expect(Self.height(row, type) >= CompactFloatDetent.rowHeight, "\(type)")
         }
     }
 
@@ -137,16 +137,18 @@ struct BoxWalkCardLayoutTests {
         #expect(forward.contains { $0.contains(".accessibilityIdentifier(\"boxWalkNext\")") })
     }
 
-    @Test("The card pads its top by the grabber inset and draws no grabber")
+    @Test("The card pads its top by the grabber inset and the card's top padding, and draws no grabber")
     func rowSitsUnderTheGrabberInset() throws {
         let lines = try MessageHostTests.codeLines(Self.card)
-        #expect(MessageHostTests.count(lines, [".padding(.top, CompactFloatDetent.grabberInset)"]) == 1)
+        #expect(MessageHostTests.count(
+            lines, [".padding(.top, CompactFloatDetent.grabberInset + CompactCard.rowTopPadding)"]) == 1)
         #expect(MessageHostTests.count(lines, ["Grabber", "presentationDragIndicator"]) == 0)
     }
 
     @Test("The count is a line under the row, outside it, at the one named gap")
     func countIsALineUnderTheRow() throws {
-        let body = try Self.span(Self.card, from: "VStack(spacing: Self.countLineGap)", to: ".padding(.top,")
+        let body = try Self.span(
+            Self.card, from: "VStack(spacing: 0)", to: ".padding(.top, CompactFloatDetent.grabberInset")
         let rowAt = try #require(body.firstIndex { $0.contains("BoxWalkCardRow(") })
         let lineAt = try #require(body.firstIndex { $0.contains("Text(Self.countLine(") })
         #expect(rowAt < lineAt)
@@ -156,7 +158,8 @@ struct BoxWalkCardLayoutTests {
         #expect(!rowStruct.isEmpty)
         #expect(MessageHostTests.count(Array(rowStruct), ["countLine(", "spokenLine(", "boxWalkCounter"]) == 0)
         let lines = try MessageHostTests.codeLines(Self.card)
-        #expect(MessageHostTests.count(lines, ["countLineGap: CGFloat = "]) == 1)
+        #expect(MessageHostTests.count(lines, ["countLineGap: CGFloat = "]) == 0)
+        #expect(MessageHostTests.count(lines, [".padding(.top, CompactCard.countLineGap)"]) == 1)
     }
 
     // MARK: - The words

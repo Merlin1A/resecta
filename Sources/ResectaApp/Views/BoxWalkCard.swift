@@ -4,7 +4,9 @@ import SwiftUI
 /// the document in reading order. It sits where the Search card sits at
 /// its compact float, at the same height, and is drawn from the same parts
 /// and constants: the parked arrows (`ResultNavSite.parked`, the circular
-/// icon style), and a Done capsule drawn as Apply is. It is a card of its
+/// icon style), a Done capsule drawn as Apply is, and the card's own
+/// numbers (`CompactCard`, `CompactFloatDetent.rowHeight`) read by name,
+/// so a retune moves both cards. It is a card of its
 /// own, not a shared component: the Search card's cluster builders belong
 /// to the search session.
 ///
@@ -42,14 +44,13 @@ struct BoxWalkCard: View {
     /// The box the card last spoke the walk's line for.
     @State private var lastSpokenID: UUID?
 
-    /// The gap between the row and the line under it.
-    private static let countLineGap: CGFloat = 6
-
     /// The type size from which the line under the row is hidden.
     nonisolated static let countLineHiddenFrom: DynamicTypeSize = .xxxLarge
 
     var body: some View {
-        VStack(spacing: Self.countLineGap) {
+        // The line pads its top by the Search card's one named gap; the
+        // stack adds none, so the two cards' lines sit alike.
+        VStack(spacing: 0) {
             BoxWalkCardRow(
                 back: { step(.back) }, forward: { step(.forward) }, done: { session.end(.done) },
                 delete: onDelete,
@@ -61,13 +62,14 @@ struct BoxWalkCard: View {
                     .foregroundStyle(ResectaTokens.SemanticColor.supportText)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, ResectaTokens.Spacing.md)
+                    .padding(.horizontal, CompactCard.sideInset)
+                    .padding(.top, CompactCard.countLineGap)
                     .accessibilityLabel(Self.spokenLine(session.count, page: shownPage))
                     .accessibilityIdentifier("boxWalkCounter")
                     .accessibilitySortPriority(BoxWalkCardRow.SortPriority.counter)
             }
         }
-        .padding(.top, CompactFloatDetent.grabberInset)
+        .padding(.top, CompactFloatDetent.grabberInset + CompactCard.rowTopPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Boxes")
@@ -201,8 +203,8 @@ struct BoxWalkCardRow: View {
                 Text("Done")
                     .font(.headline)
                     .foregroundStyle(.white)
-                    .padding(.horizontal, ResectaTokens.Spacing.md)
-                    .frame(minHeight: ResectaTokens.TouchTarget.minimum)
+                    .padding(.horizontal, CompactCard.applyPadding)
+                    .frame(minHeight: CompactCard.applyHeight)
                     .background(ResectaTokens.BrandTeal.fill, in: Capsule())
                     .contentShape(Rectangle())
             }
@@ -210,8 +212,8 @@ struct BoxWalkCardRow: View {
             .accessibilityIdentifier("boxWalkDone")
             .accessibilitySortPriority(SortPriority.done)
         }
-        .padding(.horizontal, ResectaTokens.Spacing.md)
-        .frame(minHeight: ResectaTokens.TouchTarget.minimum)
+        .padding(.horizontal, CompactCard.sideInset)
+        .frame(minHeight: CompactFloatDetent.rowHeight)
     }
 
     /// The selection bar's Delete, drawn on the card: its word in a capsule
@@ -242,8 +244,8 @@ struct BoxWalkCardRow: View {
                     .font(.headline)
                     .foregroundStyle(Bar.selectionBarDeleteWordColour)
                     .lineLimit(1)
-                    .padding(.horizontal, ResectaTokens.Spacing.md)
-                    .frame(minHeight: ResectaTokens.TouchTarget.minimum)
+                    .padding(.horizontal, CompactCard.applyPadding)
+                    .frame(minHeight: CompactCard.applyHeight)
                     .background(CircularIconButtonStyle.wash, in: Capsule())
                     .contentShape(Rectangle())
             }
