@@ -8,9 +8,9 @@ diff --git a/Sources/ResectaApp/State/SearchState.swift b/Sources/ResectaApp/Sta
 index 3aae6321e..e9adeaa50 100644
 --- a/Sources/ResectaApp/State/SearchState.swift
 +++ b/Sources/ResectaApp/State/SearchState.swift
-@@ -635,8 +635,6 @@ final class SearchState: Identifiable {
+@@ -636,8 +636,6 @@ final class SearchState: Identifiable {
+         ocrSkippedPages = []
          capUnscannedPageCount = 0
-         capStopPage = 0
          notices = SearchNoticeState()
 -        reminderEvent = nil
 -        reminderShownForResultSet = false
