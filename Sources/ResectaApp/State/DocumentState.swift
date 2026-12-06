@@ -137,6 +137,7 @@ class DocumentState {
                 sourceDocumentToken = UUID()
                 pageReads = [:]
                 pageReadsFailed = []
+                pendingCanvasScrollTarget = nil  // a request no canvas used is the old document's
             }
         }
     }

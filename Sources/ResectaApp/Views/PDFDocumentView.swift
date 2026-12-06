@@ -172,9 +172,17 @@ struct PDFDocumentView: UIViewRepresentable {
                 framedThisPass = true
                 // Published on the next turn, not during this update pass,
                 // once the framing above has returned and the page-change
-                // notices it caused have been delivered.
+                // notices it caused have been delivered. The request is let
+                // go then, unless a newer one has replaced it: a canvas built
+                // again (Keep editing, the next document) starts with no
+                // record of what this one handled, so it would use it again.
                 let documentState = documentState
-                Task { @MainActor in documentState.lastConsumedCanvasScrollToken = handled }
+                Task { @MainActor in
+                    documentState.lastConsumedCanvasScrollToken = handled
+                    if documentState.pendingCanvasScrollTarget?.token == handled {
+                        documentState.pendingCanvasScrollTarget = nil
+                    }
+                }
             }
         }
 
