@@ -1,0 +1,19 @@
+Property: What the walk leaves is read over the matches the filters show: a hidden match still to apply does not hold back "Every shown match is applied.", and an empty shown list is not read as a step.
+Area: the small Search card (it says it once)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Must go red: ResectaAppTests/CompactCardSaysItOnceTests walkLeftNoneShown(); ResectaAppTests/CompactCardSaysItOnceTests walkLeftAllShownApplied()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/SearchState+Results.swift b/Sources/ResectaApp/State/SearchState+Results.swift
+index 8fe1b2a7b..2c974c340 100644
+--- a/Sources/ResectaApp/State/SearchState+Results.swift
++++ b/Sources/ResectaApp/State/SearchState+Results.swift
+@@ -244,7 +244,7 @@ extension SearchState {
+     /// lines is applied or covered (`isMatchAppliedOrCovered`); its lines
+     /// share its occurrence key, so one pass over the results reads them.
+     var walkLeft: WalkLeft {
+-        let shown = Set(filteredResults.map(Self.occurrenceKey))
++        let shown = Set(results.map(Self.occurrenceKey))
+         if shown.isEmpty { return .noneShown }
+         let toApply = results.contains { shown.contains(Self.occurrenceKey($0)) && !isAppliedOrCovered($0.id) }
+         return toApply ? .oneToApply : .allApplied

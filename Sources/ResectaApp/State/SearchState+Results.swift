@@ -232,6 +232,24 @@ extension SearchState {
         return isMatchAppliedOrCovered(current.id)
     }
 
+    /// What the walk leaves to apply, for the small card's dimmed Apply
+    /// with no current match: filters hide every match, every shown match
+    /// is applied or covered, or a step lands on one still to apply.
+    nonisolated enum WalkLeft: Equatable { case noneShown, allApplied, oneToApply }
+
+    /// `WalkLeft` over the shown matches of the whole document (the walk
+    /// has no other scope today; a page scope would need its own reading).
+    /// The empty case comes first: with nothing shown, every shown match
+    /// is applied by default. A match is applied when every one of its
+    /// lines is applied or covered (`isMatchAppliedOrCovered`); its lines
+    /// share its occurrence key, so one pass over the results reads them.
+    var walkLeft: WalkLeft {
+        let shown = Set(filteredResults.map(Self.occurrenceKey))
+        if shown.isEmpty { return .noneShown }
+        let toApply = results.contains { shown.contains(Self.occurrenceKey($0)) && !isAppliedOrCovered($0.id) }
+        return toApply ? .oneToApply : .allApplied
+    }
+
     /// Count of matches the user left un-checked in triage, by occurrence
     /// (the complement of `selectedCount`). Folded into
     /// `CoverageReport.deselectedCount` at the panel + audit-export boundary

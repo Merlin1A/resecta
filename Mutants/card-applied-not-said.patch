@@ -1,0 +1,18 @@
+Property: A card Apply whose receipt is held back says "Applied" through the queue.
+Area: the small Search card (it says it once)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Must go red: ResectaAppTests/CompactCardSaysItOnceTests firstThenLater()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/ApplyFeedback.swift b/Sources/ResectaApp/State/ApplyFeedback.swift
+index 6c86cce6b..d53875227 100644
+--- a/Sources/ResectaApp/State/ApplyFeedback.swift
++++ b/Sources/ResectaApp/State/ApplyFeedback.swift
+@@ -53,7 +53,6 @@ enum ApplyFeedback {
+         case .nothing:
+             break
+         case .announceApplied:
+-            toasts.announce(AppliedFilter.applied.rawValue)
+             haptic()
+         case let .post(applied, alreadyCovered):
+             let event = MessageEvent()

@@ -1,0 +1,19 @@
+Property: The card draws no count in its row: the count is the one line under the row, and that line is the count or the reason, never both.
+Area: the small Search card (it says it once)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Must go red: ResectaAppTests/CompactCardSaysItOnceTests counterText()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
+index 77ea13020..a977177d3 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
+@@ -48,7 +48,7 @@ extension SearchAndRedactSheet {
+                 resultNavButton(.previous, site: site)
+                 resultNavButton(.next, site: site)
+             }
+-            if site == .searchBar {
++            if !(site == .parked && dynamicTypeSize >= .xxxLarge) {
+                 resultNavCounter(site: site)
+             }
+         }

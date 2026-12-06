@@ -1,0 +1,19 @@
+Property: The card's count reads "Result 3 of 12" (filtered "Result 2 of 10", hidden "Result – of 10"); the search bar's stays "3/12".
+Area: the small Search card (it says it once)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardSaysItOnceTests
+Must go red: ResectaAppTests/CompactCardSaysItOnceTests counterText()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
+index 77ea13020..5e1f65bba 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ResultNavigation.swift
+@@ -71,7 +71,7 @@ extension SearchAndRedactSheet {
+             position = "–"; count = filteredCount
+         }
+         switch site {
+-        case .parked: return "Result \(position) of \(count)"
++        case .parked: return "\(position)/\(count)"
+         case .searchBar: return "\(position)/\(count)"
+         }
+     }

@@ -63,6 +63,9 @@ struct ToastItem: Identifiable, Equatable {
     let phases: Set<DocumentState.PhaseKind>
     /// Whether its action changes state.
     let actionChangesState: Bool
+    /// Called once, with the message's event, when the queue first draws
+    /// it; outside equality.
+    let onFirstShown: (@MainActor (MessageEvent) -> Void)?
     // Icon is derived from severity — no optional icon field
 
     /// An item built directly, with no row: a new event, its tone from its
@@ -87,7 +90,8 @@ struct ToastItem: Identifiable, Equatable {
         actionLabel: String?, actionHandler: (@MainActor () -> Void)?,
         tone: MessageTone, event: MessageEvent, messageID: MessageID?,
         mustBeSeen: Bool, stillValid: (@MainActor () -> Bool)?,
-        phases: Set<DocumentState.PhaseKind>, actionChangesState: Bool
+        phases: Set<DocumentState.PhaseKind>, actionChangesState: Bool,
+        onFirstShown: (@MainActor (MessageEvent) -> Void)? = nil
     ) {
         self.id = id
         self.message = message
@@ -102,6 +106,7 @@ struct ToastItem: Identifiable, Equatable {
         self.stillValid = stillValid
         self.phases = phases
         self.actionChangesState = actionChangesState
+        self.onFirstShown = onFirstShown
     }
 
     /// The tone of an item built directly.
@@ -122,7 +127,8 @@ struct ToastItem: Identifiable, Equatable {
             actionLabel: other.actionLabel, actionHandler: other.actionHandler,
             tone: other.tone, event: other.event, messageID: other.messageID,
             mustBeSeen: other.mustBeSeen, stillValid: other.stillValid,
-            phases: other.phases, actionChangesState: other.actionChangesState)
+            phases: other.phases, actionChangesState: other.actionChangesState,
+            onFirstShown: other.onFirstShown)
     }
 
     var facts: ReceiptFacts { ReceiptFacts(event: event, mustBeSeen: mustBeSeen) }
@@ -252,10 +258,13 @@ final class ToastQueueManager {
     /// paused or waiting is that message, and nothing restarts. With
     /// `runLayer`, the layer whose run raised the message, the message
     /// belongs to that layer while it is registered (`layerAtPost`).
+    /// `onFirstShown` hears the message's event once, when it is first
+    /// drawn; a message dropped unseen never calls it.
     @discardableResult
     func post(_ id: MessageID, event: MessageEvent? = nil, runLayer: UUID? = nil,
               action: (@MainActor () -> Void)? = nil,
-              stillValid: (@MainActor () -> Bool)? = nil) -> MessageEvent {
+              stillValid: (@MainActor () -> Bool)? = nil,
+              onFirstShown: (@MainActor (MessageEvent) -> Void)? = nil) -> MessageEvent {
         let row = MessageCatalog.row(for: id)
         // A notice drawn in its own place has no severity and is never
         // posted: a post of one shows nothing (and stops a debug build).
@@ -276,7 +285,8 @@ final class ToastQueueManager {
             actionLabel: handler == nil ? nil : row.actionLabel, actionHandler: handler,
             tone: row.tone, event: event ?? MessageEvent(), messageID: id,
             mustBeSeen: row.mustBeSeen, stillValid: stillValid,
-            phases: row.phases, actionChangesState: row.actionChangesState)
+            phases: row.phases, actionChangesState: row.actionChangesState,
+            onFirstShown: onFirstShown)
         admit(item, layer: ReceiptRules.layerAtPost(
             named: runLayer, showsInRemainingLayer: row.showsInRemainingLayer, in: layers))
         return item.event
@@ -687,6 +697,8 @@ final class ToastQueueManager {
         // VoiceOver hears the message's own words, through the one queue
         // of announcements.
         announce(next.item.message)
+        // Its producer hears that it was seen, after the tap and the line.
+        next.item.onFirstShown?(next.item.event)
     }
 
     private func setShown(_ item: ToastItem) {
