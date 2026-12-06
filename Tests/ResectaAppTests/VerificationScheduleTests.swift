@@ -84,7 +84,7 @@ struct VerificationScheduleTests {
         // synthesizes one at the current settings — so the row is never
         // the idle note: on this fixture the detectors read nothing further.
         #expect(last.status == .pass)
-        #expect(last.shortDescription == "Ran the detectors on the output — nothing further reported.")
+        #expect(last.shortDescription == "Ran the detectors on the output — nothing further remains; names and addresses are not swept.")
         let recheck = report.layers[5]
         #expect(recheck.layer == .searchRecheck)
         #expect(recheck.status == .notApplicable(""))

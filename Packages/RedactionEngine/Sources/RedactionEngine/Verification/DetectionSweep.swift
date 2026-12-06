@@ -426,14 +426,14 @@ struct DetectionSweep: Sendable {
         switch (hasApplied, hasSweep) {
         case (true, true):
             short = subtracted > 0
-                ? "\(lead) — \(explained); nothing further outside your scan's categories."
-                : "\(lead) — the detectors reported nothing further, inside or outside your scan's categories."
+                ? "\(lead) — \(explained); nothing further remains; names and addresses are not swept."
+                : "\(lead) — nothing further remains; names and addresses are not swept."
         case (true, false):
             short = subtracted > 0
                 ? "\(lead) — \(explained)."
-                : "\(lead) — the detectors reported nothing further."
+                : "\(lead) — nothing further remains; names and addresses are not swept."
         default:
-            short = "\(lead) — nothing further reported."
+            short = "\(lead) — nothing further remains; names and addresses are not swept."
         }
         let detail = joined([leadSentence, routeSentence,
                              explained.isEmpty ? "" : explained.prefix(1).uppercased() + explained.dropFirst() + "."])
