@@ -139,7 +139,7 @@ struct DetectionSweepFoldTests {
         let outcome = DetectionSweep.fold(
             requests: [applied([.ssn])], observations: [page(0, [0: []]), page(1, [0: []])], pageCount: 2)
         #expect(outcome.status == .pass)
-        #expect(outcome.copyOverride?.short == "Re-ran your scan on the output — the detectors reported nothing further.")
+        #expect(outcome.copyOverride?.short == "Re-ran your scan on the output — nothing further remains; names and addresses are not swept.")
         #expect(outcome.copyOverride?.detail == "\(DetectionSweep.detailLeadApplied) Text was read from the output's text layer. \(DetectionSweep.gateSentence)")
         #expect(outcome.pageReferences == nil)
         #expect(outcome.reviewTermTexts == nil)
@@ -157,7 +157,7 @@ struct DetectionSweepFoldTests {
         let outcome = DetectionSweep.fold(
             requests: [sweep], observations: [page(0, route: .ocr, [0: []])], pageCount: 1)
         #expect(outcome.status == .pass)
-        #expect(outcome.copyOverride?.short == "Ran the detectors on the output — nothing further reported.")
+        #expect(outcome.copyOverride?.short == "Ran the detectors on the output — nothing further remains; names and addresses are not swept.")
         #expect(outcome.copyOverride?.detail == "\(DetectionSweep.detailLeadSweep) Text was read by OCR from the rendered pages. \(DetectionSweep.gateSentence)")
         #expect(outcome.queryLines?.first?.label == "Scan (\(PIICategory.allCases.count) detectors)")
         #expect(outcome.queryLines?.first?.route == .ocr)
@@ -228,11 +228,11 @@ struct DetectionSweepFoldTests {
             observations: [page(0, [0: [item(0, .ssn, left)], 1: [item(0, .ssn, left)]])],
             pageCount: 1)
         #expect(outcome.status == .pass, "got \(outcome.status)")
-        #expect(outcome.copyOverride?.short == "Re-ran your scan on the output — 1 remains, the 1 you left unredacted; nothing further outside your scan's categories.")
+        #expect(outcome.copyOverride?.short == "Re-ran your scan on the output — 1 remains, the 1 you left unredacted; nothing further remains; names and addresses are not swept.")
         #expect(outcome.copyOverride?.detail.hasPrefix(DetectionSweep.detailLeadAppliedAndSweep) == true)
         let clean = DetectionSweep.fold(
             requests: [applied([.ssn]), sweep], observations: [page(0, [0: [], 1: []])], pageCount: 1)
-        #expect(clean.copyOverride?.short == "Re-ran your scan on the output — the detectors reported nothing further, inside or outside your scan's categories.")
+        #expect(clean.copyOverride?.short == "Re-ran your scan on the output — nothing further remains; names and addresses are not swept.")
     }
 
     @Test("WARN could-not-verify on unchecked pages, with the re-check's clause vocabulary")

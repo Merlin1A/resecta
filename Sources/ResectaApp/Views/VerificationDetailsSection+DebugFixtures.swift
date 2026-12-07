@@ -109,7 +109,7 @@ enum VerificationDebugFixtures {
 
     private static let sweepPass = row(
         .detectionSweep,
-        short: "Ran the detectors on the output — nothing further reported.",
+        short: "Ran the detectors on the output — nothing further remains; names and addresses are not swept.",
         detail: "Detection Sweep ran every detector on the output. \(ocrRoute) Names and addresses are not swept.",
         lines: [SearchRecheckQueryLine(label: "Scan (17 detectors)", foundCount: 0, foundHitCap: false,
                                        appliedCount: 0, remainingCount: 0, route: .ocr)],
@@ -117,7 +117,7 @@ enum VerificationDebugFixtures {
 
     private static let sweepPassBothLegs = row(
         .detectionSweep,
-        short: "Ran the detectors on the output — nothing further reported.",
+        short: "Ran the detectors on the output — nothing further remains; names and addresses are not swept.",
         detail: "Detection Sweep ran every detector on the output. \(bothLegsRoute) Names and addresses are not swept.",
         lines: [SearchRecheckQueryLine(label: "Scan (17 detectors)", foundCount: 0, foundHitCap: false,
                                        appliedCount: 0, remainingCount: 0, route: .mixed(textPages: 3, ocrPages: 3))],
@@ -141,7 +141,7 @@ enum VerificationDebugFixtures {
 
     private static let metadataPass = row(
         .metadataCheck,
-        detail: "Producer and timestamps carry the writer's fixed values; no file-specific metadata is present.")
+        detail: "Producer and timestamps carry the writer's fixed values; the file ID is derived from the file.")
 
     private static let coreSecure: [VerificationLayer] = [
         .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
