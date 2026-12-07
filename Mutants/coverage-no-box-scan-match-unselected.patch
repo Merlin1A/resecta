@@ -1,0 +1,19 @@
+Property: The coverage check counts an applied Scan match no box touches, that the user did not leave unticked and no drifted box paired with, as a match with no box, so the Search Re-check reads attention with "1 match has no redaction box on page 1"; a match left unticked stays unselected.
+Area: Search Re-check coverage check (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --no-parallel --filter RegionCoverageNoBoxTests
+Must go red: RedactionEngineTests/RegionCoverageNoBoxTests scanBoxDeleted; RedactionEngineTests/RegionCoverageNoBoxTests partlyCoveredBesideNoBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index 17e76c06d..361833e7d 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -220,7 +220,7 @@ struct RegionCoverage: Sendable {
+             let (_, match, fraction) = ordered.remove(at: pick)
+             found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
+         }
+-        let unboxed = ordered.filter { $0.1.isScan && !$0.1.unselected }.count
++        let unboxed = ordered.filter { $0.1.isScan && !$0.1.unselected && false /* planted: a Scan match with no box counts as unselected */ }.count
+         return PageJudgement(shortfalls: found, untouched: untouched.count, unboxedScan: unboxed)
+     }
+ 
