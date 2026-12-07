@@ -90,6 +90,9 @@ struct RegionCoverage: Sendable {
         /// A match of an applied Scan (not a typed search): untouched and
         /// not unselected, it has no box (`unboxedScanMatches`).
         var isScan: Bool = false
+        /// A line of the match that holds a printed character got no box
+        /// (`SearchResult.dropsALine`).
+        var dropsALine: Bool = false
     }
 
     /// Whether `region` is a box a search or scan placed for a match of
@@ -201,9 +204,17 @@ struct RegionCoverage: Sendable {
         let all = matches + settled
         let touches: [[Bool]] = all.map { match in boxes.map { coveredFraction(of: match.rect, by: [$0]) >= touchedThreshold } }
         let covers: [[Bool]] = all.map { match in boxes.map { coveredFraction(of: match.rect, by: [$0]) >= coveredThreshold } }
+        var droppedOccurrences = Set<UUID>()
         for (m, match) in matches.enumerated() {
             let fraction = coveredFraction(of: match.rect, by: boxes)
-            if fraction >= coveredThreshold { continue }
+            if fraction >= coveredThreshold {
+                // Its boxed lines are covered, but a line of it that holds a
+                // printed character has no box: short once per match.
+                if match.dropsALine, !match.unselected, match.occurrence.map({ droppedOccurrences.insert($0).inserted }) ?? true {
+                    found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
+                }
+                continue
+            }
             if fraction >= touchedThreshold {
                 let touching = boxes.indices.filter { touches[m][$0] }
                 let onlyNeighbours = touching.allSatisfy { b in
@@ -381,7 +392,7 @@ struct RegionCoverage: Sendable {
                 let match = PageMatch(
                     requestIndex: index, rect: result.normalizedRect.clampedToNormalized(),
                     term: result.term, occurrence: result.occurrenceID,
-                    isScan: request.record.query.isScan)
+                    isScan: request.record.query.isScan, dropsALine: result.dropsALine)
                 let onAppliedPage = request.appliedPages.isEmpty || request.appliedPages.contains(result.pageIndex)
                 guard onAppliedPage, !(regions[result.pageIndex] ?? []).isEmpty else {
                     if result.occurrenceID != nil { strays.append(PlacedPiece(page: result.pageIndex, match: match)) }

@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/OccurrencePaintedBoxesTests occurrencePieceUnd
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
-index 48488cb85..5b77028f3 100644
+index a486fdf23..82574a4ca 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
 @@ -52,7 +52,7 @@ extension RegionCoverage {
@@ -14,6 +14,6 @@ index 48488cb85..5b77028f3 100644
              settled.insert(occurrence)
 -            let fractions = members.map { coveredFraction(of: $0.match.rect, by: painted[$0.page] ?? []) }
 +            let fractions = members.map { coveredFraction(of: $0.match.rect, by: regions[$0.page] ?? []) }   // mutant: the judged boxes only
-             guard let bare = fractions.firstIndex(where: { $0 < coveredThreshold }) else { continue }
-             let areas = members.map { $0.match.rect.width * $0.match.rect.height }
-             let total = areas.reduce(0, +)
+             // A line of it with a printed character and no box is bare too.
+             let dropped = members.contains { $0.match.dropsALine } ? 0 : nil
+             guard let bare = fractions.firstIndex(where: { $0 < coveredThreshold }) ?? dropped else { continue }

@@ -70,11 +70,21 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
     /// for a match that wraps. nil for a recognised match and for a box that
     /// stands for no single range.
     package var pageCharacters: Range<Int>? = nil
+    /// A line of this match that holds a printed character got no box, so
+    /// the match's boxes leave it out (`DocumentSearcher.dropsALine`).
+    package var dropsALine = false
 
     /// This result with `characters` as its page characters.
     package func carrying(_ characters: Range<Int>?) -> SearchResult {
         var result = self
         result.pageCharacters = characters
+        return result
+    }
+
+    /// This result marked as one of a match a line of which got no box.
+    package func dropping(_ drops: Bool) -> SearchResult {
+        var result = self
+        result.dropsALine = drops
         return result
     }
 
