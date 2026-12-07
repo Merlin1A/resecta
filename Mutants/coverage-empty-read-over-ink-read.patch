@@ -1,0 +1,19 @@
+Property: The coverage check's re-run counts a page under a box whose OCR read returned no line over ink as unread, never as a page with no match; a page recognition reads words on stays read.
+Area: Search Re-check coverage check (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --no-parallel --filter RegionCoverageEmptyReadTests
+Must go red: RedactionEngineTests/RegionCoverageEmptyReadTests emptyReadOverInkIsUnread
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index f4c758ad..26d62241 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -322,7 +322,7 @@ struct RegionCoverage: Sendable {
+                 // nothing the check can compare: unread, as the search's own
+                 // account counts it (`AccountOfWhatWasRead`). A blank read
+                 // (no ink) is a page with nothing on it.
+-                if coverage.emptyRead == .ink {
++                if coverage.emptyRead == .ink && false /* planted: an empty read over ink counts as read */ {
+                     lock.lock(); unread.insert(coverage.pageIndex); lock.unlock()
+                 }
+             case .ocrSkippedOversize, .ocrUnavailable, .unopenable:

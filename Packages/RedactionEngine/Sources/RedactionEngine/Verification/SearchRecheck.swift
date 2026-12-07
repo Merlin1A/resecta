@@ -207,9 +207,13 @@ struct SearchRecheck: Sendable {
     static let coverageNotRunDetail = "The original pages could not be read, so the coverage check — each applied search and scan re-run on the original page and compared with its boxes — did not run."
 
     /// The per-page clause: original pages the coverage check could not
-    /// read for a request whose boxes they carry (a render over the OCR
-    /// caps, OCR that did not run, a page it could not open, a pattern that
-    /// ran out of time or was refused). Content-free; 0-based pages in.
+    /// read for a request whose boxes they carry (`RegionCoverage.Outcome.unreadPages`:
+    /// a render over the OCR caps, OCR that could not run or reported an
+    /// error, an accurate OCR read that returned no line over ink, a scanned
+    /// page or a text page's pictures left unread with OCR off, a page it
+    /// could not open, the pages a re-run that reached the result cap did
+    /// not read whole, a pattern that ran out of time or was refused).
+    /// Content-free; 0-based pages in.
     static func coverageUnreadClause(_ pages: [Int]) -> String {
         let n = pages.count
         let list = pages.map { String($0 + 1) }.joined(separator: ", ")
@@ -218,10 +222,12 @@ struct SearchRecheck: Sendable {
             : "the coverage check could not read \(n) original pages: \(list)"
     }
 
-    /// The detail sentence behind that clause.
+    /// The detail sentence behind that clause: it names every cause the
+    /// clause's pages can have, in the words the Search sheet's own account
+    /// of what was read uses (`SearchNoticePlace+AccountLines`).
     static func coverageUnreadDetail(_ pages: [Int]) -> String {
         let clause = Self.coverageUnreadClause(pages)
-        return "\(clause.prefix(1).uppercased())\(clause.dropFirst()) (a page too large to scan for text, one it could not open, or a pattern that ran out of time or was not accepted), so no match there was compared with its boxes."
+        return "\(clause.prefix(1).uppercased())\(clause.dropFirst()) (a page too large to scan for text, one it could not open, one text recognition could not read, one where text recognition found no text, one whose scanned text or pictures were not searched because Include OCR Pages was off, one the re-run did not read whole because it stopped at its result limit, or a pattern that ran out of time or was not accepted), so no match there was compared with its boxes."
     }
 
     /// PASS for a run with applied scans only whose coverage check ran and
