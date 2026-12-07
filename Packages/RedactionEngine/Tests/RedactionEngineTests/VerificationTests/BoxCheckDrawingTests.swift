@@ -53,6 +53,10 @@ struct BoxCheckDrawingTests {
             $0.content = content + " BT 3 Tr (q 0 0 9 9 re f) Tj (a\\) f BI) Tj ET" },
         Case(number: 7, name: "a comment and a name that read as operators", expected: nil) {
             $0.content = "% 0 0 9 9 re f\n" + content + " BT /f 12 Tf 3 Tr (a) Tj ET" },
+        Case(number: 8, name: "a page 612 by 841.92, whose height the box and the content read a bit apart", expected: nil) {
+            $0.page = "/MediaBox [0 0 612 841.92]"; $0.content = "q 612 0 0 841.92 0 0 cm /Im1 Do Q" },
+        Case(number: 9, name: "a page 612 by 792", expected: nil) {
+            $0.page = "/MediaBox [0 0 612 792]"; $0.content = "q 612 0 0 792 0 0 cm /Im1 Do Q" },
         // The content: every operator outside the writer's.
         Case(number: 10, name: "an inline picture after the picture", expected: .operatorNotListed) {
             $0.content = content + " BI /W 1 /H 1 /CS /G /BPC 8 ID \u{0} EI" },
@@ -86,6 +90,8 @@ struct BoxCheckDrawingTests {
             $0.content = "q 144 0 0 144 1 0 cm /Im1 Do Q" },
         Case(number: 36, name: "a matrix left open from before the draw", expected: .pictureNotOverThePage) {
             $0.content = "2 0 0 2 0 0 cm " + content },
+        Case(number: 37, name: "the picture moved two thousandths of a point right", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0 144 0.002 0 cm /Im1 Do Q" },
         // Resources outside the writer's.
         Case(number: 40, name: "a pattern resource", expected: .resourceNotListed) { $0.resources = "/Pattern << >>" },
         Case(number: 41, name: "a graphics-state resource", expected: .resourceNotListed) { $0.resources = "/ExtGState << >>" },
@@ -191,11 +197,11 @@ struct BoxCheckDrawingTests {
         Case(number: 97, name: "a Q with nothing saved", expected: .drawingNotRead) { $0.content = "Q " + content },
     ]
 
-    @Test("The table holds 92 cases, eight of them admitted")
+    @Test("The table holds 95 cases, ten of them admitted")
     func tableLength() {
-        #expect(Self.cases.count == 92)
-        #expect(Set(Self.cases.map(\.number)).count == 92)
-        #expect(Self.cases.filter { $0.expected == nil }.count == 8)
+        #expect(Self.cases.count == 95)
+        #expect(Set(Self.cases.map(\.number)).count == 95)
+        #expect(Self.cases.filter { $0.expected == nil }.count == 10)
     }
 
     @Test("Each case", arguments: BoxCheckDrawingTests.cases)
@@ -274,6 +280,7 @@ struct BoxCheckDrawingTests {
         ("Secure, a grey scan", [.scan(D.letter, gray: true)], .secureRasterization, 300, .black),
         ("Searchable, a grey A4 scan then a typed page", [.scan(D.a4, gray: true), .text(D.letter, D.typed)], .searchableRedaction, 300, .black),
         ("Searchable, lines in many scripts, ligatures and emoji", [.text(D.letter, D.mixed)], .searchableRedaction, 300, .black),
+        ("Secure, a scan on a page 612 by 841.92", [.scan(CGSize(width: 612, height: 841.92), gray: false)], .secureRasterization, 300, .black),
     ] as [(String, [PageDrawingFixtures.Source], PipelineMode, Int, FillColor)])
     func everyExportAdmitted(_ c: (String, [PageDrawingFixtures.Source], PipelineMode, Int, FillColor)) async throws {
         let file = try await D.export(c.1, mode: c.2, dpi: c.3, fill: c.4)
