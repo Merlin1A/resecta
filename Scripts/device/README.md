@@ -32,7 +32,7 @@ All output goes to one run directory (`--out DIR`, default
 | `pull` | Exports each recording's tables (an empty export is retried once) and reduces them with the three readers below; copies any crash report that appeared since the previous step's last listing; writes `rows/ID/facts.json`. |
 | `judge --inbox DIR` | Runs `judge_pdf.py` over the exported PDFs (`--terms`, `--terms-file`, `--since`). |
 | `record --template FILE` | Runs `fill_record.py`: the template plus the run directory gives the record (`--record-out FILE`). |
-| `state --mode secure\|searchable` | Relaunches the app with the pipeline mode as a launch-argument default, then asks the operator to confirm it in Settings (the default does not persist). |
+| `state --mode secure\|searchable` | Relaunches the app with the pipeline mode as a launch-argument default (the default does not persist). The app no longer offers Searchable Redaction: every run is Secure Rasterization whatever the default, and Settings shows no mode to confirm. |
 | `probe` | Starts one five-second combined recording (does the device accept it?) and reports each step's trace size per minute. |
 | `self-test` | Every script's self-test; no device needed. `--samples DIR --expect FILE` also checks real captures against pinned values. |
 
