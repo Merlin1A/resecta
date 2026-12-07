@@ -97,6 +97,14 @@ struct BoxCheckDrawingTests {
             $0.content = "q 144.002 0 0 144 0 0 cm /Im1 Do Q" },
         Case(number: 39, name: "the picture drawn two thousandths of a point shorter than the page", expected: .pictureNotOverThePage) {
             $0.content = "q 144 0 0 143.998 0 0 cm /Im1 Do Q" },
+        Case(number: 109, name: "the picture sheared two thousandths of a point upward across its width", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0.002 0 144 0 0 cm /Im1 Do Q" },
+        Case(number: 110, name: "the picture sheared two thousandths of a point sideways across its height", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0.002 144 0 0 cm /Im1 Do Q" },
+        Case(number: 111, name: "the picture moved two thousandths of a point up", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0 144 0 0.002 cm /Im1 Do Q" },
+        Case(number: 112, name: "the picture skewed off the page", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 300 144 0 0 cm /Im1 Do Q" },
         // Resources outside the writer's.
         Case(number: 40, name: "a pattern resource", expected: .resourceNotListed) { $0.resources = "/Pattern << >>" },
         Case(number: 41, name: "a graphics-state resource", expected: .resourceNotListed) { $0.resources = "/ExtGState << >>" },
@@ -202,10 +210,10 @@ struct BoxCheckDrawingTests {
         Case(number: 97, name: "a Q with nothing saved", expected: .drawingNotRead) { $0.content = "Q " + content },
     ]
 
-    @Test("The table holds 97 cases, ten of them admitted")
+    @Test("The table holds 101 cases, ten of them admitted")
     func tableLength() {
-        #expect(Self.cases.count == 97)
-        #expect(Set(Self.cases.map(\.number)).count == 97)
+        #expect(Self.cases.count == 101)
+        #expect(Set(Self.cases.map(\.number)).count == 101)
         #expect(Self.cases.filter { $0.expected == nil }.count == 10)
     }
 
@@ -262,7 +270,9 @@ struct BoxCheckDrawingTests {
         var refused: [String] = []
         for k in 79_200...84_200 {
             let height = CGFloat(k) / 100
-            if case .failure(let r) = try PageDrawingReader.read(fileData: Self.writersPage(CGSize(width: 612, height: height)))[0] {
+            let pages = try PageDrawingReader.read(fileData: Self.writersPage(CGSize(width: 612, height: height)))
+            let page = try #require(pages.first, "\(height): no page read")
+            if case .failure(let r) = page {
                 refused.append("\(height): \(r.reason)")
             }
         }

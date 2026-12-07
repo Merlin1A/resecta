@@ -67,12 +67,12 @@ struct BoxCheckTests {
         #expect(names.count == 15, "\(names.sorted())")
     }
 
-    @Test("The drawing reader's planted failures are thirty-five, each a patch in the repository's Mutants folder")
+    @Test("The drawing reader's planted failures are thirty-six, each a patch in the repository's Mutants folder")
     func drawingPlantedFailures() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../../Mutants").standardized
         let names = try FileManager.default.contentsOfDirectory(atPath: root.path)
             .filter { $0.hasPrefix("box-drawing-") && $0.hasSuffix(".patch") }
-        #expect(names.count == 35, "\(names.sorted())")
+        #expect(names.count == 36, "\(names.sorted())")
     }
 
     // MARK: - helpers

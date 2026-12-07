@@ -1,0 +1,19 @@
+Property: Every entry of the matrix is held to the page box's, the two that skew the picture and the one that moves it up among them: a picture sheared, moved up or skewed off the page is not over the page.
+Area: the box check's own reading of what each page draws
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/BoxCheckDrawingTests (or on the host: cd Packages/RedactionEngine && swift test --filter BoxCheckDrawingTests)
+Must go red: RedactionEngineTests/BoxCheckDrawingTests eachCase [D109: the picture sheared two thousandths of a point upward across its width]; RedactionEngineTests/BoxCheckDrawingTests eachCase [D110: the picture sheared two thousandths of a point sideways across its height]; RedactionEngineTests/BoxCheckDrawingTests eachCase [D111: the picture moved two thousandths of a point up]; RedactionEngineTests/BoxCheckDrawingTests eachCase [D112: the picture skewed off the page]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
+index a05135fc6..f020c5ad1 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
+@@ -398,7 +398,7 @@ enum PageDrawingReader {
+         static let identity = Matrix(a: 1, b: 0, c: 0, d: 1, e: 0, f: 0)
+         /// Every entry within `pageBoxTolerance` of `other`'s.
+         func isNear(_ other: Matrix) -> Bool {
+-            [a - other.a, b - other.b, c - other.c, d - other.d, e - other.e, f - other.f]
++            [a - other.a, d - other.d, e - other.e]
+                 .allSatisfy { abs($0) <= PageDrawingReader.pageBoxTolerance }
+         }
+         /// `m` applied first, then this one: the matrix `cm m` leaves.
