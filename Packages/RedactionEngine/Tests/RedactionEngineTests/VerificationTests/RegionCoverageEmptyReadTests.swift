@@ -41,4 +41,13 @@ struct RegionCoverageEmptyReadTests {
         #expect(read.unreadPages.isEmpty, "recognition read the word: the page is read; got \(read)")
         #expect(read.comparedMatches > 0, "\(read)")
     }
+
+    @Test("The unread detail names every cause an unread original page can have, a page where text recognition found no text among them")
+    func unreadDetailNamesEveryCause() {
+        let causes = "(a page too large to scan for text, one it could not open, one text recognition could not read, one where text recognition found no text, one whose scanned text or pictures were not searched because Include OCR Pages was off, one the re-run did not read whole because it stopped at its result limit, or a pattern that ran out of time or was not accepted)"
+        #expect(SearchRecheck.coverageUnreadDetail([1])
+            == "The coverage check could not read original page 2 \(causes), so no match there was compared with its boxes.")
+        #expect(SearchRecheck.coverageUnreadDetail([1, 3])
+            == "The coverage check could not read 2 original pages: 2, 4 \(causes), so no match there was compared with its boxes.")
+    }
 }
