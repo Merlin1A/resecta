@@ -141,7 +141,7 @@ enum VerificationDebugFixtures {
 
     private static let metadataPass = row(
         .metadataCheck,
-        detail: "Producer and timestamps carry the writer's fixed values; no file-specific metadata is present.")
+        detail: "Producer and timestamps carry the writer's fixed values; the file ID is derived from the file.")
 
     private static let coreSecure: [VerificationLayer] = [
         .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
