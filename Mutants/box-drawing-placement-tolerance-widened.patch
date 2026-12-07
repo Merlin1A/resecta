@@ -1,0 +1,19 @@
+Property: Each entry of the matrix may lie at most a thousandth of a point from the page box's: a picture moved, or drawn wider or shorter, by two thousandths is not over the page.
+Area: the box check's own reading of what each page draws
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/BoxCheckDrawingTests (or on the host: cd Packages/RedactionEngine && swift test --filter BoxCheckDrawingTests)
+Must go red: RedactionEngineTests/BoxCheckDrawingTests eachCase [D37: the picture moved two thousandths of a point right]; RedactionEngineTests/BoxCheckDrawingTests eachCase [D38: the picture drawn two thousandths of a point wider than the page]; RedactionEngineTests/BoxCheckDrawingTests eachCase [D39: the picture drawn two thousandths of a point shorter than the page]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
+index a05135fc6..e64655ce3 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
+@@ -391,7 +391,7 @@ enum PageDrawingReader {
+     /// box (about one height in five given in hundredths of a point; a width
+     /// keeps the content's value). A thousandth of a point is 1/72,000 inch,
+     /// under a hundredth of a pixel at any resolution the app writes.
+-    static let pageBoxTolerance = 0.001
++    static let pageBoxTolerance = 0.01
+ 
+     struct Matrix: Equatable {
+         var a, b, c, d, e, f: Double

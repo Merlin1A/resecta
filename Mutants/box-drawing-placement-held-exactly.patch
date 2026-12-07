@@ -1,0 +1,19 @@
+Property: The picture's matrix is held to the page box within a thousandth of a point, not by exact equality, so a page whose height Core Graphics reads a bit apart in the box and in the content is admitted.
+Area: the box check's own reading of what each page draws
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/BoxCheckDrawingTests (or on the host: cd Packages/RedactionEngine && swift test --filter BoxCheckDrawingTests)
+Must go red: RedactionEngineTests/BoxCheckDrawingTests eachCase [D8: a page 612 by 841.92, whose height the box and the content read a bit apart]; RedactionEngineTests/BoxCheckDrawingTests usualSizesAdmitted [a page 612 by 841.92]; RedactionEngineTests/BoxCheckDrawingTests everyHundredthOfAPointAdmitted; RedactionEngineTests/BoxCheckDrawingTests everyExportAdmitted [Secure, a scan on a page 612 by 841.92]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
+index a05135fc6..9fef333ec 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck+PageDrawing.swift
+@@ -200,7 +200,7 @@ enum PageDrawingReader {
+         case .success(let draws):
+             guard draws.count == 1, draws[0].name == name else { return .failure(refused(.pictureNotDrawnOnce)) }
+             let pageBox = Matrix(a: Double(box.width), b: 0, c: 0, d: Double(box.height), e: Double(box.minX), f: Double(box.minY))
+-            guard draws[0].ctm.isNear(pageBox) else { return .failure(refused(.pictureNotOverThePage)) }
++            guard draws[0].ctm == pageBox else { return .failure(refused(.pictureNotOverThePage)) }
+         }
+         return .success(PageDrawing(pictureSHA256: Data(SHA256.hash(data: picture.bytes)), width: picture.width, height: picture.height))
+     }
