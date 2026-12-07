@@ -119,6 +119,17 @@ public actor PDFStreamReconstructor {
         }
         let buffered = try Self.encodeBufferedPage(from: output)
         recordDigest(of: buffered)
+        #if DEBUG
+        // Test seam: the named page takes the decode guard's false path, as
+        // bytes that do not decode: appended, never written.
+        if Self.appendDropsPage == _appendedPageCount {
+            drawBufferedPage(BufferedPage(
+                jpegData: Data([0x00, 0x01, 0x02, 0x03, 0xFF]), size: buffered.size,
+                textLayerEntries: nil, redactionRectsInPoints: [], rotation: 0))
+            _appendedPageCount += 1
+            return
+        }
+        #endif
         drawBufferedPage(buffered)
         _appendedPageCount += 1
     }
@@ -404,6 +415,10 @@ public actor PDFStreamReconstructor {
     /// Test seam: the read-back reads as held whatever the file holds, so a
     /// test can show what the gate's other conditions stop on their own.
     @TaskLocal static var readBackAccepts = false
+    /// Test seam: `appendPage` hands the page at this index to the draw as
+    /// bytes that do not decode, so it is counted as appended and not
+    /// written, as a page the decode guard drops.
+    @TaskLocal static var appendDropsPage: Int?
     #endif
 
     @discardableResult

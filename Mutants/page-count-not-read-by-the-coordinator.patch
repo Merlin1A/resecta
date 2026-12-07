@@ -1,0 +1,20 @@
+Property: The app keeps an export only when the writer wrote every page: the gate before the rename compares the pages written with the pages appended.
+Area: the page writer's postcondition (App)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PageCountGateTests -only-testing:ResectaAppTests/MetaReadBackGateTests
+Must go red: ResectaAppTests/PageCountGateTests onePageFewerPromotesNoOutput; ResectaAppTests/MetaReadBackGateTests coordinatorGateReadsTheReadBack
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift b/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift
+index 9e8486c23..e0419b149 100644
+--- a/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift
+@@ -106,8 +106,7 @@ extension PipelineCoordinator {
+         // And it refuses a file whose read-back did not hold: a fixed value
+         // missing, an identifier not derived from the file, or a value the
+         // writer stamped still in its bytes (`MetaReadBack`).
+-        guard await reconstructor.writtenPageCount == pages.count,
+-              await reconstructor.infoPatchesWhole,
++        guard await reconstructor.infoPatchesWhole,
+               await reconstructor.metaReadBackHeld else {
+             throw PipelineError.redactionError(.reconstructionFailed)
+         }
