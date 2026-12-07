@@ -460,6 +460,19 @@ For a box you draw with Rectangle, or any box you move or resize, Resecta works 
 
 ---
 
+### KI-52: Where a Font Gives Its Letters No Width, Search or Scan Can Miss a Word (Medium)
+**Affects:** Resecta 1.4.0, Search and Scan, on typed pages that print a word in a font whose own table gives every letter no width, as in a damaged or unusual file.
+
+A PDF font carries a table of how wide each of its letters is. In some damaged or unusual files, such as ones made by a broken converter, that table gives every letter in the font no width. What Resecta does then depends on the page:
+
+- **Every letter on the page has no width, and its words are drawn in one piece**, so their letters print on top of each other. Search and Scan match nothing on the page, and each says "Text recognition found no text on page 1, but the page may not be blank. Check it by eye." The words stay printed unless you cover them yourself.
+- **The letters of such a word are placed one by one, apart from each other.** Scan can flag nothing on the page and shows no notice. On the page tested, an e-mail address set this way among ordinary lines gave "No items flagged", and the address stayed printed. A word typed into Search and set the same way was found and covered.
+- **Such a word is drawn in one piece among ordinary lines.** Its letters print on top of each other at one spot. Search and Scan found it, and the export covered it.
+
+**Workaround:** Where Resecta says "Check it by eye", or where Scan flags nothing on a page you can see holds something to remove, draw a box over it with Rectangle and export again. Before you share an export, open it and check that each word you meant to remove is covered.
+
+---
+
 ### KI-53: On a Line Printed as a Mirror Image, a Word Found by Search Can Be Left Partly Uncovered (Medium)
 **Affects:** Resecta 1.3.0 and 1.3.1, Search, on typed pages that print a line as a mirror image, as in a damaged or deliberately made file. Measured for Secure Rasterization; Searchable Redaction exports have not been tested. Earlier versions have not been checked.
 
@@ -495,6 +508,15 @@ Scan builds an address from the lines of the page, and it reads each line across
 A page exported with Secure Rasterization holds only a picture, so these three checks read it with text recognition. Text recognition can return no text for a page that has print on it; a page whose only print is a single line is one known case. The checks then count the page as read, with nothing on it, so each can pass and the results can read "Checks Passed", although nothing on that page was read. A term left uncovered on such a page is not reported.
 
 **Workaround:** Before you share an export, open the exported file and look yourself at each page with little print, such as a page with a single line. Where a term you meant to cover is still printed, draw a box over it with Rectangle and export again.
+
+---
+
+### KI-59: A Never-Flag Term Inside a Longer Value Can Leave the Rest of That Value Without a Box (Low–Medium)
+**Affects:** Resecta 1.4.0, Scan, with a word on the Never Flag list (Settings → Custom Terms) that is part of a longer value Scan detects, such as the letters of a license plate
+
+Scan can read part of a longer value, such as the letters of a license plate, as a result of its own, and it can keep that part as the result and give it one box over the whole value. When that part is on your Never Flag list, Scan leaves its result out, and the rest of the value is then judged on its own. Scan lists a result only when it has enough evidence for it at your Detection Sensitivity setting, so the rest of the value, such as the plate's digits, can be left without a box.
+
+**Workaround:** Before you tap Redact, check that each value holding a word on your Never Flag list has a box over the rest of it, and draw a box with Rectangle over any part that has none. Or leave that word off the Never Flag list.
 
 ---
 

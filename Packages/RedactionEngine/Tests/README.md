@@ -23,9 +23,7 @@ it, and the shapes it uses.
 ## Runner tiers
 
 `TEST_BATCHED_SIM_UDID=<udid> Scripts/test-batched.sh <scheme>` builds once
-and runs the suites in serial batches on that simulator. It is the runner
-for local runs and the pre-push hook, and the hosted `sim-suite` workflow
-calls it too.
+and runs the suites in serial batches on that simulator. It is the runner for local runs and for the pre-push hook's simulator mode (`PREPUSH_SCHEME_BY_DIFF=0`), and the hosted `sim-suite` workflow calls it too.
 
 - **Gating batches.** Every suite not named below runs in a batch, and a red
   sets the exit status.
@@ -40,7 +38,7 @@ calls it too.
   `.github/workflows/sim-suite.yml`). Suites whose full verification or OCR
   pass never returns on the hosted virtual machine, and timing pins whose
   limits that machine cannot meet, are left out there, named in its log and
-  counted in its verdict line; local runs and the pre-push hook run them.
+  counted in its verdict line; local runs of the runner run them.
 - **Disabled.** A test carrying `.disabled("…")` does not run anywhere. A
   new one says in its reason string why, and what would bring it back.
 
