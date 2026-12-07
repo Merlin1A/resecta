@@ -7,11 +7,20 @@
 # integrated Swift driver, as CodeQL's own Xcode autobuilder does, and
 # builds one architecture. The Actions and Python analyses run on a Linux
 # runner without a build. The categories are the default setup's
-# (`/language:<language>`) and the query suite is the default one. Runs on
-# pull requests to main, on every push to main (the baseline a pull
-# request's results are compared with), weekly and by hand; about one macOS job per
-# pull request. An analysis from this workflow is rejected while the
-# repository's CodeQL default setup is enabled (Settings → Code security).
+# (`/language:<language>`) and the query suite is the default one.
+#
+# When each analysis runs:
+# - Actions and Python: on every pull request to main, on every push to
+#   main (the baseline a pull request's results are compared with), weekly
+#   and by hand. Each takes about a minute on Linux.
+# - Swift: weekly and by hand only. Its traced build takes many times as
+#   long as a plain build and, on the hosted macOS runner, often does not
+#   finish: the job reaches its time limit or the runner stops answering.
+#   On every pull request and push it held one of the account's macOS
+#   runners for the whole limit, beside the two required checks.
+#
+# An analysis from this workflow is rejected while the repository's CodeQL
+# default setup is enabled (Settings → Code security).
 name: codeql
 
 on:
@@ -44,6 +53,8 @@ env:
 jobs:
   analyze-swift:
     name: Analyze (swift)
+    # Weekly and by hand only (see the header).
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     runs-on: macos-26
     timeout-minutes: 90
     permissions:
