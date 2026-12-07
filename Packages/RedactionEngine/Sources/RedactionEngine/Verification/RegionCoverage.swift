@@ -5,9 +5,11 @@ import PDFKit
 // search or scan produces on the ORIGINAL page must be fully covered by the
 // redaction boxes applied over it. A box that touches a match but leaves
 // part of it uncovered — a box placed off its glyphs by any cause — is a
-// shortfall the layer reports as a FAIL. A match no box touches was left
-// unselected; whether its text survives in the output is the re-check's
-// own question, not this one's. The comparison is geometric, so it reads a
+// shortfall the layer reports as a FAIL. A match no box touches is left
+// unselected only when it is one of the results the user left unticked; a
+// Scan match no box touches that the user did not leave unticked has no
+// box (`unboxedScanMatches`), which the layer reports as ATTENTION; a typed
+// search's own re-run on the output reports its untouched matches. The comparison is geometric, so it reads a
 // glyph OCR cannot (a lone digit beside a black box) and is independent of
 // the output's rebuilt text layer, which drops the glyphs a box clips.
 // A match that wraps onto a second line is one occurrence, judged whole:
@@ -85,6 +87,9 @@ struct RegionCoverage: Sendable {
         /// A Scan result the user left unselected at the apply (one of the
         /// request's `deselected`): no box was placed for it.
         var unselected: Bool = false
+        /// A match of an applied Scan (not a typed search): untouched and
+        /// not unselected, it has no box (`unboxedScanMatches`).
+        var isScan: Bool = false
     }
 
     /// Whether `region` is a box a search or scan placed for a match of
@@ -155,7 +160,7 @@ struct RegionCoverage: Sendable {
     /// thresholds is a shortfall — unless every box touching it covers
     /// another match on the page at `coveredThreshold` that `vouches` for it
     /// (a neighbour's box grazing a match left unselected is not a box
-    /// placed for it). A match no box touches was left unselected — unless
+    /// placed for it). A match no box touches is not a shortfall — unless
     /// the page also carries a search-placed box that touches no match of
     /// its own term or category (`vouches`): a box
     /// placed for a match and drifted clear of it; each such box pairs with
@@ -167,7 +172,23 @@ struct RegionCoverage: Sendable {
     static func pageShortfalls(
         page: Int, matches: [PageMatch], boxes: [RedactionRegion], settled: [PageMatch] = []
     ) -> [Shortfall] {
-        guard !boxes.isEmpty, !matches.isEmpty else { return [] }
+        pageJudgement(page: page, matches: matches, boxes: boxes, settled: settled).shortfalls
+    }
+
+    /// One page's judgement: its shortfalls (`pageShortfalls`), how many of
+    /// its matches no box touches, and the Scan matches among those that no
+    /// drifted box paired with and the user did not leave unticked — matches
+    /// with no box at all.
+    struct PageJudgement: Equatable {
+        var shortfalls: [Shortfall] = []
+        var untouched = 0
+        var unboxedScan = 0
+    }
+
+    static func pageJudgement(
+        page: Int, matches: [PageMatch], boxes: [RedactionRegion], settled: [PageMatch] = []
+    ) -> PageJudgement {
+        guard !boxes.isEmpty, !matches.isEmpty else { return PageJudgement() }
         var found: [Shortfall] = []
         var untouched: [(Int, PageMatch, CGFloat)] = []
         let all = matches + settled
@@ -199,7 +220,8 @@ struct RegionCoverage: Sendable {
             let (_, match, fraction) = ordered.remove(at: pick)
             found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
         }
-        return found
+        let unboxed = ordered.filter { $0.1.isScan && !$0.1.unselected }.count
+        return PageJudgement(shortfalls: found, untouched: untouched.count, unboxedScan: unboxed)
     }
 
     private static func contains(_ point: CGPoint, _ region: RedactionRegion) -> Bool {
@@ -222,6 +244,14 @@ struct RegionCoverage: Sendable {
         let unreadPages: [Int]
         /// How many re-run matches on pages with boxes were compared.
         let comparedMatches: Int
+        /// How many of those no box touches (unticked, paired with a
+        /// drifted box, or with no box): compared, but never covered.
+        var untouchedMatches = 0
+        /// Applied Scan matches no box touches that the user did not leave
+        /// unticked and no drifted box paired with: a match with no box.
+        var unboxedScanMatches = 0
+        /// Their pages: 0-based, sorted.
+        var unboxedPages: [Int] = []
     }
 
     /// Re-run every applied request (never the run's sweep) on `source` with
@@ -322,7 +352,8 @@ struct RegionCoverage: Sendable {
                 guard result.hasBox else { continue }
                 let match = PageMatch(
                     requestIndex: index, rect: result.normalizedRect.clampedToNormalized(),
-                    term: result.term, occurrence: result.occurrenceID)
+                    term: result.term, occurrence: result.occurrenceID,
+                    isScan: request.record.query.isScan)
                 let onAppliedPage = request.appliedPages.isEmpty || request.appliedPages.contains(result.pageIndex)
                 guard onAppliedPage, !(regions[result.pageIndex] ?? []).isEmpty else {
                     if result.occurrenceID != nil { strays.append(PlacedPiece(page: result.pageIndex, match: match)) }
@@ -357,15 +388,23 @@ struct RegionCoverage: Sendable {
         }
         let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions, painted: painted)
         var found = occurrences.shortfalls
+        var untouched = 0
+        var unboxed = 0
+        var unboxedPages: [Int] = []
         for page in matchesByPage.keys.sorted() {
             let onPage = matchesByPage[page] ?? []
             let isSettled = { (match: PageMatch) in match.occurrence.map(occurrences.settled.contains) ?? false }
-            found.append(contentsOf: pageShortfalls(
+            let judged = pageJudgement(
                 page: page, matches: onPage.filter { !isSettled($0) }, boxes: regions[page] ?? [],
-                settled: onPage.filter(isSettled)))
+                settled: onPage.filter(isSettled))
+            found.append(contentsOf: judged.shortfalls)
+            untouched += judged.untouched
+            unboxed += judged.unboxedScan
+            if judged.unboxedScan > 0 { unboxedPages.append(page) }
         }
         let compared = matchesByPage.values.reduce(0) { $0 + $1.count }
-        return Outcome(shortfalls: found, unreadPages: unread.sorted(), comparedMatches: compared)
+        return Outcome(shortfalls: found, unreadPages: unread.sorted(), comparedMatches: compared,
+                       untouchedMatches: untouched, unboxedScanMatches: unboxed, unboxedPages: unboxedPages)
     }
 
     /// The per-request record of what the searcher said about each page.
