@@ -5,14 +5,14 @@ Must go red: RedactionEngineTests/BoxFillOwnRecordTests digestIsOfTheStoredPictu
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
-index 7d8510db..bfe2eaf9 100644
+index 26a2c1e..c17eada 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
-@@ -111,7 +111,6 @@ public actor PDFStreamReconstructor {
+@@ -118,7 +118,6 @@ public actor PDFStreamReconstructor {
              throw PipelineError.redactionError(.reconstructionFailed)
          }
          let buffered = try Self.encodeBufferedPage(from: output)
 -        recordDigest(of: buffered)
-         drawBufferedPage(buffered)
-         _appendedPageCount += 1
-     }
+         #if DEBUG
+         // Test seam: the named page takes the decode guard's false path, as
+         // bytes that do not decode: appended, never written.
