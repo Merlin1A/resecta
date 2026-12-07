@@ -433,7 +433,8 @@ extension PageRasterizer {
         // edges, joined with what the run paints today for each of its
         // regions (`todayRect`). The growth starts at the edge of each region
         // that grows on ink, at that region's own fill, and reaches up to the
-        // limit of the box's margin edge (`inkGrowthLimit` of it). Ink that
+        // larger of that fill's limit and the limit of the box's margin edge
+        // (`inkGrowthLimit` of each, the edge cut to the page). Ink that
         // crosses only the margin's edge is not grown over: where the margin
         // has no limit lines, the next line's print can start inside it. Nil
         // when the box does not project: its inner holds each of its regions'

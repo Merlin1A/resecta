@@ -309,10 +309,13 @@ let inkGrowthContrast: Int = 64
 /// word that touches the box costs at most that margin. Nil when no ink
 /// crosses the edge (the fill is unchanged). `fillRect` is in bitmap pixels
 /// with a bottom-left origin, as `normalizedToFillPixels` returns it.
-/// `limitRect`, in the same pixels, sets the limit in place of `fillRect`:
-/// the growth starts at `fillRect`'s edge and reaches up to
-/// `inkGrowthLimit(for: limitRect)` past it. Both are clipped to the bitmap
-/// first; nil, or a `limitRect` wholly off the bitmap, keeps `fillRect`'s.
+/// `limitRect`, in the same pixels, can widen the limit: the growth starts
+/// at `fillRect`'s edge and reaches up to the larger of
+/// `inkGrowthLimit(for: fillRect)` and `inkGrowthLimit(for: limitRect)` past
+/// it, so never less far than `fillRect` alone. A region slid onto the page
+/// past its left or bottom edge keeps its own limit where its margin's edge
+/// is cut by the page to a sliver. Both are clipped to the bitmap first;
+/// nil, or a `limitRect` wholly off the bitmap, keeps `fillRect`'s.
 func inkGrowthRect(context: CGContext, fillRect: CGRect, limitRect: CGRect? = nil) throws -> CGRect? {
     guard let data = context.data, !fillRect.isEmpty else { return nil }
     let buffer = data.assumingMemoryBound(to: UInt8.self)
@@ -321,7 +324,7 @@ func inkGrowthRect(context: CGContext, fillRect: CGRect, limitRect: CGRect? = ni
     let fill = fillRect.intersection(bounds)
     guard !fill.isNull, !fill.isEmpty else { return nil }
     let limitFill = limitRect?.intersection(bounds) ?? .null
-    let g = inkGrowthLimit(for: limitFill.isNull || limitFill.isEmpty ? fill : limitFill)
+    let g = max(inkGrowthLimit(for: fill), inkGrowthLimit(for: limitFill.isNull || limitFill.isEmpty ? fill : limitFill))
     let fx0 = Int(fill.minX), fy0 = Int(fill.minY), fx1 = Int(fill.maxX), fy1 = Int(fill.maxY)
     let wx0 = max(0, fx0 - g), wy0 = max(0, fy0 - g)
     let wx1 = min(width, fx1 + g), wy1 = min(height, fy1 + g)

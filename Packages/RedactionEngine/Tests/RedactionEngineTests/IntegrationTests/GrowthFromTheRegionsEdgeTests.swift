@@ -78,6 +78,13 @@ struct GrowthFromTheRegionsEdgeTests {
         return n
     }
 
+    /// The pixels of `rect` that are dark (every channel under 128).
+    static func dark(_ b: P.Bitmap, _ rect: PixelPlan.PixelRect) -> Int {
+        let w = max(0, min(b.width, rect.maxX) - max(0, rect.minX))
+        let h = max(0, min(b.height, rect.maxY) - max(0, rect.minY))
+        return w * h - notDark(b, rect)
+    }
+
     /// The pixel lines of the box on a blank scan: the region's own fill,
     /// the box's margin's edge and painted rectangle, and the two limits.
     struct Lines {
@@ -180,5 +187,79 @@ struct GrowthFromTheRegionsEdgeTests {
         let run = try await Self.run(ink: [word, stroke], recordOffset: offset)
         #expect(try run.reported(0).minY == stroke.minY, "the box grew down to the stroke's end")
         #expect(run.bitmap.misses(stroke, level: 255) == 0, "no pixel of the stroke keeps its ink")
+    }
+
+    @Test("A stroke reaching further than the margin's limit: the growth from the region's fill stops at that limit, and the stroke past it keeps its ink")
+    func growthStopsAtTheMarginsLimit() async throws {
+        let l = try await Self.lines()
+        let stop = l.region.minY - l.marginLimit
+        let stroke = l.stroke(to: stop - 12)
+        // Neither the margin's fill nor today's growth (from the region's
+        // "as placed" edge, with that edge's limit) reaches the stop.
+        let today = try await P.run(boxes: [Self.box], text: true, fill: .white, source: .asPlaced,
+                                    pageData: Self.scan(ink: []))
+        let bare = try today.projection(0).marginEdge
+        try #require(stop < l.painted.minY && stop < bare.minY - inkGrowthLimit(for: bare.bitmapRect),
+                     "only the growth from the region's fill reaches the stop")
+        let run = try await Self.run(ink: [l.word, stroke])
+        #expect(try run.reported(0).minY == stop, "the box grew down to the margin's limit and no further")
+        let past = PixelPlan.PixelRect(minX: stroke.minX, minY: stroke.minY, maxX: stroke.maxX, maxY: stop)
+        #expect(Self.notDark(run.bitmap, past) == 0, "the stroke past the limit keeps its ink")
+    }
+
+    // MARK: - A region past the page's left or bottom edge
+
+    /// A Search region drawn 30 pt past the page's left edge, 33 × 25 pt, so
+    /// 3 pt of it lies on the page. The run's region is slid onto the page
+    /// whole (`clampedToNormalized`) while the record holds it as drawn, so
+    /// the box's margin edge is cut by the page to a sliver. The word sits in
+    /// the part on the page, and a stroke of it runs 6 pt down out of the
+    /// region. `pastBottom` is the same case turned a quarter: the region
+    /// 30 pt past the bottom edge, the stroke running 6 pt out to the left.
+    /// The page is drawn (`PlanPaintTests.pdf(ink:)`), its box at "as placed".
+    struct PastTheEdge {
+        let box: CGRect
+        let word: CGRect
+        let stroke: CGRect
+        /// The stroke's part out of the region, in raster pixels.
+        let outside: PixelPlan.PixelRect
+
+        static let pastLeft = PastTheEdge(
+            box: CGRect(x: -30, y: 60, width: 33, height: 25),
+            word: CGRect(x: 0.4, y: 62, width: 2.2, height: 21),
+            stroke: CGRect(x: 1.0, y: 54, width: 1.0, height: 8.5),
+            outside: PixelPlan.PixelRect(minX: 0, minY: 54 * P.dpi / 72, maxX: 12, maxY: 60 * P.dpi / 72))
+        static let pastBottom = PastTheEdge(
+            box: CGRect(x: 60, y: -30, width: 25, height: 33),
+            word: CGRect(x: 62, y: 0.4, width: 21, height: 2.2),
+            stroke: CGRect(x: 54, y: 1.0, width: 8.5, height: 1.0),
+            outside: PixelPlan.PixelRect(minX: 54 * P.dpi / 72, minY: 0, maxX: 60 * P.dpi / 72, maxY: 12))
+    }
+
+    static func pastTheEdge(_ c: PastTheEdge) async throws {
+        // The stroke is printed: the same page with its box far from it.
+        let far = CGRect(x: 150, y: 100, width: 30, height: 20)
+        let page = try await P.run(boxes: [far], text: true, ink: [c.word, c.stroke], fill: .white)
+        try #require(dark(page.bitmap, c.outside) > 0, "the stroke out of the region is printed")
+        let run = try await P.run(boxes: [c.box], text: true, ink: [c.word, c.stroke], fill: .white)
+        // The case is the one in question: the margin's edge, cut by the page,
+        // has a lower limit than the region's slid fill.
+        let first = try #require(run.regions.first)
+        let region = try #require(run.regionPath(first))
+        let bitmap = CGRect(x: 0, y: 0, width: run.bitmap.width, height: run.bitmap.height)
+        let margin = try run.projection(0).marginEdge.bitmapRect.intersection(bitmap)
+        try #require(!margin.isEmpty && inkGrowthLimit(for: margin) < inkGrowthLimit(for: region.bitmapRect),
+                     "the margin's edge on the page is a sliver: \(margin) \(region)")
+        #expect(dark(run.bitmap, c.outside) == 0, "no pixel of the stroke out of the region keeps its ink")
+    }
+
+    @Test("A region drawn past the page's left edge, slid onto the page for the run while its margin's edge is cut to a sliver: the box grows over its word's stroke as far as the region's own limit")
+    func regionPastTheLeftEdgeGrowsAsFarAsItsOwnLimit() async throws {
+        try await Self.pastTheEdge(.pastLeft)
+    }
+
+    @Test("A region drawn past the page's bottom edge, slid onto the page for the run while its margin's edge is cut to a sliver: the box grows over its word's stroke as far as the region's own limit")
+    func regionPastTheBottomEdgeGrowsAsFarAsItsOwnLimit() async throws {
+        try await Self.pastTheEdge(.pastBottom)
     }
 }
