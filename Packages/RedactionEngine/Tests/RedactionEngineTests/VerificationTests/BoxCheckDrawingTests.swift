@@ -1,3 +1,4 @@
+import CoreGraphics
 import CryptoKit
 import Foundation
 import Testing
@@ -92,6 +93,10 @@ struct BoxCheckDrawingTests {
             $0.content = "2 0 0 2 0 0 cm " + content },
         Case(number: 37, name: "the picture moved two thousandths of a point right", expected: .pictureNotOverThePage) {
             $0.content = "q 144 0 0 144 0.002 0 cm /Im1 Do Q" },
+        Case(number: 38, name: "the picture drawn two thousandths of a point wider than the page", expected: .pictureNotOverThePage) {
+            $0.content = "q 144.002 0 0 144 0 0 cm /Im1 Do Q" },
+        Case(number: 39, name: "the picture drawn two thousandths of a point shorter than the page", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0 143.998 0 0 cm /Im1 Do Q" },
         // Resources outside the writer's.
         Case(number: 40, name: "a pattern resource", expected: .resourceNotListed) { $0.resources = "/Pattern << >>" },
         Case(number: 41, name: "a graphics-state resource", expected: .resourceNotListed) { $0.resources = "/ExtGState << >>" },
@@ -197,10 +202,10 @@ struct BoxCheckDrawingTests {
         Case(number: 97, name: "a Q with nothing saved", expected: .drawingNotRead) { $0.content = "Q " + content },
     ]
 
-    @Test("The table holds 95 cases, ten of them admitted")
+    @Test("The table holds 97 cases, ten of them admitted")
     func tableLength() {
-        #expect(Self.cases.count == 95)
-        #expect(Set(Self.cases.map(\.number)).count == 95)
+        #expect(Self.cases.count == 97)
+        #expect(Set(Self.cases.map(\.number)).count == 97)
         #expect(Self.cases.filter { $0.expected == nil }.count == 10)
     }
 
@@ -223,6 +228,45 @@ struct BoxCheckDrawingTests {
         default:
             Issue.record("D\(c.number): \(pages[0]) where \(c.expected.map { "\($0)" } ?? "admitted") was expected")
         }
+    }
+
+    /// One page in the writer's form at `size`: its picture drawn over the
+    /// whole page box by Core Graphics, as the writer draws each page.
+    static func writersPage(_ size: CGSize) -> Data {
+        let out = NSMutableData()
+        var box = CGRect(origin: .zero, size: size)
+        let ctx = CGContext(consumer: CGDataConsumer(data: out as CFMutableData)!, mediaBox: &box, [:] as CFDictionary)!
+        let jpeg = D.writersPicture()
+        let image = CGImage(jpegDataProviderSource: CGDataProvider(data: jpeg as CFData)!, decode: nil,
+                            shouldInterpolate: true, intent: .defaultIntent)!
+        ctx.beginPDFPage(nil)
+        ctx.draw(image, in: box)
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return out as Data
+    }
+
+    @Test("Pages of the usual sizes, and a page turned on its side, are admitted", arguments: [
+        ("Letter", 612.0, 792.0), ("Legal", 612.0, 1008.0), ("A4 in whole points", 595.0, 842.0),
+        ("A4 to the hundredth of a point", 595.28, 841.89), ("A4 to the ten-thousandth of a point", 595.2756, 841.8898),
+        ("a page 612 by 841.92", 612.0, 841.92), ("the same page turned, 841.92 wide", 841.92, 612.0),
+    ] as [(String, Double, Double)])
+    func usualSizesAdmitted(_ c: (String, Double, Double)) throws {
+        let pages = try PageDrawingReader.read(fileData: Self.writersPage(CGSize(width: c.1, height: c.2)))
+        #expect(pages.count == 1)
+        #expect((try? pages.first?.get()) != nil, "\(c.0): \(pages)")
+    }
+
+    @Test("Every page height from 792.00 to 842.00 points in hundredths, on a page 612 wide, is admitted")
+    func everyHundredthOfAPointAdmitted() throws {
+        var refused: [String] = []
+        for k in 79_200...84_200 {
+            let height = CGFloat(k) / 100
+            if case .failure(let r) = try PageDrawingReader.read(fileData: Self.writersPage(CGSize(width: 612, height: height)))[0] {
+                refused.append("\(height): \(r.reason)")
+            }
+        }
+        #expect(refused.isEmpty, "\(refused.count) of 5001 heights refused, the first \(refused.prefix(5))")
     }
 
     @Test("A drawing whose picture or sides differ from the walk's refuses the walk; any other outcome stands")
