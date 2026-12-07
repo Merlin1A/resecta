@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/SearchRecheckPartInMessageTests row [every pag
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-index 9b6a38a7..47437c0e 100644
+index 05bacd3e1..55bec07cf 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-@@ -406,8 +406,7 @@ struct SearchRecheck: Sendable {
+@@ -485,8 +485,7 @@ struct SearchRecheck: Sendable {
          // could not read a page it had boxes on, the coverage check that
          // compared nothing. Their pages: the pages not checked and the
          // original pages not read. Every issue carries them.
@@ -18,9 +18,9 @@ index 9b6a38a7..47437c0e 100644
              .filter { !$0.isEmpty } + coverageComparedNothingClauses
          let couldNotPages = Array(Set(uncheckedPages + coverageUnreadPages)).sorted()
          let comparedNothingDetail = coverageComparedNothingClauses
-@@ -427,7 +426,7 @@ struct SearchRecheck: Sendable {
-             let message = "Re-ran \(searches) — \(remainSentence)"
+@@ -519,7 +518,7 @@ struct SearchRecheck: Sendable {
                  + (k == 0 ? "" : ", \(uncheckedClause)")
+                 + (unboxed.map { "; \(Self.unboxedClause($0))" } ?? "")
                  + (coverageRan ? "" : "; \(Self.coverageNotRunClause)")
 -                + (coverageUnreadPages.isEmpty ? "" : "; \(Self.coverageUnreadClause(coverageUnreadPages))")
 +

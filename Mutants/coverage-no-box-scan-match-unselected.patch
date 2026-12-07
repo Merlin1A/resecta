@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/RegionCoverageNoBoxTests scanBoxDeleted; Redac
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 736a13aee..99cf0db4b 100644
+index 8bc63ce49..fc2059164 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -223,7 +223,7 @@ struct RegionCoverage: Sendable {
-             let (_, match, fraction) = ordered.remove(at: pick)
-             found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
+@@ -231,7 +231,7 @@ struct RegionCoverage: Sendable {
          }
--        let unboxed = ordered.filter { $0.1.isScan && !$0.1.unselected }
-+        let unboxed = ordered.filter { $0.1.isScan && !$0.1.unselected && false /* planted: a Scan match with no box counts as unselected */ }
+         // A Scan match only neighbours' boxes graze has no box of its own:
+         // the excuse holds for it only when it was left unticked.
+-        let unboxed = ordered.map(\.1).filter { $0.isScan && !$0.unselected }
++        let unboxed = ordered.map(\.1).filter { $0.isScan && !$0.unselected && false /* planted: a Scan match with no box counts as unselected */ }
+             + excused.filter { $0.isScan && !$0.unselected }
          return PageJudgement(shortfalls: found, untouched: untouched.count, unboxedScan: unboxed.count,
-                              unboxedScanOccurrences: unboxed.map(\.1.occurrence))
-     }
+                              unboxedScanMatches: unboxed, excused: excused.count)
