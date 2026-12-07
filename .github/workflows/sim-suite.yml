@@ -33,9 +33,10 @@
 # test's own time limit cannot end a hang inside a system framework. The
 # eight suites that run such a pass, three ink-fit timing pins, four engine
 # suites that fail on any simulator and one search timing pin (named with
-# their reasons below) are left out on this runtime (TEST_BATCHED_EXCLUDE below; counted on every totals
-# line and named in the log; a local run of the runner runs them), the runner's stall watchdog
-# is widened (TEST_BATCHED_STALL_SECS) for the OCR-heavy tests that merely
+# their reasons below) are left out on this runtime (TEST_BATCHED_EXCLUDE
+# below; counted on every totals line and named in the log; a local run of
+# the runner runs them), the runner's stall watchdog is widened
+# (TEST_BATCHED_STALL_SECS) for the OCR-heavy tests that merely
 # run slowly here, and a recovery reboots the simulator instead of erasing
 # it.
 name: sim-suite
