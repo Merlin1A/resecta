@@ -3,9 +3,16 @@
 # an iPhone 17 simulator under a watchdog, perf suites alone and
 # report-only. Both schemes run every Monday and on release tags, one job
 # each; a dispatch runs the scheme it names; ResectaApp alone runs on every
-# pull request to main as a required check (twenty to forty minutes),
-# documentation-only pull requests included: its honesty tests read the
-# README, ENGINEERING, THREAT-MODEL, PRIVACY and EULA text.
+# pull request to main as a required check (twenty to forty minutes).
+# A pull request that changes only documents (Scripts/docs-only-change.sh:
+# Markdown at the root other than EULA.md and PRIVACY.md, and the release
+# records in RELEASES/) runs the same job, under the same check name, on a
+# Linux runner: it skips the build and the suite and runs the one app
+# suite that reads those documents (TransparencyClaimsTests: no false
+# "does not persist" claim, and no sentence that puts Custom Terms in
+# UserDefaults) as the same two rules in Python. A change to EULA.md or
+# PRIVACY.md, which the app bundles and its legal tests read, runs the
+# suite.
 # RedactionEngine here runs the engine package's suites on the simulator
 # (the package's one hosted run: a host `swift test` of the whole package
 # never reached a verdict on a hosted runner) and stays off pull requests
@@ -67,9 +74,46 @@ env:
   XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
 
 jobs:
+  # On a pull request: whether it changes only documents, by the base
+  # branch's copy of the script, so a change cannot widen the rule it is
+  # judged by. No copy at the base, or any exit but 0, is the full path.
+  # Other events skip this job, and the suite runs as before.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.decide.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: decide
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=false
+          if [ -n "$PR_BASE" ] && [ -n "$PR_HEAD" ]; then
+            copy="${RUNNER_TEMP}/docs-only-change.sh"
+            if git show "${PR_BASE}:Scripts/docs-only-change.sh" > "$copy" 2>/dev/null && [ -s "$copy" ]; then
+              if bash "$copy" "$PR_BASE" "$PR_HEAD"; then docs_only=true; fi
+            else
+              echo "the base branch has no Scripts/docs-only-change.sh: the full path"
+            fi
+          fi
+          echo "documents-only: $docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
   sim-suite:
     name: sim-suite (${{ matrix.scheme }})
-    runs-on: macos-26
+    # Runs whether "changes" ran or was skipped; if it failed, its output is
+    # empty and the suite runs on macOS.
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || 'macos-26' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -77,6 +121,7 @@ jobs:
         scheme: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.scheme || 'ResectaApp')) || github.event_name == 'pull_request' && fromJSON('["ResectaApp"]') || fromJSON('["ResectaApp", "RedactionEngine"]') }}
     env:
       SCHEME: ${{ matrix.scheme }}
+      DOCS_ONLY: ${{ needs.changes.outputs.docs_only == 'true' }}
       # Seconds of no output before the batched runner kills an invocation
       # (the local default is 180). See the header.
       TEST_BATCHED_STALL_SECS: '900'
@@ -110,7 +155,45 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # A documents-only pull request: the two rules of
+      # Tests/ResectaAppTests/TransparencyClaimsTests.swift on the same text
+      # (whitespace collapsed, lower case). A change to either rule there is
+      # made here too.
+      - name: Documents' persistence claims
+        if: env.DOCS_ONLY == 'true'
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          def collapsed(name):
+              with open(name, encoding="utf-8") as f:
+                  return re.sub(r"\s+", " ", f.read()).lower()
+          bad = 0
+          readme = collapsed("README.md")
+          for claim in ["do not persist across app launches", "does not persist across app launches",
+                        "in-session only", "in-session state only"]:
+              if claim in readme:
+                  print(f"README.md still contains the false non-persistence claim '{claim}'")
+                  bad = 1
+          for name in ["README.md", "ENGINEERING.md", "THREAT-MODEL.md"]:
+              sentences = []
+              for s in re.sub(r"([.!?]) ", r"\1\n", collapsed(name)).split("\n"):
+                  if not s:
+                      continue
+                  if s.startswith(("they ", "these ", "those ")) and sentences:
+                      sentences[-1] += " " + s
+                  else:
+                      sentences.append(s)
+              for s in sentences:
+                  if "custom terms" in s and "userdefaults" in s:
+                      print(f"{name} places Custom Terms in UserDefaults: {s[:240]}")
+                      bad = 1
+          print("documents' persistence claims:", "FAIL" if bad else "PASS")
+          sys.exit(bad)
+          PY
+          echo "documents-only pull request: the build and the suite are skipped" >> "$GITHUB_STEP_SUMMARY"
+
       - name: XcodeGen (pinned release, digest-checked)
+        if: env.DOCS_ONLY != 'true'
         run: |
           curl -fsSL -o xcodegen.zip \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
@@ -119,9 +202,11 @@ jobs:
           echo "${RUNNER_TEMP}/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Generate the project
+        if: env.DOCS_ONLY != 'true'
         run: ./regenerate.sh
 
       - name: iOS 26 simulator runtime
+        if: env.DOCS_ONLY != 'true'
         run: |
           xcrun simctl list runtimes
           if xcrun simctl list runtimes | /usr/bin/grep -q 'iOS 26'; then
@@ -141,6 +226,7 @@ jobs:
       # The runner does not resolve simulators by name: the id found here is
       # exported as TEST_BATCHED_SIM_UDID (the job fails when none exists).
       - name: Boot the simulator
+        if: env.DOCS_ONLY != 'true'
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, re, sys
@@ -166,6 +252,7 @@ jobs:
           echo "TEST_BATCHED_DD=${RUNNER_TEMP}/dd" >> "$GITHUB_ENV"
 
       - name: Batched suite
+        if: env.DOCS_ONLY != 'true'
         run: |
           t0=$SECONDS
           rc=0
@@ -181,7 +268,7 @@ jobs:
       # and tag runs only (never on a pull request: a macOS slot), against
       # the bundles the runner already built and the simulator it used.
       - name: Egress UI pins
-        if: ${{ !cancelled() && matrix.scheme == 'ResectaApp' && (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')) }}
+        if: ${{ !cancelled() && env.DOCS_ONLY != 'true' && matrix.scheme == 'ResectaApp' && (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')) }}
         run: |
           t0=$SECONDS
           rc=0
@@ -202,7 +289,7 @@ jobs:
           exit "$rc"
 
       - name: Collect logs and failing result bundles
-        if: always()
+        if: always() && env.DOCS_ONLY != 'true'
         run: |
           run_dir=""
           for d in /tmp/test-batched-"$SCHEME"-*/; do
@@ -233,7 +320,7 @@ jobs:
 
       # Result bundles are uploadable only because the corpus is synthetic and frozen; never point this workflow at a real document.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && env.DOCS_ONLY != 'true'
         with:
           name: sim-suite-logs-${{ matrix.scheme }}
           path: upload

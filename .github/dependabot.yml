@@ -6,3 +6,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The code-scanning action's init and analyze steps must move together:
+    # bumped in separate pull requests, each runs two versions of the action
+    # and every analysis fails.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"

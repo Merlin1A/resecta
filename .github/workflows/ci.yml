@@ -10,11 +10,15 @@
 # over the three test trees. The scripts run
 # from the base branch's copies, so a change cannot edit a lint script it is
 # gated by (an edit to this workflow is itself reviewed in the pull
-# request); the change's own copies run once more, report-only. About five
-# minutes on a hosted macos-26 runner. The batched simulator suites
-# (sim-suite.yml) run weekly, on demand and on release tags, and the app
-# suite on every pull request to main as a required check; none of
-# them runs here.
+# request); the change's own copies run once more, report-only. About twenty
+# minutes on a hosted macos-26 runner, most of it the three compiles. A
+# pull request that changes only documents (Scripts/docs-only-change.sh:
+# Markdown at the root other than EULA.md and PRIVACY.md, which the app
+# bundles, and the release records in RELEASES/) skips the three compiles,
+# and every lint still runs; a push to main always compiles. The batched
+# simulator suites (sim-suite.yml) run weekly, on demand and on release
+# tags, and the app suite on every pull request to main as a required
+# check; none of them runs here.
 name: ci
 
 on:
@@ -51,6 +55,28 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Documents-only is decided by the base branch's copy of the script,
+      # so a change cannot widen the rule it is judged by; when the base has
+      # no copy, when the event is not a pull request, or when the script
+      # exits other than 0, the change takes the full path.
+      - name: Documents-only change?
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=false
+          if [ -n "$PR_BASE" ] && [ -n "$PR_HEAD" ]; then
+            copy="${RUNNER_TEMP}/docs-only-change.sh"
+            if git show "${PR_BASE}:Scripts/docs-only-change.sh" > "$copy" 2>/dev/null && [ -s "$copy" ]; then
+              if bash "$copy" "$PR_BASE" "$PR_HEAD"; then docs_only=true; fi
+            else
+              echo "the base branch has no Scripts/docs-only-change.sh: the full path"
+            fi
+          fi
+          echo "documents-only: $docs_only"
+          echo "DOCS_ONLY=$docs_only" >> "$GITHUB_ENV"
+          echo "documents-only: $docs_only" >> "$GITHUB_STEP_SUMMARY"
+
       - name: XcodeGen (pinned release, digest-checked)
         run: |
           curl -fsSL -o xcodegen.zip \
@@ -69,6 +95,7 @@ jobs:
         run: ./regenerate.sh
 
       - name: Build the app
+        if: env.DOCS_ONLY != 'true'
         run: |
           t0=$SECONDS
           xcodebuild build \
@@ -79,6 +106,7 @@ jobs:
           echo "BUILD_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
 
       - name: Build the test bundles
+        if: env.DOCS_ONLY != 'true'
         run: |
           t0=$SECONDS
           xcodebuild build-for-testing \
@@ -93,6 +121,7 @@ jobs:
       # request means an engine change that breaks a test target fails the
       # gate instead of the next local run.
       - name: Build the engine test bundle
+        if: env.DOCS_ONLY != 'true'
         run: |
           t0=$SECONDS
           xcodebuild build-for-testing \

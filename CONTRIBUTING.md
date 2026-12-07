@@ -21,12 +21,13 @@ git clone https://github.com/Merlin1A/resecta.git && cd resecta
    - **M-5.** The two banned APIs, `PKCanvasView` and `PDFPage.draw`.
    - **M-6.** The LOC ceilings — 1,500 lines on `Sources/ResectaApp/Views/SearchAndRedactSheet.swift`, 700 on any newly added Swift file.
 
-   The script's own five checks:
+   The script's own six checks:
    - **AL-1.** A staged `project.yml` change needs a regenerated project.
    - **AL-2.** A new entry in the app target's `resources:` block is reported as a warning, because that block enumerates nothing.
    - **AL-3.** The app-bundle sample statement and the engine's fixture copy stay byte-identical.
    - **AL-5.** A test that returns before its first assertion is refused on the lines a commit adds.
    - **AL-6.** A token in the shape of a private planning identifier — a register id, a section sign with no standard or repository document named on the line, a Markdown name the repository does not track, a package key, a working name, or, in a comment, a planning-process word, a step token or the maintainer's first name — is refused on added Swift and string-catalog lines. The added lines of a text resource under a `Tests/` or `Sources/` folder (JSON, plain text, Markdown, property lists and the like) are read as data: for the same shapes but the section sign and the three comment ones, and for the planning words `orders UPDATE` and `revision N`. The pull-request gate also reads each commit of its range on its own, and each commit's message, so a line that one commit adds and a later commit removes is still refused.
+   - **AL-7.** No call to `PDFPage.characterBounds(at:)` in any tracked Swift file under `Sources/` or the engine package outside its test tree, checked over the whole tree on every run: that call runs one index late for each line break before the character, so the shipping source reads a character's box from its own `PDFSelection`.
 
    The check ids appear in the hook's messages; the rules and their override markers (`LegalPhrases:safe`, `Networking:exempt SafariView`, `SilentGuard:ok`, `Shorthand:ok`) are documented in the script's comments.
 
@@ -40,7 +41,7 @@ git clone https://github.com/Merlin1A/resecta.git && cd resecta
    - An allowed push posts a `local-suites` commit status on each pushed commit ("PASS @ tree" with the checks it needed); a `SKIP_TESTS=1` push posts none.
 
 3. **The pull-request gate** (`ci.yml`, the `pr-gate` check required on `main`):
-   - builds the app, its unit- and UI-test bundles and the engine package's test bundle without running them;
+   - builds the app, its unit- and UI-test bundles and the engine package's test bundle without running them (a pull request that changes only Markdown documents at the top of the repository or under `RELEASES/`, other than `EULA.md` and `PRIVACY.md`, skips these three builds. The base branch's copy of `Scripts/docs-only-change.sh` decides this from the full list of files the change touches against its merge base; a rename, or any doubt, means the full gate);
    - runs the audit lint over the lines the change adds and the claims lint over the shipping docs and the view layer's string literals (both from the base branch's copies of the scripts);
    - checks the documented counts (`Scripts/doc-metrics.sh --check`, the logging counts among them) and the shipped-asset hashes with the manifest's Ed25519 signature (`Scripts/verify-shipped-asset-hashes.sh`);
    - fails if a source or test file already over 800 lines grows (`Scripts/growth-ratchet.sh`, over the source trees and both test trees: a file that size is split along a seam, not extended — a no-growth rule on large existing files, distinct from M-6's hard caps on new files);
@@ -49,7 +50,7 @@ git clone https://github.com/Merlin1A/resecta.git && cd resecta
    `CHANGELOG.md` carries git's union merge driver (`.gitattributes`), so two branches that each add lines under `[Unreleased]` merge without a conflict on them. Two further steps report without failing the check: a census of tests that can pass without asserting, and a run of the change's own copies of the lint scripts.
 
 4. **The hosted suites.**
-   - `sim-suite.yml` runs the app's unit suite on a hosted iPhone 17 simulator for every pull request to `main`, as the required check `sim-suite (ResectaApp)` beside `pr-gate`; it runs both schemes through the batched runner every Monday and on `v*` tag pushes, and one chosen scheme on manual dispatch (GitHub disables the schedule after sixty days without repository activity).
+   - `sim-suite.yml` runs the app's unit suite on a hosted iPhone 17 simulator for every pull request to `main`, as the required check `sim-suite (ResectaApp)` beside `pr-gate` (for a documents-only pull request, as defined above, it runs the documents' claim checks on a Linux runner instead of the suite); it runs both schemes through the batched runner every Monday and on `v*` tag pushes, and one chosen scheme on manual dispatch (GitHub disables the schedule after sixty days without repository activity).
    - On the weekly and tag runs the ResectaApp job also runs the editor's link-policy UI tests (`DocumentLinkUITests`) against the bundles it built, and a failed weekly or tag run is reported by an error annotation and a step summary.
    - On the hosted runner eleven suites are left out by name (`TEST_BATCHED_EXCLUDE`): the eight whose verification pass, OCR sweep, OCR re-check or direct text recognition hangs there (two app suites, six engine suites), and three engine timing pins on the ink-fit pool that judge in seconds and miss their limits on the hosted machine. They are counted on the totals line in the job summary and named in the run's log, and the pre-push hook runs them on any push that needs their scheme (`PREPUSH_SCHEME_BY_DIFF=0` makes that every push).
    - The engine package has no separate host run: the simulator suite's engine job is its hosted run.

@@ -28,8 +28,7 @@ document's object graph — its text runs, annotations, form fields, embedded
 fonts — is parsed for rendering and text extraction, but it is never handed to
 the export writer. There is no code path from source PDF objects to output PDF
 objects. The writer (`Pipeline/PDFStreamReconstructor.swift`) receives an image
-per page and, in Searchable mode, the surviving characters as plain values,
-from which it draws a text layer rebuilt from scratch (§3).
+per page.
 
 The fill itself is written to be verifiable: copy blend mode (destination
 pixels are replaced, not blended), anti-aliasing disabled, and every region
@@ -43,7 +42,7 @@ Then the app checks its own work, unconditionally. After the fills are
 painted, and before the page can enter the output file, the raw bitmap buffer
 is read back and every row of every region is compared byte-for-byte against
 the expected fill pattern (`verifyFill` in `Pipeline/PixelOperations.swift`,
-called from `Pipeline/PageRasterizer.swift`). This is not sampling and there
+called from `Pipeline/PageRasterizer+Plan.swift`). This is not sampling and there
 is no threshold: one wrong pixel fails that render; the page is re-rendered
 once at the lowest resolution tier (150 DPI) and re-verified, and a second
 failure fails the whole export with an error rather than shipping (the retry
@@ -53,8 +52,9 @@ is the app's: `rasterizeWithRetry` in
 **The honest limit:** pixel readback shows the fill is *complete* — every
 pixel inside the region carries the fill colour. It cannot show the region
 was in the *right place*. Placement is covered separately: by the rotation ×
-geometry test matrix (§4) and by the verification pass, which inspects the
-finished file with no knowledge of how it was produced (§2). And no automated
+geometry test matrix (§4) and by the verification pass, which reads the
+finished file itself, though it is given the run's boxes and part of the
+producer's account of its work (§2). And no automated
 check replaces looking at the output — the verification results screen, where
 you share from, says so in its closing note.
 
@@ -62,7 +62,7 @@ you share from, says so in its closing note.
 
 Once the output file is written, a verification engine re-opens it *as a file*
 and hunts for residue (`Verification/VerificationEngine.swift`). Secure
-Rasterization output gets seven layers, numbered here in the engine's order:
+Rasterization output gets eight layers, numbered here in the engine's order:
 
 1. text extraction over every page;
 2. OCR of the rendered output, with word-level boxes gated against the
@@ -83,16 +83,27 @@ Rasterization output gets seven layers, numbered here in the engine's order:
 7. a detection sweep that runs the app's structured detectors on the output
    through the search engine (by OCR in this mode; names and addresses are
    not swept) and reports what the detectors flag in those categories, minus
-   what you chose to leave unredacted.
+   what you chose to leave unredacted;
+8. a box fill check that walks each page image as the file stores it and, for
+   every box, requires each 8-by-8-pixel block the box touches before its
+   margin is added, and each further block wholly inside the painted area, to
+   be coded as exactly the fill in brightness, and each colour block wholly
+   inside the painted area to be coded as carrying no colour; the outer edge
+   of the painted area is not confirmed, up to 7 pixels wide in brightness and
+   up to 15 in colour.
 
-Searchable Redaction adds five more over the preserved text layer (twelve in
-total), numbered 6–10 ahead of the re-check and the sweep: spatial
+The app no longer offers Searchable Redaction: `PipelineMode.effective`
+returns Secure Rasterization for every input. The engine code and its tests
+remain until they are removed.
+
+Searchable Redaction adds six more over the preserved text layer (fourteen in
+total), numbered 6–11 ahead of the re-check, the sweep and the box fill check: spatial
 exclusion (no character geometry inside a redacted region), character-count
 cross-checks, font verification, character lineage, and an operator-level
 re-extraction that walks the output's content streams with Core Graphics'
 scanner and decodes each text-show operand with Core Graphics' own string
 decoder, independent of PDFKit's page text — a second decoder cross-checking
-the byte-level sweep.
+the byte-level sweep — and a check for words hidden under the boxes.
 
 Details a reviewer should know exist:
 
@@ -161,6 +172,10 @@ checks, adversarial verification suites that attack the *checker* rather than
 the redaction, fill-consistency guard batteries for hostile colour/contrast
 cases (built demote-never-silence: a borderline observation may be downgraded
 in severity, never dropped), and sensitive-term absence suites.
+
+The app no longer offers Searchable Redaction: `PipelineMode.effective`
+returns Secure Rasterization for every input. The engine code and its tests
+remain until they are removed.
 
 For Searchable Redaction, the preserved text layer is rebuilt from scratch in
 a fresh Courier instance — no source-document font survives; CoreText's Menlo
