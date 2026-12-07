@@ -1,7 +1,7 @@
 Property: On both legs, a never-flag term drops its own match before the overlap step. Planted: the order before this change on both legs, the term applied after the overlap step only.
 Area: Search, Scan's never-flag terms
-Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanNeverFlagOverlapTests'
-Must go red: RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlagged; RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlaggedOnThePictureLeg; RedactionEngineTests/ScanNeverFlagOverlapTests overlapCountLeavesOutTheNeverFlaggedMatch
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanNeverFlagOverlapTests|ScanNeverFlagCorpusTests'
+Must go red: RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlagged; RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlaggedOnThePictureLeg; RedactionEngineTests/ScanNeverFlagOverlapTests overlapCountLeavesOutTheNeverFlaggedMatch; RedactionEngineTests/ScanNeverFlagCorpusTests neverFlagUnboxesOnlyItsOwnText
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
