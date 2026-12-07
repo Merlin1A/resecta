@@ -39,7 +39,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
         app.launch()
 
-        let control = app.buttons["pageNavMarkWholePage"]
+        let control = app.buttons.matching(identifier: "pageNavMarkWholePage").element
         XCTAssertTrue(control.waitForExistence(timeout: 30), "The page bar's whole-page control never appeared.")
         let counter = element("pageNavCounter")
         XCTAssertTrue(waitForLabel(counter, "Page 1 of 23, 0 boxes"),
@@ -86,7 +86,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
             app.terminate()
         }
         launchEditorForWholePage(textSize: textSize, withMessage: textSize != nil)
-        let control = app.buttons["pageNavMarkWholePage"]
+        let control = app.buttons.matching(identifier: "pageNavMarkWholePage").element
         XCTAssertTrue(control.waitForExistence(timeout: 30), "The page bar's whole-page control never appeared.")
         if let defaultHeight {
             let height = loadMessageHeight()
@@ -178,9 +178,9 @@ nonisolated final class EditorChromeUITests: XCTestCase {
     /// the control is one stack gap (16 pt) from Previous: the hairline
     /// between them adds no width.
     private func checkTheBarLeadsWithTheControl(_ control: XCUIElement) -> [XCUIElement] {
-        let previous = app.buttons["pageNavPrevious"]
+        let previous = app.buttons.matching(identifier: "pageNavPrevious").element
         let counter = element("pageNavCounter")
-        let next = app.buttons["pageNavNext"]
+        let next = app.buttons.matching(identifier: "pageNavNext").element
         XCTAssertTrue(previous.waitForExistence(timeout: 10))
         XCTAssertTrue(counter.waitForExistence(timeout: 10))
         XCTAssertTrue(next.waitForExistence(timeout: 10))
@@ -241,12 +241,20 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", words)).firstMatch
     }
 
+    /// A menu row, read inside the menu: every menu row is a button in a
+    /// collection view. A name matched from the app's root reads the label
+    /// of every element in the app, the PDF page's own elements too, and
+    /// PDFKit has crashed building such a label.
+    private func menuButton(_ label: String) -> XCUIElement {
+        app.collectionViews.buttons[label]
+    }
+
     /// Open the page menu from the counter and wait for its first row.
     private func openPageMenu() {
         let counter = element("pageNavCounter")
         XCTAssertTrue(counter.waitForExistence(timeout: 10))
         counter.tap()
-        XCTAssertTrue(app.buttons["Go to Page\u{2026}"].waitForExistence(timeout: 5), "The counter must open the page menu.")
+        XCTAssertTrue(menuButton("Go to Page\u{2026}").waitForExistence(timeout: 5), "The counter must open the page menu.")
     }
 
     /// Type `text` into the prompt's field after clearing it, and read it back.
@@ -276,12 +284,12 @@ nonisolated final class EditorChromeUITests: XCTestCase {
                      "The counter at rest must keep its own colours: the menu must not tint it teal.")
         openPageMenu()
         XCTAssertTrue(labelled("No boxes yet").waitForExistence(timeout: 5), "With no box the total line reads No boxes yet.")
-        XCTAssertFalse(app.buttons["Next Page with Boxes"].isEnabled, "With no box Next Page with Boxes is not available.")
-        XCTAssertFalse(app.buttons["Previous Page with Boxes"].isEnabled, "With no box Previous Page with Boxes is not available.")
+        XCTAssertFalse(menuButton("Next Page with Boxes").isEnabled, "With no box Next Page with Boxes is not available.")
+        XCTAssertFalse(menuButton("Previous Page with Boxes").isEnabled, "With no box Previous Page with Boxes is not available.")
         attachScreenshot(named: "page-menu-no-boxes")
-        app.buttons["Go to Page\u{2026}"].tap()
-        let alert = app.alerts["Go to Page"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Go to Page must open its prompt.")
+        menuButton("Go to Page\u{2026}").tap()
+        let alert = app.alerts.element
+        XCTAssertTrue(alert.staticTexts["Go to Page"].waitForExistence(timeout: 5), "Go to Page must open its prompt.")
         let field = alert.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.placeholderValue, "Page 1 to 23")
@@ -298,9 +306,9 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         _ = launchWholePageControl(atTextSize: nil)
         let counter = element("pageNavCounter")
         openPageMenu()
-        app.buttons["Go to Page\u{2026}"].tap()
-        let alert = app.alerts["Go to Page"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Go to Page must open its prompt.")
+        menuButton("Go to Page\u{2026}").tap()
+        let alert = app.alerts.element
+        XCTAssertTrue(alert.staticTexts["Go to Page"].waitForExistence(timeout: 5), "Go to Page must open its prompt.")
         let field = alert.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let go = alert.buttons["Go"]
@@ -319,8 +327,8 @@ nonisolated final class EditorChromeUITests: XCTestCase {
     func testPageMenu_nextAndPreviousPageWithBoxes() {
         let control = launchWholePageControl(atTextSize: nil)
         let counter = element("pageNavCounter")
-        let next = app.buttons["pageNavNext"]
-        let previous = app.buttons["pageNavPrevious"]
+        let next = app.buttons.matching(identifier: "pageNavNext").element
+        let previous = app.buttons.matching(identifier: "pageNavPrevious").element
         func step(_ arrow: XCUIElement, times: Int, to label: String) {
             for _ in 0..<times { arrow.tap() }
             XCTAssertTrue(waitForLabel(counter, label), "The arrows must reach '\(label)'; the counter read '\(counter.label)'.")
@@ -335,16 +343,16 @@ nonisolated final class EditorChromeUITests: XCTestCase {
 
         openPageMenu()
         XCTAssertTrue(labelled("2 boxes on 2 pages").waitForExistence(timeout: 5), "The total line counts both boxes and both pages.")
-        XCTAssertFalse(app.buttons["Previous Page with Boxes"].isEnabled, "No page before page 1 holds a box.")
+        XCTAssertFalse(menuButton("Previous Page with Boxes").isEnabled, "No page before page 1 holds a box.")
         attachScreenshot(named: "page-menu-two-boxes")
-        app.buttons["Next Page with Boxes"].tap()
+        menuButton("Next Page with Boxes").tap()
         XCTAssertTrue(waitForLabel(counter, "Page 3 of 23, 1 box"), "Next Page with Boxes from page 1 is page 3; the counter read '\(counter.label)'.")
         openPageMenu()
-        app.buttons["Next Page with Boxes"].tap()
+        menuButton("Next Page with Boxes").tap()
         XCTAssertTrue(waitForLabel(counter, "Page 7 of 23, 1 box"), "Next Page with Boxes from page 3 is page 7; the counter read '\(counter.label)'.")
         openPageMenu()
-        XCTAssertFalse(app.buttons["Next Page with Boxes"].isEnabled, "No page after page 7 holds a box: the row must not wrap round.")
-        app.buttons["Previous Page with Boxes"].tap()
+        XCTAssertFalse(menuButton("Next Page with Boxes").isEnabled, "No page after page 7 holds a box: the row must not wrap round.")
+        menuButton("Previous Page with Boxes").tap()
         XCTAssertTrue(waitForLabel(counter, "Page 3 of 23, 1 box"), "Previous Page with Boxes from page 7 is page 3; the counter read '\(counter.label)'.")
     }
 
@@ -355,7 +363,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         XCTAssertTrue(counter.waitForExistence(timeout: 30), "The page bar's counter never appeared.")
         XCTAssertNotEqual(counter.elementType, .button, "On a one-page document the counter is not a button.")
         counter.tap()
-        XCTAssertFalse(app.buttons["Go to Page\u{2026}"].waitForExistence(timeout: 3), "On a one-page document the counter opens no menu.")
+        XCTAssertFalse(menuButton("Go to Page\u{2026}").waitForExistence(timeout: 3), "On a one-page document the counter opens no menu.")
     }
 
     // MARK: - The one-page bar
@@ -369,9 +377,9 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(counter, "Page 1 of 1, 0 boxes"),
                       "The one-page counter read '\(counter.label)'.")
         XCTAssertTrue(app.staticTexts["1 of 1"].exists, "The drawn counter must read '1 of 1'.")
-        XCTAssertFalse(app.buttons["pageNavPrevious"].exists, "No page arrows on a one-page document.")
-        XCTAssertFalse(app.buttons["pageNavNext"].exists, "No page arrows on a one-page document.")
-        XCTAssertFalse(app.buttons["pageNavMarkWholePage"].exists,
+        XCTAssertFalse(app.buttons.matching(identifier: "pageNavPrevious").element.exists, "No page arrows on a one-page document.")
+        XCTAssertFalse(app.buttons.matching(identifier: "pageNavNext").element.exists, "No page arrows on a one-page document.")
+        XCTAssertFalse(app.buttons.matching(identifier: "pageNavMarkWholePage").element.exists,
                        "No whole-page control on a one-page document; the … menu keeps the action.")
         attachScreenshot(named: "chrome-page-bar-one-page")
     }
@@ -386,7 +394,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
             "--openSearchSheet", "--searchQuery=Amount", "--searchDetent=medium",
         ]
         app.launch()
-        let next = app.buttons["resultNavNext"]
+        let next = app.buttons.matching(identifier: "resultNavNext").element
         XCTAssertTrue(next.waitForExistence(timeout: 30), "The seeded query returned nothing or the sheet never presented.")
         next.tap()
         XCTAssertTrue(element("compactFloatStrip").waitForExistence(timeout: 10), "The first chevron tap did not park the sheet.")
@@ -397,7 +405,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         let dismiss = raiseSheetToDismiss()
         XCTAssertNotNil(dismiss, "The sheet's Dismiss never appeared after the raise.")
         dismiss?.tap()
-        let pageNext = app.buttons["pageNavNext"]
+        let pageNext = app.buttons.matching(identifier: "pageNavNext").element
         XCTAssertTrue(pageNext.waitForExistence(timeout: 10), "The page bar must be back once the walk ends.")
         XCTAssertTrue(pageNext.isHittable, "The page bar's next control must be usable once the walk ends.")
         let counter = element("pageNavCounter")
@@ -473,11 +481,11 @@ nonisolated final class EditorChromeUITests: XCTestCase {
     /// deleted. The message stays at least 8 s.
     private func raiseDeletedTwoRegions() {
         let counter = element("pageNavCounter")
-        let mark = app.buttons["pageNavMarkWholePage"]
+        let mark = app.buttons.matching(identifier: "pageNavMarkWholePage").element
         XCTAssertTrue(mark.waitForExistence(timeout: 30), "The page bar's whole-page control never appeared.")
         mark.tap()
         XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "Marking the page did not add a region.")
-        let draw = app.buttons["drawTool"].firstMatch
+        let draw = app.buttons.matching(identifier: "drawTool").firstMatch
         XCTAssertTrue(draw.waitForExistence(timeout: 10), "The Rectangle tool is missing.")
         draw.tap()
         let window = app.windows.firstMatch
@@ -486,7 +494,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         draw.tap()
         XCTAssertTrue(waitForLabel(counter, containing: "2 boxes"), "The drawn box did not count.")
         openOverflowAndTap("Select Boxes")
-        let selectAll = app.buttons["Select All on Page"].firstMatch
+        let selectAll = menuButton("Select All on Page").firstMatch
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "Select All on Page is missing.")
         selectAll.tap()
         openOverflowAndTap("Delete 2 Boxes")
@@ -506,7 +514,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "The … menu button is missing.")
         overflow.tap()
-        let row = menuRow(label).exists ? menuRow(label) : app.switches[label].firstMatch
+        let row = menuRow(label).exists ? menuRow(label) : app.collectionViews.switches[label].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The … menu has no '\(label)' row.")
         row.tap()
     }
@@ -514,7 +522,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
     /// A row of the open menu by its label: the selection bar's buttons
     /// carry the same words, so they are left out by their identifiers.
     private func menuRow(_ label: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(
+        app.collectionViews.buttons.matching(NSPredicate(
             format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
     }
 
@@ -570,7 +578,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
     /// shows (`ResultWalkUITests`' idiom); the Dismiss, or nil.
     private func raiseSheetToDismiss() -> XCUIElement? {
         let window = app.windows.firstMatch
-        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        let dismiss = app.buttons.matching(identifier: "searchDismissButton").firstMatch
         for _ in 0..<3 {
             let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
@@ -616,7 +624,7 @@ nonisolated final class EditorChromeUITests: XCTestCase {
 
         // Closed with a tap 20 above the close's glyph: gone, and Search again
         // does not bring it back.
-        let close = app.buttons["noticeClose"].firstMatch
+        let close = app.buttons.matching(identifier: "noticeClose").firstMatch
         XCTAssertTrue(close.exists, "The image note has no close.")
         close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -20)).tap()
         XCTAssertTrue(note.waitForNonExistence(timeout: 5), "A tap 20 above the close's glyph did not close the note.")

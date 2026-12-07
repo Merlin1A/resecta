@@ -31,7 +31,7 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
     private func startRun(extraArguments: [String] = []) throws {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"] + extraArguments
         app.launch()
-        let drawTool = app.buttons["drawTool"]
+        let drawTool = app.buttons.matching(identifier: "drawTool").element
         XCTAssertTrue(drawTool.waitForExistence(timeout: 30),
                       "The editor's Rectangle tool never appeared — check the --loadTestDocument launch hook.")
         setDrawTool("Drawing mode active")
@@ -43,9 +43,9 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
         setDrawTool("Tap to enter drawing mode")
         XCTAssertTrue(waitForOneRegion(), "The drag drew no box, so Redact cannot start a run.")
         tapRedact()
-        let running = app.descendants(matching: .any)["verificationBanner"]
+        let running = app.descendants(matching: .any).matching(identifier: "verificationBanner").element
         if !running.waitForExistence(timeout: 120) {
-            if app.descendants(matching: .any)["verificationMasthead"].exists {
+            if app.descendants(matching: .any).matching(identifier: "verificationMasthead").element.exists {
                 throw XCTSkip("The checks ended before the running screen could be read.")
             }
             XCTFail("The running screen never appeared.")
@@ -54,21 +54,21 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
 
     func testRunningScreenIsOneRing() throws {
         try startRun()
-        XCTAssertTrue(app.descendants(matching: .any)["verificationProgress"].exists,
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "verificationProgress").element.exists,
                       "The running screen's root is missing.")
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'layerResult_'"))
         XCTAssertEqual(rows.count, 0, "A check's row shows while the checks run.")
-        let stop = app.buttons["stopProcessing"]
+        let stop = app.buttons.matching(identifier: "stopProcessing").element
         XCTAssertTrue(stop.exists && stop.isHittable, "Stop is not in the bar during the checks.")
-        let banner = app.descendants(matching: .any)["verificationBanner"]
+        let banner = app.descendants(matching: .any).matching(identifier: "verificationBanner").element
         XCTAssertTrue(banner.label.hasPrefix("Verification In Progress."), "The block's label: \(banner.label)")
         attachScreenshot(named: "running-01")
     }
 
     func testRingStaysInPlace() throws {
         try startRun()
-        let running = app.descendants(matching: .any)["verificationBanner"].frame
-        let masthead = app.descendants(matching: .any)["verificationMasthead"]
+        let running = app.descendants(matching: .any).matching(identifier: "verificationBanner").element.frame
+        let masthead = app.descendants(matching: .any).matching(identifier: "verificationMasthead").element
         XCTAssertTrue(masthead.waitForExistence(timeout: 600), "The results never appeared.")
         let results = masthead.frame
         XCTAssertEqual(running.minY, results.minY, accuracy: 1,
@@ -79,8 +79,8 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
     func testTrustLineFollowsTheText() throws {
         try startRun(extraArguments: ["-UIPreferredContentSizeCategoryName",
                                       "UICTContentSizeCategoryAccessibilityXXXL"])
-        let block = app.descendants(matching: .any)["verificationBanner"].frame
-        let trust = app.descendants(matching: .any)["verificationTrustLine"].firstMatch
+        let block = app.descendants(matching: .any).matching(identifier: "verificationBanner").element.frame
+        let trust = app.descendants(matching: .any).matching(identifier: "verificationTrustLine").firstMatch
         XCTAssertTrue(trust.waitForExistence(timeout: 10), "The trust line is missing.")
         XCTAssertFalse(block.intersects(trust.frame),
                        "The trust line lies over the block: block \(block), trust line \(trust.frame).")
@@ -91,7 +91,7 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
     /// value, or the label on iOS 27), as the canvas tests do: one tap may
     /// land before the bar is ready, most of all at the largest text sizes.
     private func setDrawTool(_ value: String) {
-        let tool = app.buttons["drawTool"]
+        let tool = app.buttons.matching(identifier: "drawTool").element
         for _ in 0..<3 {
             tool.tap()
             let deadline = Date().addingTimeInterval(6)
@@ -117,7 +117,7 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
     /// Redact sits in the bar beside Undo; at the largest text sizes it is
     /// first in the … menu (DocumentEditorToolbar's overflow sections).
     private func tapRedact() {
-        let redact = app.buttons["redactButton"].firstMatch
+        let redact = app.buttons.matching(identifier: "redactButton").firstMatch
         if redact.waitForExistence(timeout: 5), redact.isHittable {
             redact.tap()
             return
@@ -125,7 +125,8 @@ nonisolated final class VerificationRunningUITests: XCTestCase {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10), "The … menu button never appeared.")
         overflow.tap()
-        let row = app.buttons["Redact"].firstMatch
+        // Read inside the menu: a menu row is a button in a collection view.
+        let row = app.collectionViews.buttons["Redact"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Redact is neither in the bar nor in the … menu.")
         row.tap()
     }

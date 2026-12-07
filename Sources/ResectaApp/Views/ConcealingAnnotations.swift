@@ -4,8 +4,9 @@ import PDFKit
 import RedactionEngine
 
 /// Annotations in a received PDF that can sit over page content — a black
-/// square, a stamp, an unapplied redaction mark, a watermark, a form field
-/// or a highlight drawn opaque — and the text under them.
+/// square, a stamp, an unapplied redaction mark, a watermark, or any other
+/// annotation whose drawing hides what is under it (a thick line, a form
+/// field, a highlight drawn opaque) — and the text under them.
 /// The on-screen view draws an annotation; the exported file is rebuilt
 /// from the page content, which does not include annotations, so text an
 /// annotation covered appears in the export unless a redaction box covers
@@ -14,18 +15,27 @@ import RedactionEngine
 /// gone and the text is ordinary page text).
 enum ConcealingAnnotations {
 
-    /// Annotation subtypes that can cover content (`PDFAnnotation.type`).
-    /// Links, notes, pop-ups and the other text markup are excluded: they
-    /// do not hide what is under them. A form widget and a highlight
-    /// conceal only when they draw an opaque cover (`coverWhenOpaqueSubtypes`).
+    /// Annotation subtypes (`PDFAnnotation.type`) that count as a cover
+    /// wherever they lie over content, with no drawing test.
     nonisolated static let concealingSubtypes: Set<String> = [
         "Square", "Circle", "Polygon", "Ink", "Stamp", "FreeText", "Redact", "Watermark",
     ]
 
-    /// Subtypes that conceal when they draw an opaque cover
-    /// (`drawsOpaqueCover`): an empty black form field used as a redaction,
-    /// a highlight painted over the text instead of multiplied with it.
-    nonisolated static let coverWhenOpaqueSubtypes: Set<String> = ["Widget", "Highlight"]
+    /// Annotation subtypes that hide nothing, and are never named:
+    /// - `Link`: an area that opens a link or a page; it paints no cover.
+    /// - `Text`: a note, drawn as a small icon that opens it.
+    /// - `Popup`: the window that shows a note's or a markup's words; it
+    ///   belongs to that annotation and is not a cover of its own.
+    /// - `Underline`, `StrikeOut`, `Squiggly`: a stroke under or through
+    ///   the text, which leaves it readable.
+    /// Every subtype in neither this list nor `concealingSubtypes` counts
+    /// when its own drawing hides what is under it (`drawsOpaqueCover`):
+    /// a form widget, a highlight, a line or a polyline drawn across the
+    /// text, and any kind no list here names. A kind nobody listed is
+    /// drawn and judged, never passed over.
+    nonisolated static let hidesNothingSubtypes: Set<String> = [
+        "Link", "Text", "Popup", "Underline", "StrikeOut", "Squiggly",
+    ]
 
     /// Whether `annotation`'s own drawing hides what is under it: a widget
     /// with a dark opaque background colour (`/MK /BG`, luminance under
@@ -51,7 +61,8 @@ enum ConcealingAnnotations {
         }
         let words = readsText ? wordRects(in: area, on: page) : []
         let targets = words.isEmpty ? [area] : words
-        guard let samples = CoverSamples() else { return false }
+        // No bitmaps to draw into: count it as covering, so a check that cannot run asks at Share.
+        guard let samples = CoverSamples() else { return true }
         return targets.contains { samples.hiddenFraction(of: annotation, over: $0) >= 0.6 }
     }
 
@@ -241,9 +252,9 @@ enum ConcealingAnnotations {
     /// status) the printed content is in the page image, where no selection
     /// reads it, so any uncovered concealing annotation is named. A page
     /// with no status counts as rich when it carries text. The cheap tests
-    /// run first (the subtype, the content beneath, the boxes), so only a
-    /// widget or highlight still in question is drawn, once per annotation
-    /// (`cachedDrawsOpaqueCover`). Empty for no document.
+    /// run first (the subtype, the content beneath, the boxes), so only an
+    /// annotation outside `concealingSubtypes` still in question is drawn,
+    /// once per annotation (`cachedDrawsOpaqueCover`). Empty for no document.
     static func pages(
         in document: PDFDocument?, regions: [Int: [RedactionRegion]],
         textLayerStatus: [Int: TextLayerStatus] = [:]
@@ -258,9 +269,9 @@ enum ConcealingAnnotations {
             let boxes = regions[index] ?? []
             for annotation in page.annotations {
                 let subtype = annotation.type ?? ""
-                let whenOpaque = coverWhenOpaqueSubtypes.contains(subtype)
-                guard whenOpaque || concealingSubtypes.contains(subtype),
-                      let area = areaOverContent(annotation, on: page, crop: crop, readsText: reads),
+                guard !hidesNothingSubtypes.contains(subtype) else { continue }
+                let whenOpaque = !concealingSubtypes.contains(subtype)
+                guard let area = areaOverContent(annotation, on: page, crop: crop, readsText: reads),
                       let normalized = displayNormalized(area, crop: crop, rotation: page.rotation),
                       !covered(normalized, by: boxes) else { continue }
                 // The drawing test last: it draws the annotation twice.

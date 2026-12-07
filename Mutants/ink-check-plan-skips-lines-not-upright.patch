@@ -1,0 +1,20 @@
+Property: The plan marks a Search box on a line that does not run level, upright and left to right (one it reads by direction) for the ink check, so the check covers the word's ink that runs past the box, as on a mirrored line.
+Area: the plan maker
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'PaintPlanMakeTests|InkCheckOnLinesNotUprightTests'
+Must go red: RedactionCoreTests/PaintPlanMakeTests inkCheckableOnlyOnTypedText; RedactionEngineTests/InkCheckOnLinesNotUprightTests each [a mirrored word alone on its line, 150 dpi, switch on], [a mirrored word alone on its line, 300 dpi, switch on], [a mirrored run: SECRET, then PUBLIC, 150 dpi, switch off], [a mirrored run: SECRET, then PUBLIC, 150 dpi, switch on], [a mirrored run: SECRET, then PUBLIC, 300 dpi, switch off], [a mirrored run: SECRET, then PUBLIC, 300 dpi, switch on], [two mirrored runs on one line, 150 dpi, switch off], [two mirrored runs on one line, 150 dpi, switch on], [two mirrored runs on one line, 300 dpi, switch off], [two mirrored runs on one line, 300 dpi, switch on]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+index c3e32b6dc..3ddd237f2 100644
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift
+@@ -385,8 +385,7 @@
+                                  limitBelow: below, exposure: rule.exposure, treatment: treatment, bandMade: band,
+                                  inkEnlargedCovered: false, inkEnlargedToCap: false, asDrawn: asDrawn,
+                                  inkCheckable: anchored && !asDrawn
+-                                     && (lineReading == .column || lineReading == .noColumn
+-                                         || lineReading == .direction),
++                                     && (lineReading == .column || lineReading == .noColumn),
+                                  defaultWidth: width),
+                  regions: group,
+                  // A line that does not run level, upright and left to right

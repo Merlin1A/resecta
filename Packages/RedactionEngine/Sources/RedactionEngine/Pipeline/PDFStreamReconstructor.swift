@@ -205,6 +205,9 @@ public actor PDFStreamReconstructor {
             // Invisible text layer for Searchable Redaction.
             // Drawing order: image first, then invisible text on top.
             // Matches standard sandwich PDF structure (ISO 32000, clause 5C.3).
+            // Debug builds alone, as the builder in
+            // `PageRasterizer.prepareTextLayer`.
+            #if DEBUG
             if let entries = page.textLayerEntries, !entries.isEmpty {
                 TextLayerReconstructor.drawInvisibleTextLayer(
                     context: ctx,
@@ -215,6 +218,7 @@ public actor PDFStreamReconstructor {
                     laidOut: page.hiddenTextLines
                 )
             }
+            #endif
 
             ctx.endPDFPage()
             return true

@@ -307,6 +307,10 @@ public final class PageRasterizer: @unchecked Sendable {
         var runsLeftOut = 0
         var hiddenTextLines: HiddenTextLines? = nil
 
+        // No run is Searchable while the mode is switched off (the app's
+        // `PipelineMode.effective`), so a Release build leaves the text-layer
+        // builder out; Debug builds keep it for its tests.
+        #if DEBUG
         if page.pipelineMode == .searchableRedaction {
             do {
                 let characters = try await PageTextPath.extract(page)
@@ -407,6 +411,7 @@ public final class PageRasterizer: @unchecked Sendable {
                 )
             }
         }
+        #endif
 
         return TextLayerState(
             entries: textLayerEntries, digest: pageDigest,

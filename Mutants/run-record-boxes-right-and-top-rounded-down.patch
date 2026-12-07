@@ -1,7 +1,7 @@
 Property: A region's right and top edges become whole sixty-fourths rounded up, so the box holds the region.
 Area: run record
 Test command: cd Packages/RedactionEngine && swift test --filter RunRecordBoxesTests
-Must go red: RedactionEngineTests/RunRecordBoxesTests "Each case" (outwardRounding)
+Must go red: RedactionEngineTests/RunRecordBoxesTests each [outwardRounding]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/PaintPlan+Make.swift

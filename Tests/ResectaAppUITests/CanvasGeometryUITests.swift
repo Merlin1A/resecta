@@ -137,8 +137,8 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         let page = try fitPage()
         let above = CGPoint(x: page.midX, y: page.minY - 8)
         XCTAssertTrue(try CanvasPinch.toZoom(in: app, above: page) { try probe().isBackground($0) }, "the pinch zooms the page")
-        app.buttons["searchRedact"].tap()
-        let dismiss = app.buttons["searchDismissButton"].firstMatch
+        app.buttons.matching(identifier: "searchRedact").element.tap()
+        let dismiss = app.buttons.matching(identifier: "searchDismissButton").firstMatch
         XCTAssertTrue(dismiss.waitForExistence(timeout: 15), "the search sheet opened")
         sleep(2)
         let list = app.descendants(matching: .any).matching(identifier: "searchResultsList").firstMatch
@@ -283,7 +283,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         let box = reach.insetBy(dx: 0.7, dy: 0.7)
         let clear = try XCTUnwrap(Self.whiteArea(in: drawn, page: page, size: CGSize(width: 60, height: 40)),
                                   "no second white area on the fit page")
-        let mark = app.buttons["pageNavMarkWholePage"]
+        let mark = app.buttons.matching(identifier: "pageNavMarkWholePage").element
         XCTAssertTrue(mark.waitForExistence(timeout: 10))
         mark.tap()
         XCTAssertTrue(waitForRegionCount(2), "Mark Whole Page added the page's box")
@@ -407,7 +407,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
     func testOnADarkPageTheKeylineRimsTheBox() throws {
         app.launchArguments = ["--uitesting", "--loadTestImage=uitest_image_dark"]
         app.launch()
-        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 60), "the editor never appeared")
+        XCTAssertTrue(app.buttons.matching(identifier: "drawTool").element.waitForExistence(timeout: 60), "the editor never appeared")
         sleep(2)
         let before = try probe()
         // The page's dark ground, not the canvas's black background.
@@ -616,15 +616,15 @@ private extension CanvasGeometryUITests {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc",
                                "--openSearchSheet", "--searchQuery=Amount", "--searchDetent=medium"]
         app.launch()
-        let selectAll = app.buttons["footerSelectAllButton"]
+        let selectAll = app.buttons.matching(identifier: "footerSelectAllButton").element
         XCTAssertTrue(selectAll.waitForExistence(timeout: 40), "the seeded search never listed its results")
         selectAll.tap()
-        let apply = app.buttons["searchApplyButton"]
+        let apply = app.buttons.matching(identifier: "searchApplyButton").element
         XCTAssertTrue(apply.waitForExistence(timeout: 10))
         let enabled = NSPredicate(format: "isEnabled == true")
         _ = XCTWaiter.wait(for: [expectation(for: enabled, evaluatedWith: apply)], timeout: 10)
         apply.tap()
-        let dismiss = app.buttons["searchDismissButton"]
+        let dismiss = app.buttons.matching(identifier: "searchDismissButton").element
         if dismiss.waitForExistence(timeout: 10) { dismiss.tap() }
         _ = dismiss.waitForNonExistence(timeout: 10)
         sleep(2)
@@ -635,7 +635,7 @@ private extension CanvasGeometryUITests {
     nonisolated func launchMultipage(extra: [String] = []) {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"] + extra
         app.launch()
-        XCTAssertTrue(app.buttons["drawTool"].waitForExistence(timeout: 60), "the editor never appeared")
+        XCTAssertTrue(app.buttons.matching(identifier: "drawTool").element.waitForExistence(timeout: 60), "the editor never appeared")
         sleep(1)
     }
 
@@ -644,7 +644,7 @@ private extension CanvasGeometryUITests {
     }
 
     nonisolated func setDrawTool(_ value: String) {
-        let tool = app.buttons["drawTool"]
+        let tool = app.buttons.matching(identifier: "drawTool").element
         for _ in 0..<3 {
             tool.tap()
             let deadline = Date().addingTimeInterval(6)
@@ -684,11 +684,19 @@ private extension CanvasGeometryUITests {
         sleep(2)
     }
 
+    /// A menu row, read inside the menu: every menu row is a button in a
+    /// collection view. A name matched from the app's root reads the label
+    /// of every element in the app, the PDF page's own elements too, and
+    /// PDFKit has crashed building such a label.
+    nonisolated func menuButton(_ label: String) -> XCUIElement {
+        app.collectionViews.buttons[label]
+    }
+
     nonisolated func openOverflow() {
         let overflow = app.editorOverflowButton
         XCTAssertTrue(overflow.waitForExistence(timeout: 10))
         overflow.tap()
-        _ = app.buttons["Add to Selection"].waitForExistence(timeout: 5)
+        _ = menuButton("Add to Selection").waitForExistence(timeout: 5)
     }
 
     nonisolated func dismissMenus() {
@@ -698,7 +706,7 @@ private extension CanvasGeometryUITests {
 
     nonisolated func setAddToSelection(on: Bool) {
         openOverflow()
-        let row = app.buttons["Add to Selection"]
+        let row = menuButton("Add to Selection")
         let isOn = (row.value as? String).map { $0.hasPrefix("On") || $0 == "1" } ?? row.isSelected
         if isOn != on { row.tap() } else { dismissMenus() }
         usleep(500_000)
@@ -708,13 +716,13 @@ private extension CanvasGeometryUITests {
     /// A row of the open menu by its label: the selection bar's buttons
     /// carry the same words, so they are left out by their identifiers.
     nonisolated func menuRow(_ label: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(
+        app.collectionViews.buttons.matching(NSPredicate(
             format: "label == %@ AND identifier != 'selectionBarDelete' AND identifier != 'selectionBarDuplicate'", label)).firstMatch
     }
 
     nonisolated func deleteRow() -> String? {
         openOverflow()
-        let row = app.buttons.matching(NSPredicate(
+        let row = app.collectionViews.buttons.matching(NSPredicate(
             format: "label BEGINSWITH 'Delete' AND identifier != 'selectionBarDelete'")).firstMatch
         let label = row.waitForExistence(timeout: 2) ? row.label : nil
         dismissMenus()

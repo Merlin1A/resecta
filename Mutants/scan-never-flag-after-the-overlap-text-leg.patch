@@ -1,0 +1,22 @@
+Property: On the text leg, a never-flag term drops its own match before the overlap step, so the matches it overlaps keep their boxes and the overlap count leaves it out. Planted: the term is applied after the overlap step only, so a never-flagged winner takes its group with it.
+Area: Search, Scan's never-flag terms
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanNeverFlagOverlapTests'
+Must go red: RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhenTheAddressIsNeverFlagged; RedactionEngineTests/ScanNeverFlagOverlapTests overlapCountLeavesOutTheNeverFlaggedMatch
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index aa6142b78..0f80af472 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -59,11 +59,6 @@ extension DocumentSearcher {
+                     spatialRectByText = assembly.spatialRectByText
+                     boxesByPlace = assembly.boxesByPlace
+                 }
+-                // The user's never-flag terms drop their own matches before
+-                // the overlap step: a match whose text equals a term is
+-                // dropped, and it never wins a group and takes the other
+-                // matches of that group with it.
+-                rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
+                 // Cross-category overlap resolution before the threshold filter.
+                 let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
+                 if !resolution.suppressedCountByCategory.isEmpty {

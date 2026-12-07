@@ -59,12 +59,18 @@ extension DocumentSearcher {
                     spatialRectByText = assembly.spatialRectByText
                     boxesByPlace = assembly.boxesByPlace
                 }
+                // The user's never-flag terms drop their own matches before
+                // the overlap step: a match whose text equals a term is
+                // dropped, and it never wins a group and takes the other
+                // matches of that group with it.
+                rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
                 // Cross-category overlap resolution before the threshold filter.
                 let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
                 if !resolution.suppressedCountByCategory.isEmpty {
                     overlapSink?(resolution.suppressedCountByCategory)
                 }
-                // Never-flag suppression runs BEFORE threshold filter
+                // Never-flag again on the survivors (a term's own matches
+                // were dropped above), still BEFORE the threshold filter
                 // so suppressed matches don't compete in the threshold vote
                 // (user always wins). V1 flat-N1 passes
                 // `doctype: nil`; the parameter is reserved for V1.1+.
@@ -389,6 +395,10 @@ extension DocumentSearcher {
             spatialRectByText = assembly.spatialRectByText
             boxesByPlace = assembly.boxesByPlace
         }
+        // Never-flag before the overlap step, as on the text leg: a
+        // match whose text equals a term is dropped, and it never wins a
+        // group and takes the other matches of that group with it.
+        rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
         // The overlap resolver runs on the OCR path too. Resolver is a
         // pure static function on DetectionOrchestrator.
         let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
@@ -458,9 +468,8 @@ extension DocumentSearcher {
         }
 
         for match in matches {
-            // Never-flag suppression on OCR path. This stays
-            // post-threshold for V1; consistency follow-up to mirror the
-            // text-layer pre-threshold merge is V1.1+ scope.
+            // Never-flag again on the survivors: the terms' own matches
+            // were dropped before the overlap step, as on the text leg.
             if userTermsIndex?.underlyingMatcher.shouldSuppress(match.text) != nil { continue }
 
             guard let mapped = resolvedMapping(for: match) else {

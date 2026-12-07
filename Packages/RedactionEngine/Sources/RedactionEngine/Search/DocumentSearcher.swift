@@ -137,8 +137,8 @@ public actor DocumentSearcher {
     // index) leaves `.piiScan` behavior unchanged. Set via
     // `setUserTerms(_:)` alongside `setThresholdVector(_:)` before each
     // scan kickoff. The index wraps the underlying `UserTermMatcher` in
-    // `UserTermsIndex` so never-flag suppression can run pre-threshold
-    // via `UserTermsIndex.merge(into:doctype:)`.
+    // `UserTermsIndex` so never-flag suppression can run before the
+    // overlap step and pre-threshold via `UserTermsIndex.merge(into:doctype:)`.
     var userTermsIndex: UserTermsIndex?
 
     /// Whether Scan on a recognised page also reads each line as Vision
