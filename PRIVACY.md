@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** 2026-11-17
+**Effective date:** MERGE-DATE
 
 Resecta is an on-device document-redaction app for iOS. This Privacy Policy
 describes how Resecta handles information. It is written to satisfy Apple's
@@ -102,8 +102,9 @@ omits the document's author, title, subject, keywords, and creator fields. For
 accuracy rather than overstatement: the system PDF writer automatically adds a
 producer tag, creation and modification timestamps, and a file identifier when
 it builds the file. Resecta then replaces the producer tag in the finished file
-with a fixed value ("Resecta") that identifies neither the operating system
-version nor the build that wrote the file. The rest depends on the version. In
+with a fixed value ("Resecta"). The value is padded with spaces to the length
+of the one the writer wrote, so its length in the file still follows that
+value, which can differ between iOS versions. The rest depends on the version. In
 versions 1.0.0 and 1.1.0, the timestamps record when the file was written and
 the file identifier is a per-export value the writer assigns, so if a
 timestamp matters for your situation, account for it before you share. From
@@ -112,11 +113,16 @@ they do not record the moment the file was written, and rewrites the file
 identifier to a value derived from the file's own contents, so it carries
 nothing about the device, the build or the moment of export, and two exports
 of identical content carry the same identifier. These replacements patch the
-finished file in place; if the writer's output is not in the shape a patch
-expects, that value stays as the writer wrote it, the export still completes,
-and the metadata check in the verification pass, when it runs, reports that a
-field was not replaced (the producer or timestamps, or the file identifier),
-without showing its value. The export therefore carries much less metadata than
+finished file in place. From version 1.4.0, Resecta then reads the finished
+file back before keeping it, and keeps it only when the producer tag and both
+timestamps read as the fixed values, the file identifier is the value derived
+from the file's own contents, and no value the writer stamped is still found
+whole in the file's bytes; otherwise the export stops with an error and no
+file is kept. In earlier versions, if the writer's output was not in the shape
+a patch expected, that value stayed as the writer wrote it, the export still
+completed, and the metadata check in the verification pass, when it ran,
+reported that a field was not replaced (the producer or timestamps, or the
+file identifier), without showing its value. The export therefore carries much less metadata than
 a typical PDF, but it is not metadata-free. The file name of a shared copy
 depends on the version. In versions 1.0.0 to 1.2.0 it is redacted_ followed by
 the date and time of the export, so it records when you exported. In
