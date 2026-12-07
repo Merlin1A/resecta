@@ -136,7 +136,7 @@ extension VerificationEngine {
     /// The fixed-fields PASS detail: the writer's own values, nothing of the
     /// file's, are what the /Info dictionary carries.
     static let layer5FixedFieldsDetail =
-        "Producer and timestamps carry the writer's fixed values; no file-specific metadata is present."
+        "Producer and timestamps carry the writer's fixed values; the file ID is derived from the file."
 
     /// The engine's result for metadata it could not read: could not verify.
     static let metadataNotInspected = CheckRow(

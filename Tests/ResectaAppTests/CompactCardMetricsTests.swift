@@ -77,6 +77,58 @@ struct CompactCardMetricsTests {
         #expect(body.hasPrefix("HStack(spacing: ResectaTokens.Spacing.xs) {"))
     }
 
+    private static let strip = "Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactStrip.swift"
+    private static let boxCard = "Sources/ResectaApp/Views/BoxWalkCard.swift"
+
+    @Test("Each card's line under the row is padded on top by the one named gap, and neither card writes its own")
+    func bothLinesReadTheOneGap() throws {
+        for path in [Self.strip, Self.boxCard] {
+            let text = try Self.source(path)
+            #expect(Self.occurrences(of: ".padding(.top, CompactCard.countLineGap)", in: text) == 1, "\(path)")
+            #expect(!text.contains("countLineGap: CGFloat"), "\(path)")
+        }
+        // No other spacing value sits between the row and the line: each
+        // card's row and line share a stack with no spacing of its own.
+        let strip = try Self.source(Self.strip)
+        #expect(strip.range(
+            of: #"var compactFloatStrip: some View \{\s*VStack\(spacing: 0\) \{"#, options: .regularExpression) != nil)
+        let card = try Self.source(Self.boxCard)
+        #expect(card.range(
+            of: #"VStack\(spacing: 0\) \{\s*BoxWalkCardRow\("#, options: .regularExpression) != nil)
+    }
+
+    @Test("The box card reads the Search card's numbers by name and keeps no copy of its own")
+    func boxCardReadsTheNames() throws {
+        let card = try Self.source(Self.boxCard)
+        let reads: [(String, Int)] = [
+            (".padding(.top, CompactFloatDetent.grabberInset + CompactCard.rowTopPadding)", 1),
+            (".frame(minHeight: CompactFloatDetent.rowHeight)", 1),
+            (".frame(minHeight: CompactCard.applyHeight)", 2),          // Done, and Delete's word
+            (".padding(.horizontal, CompactCard.applyPadding)", 2),     // the same two
+            (".padding(.horizontal, CompactCard.sideInset)", 2),        // the row, and the line
+            (".padding(.top, CompactCard.countLineGap)", 1),
+            ("HStack(spacing: ResultNavSite.parked.pairSpacing)", 1),
+        ]
+        for (read, count) in reads {
+            #expect(Self.occurrences(of: read, in: card) == count, "\(read)")
+        }
+        #expect(ResultNavSite.parked.diameter == CircularIconButtonStyle.parkedDiameter)
+        #expect(ResultNavSite.parked.glyphPointSize == CircularIconButtonStyle.parkedGlyphPointSize)
+        for copy in [
+            "padding(.horizontal, ResectaTokens.Spacing", "minHeight: ResectaTokens.TouchTarget",
+            "VStack(spacing: ResectaTokens.Spacing", "CGFloat = ",
+            ".padding(.top, CompactFloatDetent.grabberInset)", ".padding(.top, CompactCard.rowTopPadding)",
+        ] {
+            #expect(!card.contains(copy), "\(copy)")
+        }
+        // Its height is the Search card's hug: the editor presents it at
+        // the compact float, the detent that reads `hugHeight`.
+        let editor = try Self.source("Sources/ResectaApp/Views/DocumentEditorView.swift")
+        let mount = try #require(editor.range(of: "BoxWalkCard("))
+        let detents = try #require(editor[mount.upperBound...].range(of: ".presentationDetents("))
+        #expect(editor[detents.lowerBound...].hasPrefix(".presentationDetents([.compactFloat])"))
+    }
+
     @Test("A circle over the touch floor is laid out at its own size; one under it at the floor")
     func circleOuterFrame() {
         func size(_ diameter: CGFloat) -> CGSize {

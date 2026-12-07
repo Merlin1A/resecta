@@ -214,10 +214,11 @@ struct RegionCoverage: Sendable {
         /// 0-based, sorted, deduplicated: a page with boxes (within the
         /// request's `appliedPages` when it names any) that the searcher
         /// reported it could not read — a render over the OCR pixel caps,
-        /// OCR that did not run, a scanned page left unread with OCR off, a
-        /// text page whose counted picture is left unread with OCR off, a
-        /// page it could not open, a pattern that ran out of time on it, or
-        /// a pattern the safety gate refused.
+        /// OCR that did not run, an OCR read that returned no line over ink,
+        /// a scanned page left unread with OCR off, a text page whose
+        /// counted picture is left unread with OCR off, a page it could not
+        /// open, a pattern that ran out of time on it, or a pattern the
+        /// safety gate refused.
         let unreadPages: [Int]
         /// How many re-run matches on pages with boxes were compared.
         let comparedMatches: Int
@@ -377,8 +378,16 @@ struct RegionCoverage: Sendable {
 
         func record(_ coverage: PageSearchCoverage) {
             switch coverage.route {
-            case .textLayer, .ocr:
+            case .textLayer:
                 break
+            case .ocr:
+                // An accurate read that returned no line over ink read
+                // nothing the check can compare: unread, as the search's own
+                // account counts it (`AccountOfWhatWasRead`). A blank read
+                // (no ink) is a page with nothing on it.
+                if coverage.emptyRead == .ink {
+                    lock.lock(); unread.insert(coverage.pageIndex); lock.unlock()
+                }
             case .ocrSkippedOversize, .ocrUnavailable, .unopenable:
                 lock.lock(); unread.insert(coverage.pageIndex); lock.unlock()
             }

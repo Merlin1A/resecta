@@ -1,0 +1,19 @@
+Property: Each small card's line under the row is padded by the one named gap, so a retune moves both cards.
+Area: the parked Search card's metrics
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardMetricsTests
+Must go red: ResectaAppTests/CompactCardMetricsTests bothLinesReadTheOneGap
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactStrip.swift b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactStrip.swift
+index 22ddf3e27..124519c18 100644
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactStrip.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+CompactStrip.swift
+@@ -102,7 +102,7 @@ extension SearchAndRedactSheet {
+             .padding(.top, CompactCard.rowTopPadding)
+             if showsResultNavCluster {
+                 cardLineUnderTheRow
+-                    .padding(.top, CompactCard.countLineGap)
++                    .padding(.top, 6)
+                     .padding(.horizontal, CompactCard.sideInset)
+                     .frame(maxWidth: .infinity)
+             }

@@ -1,0 +1,19 @@
+Property: The box card's Done is as tall as the Search card's Apply, read by name, not the app-wide touch floor.
+Area: box walk (card)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CompactCardMetricsTests
+Must go red: ResectaAppTests/CompactCardMetricsTests boxCardReadsTheNames
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BoxWalkCard.swift b/Sources/ResectaApp/Views/BoxWalkCard.swift
+index f53d1cbd3..956c19dbc 100644
+--- a/Sources/ResectaApp/Views/BoxWalkCard.swift
++++ b/Sources/ResectaApp/Views/BoxWalkCard.swift
+@@ -204,7 +204,7 @@ struct BoxWalkCardRow: View {
+                     .font(.headline)
+                     .foregroundStyle(.white)
+                     .padding(.horizontal, CompactCard.applyPadding)
+-                    .frame(minHeight: CompactCard.applyHeight)
++                    .frame(minHeight: ResectaTokens.TouchTarget.minimum)
+                     .background(ResectaTokens.BrandTeal.fill, in: Capsule())
+                     .contentShape(Rectangle())
+             }
