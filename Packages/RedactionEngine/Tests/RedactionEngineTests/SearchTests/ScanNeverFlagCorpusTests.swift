@@ -4,22 +4,22 @@ import PDFKit
 @testable import RedactionEngine
 
 /// Over the G8 corpus, each document laid out as a text-layer page: a
-/// never-flag term takes away only the boxes of its own text. Scan once with
-/// no terms; then, for each text that scan listed, set that text as a
-/// never-flag term and scan again. The characters held to it are those of
-/// the document's own personal values (the corpus labels each one), so the
-/// margin a box takes past its text does not count. Such a character boxed
-/// by the first scan may go unboxed in the second only when every first-scan result covering it is
-/// one the term drops (the matcher's own rule), and the character lies in
-/// that result's own text, not in the part of its box the overlap step
-/// widened over a match it beat.
+/// never-flag term takes away only the boxes of its own text. Both scans
+/// gate with the balanced preset's cutoffs, as the app's Scan does. Scan
+/// once with no terms; then, for each text that scan listed, set that text
+/// as a never-flag term and scan again. The characters held to it are those
+/// of the document's own personal values (the corpus labels each one), so
+/// the margin a box takes past its text does not count. Such a character
+/// boxed by the first scan may go unboxed in the second only when every
+/// first-scan result covering it is one the term drops (the matcher's own
+/// rule) and it lies in such a result's own text, or when it lies in a place
+/// that spells the term and in no covering result's own text.
 ///
-/// One loss is counted apart and does not fail: a character whose every
-/// first-scan result covering it is not one the term drops, but holds the
-/// term's text inside its box. That result's group held a match the term
-/// drops; with the term set, that match is left out before the overlap step,
-/// so a match it joined to the group may stand alone and, below the
-/// threshold, go unlisted. That is the term's match treated as never there.
+/// One loss is counted apart and does not fail: a character covered in the
+/// first scan only by results the term drops, outside their own text, that a
+/// second scan with the cutoffs off still boxes. A match the term's match
+/// beat in the overlap step then stands alone, as if the term's match had
+/// never been read, and below its cutoff it is not listed.
 @Suite("A never-flag term unboxes only its own text, over the G8 corpus")
 struct ScanNeverFlagCorpusTests {
     struct Corpus: Decodable { let documents: [Doc] }
@@ -32,6 +32,15 @@ struct ScanNeverFlagCorpusTests {
     /// winner. Below this count the check has too little to hold; it is
     /// about half the count read at the base.
     static let atRiskPairsFloor = 150
+
+    /// The documents the bundled corpus holds.
+    static let documentCount = 1100
+
+    /// The balanced preset's cutoffs, from the engine's bundle: the vector the
+    /// app's Scan sets for that preset.
+    static func balanced() throws -> PresetThresholdVector {
+        try #require(PresetThresholdBundle.loadFromEngineBundle().presets[.balanced], "the balanced preset's cutoffs are bundled")
+    }
 
     static let size = 10, leading = 14, top = 750, bottom = 30, width = 76
 
@@ -91,9 +100,10 @@ struct ScanNeverFlagCorpusTests {
         }.joined(separator: "\n")
     }
 
-    static func scan(_ doc: PDFDocument, terms: UserTermsIndex?) async -> [SearchResult] {
+    static func scan(_ doc: PDFDocument, terms: UserTermsIndex?, cutoffs: PresetThresholdVector?) async -> [SearchResult] {
         let searcher = DocumentSearcher()
         await searcher.setUserTerms(terms)
+        await searcher.setThresholdVector(cutoffs)
         var options = SearchOptions()
         options.includeOCR = false
         var hits: [SearchResult] = []
@@ -153,16 +163,6 @@ struct ScanNeverFlagCorpusTests {
         return own
     }
 
-    /// Whether a place on the page that spells `text` lies wholly in the
-    /// hit's box: its group held a match with that text.
-    static func holds(_ hit: SearchResult, _ text: String, page: PDFPage, glyphs: [Glyph]) -> Bool {
-        let centres = Dictionary(uniqueKeysWithValues: glyphs.map { ($0.index, $0.centre) })
-        let b = box(hit)
-        return spans(of: text, page: page).contains { span in
-            span.allSatisfy { i in centres[i].map(b.contains) ?? true }
-        }
-    }
-
     /// Each place the page's letters and digits spell `text`'s letters and
     /// digits, as a range of page-text indices.
     static func spans(of matched: String, page: PDFPage) -> [ClosedRange<Int>] {
@@ -189,28 +189,35 @@ struct ScanNeverFlagCorpusTests {
     }
 
     struct Tally {
-        var docs = 0, pairs = 0, atRiskPairs = 0, violatingPairs = 0, joinedPairs = 0, joinedCharacters = 0
-        var results = 0, unplaced = 0, unplacedShown: [String] = []
-        var largestJoined = (count: 0, place: "none")
-        var atRiskDocs: Set<String> = [], violatingDocs: Set<String> = [], joinedDocs: Set<String> = []
-        var shown: [String] = []
+        var seconds = 0, docs = 0, results = 0, unplaced = 0, pairs = 0, termIgnoredPairs = 0
+        var atRiskPairs = 0, violatingPairs = 0, termTextCharacters = 0
+        var belowPairs = 0, belowCharacters = 0, belowWholeValues = 0
+        var largestBelow = (count: 0, place: "none")
+        var atRiskDocs: Set<String> = [], violatingDocs: Set<String> = [], belowDocs: Set<String> = []
+        var shown: [String] = [], unplacedShown: [String] = [], ignoredShown: [String] = [], wholeShown: [String] = [], belowShown: [String] = []
         var line: String {
-            "never-flag corpus: docs=\(docs) results=\(results) unplaced=\(unplaced) pairs=\(pairs) at-risk-pairs=\(atRiskPairs) at-risk-docs=\(atRiskDocs.count) "
+            "never-flag corpus: seconds=\(seconds) docs=\(docs) results=\(results) unplaced=\(unplaced) pairs=\(pairs) "
+                + "term-ignored-pairs=\(termIgnoredPairs) at-risk-pairs=\(atRiskPairs) at-risk-docs=\(atRiskDocs.count) "
                 + "floor=\(atRiskPairsFloor) violating-pairs=\(violatingPairs) violating-docs=\(violatingDocs.count) "
-                + "joined-through-term-pairs=\(joinedPairs) joined-through-term-docs=\(joinedDocs.count) "
-                + "joined-through-term-characters=\(joinedCharacters) joined-through-term-largest=\(largestJoined.count) at \(largestJoined.place)"
+                + "term-text-characters=\(termTextCharacters) below-cutoff-pairs=\(belowPairs) below-cutoff-docs=\(belowDocs.count) "
+                + "below-cutoff-characters=\(belowCharacters) below-cutoff-whole-values=\(belowWholeValues) "
+                + "below-cutoff-largest=\(largestBelow.count) at \(largestBelow.place)"
         }
     }
 
     @Test("Each text Scan lists, set as a never-flag term, unboxes only that text")
     func neverFlagUnboxesOnlyItsOwnText() async throws {
+        let clock = ContinuousClock(), start = clock.now
+        let cutoffs = try Self.balanced()
         var tally = Tally()
         for doc in try Self.corpus() {
             let pdf = try ContentGlyphWalkTests.document(try Self.page(doc))
             let page = try #require(pdf.page(at: 0))
             let glyphs = Self.glyphs(page)
-            let personal = Set(doc.pii_spans.flatMap { Self.spans(of: $0.value, page: page) }.flatMap { $0 })
-            let first = await Self.scan(pdf, terms: nil).filter { $0.pageIndex == 0 && $0.hasBox }
+            let centres = Dictionary(uniqueKeysWithValues: glyphs.map { ($0.index, $0.centre) })
+            let values = doc.pii_spans.flatMap { Self.spans(of: $0.value, page: page) }
+            let personal = Set(values.flatMap { $0 })
+            let first = await Self.scan(pdf, terms: nil, cutoffs: cutoffs).filter { $0.pageIndex == 0 && $0.hasBox }
             tally.docs += 1
             // Each first-scan result's own text lies in its own box: the
             // characters' places and the boxes agree, or nothing below holds.
@@ -230,27 +237,57 @@ struct ScanNeverFlagCorpusTests {
             for text in Set(first.map(\.matchedText)).sorted() {
                 tally.pairs += 1
                 let terms = Self.neverFlag(text)
-                let second = await Self.scan(pdf, terms: terms).filter { $0.pageIndex == 0 && $0.hasBox }
+                let second = await Self.scan(pdf, terms: terms, cutoffs: cutoffs).filter { $0.pageIndex == 0 && $0.hasBox }
+                // The term took effect: the second scan lists none of its matches.
+                if second.contains(where: { Self.drops(terms, $0) }) {
+                    tally.termIgnoredPairs += 1
+                    if tally.ignoredShown.count < 5 { tally.ignoredShown.append("\(doc.id) «\(text)»") }
+                }
                 let boxedAfter = Set(glyphs.filter { g in second.contains { Self.box($0).contains(g.centre) } }.map(\.index))
-                var atRisk = false, joined: [Int] = [], lost: [Int] = []
+                let termText = Set(Self.spans(of: text, page: page).flatMap { $0 })
+                var atRisk = false, widened: [Int] = [], lost: [Int] = []
                 for (index, hits) in covering {
                     let allDropped = hits.allSatisfy { Self.drops(terms, first[$0]) }
                     let inOwnText = hits.contains { own[$0]?.contains(index) ?? false }
                     if allDropped && !inOwnText { atRisk = true }
                     guard !boxedAfter.contains(index), !(allDropped && inOwnText) else { continue }
-                    if hits.allSatisfy({ !Self.drops(terms, first[$0]) && Self.holds(first[$0], text, page: page, glyphs: glyphs) }) {
-                        joined.append(index)
+                    if !inOwnText && termText.contains(index) {
+                        tally.termTextCharacters += 1
+                    } else if allDropped {
+                        widened.append(index)
                     } else {
                         lost.append(index)
                     }
                 }
+                // A loss under the term's widened box alone is the cutoff's
+                // only when the match standing there is boxed with the cutoffs
+                // off; any other such loss is a fault.
+                var below: [Int] = []
+                if !widened.isEmpty {
+                    let open = await Self.scan(pdf, terms: terms, cutoffs: nil).filter { $0.pageIndex == 0 && $0.hasBox }
+                    for index in widened {
+                        if let c = centres[index], open.contains(where: { Self.box($0).contains(c) }) {
+                            below.append(index)
+                        } else {
+                            lost.append(index)
+                        }
+                    }
+                }
                 if atRisk { tally.atRiskPairs += 1; tally.atRiskDocs.insert(doc.id) }
-                if !joined.isEmpty {
-                    tally.joinedPairs += 1
-                    tally.joinedDocs.insert(doc.id)
-                    tally.joinedCharacters += joined.count
-                    if joined.count > tally.largestJoined.count {
-                        tally.largestJoined = (joined.count, "\(doc.id) term «\(text)» («\(Self.letters(joined, page: page))»)")
+                if !below.isEmpty {
+                    tally.belowPairs += 1
+                    tally.belowDocs.insert(doc.id)
+                    tally.belowCharacters += below.count
+                    let gone = Set(below)
+                    // A personal value counts as whole when none of its drawn characters
+                    // is boxed after and one of them is the cutoff's.
+                    for place in values where place.allSatisfy({ centres[$0] == nil || !boxedAfter.contains($0) }) && place.contains(where: gone.contains) {
+                        tally.belowWholeValues += 1
+                        if tally.wholeShown.count < 5 { tally.wholeShown.append("\(doc.id) term «\(text)»: «\(Self.letters(Array(place).filter { centres[$0] != nil }, page: page))»") }
+                    }
+                    if tally.belowShown.count < 5 { tally.belowShown.append("\(doc.id) term «\(text)» («\(Self.letters(below, page: page))»)") }
+                    if below.count > tally.largestBelow.count {
+                        tally.largestBelow = (below.count, "\(doc.id) term «\(text)» («\(Self.letters(below, page: page))»)")
                     }
                 }
                 if !lost.isEmpty {
@@ -262,8 +299,13 @@ struct ScanNeverFlagCorpusTests {
                 }
             }
         }
+        tally.seconds = Int((clock.now - start) / .seconds(1))
         print(tally.line)
+        if !tally.belowShown.isEmpty { print("never-flag corpus: below-cutoff pairs: \(tally.belowShown.joined(separator: "; "))") }
+        if !tally.wholeShown.isEmpty { print("never-flag corpus: below-cutoff whole values: \(tally.wholeShown.joined(separator: "; "))") }
+        #expect(tally.docs == Self.documentCount, "the corpus's documents, each laid out: \(tally.line)")
         #expect(tally.unplaced == 0, "results whose own text is not in their box: \(tally.unplacedShown.joined(separator: "; "))")
+        #expect(tally.termIgnoredPairs == 0, "a term whose match the second scan still lists: \(tally.ignoredShown.joined(separator: "; "))")
         #expect(tally.atRiskPairs >= Self.atRiskPairsFloor, "too few pairs for the check to hold: \(tally.line)")
         #expect(tally.violatingPairs == 0, "\(tally.line); first: \(tally.shown.joined(separator: "; "))")
     }
