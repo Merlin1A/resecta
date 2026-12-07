@@ -183,6 +183,9 @@ struct RegionCoverage: Sendable {
         var shortfalls: [Shortfall] = []
         var untouched = 0
         var unboxedScan = 0
+        /// The occurrence ids of those matches, nil for one that does not
+        /// wrap: a wrapped match is counted once (`check`).
+        var unboxedScanOccurrences: [UUID?] = []
     }
 
     static func pageJudgement(
@@ -220,8 +223,9 @@ struct RegionCoverage: Sendable {
             let (_, match, fraction) = ordered.remove(at: pick)
             found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
         }
-        let unboxed = ordered.filter { $0.1.isScan && !$0.1.unselected }.count
-        return PageJudgement(shortfalls: found, untouched: untouched.count, unboxedScan: unboxed)
+        let unboxed = ordered.filter { $0.1.isScan && !$0.1.unselected }
+        return PageJudgement(shortfalls: found, untouched: untouched.count, unboxedScan: unboxed.count,
+                             unboxedScanOccurrences: unboxed.map(\.1.occurrence))
     }
 
     private static func contains(_ point: CGPoint, _ region: RedactionRegion) -> Bool {
@@ -304,6 +308,13 @@ struct RegionCoverage: Sendable {
         // off the pages compared still counts when another piece of its
         // occurrence is compared, so the occurrence is judged whole.
         var pieces: [PlacedPiece] = []
+        // An applied Scan's matches the compare skips (a page that is not
+        // one of the request's applied pages, or that has no box): a box
+        // deleted after the apply takes its page out of the applied pages
+        // when it was that scan's only box there, so these are still judged
+        // for a box (`unboxedOffPage`), never for how far a box covers them.
+        var skippedScan: [PlacedPiece] = []
+        var unselectedOccurrences = Set<UUID>()
         for (index, request) in requests.enumerated() where request.origin == .applied {
             try Task.checkCancellation()
             let configuration = request.record.scanConfiguration
@@ -343,6 +354,8 @@ struct RegionCoverage: Sendable {
             var lastPage = 0
             // This request's compared matches, for its unselected results.
             var read: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
+            var skippedByPage: [Int: [PageMatch]] = [:]
+            var skippedRead: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
             for await result in stream {
                 try Task.checkCancellation()
                 yielded.insert(DocumentSearcher.occurrenceKey(result))
@@ -357,6 +370,11 @@ struct RegionCoverage: Sendable {
                 let onAppliedPage = request.appliedPages.isEmpty || request.appliedPages.contains(result.pageIndex)
                 guard onAppliedPage, !(regions[result.pageIndex] ?? []).isEmpty else {
                     if result.occurrenceID != nil { strays.append(PlacedPiece(page: result.pageIndex, match: match)) }
+                    if match.isScan {
+                        skippedByPage[result.pageIndex, default: []].append(match)
+                        skippedRead.append((result.pageIndex, skippedByPage[result.pageIndex]!.count - 1,
+                                            result.piiCategory, result.matchedText))
+                    }
                     continue
                 }
                 matchesByPage[result.pageIndex, default: []].append(match)
@@ -369,6 +387,17 @@ struct RegionCoverage: Sendable {
             pieces.append(contentsOf: strays.filter { $0.match.occurrence.map(comparedOccurrences.contains) ?? false })
             // A match the user left unselected speaks for no box (`vouches`).
             markUnselected(request.deselected, read: read, in: &matchesByPage)
+            // The skipped pages' matches pair with the same list, one to one:
+            // a page's matches are all compared or all skipped, and a result
+            // pairs only on its own page.
+            markUnselected(request.deselected, read: skippedRead, in: &skippedByPage)
+            for (page, matches) in skippedByPage {
+                skippedScan.append(contentsOf: matches.map { PlacedPiece(page: page, match: $0) })
+            }
+            for match in Array(matchesByPage.values.joined()) + Array(skippedByPage.values.joined())
+            where match.requestIndex == index && match.unselected {
+                if let occurrence = match.occurrence { unselectedOccurrences.insert(occurrence) }
+            }
             await searcher.setPageCoverageSink(nil)
             await searcher.setScannedRegionNotAnalyzedSink(nil)
             await searcher.setRegexTimeoutSink(nil)
@@ -389,8 +418,7 @@ struct RegionCoverage: Sendable {
         let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions, painted: painted)
         var found = occurrences.shortfalls
         var untouched = 0
-        var unboxed = 0
-        var unboxedPages: [Int] = []
+        var unboxedPieces: [(page: Int, occurrence: UUID?)] = []
         for page in matchesByPage.keys.sorted() {
             let onPage = matchesByPage[page] ?? []
             let isSettled = { (match: PageMatch) in match.occurrence.map(occurrences.settled.contains) ?? false }
@@ -399,12 +427,49 @@ struct RegionCoverage: Sendable {
                 settled: onPage.filter(isSettled))
             found.append(contentsOf: judged.shortfalls)
             untouched += judged.untouched
-            unboxed += judged.unboxedScan
-            if judged.unboxedScan > 0 { unboxedPages.append(page) }
+            unboxedPieces += judged.unboxedScanOccurrences.map { (page, $0) }
         }
+        unboxedPieces += unboxedOffPage(skippedScan, regions: regions, settled: occurrences.settled)
+            .map { ($0.page, $0.match.occurrence) }
+        let (unboxed, unboxedPages) = tallyUnboxed(unboxedPieces, unselected: unselectedOccurrences)
         let compared = matchesByPage.values.reduce(0) { $0 + $1.count }
         return Outcome(shortfalls: found, unreadPages: unread.sorted(), comparedMatches: compared,
                        untouchedMatches: untouched, unboxedScanMatches: unboxed, unboxedPages: unboxedPages)
+    }
+
+    /// The skipped Scan matches with no box: not left unticked, no box on
+    /// their page touching them (any box judged there: a hand-drawn box over
+    /// a match is a box), and not a line piece of an occurrence the
+    /// occurrence rule settled (one judged there for how far it is covered).
+    static func unboxedOffPage(
+        _ skipped: [PlacedPiece], regions: [Int: [RedactionRegion]], settled: Set<UUID>
+    ) -> [PlacedPiece] {
+        skipped.filter { piece in
+            !piece.match.unselected
+                && !(piece.match.occurrence.map(settled.contains) ?? false)
+                && coveredFraction(of: piece.match.rect, by: regions[piece.page] ?? []) < touchedThreshold
+        }
+    }
+
+    /// The count of matches with no box and their pages, from their line
+    /// pieces: a wrapped match (pieces sharing an occurrence id) counts once,
+    /// and none whose occurrence has a piece left unticked counts.
+    static func tallyUnboxed(
+        _ pieces: [(page: Int, occurrence: UUID?)], unselected: Set<UUID>
+    ) -> (count: Int, pages: [Int]) {
+        var seen = Set<UUID>()
+        var count = 0
+        var pages = Set<Int>()
+        for piece in pieces {
+            if let occurrence = piece.occurrence {
+                guard !unselected.contains(occurrence) else { continue }
+                if seen.insert(occurrence).inserted { count += 1 }
+            } else {
+                count += 1
+            }
+            pages.insert(piece.page)
+        }
+        return (count, pages.sorted())
     }
 
     /// The per-request record of what the searcher said about each page.
