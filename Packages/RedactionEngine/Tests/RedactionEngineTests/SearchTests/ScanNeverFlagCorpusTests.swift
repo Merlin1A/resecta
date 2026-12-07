@@ -16,10 +16,11 @@ import PDFKit
 /// that spells the term and in no covering result's own text.
 ///
 /// One loss is counted apart and does not fail: a character covered in the
-/// first scan only by results the term drops, outside their own text, that a
-/// second scan with the cutoffs off still boxes. A match the term's match
-/// beat in the overlap step then stands alone, as if the term's match had
-/// never been read, and below its cutoff it is not listed.
+/// first scan only by results the term drops, outside their own text, that
+/// lies in the own text of a match a scan with the cutoffs off lists and the
+/// gated scan does not. A match the term's match beat in the overlap step
+/// then stands alone, as if the term's match had never been read, and below
+/// its cutoff it is not listed.
 @Suite("A never-flag term unboxes only its own text, over the G8 corpus")
 struct ScanNeverFlagCorpusTests {
     struct Corpus: Decodable { let documents: [Doc] }
@@ -39,7 +40,9 @@ struct ScanNeverFlagCorpusTests {
     /// The balanced preset's cutoffs, from the engine's bundle: the vector the
     /// app's Scan sets for that preset.
     static func balanced() throws -> PresetThresholdVector {
-        try #require(PresetThresholdBundle.loadFromEngineBundle().presets[.balanced], "the balanced preset's cutoffs are bundled")
+        let bundle = PresetThresholdBundle.loadFromEngineBundle()
+        try #require(bundle.status == .calibrated, "the calibrated cutoffs, not the built-in defaults")
+        return try #require(bundle.presets[.balanced], "the balanced preset's cutoffs are bundled")
     }
 
     static let size = 10, leading = 14, top = 750, bottom = 30, width = 76
@@ -146,6 +149,9 @@ struct ScanNeverFlagCorpusTests {
         }
         return out
     }
+
+    /// A result by its text and its box, to tell one scan's results in another.
+    static func key(_ hit: SearchResult) -> String { "\(hit.matchedText)|\(hit.normalizedRect)" }
 
     static func box(_ hit: SearchResult) -> CGRect { ContentGlyphRouteTests.points(hit.normalizedRect) }
 
@@ -260,13 +266,16 @@ struct ScanNeverFlagCorpusTests {
                     }
                 }
                 // A loss under the term's widened box alone is the cutoff's
-                // only when the match standing there is boxed with the cutoffs
-                // off; any other such loss is a fault.
+                // only when it lies in the own text of a match the cutoffs-off
+                // scan lists and the gated scan does not; any other such loss
+                // is a fault.
                 var below: [Int] = []
                 if !widened.isEmpty {
                     let open = await Self.scan(pdf, terms: terms, cutoffs: nil).filter { $0.pageIndex == 0 && $0.hasBox }
+                    let listed = Set(second.map(Self.key))
+                    let gatedOut = open.filter { !listed.contains(Self.key($0)) }.map { Self.ownText($0, page: page, glyphs: glyphs) }
                     for index in widened {
-                        if let c = centres[index], open.contains(where: { Self.box($0).contains(c) }) {
+                        if gatedOut.contains(where: { $0.contains(index) }) {
                             below.append(index)
                         } else {
                             lost.append(index)
