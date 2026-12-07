@@ -37,6 +37,11 @@ struct ScanNeverFlagCorpusTests {
     /// The documents the bundled corpus holds.
     static let documentCount = 1100
 
+    /// The cutoff's class as measured on this corpus: 2 pairs in 2 documents,
+    /// 8 characters, one of them foia_000031's plate under the term «LOH»
+    /// («3888»). It is a known limit; a change that widens it fails here.
+    static let belowCutoffPairsCeiling = 2, belowCutoffDocsCeiling = 2, belowCutoffCharactersCeiling = 8
+
     /// The balanced preset's cutoffs, from the engine's bundle: the vector the
     /// app's Scan sets for that preset.
     static func balanced() throws -> PresetThresholdVector {
@@ -317,5 +322,8 @@ struct ScanNeverFlagCorpusTests {
         #expect(tally.termIgnoredPairs == 0, "a term whose match the second scan still lists: \(tally.ignoredShown.joined(separator: "; "))")
         #expect(tally.atRiskPairs >= Self.atRiskPairsFloor, "too few pairs for the check to hold: \(tally.line)")
         #expect(tally.violatingPairs == 0, "\(tally.line); first: \(tally.shown.joined(separator: "; "))")
+        #expect(tally.belowPairs <= Self.belowCutoffPairsCeiling && tally.belowDocs.count <= Self.belowCutoffDocsCeiling
+                    && tally.belowCharacters <= Self.belowCutoffCharactersCeiling,
+                "the cutoff's class grew past 2 pairs in 2 documents, 8 characters (foia_000031 «LOH» «3888» and one more): \(tally.line); now: \(tally.belowShown.joined(separator: "; "))")
     }
 }
