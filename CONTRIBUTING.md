@@ -21,12 +21,13 @@ git clone https://github.com/Merlin1A/resecta.git && cd resecta
    - **M-5.** The two banned APIs, `PKCanvasView` and `PDFPage.draw`.
    - **M-6.** The LOC ceilings — 1,500 lines on `Sources/ResectaApp/Views/SearchAndRedactSheet.swift`, 700 on any newly added Swift file.
 
-   The script's own five checks:
+   The script's own six checks:
    - **AL-1.** A staged `project.yml` change needs a regenerated project.
    - **AL-2.** A new entry in the app target's `resources:` block is reported as a warning, because that block enumerates nothing.
    - **AL-3.** The app-bundle sample statement and the engine's fixture copy stay byte-identical.
    - **AL-5.** A test that returns before its first assertion is refused on the lines a commit adds.
    - **AL-6.** A token in the shape of a private planning identifier — a register id, a section sign with no standard or repository document named on the line, a Markdown name the repository does not track, a package key, a working name, or, in a comment, a planning-process word, a step token or the maintainer's first name — is refused on added Swift and string-catalog lines. The added lines of a text resource under a `Tests/` or `Sources/` folder (JSON, plain text, Markdown, property lists and the like) are read as data: for the same shapes but the section sign and the three comment ones, and for the planning words `orders UPDATE` and `revision N`. The pull-request gate also reads each commit of its range on its own, and each commit's message, so a line that one commit adds and a later commit removes is still refused.
+   - **AL-7.** No call to `PDFPage.characterBounds(at:)` in any tracked Swift file under `Sources/` or the engine package outside its test tree, checked over the whole tree on every run: that call runs one index late for each line break before the character, so the shipping source reads a character's box from its own `PDFSelection`.
 
    The check ids appear in the hook's messages; the rules and their override markers (`LegalPhrases:safe`, `Networking:exempt SafariView`, `SilentGuard:ok`, `Shorthand:ok`) are documented in the script's comments.
 
