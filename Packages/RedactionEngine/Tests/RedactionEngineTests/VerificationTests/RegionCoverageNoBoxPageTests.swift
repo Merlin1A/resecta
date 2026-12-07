@@ -98,14 +98,19 @@ struct RegionCoverageNoBoxPageTests {
         #expect(layer.status == .pass, "got \(layer.status)")
     }
 
-    @Test("A wrapped match counts once: its line pieces share an occurrence id, on one page or across two; a match with a piece left unticked does not count; pieces with no occurrence each count")
+    @Test("A wrapped match counts once: its line pieces share an occurrence id, on one page or across two; a match with a piece left unticked does not count; pieces with no occurrence each count, once per place on the page")
     func wrappedMatchCountedOnce() {
         let wrapped = UUID(), other = UUID(), unticked = UUID()
-        let one = RegionCoverage.tallyUnboxed([(3, wrapped), (3, wrapped)], unselected: [])
+        let lineA = CGRect(x: 0.6, y: 0.70, width: 0.3, height: 0.02), lineB = CGRect(x: 0.1, y: 0.67, width: 0.2, height: 0.02)
+        let one = RegionCoverage.tallyUnboxed([(3, wrapped, lineA), (3, wrapped, lineB)], unselected: [])
         #expect(one.count == 1 && one.pages == [3])
-        let across = RegionCoverage.tallyUnboxed([(2, wrapped), (3, wrapped), (5, other)], unselected: [])
+        let across = RegionCoverage.tallyUnboxed([(2, wrapped, lineA), (3, wrapped, lineB), (5, other, lineA)], unselected: [])
         #expect(across.count == 2 && across.pages == [2, 3, 5])
-        let left = RegionCoverage.tallyUnboxed([(1, unticked), (2, unticked), (4, nil), (4, nil)], unselected: [unticked])
+        let left = RegionCoverage.tallyUnboxed([(1, unticked, lineA), (2, unticked, lineB), (4, nil, lineA), (4, nil, lineB)],
+                                               unselected: [unticked])
         #expect(left.count == 2 && left.pages == [4])
+        let samePlace = RegionCoverage.tallyUnboxed([(4, nil, lineA), (4, UUID(), lineA.insetBy(dx: 0.001, dy: 0)), (6, nil, lineA)],
+                                                    unselected: [])
+        #expect(samePlace.count == 2 && samePlace.pages == [4, 6])
     }
 }

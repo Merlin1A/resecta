@@ -98,6 +98,7 @@ struct SearchRecheck: Sendable {
         var unreadPages: [Int] = []
         var comparedMatches = 0
         var untouchedMatches = 0
+        var excusedMatches = 0
         var unboxed: Unboxed? = nil
         if let coverageSource {
             let coverage = try await RegionCoverage.check(
@@ -108,6 +109,7 @@ struct SearchRecheck: Sendable {
             unreadPages = coverage.unreadPages
             comparedMatches = coverage.comparedMatches
             untouchedMatches = coverage.untouchedMatches
+            excusedMatches = coverage.excusedMatches
             if coverage.unboxedScanMatches > 0 {
                 unboxed = Unboxed(count: coverage.unboxedScanMatches, pages: coverage.unboxedPages)
             }
@@ -147,10 +149,10 @@ struct SearchRecheck: Sendable {
             // what was compared — never the idle note, which would say the
             // re-check did not run. A scan whose matches the re-run cannot
             // read on the original compared nothing: could not verify. The
-            // count is of the matches a box covers: a match left unticked is
-            // compared but never covered.
+            // count is of the matches a box covers: a match left unticked, or
+            // one only neighbours' boxes graze, is compared but never covered.
             if appliedAny {
-                let covered = comparedMatches - untouchedMatches
+                let covered = comparedMatches - untouchedMatches - excusedMatches
                 return covered > 0
                     ? Self.scanCoveredOutcome(comparedMatches: covered)
                     : Self.coverageNotRunOutcome(noMatchFound: true)
@@ -514,8 +516,8 @@ struct SearchRecheck: Sendable {
                 unboxedDetail = [clause.prefix(1).uppercased() + clause.dropFirst() + ".", Self.deletedBoxSentence]
             }
             let message = "Re-ran \(searches) — \(remainSentence)"
-                + (unboxed.map { "; \(Self.unboxedClause($0))" } ?? "")
                 + (k == 0 ? "" : ", \(uncheckedClause)")
+                + (unboxed.map { "; \(Self.unboxedClause($0))" } ?? "")
                 + (coverageRan ? "" : "; \(Self.coverageNotRunClause)")
                 + (coverageUnreadPages.isEmpty ? "" : "; \(Self.coverageUnreadClause(coverageUnreadPages))")
                 + coverageComparedNothingClauses.map { "; \($0)" }.joined()
