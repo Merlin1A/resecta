@@ -1,6 +1,6 @@
 # End-User License Agreement
 
-**Effective date:** MERGE-DATE
+**Effective date:** 2026-12-09
 
 This End-User License Agreement ("Agreement") is between you and Jesse Brookins
 ("Developer") and governs your use of the Resecta application ("the App"). By
