@@ -1,3 +1,4 @@
+import CoreGraphics
 import CryptoKit
 import Foundation
 import Testing
@@ -53,6 +54,10 @@ struct BoxCheckDrawingTests {
             $0.content = content + " BT 3 Tr (q 0 0 9 9 re f) Tj (a\\) f BI) Tj ET" },
         Case(number: 7, name: "a comment and a name that read as operators", expected: nil) {
             $0.content = "% 0 0 9 9 re f\n" + content + " BT /f 12 Tf 3 Tr (a) Tj ET" },
+        Case(number: 8, name: "a page 612 by 841.92, whose height the box and the content read a bit apart", expected: nil) {
+            $0.page = "/MediaBox [0 0 612 841.92]"; $0.content = "q 612 0 0 841.92 0 0 cm /Im1 Do Q" },
+        Case(number: 9, name: "a page 612 by 792", expected: nil) {
+            $0.page = "/MediaBox [0 0 612 792]"; $0.content = "q 612 0 0 792 0 0 cm /Im1 Do Q" },
         // The content: every operator outside the writer's.
         Case(number: 10, name: "an inline picture after the picture", expected: .operatorNotListed) {
             $0.content = content + " BI /W 1 /H 1 /CS /G /BPC 8 ID \u{0} EI" },
@@ -86,6 +91,20 @@ struct BoxCheckDrawingTests {
             $0.content = "q 144 0 0 144 1 0 cm /Im1 Do Q" },
         Case(number: 36, name: "a matrix left open from before the draw", expected: .pictureNotOverThePage) {
             $0.content = "2 0 0 2 0 0 cm " + content },
+        Case(number: 37, name: "the picture moved two thousandths of a point right", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0 144 0.002 0 cm /Im1 Do Q" },
+        Case(number: 38, name: "the picture drawn two thousandths of a point wider than the page", expected: .pictureNotOverThePage) {
+            $0.content = "q 144.002 0 0 144 0 0 cm /Im1 Do Q" },
+        Case(number: 39, name: "the picture drawn two thousandths of a point shorter than the page", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0 143.998 0 0 cm /Im1 Do Q" },
+        Case(number: 109, name: "the picture sheared two thousandths of a point upward across its width", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0.002 0 144 0 0 cm /Im1 Do Q" },
+        Case(number: 110, name: "the picture sheared two thousandths of a point sideways across its height", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0.002 144 0 0 cm /Im1 Do Q" },
+        Case(number: 111, name: "the picture moved two thousandths of a point up", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 0 144 0 0.002 cm /Im1 Do Q" },
+        Case(number: 112, name: "the picture skewed off the page", expected: .pictureNotOverThePage) {
+            $0.content = "q 144 0 300 144 0 0 cm /Im1 Do Q" },
         // Resources outside the writer's.
         Case(number: 40, name: "a pattern resource", expected: .resourceNotListed) { $0.resources = "/Pattern << >>" },
         Case(number: 41, name: "a graphics-state resource", expected: .resourceNotListed) { $0.resources = "/ExtGState << >>" },
@@ -191,11 +210,11 @@ struct BoxCheckDrawingTests {
         Case(number: 97, name: "a Q with nothing saved", expected: .drawingNotRead) { $0.content = "Q " + content },
     ]
 
-    @Test("The table holds 92 cases, eight of them admitted")
+    @Test("The table holds 101 cases, ten of them admitted")
     func tableLength() {
-        #expect(Self.cases.count == 92)
-        #expect(Set(Self.cases.map(\.number)).count == 92)
-        #expect(Self.cases.filter { $0.expected == nil }.count == 8)
+        #expect(Self.cases.count == 101)
+        #expect(Set(Self.cases.map(\.number)).count == 101)
+        #expect(Self.cases.filter { $0.expected == nil }.count == 10)
     }
 
     @Test("Each case", arguments: BoxCheckDrawingTests.cases)
@@ -217,6 +236,47 @@ struct BoxCheckDrawingTests {
         default:
             Issue.record("D\(c.number): \(pages[0]) where \(c.expected.map { "\($0)" } ?? "admitted") was expected")
         }
+    }
+
+    /// One page in the writer's form at `size`: its picture drawn over the
+    /// whole page box by Core Graphics, as the writer draws each page.
+    static func writersPage(_ size: CGSize) -> Data {
+        let out = NSMutableData()
+        var box = CGRect(origin: .zero, size: size)
+        let ctx = CGContext(consumer: CGDataConsumer(data: out as CFMutableData)!, mediaBox: &box, [:] as CFDictionary)!
+        let jpeg = D.writersPicture()
+        let image = CGImage(jpegDataProviderSource: CGDataProvider(data: jpeg as CFData)!, decode: nil,
+                            shouldInterpolate: true, intent: .defaultIntent)!
+        ctx.beginPDFPage(nil)
+        ctx.draw(image, in: box)
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return out as Data
+    }
+
+    @Test("Pages of the usual sizes, and a page turned on its side, are admitted", arguments: [
+        ("Letter", 612.0, 792.0), ("Legal", 612.0, 1008.0), ("A4 in whole points", 595.0, 842.0),
+        ("A4 to the hundredth of a point", 595.28, 841.89), ("A4 to the ten-thousandth of a point", 595.2756, 841.8898),
+        ("a page 612 by 841.92", 612.0, 841.92), ("the same page turned, 841.92 wide", 841.92, 612.0),
+    ] as [(String, Double, Double)])
+    func usualSizesAdmitted(_ c: (String, Double, Double)) throws {
+        let pages = try PageDrawingReader.read(fileData: Self.writersPage(CGSize(width: c.1, height: c.2)))
+        #expect(pages.count == 1)
+        #expect((try? pages.first?.get()) != nil, "\(c.0): \(pages)")
+    }
+
+    @Test("Every page height from 792.00 to 842.00 points in hundredths, on a page 612 wide, is admitted")
+    func everyHundredthOfAPointAdmitted() throws {
+        var refused: [String] = []
+        for k in 79_200...84_200 {
+            let height = CGFloat(k) / 100
+            let pages = try PageDrawingReader.read(fileData: Self.writersPage(CGSize(width: 612, height: height)))
+            let page = try #require(pages.first, "\(height): no page read")
+            if case .failure(let r) = page {
+                refused.append("\(height): \(r.reason)")
+            }
+        }
+        #expect(refused.isEmpty, "\(refused.count) of 5001 heights refused, the first \(refused.prefix(5))")
     }
 
     @Test("A drawing whose picture or sides differ from the walk's refuses the walk; any other outcome stands")
@@ -274,6 +334,7 @@ struct BoxCheckDrawingTests {
         ("Secure, a grey scan", [.scan(D.letter, gray: true)], .secureRasterization, 300, .black),
         ("Searchable, a grey A4 scan then a typed page", [.scan(D.a4, gray: true), .text(D.letter, D.typed)], .searchableRedaction, 300, .black),
         ("Searchable, lines in many scripts, ligatures and emoji", [.text(D.letter, D.mixed)], .searchableRedaction, 300, .black),
+        ("Secure, a scan on a page 612 by 841.92", [.scan(CGSize(width: 612, height: 841.92), gray: false)], .secureRasterization, 300, .black),
     ] as [(String, [PageDrawingFixtures.Source], PipelineMode, Int, FillColor)])
     func everyExportAdmitted(_ c: (String, [PageDrawingFixtures.Source], PipelineMode, Int, FillColor)) async throws {
         let file = try await D.export(c.1, mode: c.2, dpi: c.3, fill: c.4)

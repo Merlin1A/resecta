@@ -200,7 +200,7 @@ enum PageDrawingReader {
         case .success(let draws):
             guard draws.count == 1, draws[0].name == name else { return .failure(refused(.pictureNotDrawnOnce)) }
             let pageBox = Matrix(a: Double(box.width), b: 0, c: 0, d: Double(box.height), e: Double(box.minX), f: Double(box.minY))
-            guard draws[0].ctm == pageBox else { return .failure(refused(.pictureNotOverThePage)) }
+            guard draws[0].ctm.isNear(pageBox) else { return .failure(refused(.pictureNotOverThePage)) }
         }
         return .success(PageDrawing(pictureSHA256: Data(SHA256.hash(data: picture.bytes)), width: picture.width, height: picture.height))
     }
@@ -383,9 +383,24 @@ enum PageDrawingReader {
         return digits > 0 && points <= 1
     }
 
+    /// How far each entry of the matrix the picture is drawn under may lie
+    /// from the page box's, in points. Core Graphics reads one number of the
+    /// writer's file two ways: the content's 841.92 as 841.92000000000007, and
+    /// the same MediaBox height, through `getBoxRect`, as 841.91999999999996.
+    /// An exact test refuses such a page although the picture covers its whole
+    /// box (about one height in five given in hundredths of a point; a width
+    /// keeps the content's value). A thousandth of a point is 1/72,000 inch,
+    /// under a hundredth of a pixel at any resolution the app writes.
+    static let pageBoxTolerance = 0.001
+
     struct Matrix: Equatable {
         var a, b, c, d, e, f: Double
         static let identity = Matrix(a: 1, b: 0, c: 0, d: 1, e: 0, f: 0)
+        /// Every entry within `pageBoxTolerance` of `other`'s.
+        func isNear(_ other: Matrix) -> Bool {
+            [a - other.a, b - other.b, c - other.c, d - other.d, e - other.e, f - other.f]
+                .allSatisfy { abs($0) <= PageDrawingReader.pageBoxTolerance }
+        }
         /// `m` applied first, then this one: the matrix `cm m` leaves.
         func after(_ m: Matrix) -> Matrix {
             Matrix(a: m.a * a + m.b * c, b: m.a * b + m.b * d, c: m.c * a + m.d * c, d: m.c * b + m.d * d,
