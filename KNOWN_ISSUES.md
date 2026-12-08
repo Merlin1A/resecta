@@ -168,7 +168,7 @@ The page then keeps its text layer, the word under the bar or cover can be selec
 ### KI-19: A Filled PDF Form Exports with Its Field Values Removed (Low–Medium)
 **Affects:** Export (PDF forms whose fields were filled in before you opened them)
 
-A value typed into a PDF form is kept with its field, not drawn into the page itself. Resecta rebuilds the redacted copy from the page's own content in both export modes, so the copy carries no field values: a filled form exports with its fields blank. Resecta does not yet draw field values into the page it exports. The notice shown at import says how many filled fields are not carried into the copy.
+A value typed into a PDF form is kept with its field, not drawn into the page itself. Resecta rebuilds the redacted copy from the page's own content in both export modes, so the copy carries no field values: a filled form exports with its fields blank. Resecta does not yet draw field values into the page it exports. The notice shown at import says how many fields that store a value are not carried into the copy. A tick or a value that a field only shows, a signature's drawing and a button's picture are not counted.
 
 **Workaround:** Flatten the form in another app before you import it, so its values become part of the page, then mark any values you need to redact and check the preview before you share.
 
@@ -303,7 +303,7 @@ Some scanned PDFs carry an invisible layer of text over the picture of each page
 ### KI-37: Text Under an Annotation in the Original Is Visible in the Export, and Share Does Not Always Say So (Low–Medium)
 **Affects:** Export, in both modes (documents with annotations over text, such as highlights, form fields, boxes or stamps)
 
-**Narrowed in 1.4.0:** a line drawn across text, or an annotation of a kind Share did not check before, is named in Share's "Share with covered text?" question when its drawing hides at least 60% of any one word under it, on a page whose text layer reads.
+**Narrowed in 1.4.0:** a line drawn across text, or an annotation of a kind Share did not check before (other than an underline, a strike-out, a squiggly line, a note, a link or a pop-up, which are never named), is named in Share's "Share with covered text?" question when its drawing hides at least 60% of any one word under it, on a page whose text layer reads.
 
 An annotation, such as a highlight, a form field, a box or a stamp, is kept with the page, not drawn into the page itself. Resecta rebuilds the redacted copy from the page's own content in both export modes, so the exported file is built without annotations, and text an annotation covered in the original is visible in the export unless a redaction box covers it. For most annotations a notice at import says so, and when you tap Share, Resecta asks "Share with covered text?" and names the pages where an annotation covers text that no redaction box covers. That question can miss a highlight or a form field that is much larger than the text it hides: one drawn over a word or a line at its edge and clear over the rest of its area. The page is then not named at Share, and for a form field with no value the notice at import can be missing too. No check reports such text, because the checks read the exported file, where the annotation is gone and the text is ordinary page text.
 
