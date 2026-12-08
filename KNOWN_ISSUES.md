@@ -285,7 +285,7 @@ Where Search finds a name, address or other phrase that ends one line and contin
 
 **Workaround:** When Search lists two rows on the same page with the same text, tick both before you tap Apply, or use Select All. With the search sheet lowered, step to the next result and apply it too. Before you tap Redact, check that each line of the phrase has its own box, and check the page in the preview before you share.
 
-**Fix:** 1.4.0 lists a match that runs onto a second line as one row, with a box on each line; ticking the row, or tapping Apply with the search sheet lowered, applies every line. If one of its boxes is later deleted, the Search Re-check reports the match as only partly covered.
+**Fix:** 1.4.0 lists a match that runs onto a second line as one row, with a box on each line, except where a line cannot be given one, as with a font that gives its letters no width (KI-52); ticking the row, or tapping Apply with the search sheet lowered, applies every line. If one of its boxes is later deleted, the Search Re-check reports the match as only partly covered; for a Text, Multi-term or Regex match on one page it does the same when one of its lines got no box.
 
 ---
 
@@ -468,6 +468,7 @@ A PDF font carries a table of how wide each of its letters is. In some damaged o
 - **Every letter on the page has no width, and its words are drawn in one piece**, so their letters print on top of each other. Search and Scan match nothing on the page, and each says "Text recognition found no text on page 1, but the page may not be blank. Check it by eye." The words stay printed unless you cover them yourself.
 - **The letters of such a word are placed one by one, apart from each other.** Scan can flag nothing on the page and shows no notice. On the page tested, an e-mail address set this way among ordinary lines gave "No items flagged", and the address stayed printed. A word typed into Search and set the same way was found and covered.
 - **Such a word is drawn in one piece among ordinary lines.** Its letters print on top of each other at one spot. Search and Scan found it, and the export covered it.
+- **A phrase runs onto a second line set in such a font.** On the page tested, a typed search for a name ran onto such a line: its first line got a box, and the second line got none and stayed printed. For a match from a Text, Multi-term or Regex search, the Search Re-check then reads Failed: "1 match is only partly covered by its redaction box on page 1." A Scan match, or a match that runs across a page break, is not checked this way.
 
 **Workaround:** Where Resecta says "Check it by eye", or where Scan flags nothing on a page you can see holds something to remove, draw a box over it with Rectangle and export again. Before you share an export, open it and check that each word you meant to remove is covered.
 
@@ -517,6 +518,67 @@ A page exported with Secure Rasterization holds only a picture, so these three c
 Scan can read part of a longer value, such as the letters of a license plate, as a result of its own, and it can keep that part as the result and give it one box over the whole value. When that part is on your Never Flag list, Scan leaves its result out, and the rest of the value is then judged on its own. Scan lists a result only when it has enough evidence for it at your Detection Sensitivity setting, so the rest of the value, such as the plate's digits, can be left without a box.
 
 **Workaround:** Before you tap Redact, check that each value holding a word on your Never Flag list has a box over the rest of it, and draw a box with Rectangle over any part that has none. Or leave that word off the Never Flag list.
+
+---
+
+### KI-60: A Number Printed with Widely Spaced Digits Can Go Unreported on an Exported Page (Low–Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page, Detection Sweep, and the Search Re-check's re-run of a typed search on the exported page), on a page exported with Secure Rasterization that prints a number with hyphens, such as a Social Security number, in widely spaced digits. Earlier versions have not been tested.
+
+A page exported with Secure Rasterization holds only a picture, so these checks read it with text recognition. On a page whose Social Security number was printed with widely spaced digits, text recognition read the number with a space after each hyphen, and neither Text Recognition of Each Page nor the Detection Sweep matched the number in that form, so neither reported it while it was left uncovered. Read the way Search reads a page, which is how the Search Re-check re-runs a typed search on the exported page, the number did not come out unbroken either: each reading put a space beside a hyphen. This has been measured on one page of one document.
+
+**Workaround:** Before you share an export, open the exported file and look at each number with hyphens that you meant to cover, such as a Social Security number. Where one is still printed, draw a box over it with Rectangle and export again.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-61: After a Second Scan, a Deleted Box From an Earlier Scan Can Go Unreported (Low–Medium)
+**Affects:** Resecta 1.4.0, Verification (Search Re-check and Detection Sweep), when Scan is run again on a document that already has boxes from an earlier Scan, something from the second Scan is applied, and one of the earlier Scan's boxes is then deleted. Earlier versions have not been tested.
+
+The Search Re-check reports a match of an applied Scan that has no box, unless it is one of the results left unticked, and the Detection Sweep leaves those results out too. A second Scan lists again a value that a box from the earlier Scan already covers, and it lists that result unticked; it stays unticked unless you tap Select All. Once anything from the second Scan is applied, its unticked results count as results left unticked. If the earlier Scan's box over that value is then deleted, the value's match counts as left unticked, so neither check reports that it has no box.
+
+**Workaround:** If you have run Scan more than once on a document, open the exported file before you share it and check that each value an earlier Scan boxed is still covered.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-62: After a Second Scan, the Search Re-check Can Read Failed on a Correct Export (Low)
+**Affects:** Resecta 1.4.0, Verification (Search Re-check), when Scan is run again on a page where an earlier Scan listed two values of one category, one of them applied and the other left unticked, and something from the second Scan is applied. Earlier versions have not been tested.
+
+Tested in the app: Scan listed two email addresses on a page; one was applied and the other left unticked. Scan was then run again, and a phone number it listed was applied. Verification read Checks Failed, and the Search Re-check read Failed: "1 match is only partly covered by its redaction box on page 1." No box had been moved or deleted: the applied address kept its box, Box Fill and Text Recognition of Each Page passed, and the other address was left unticked on purpose.
+
+The second Scan lists the applied address again, unticked, because a box already covers it (see KI-61). Once anything from that Scan is applied, the check counts that copy as a result you left unticked, so the box over the address no longer counts as that address's box. The check then treats the box as one that has moved off a value of the same category that you left unticked, and reports that value as only partly covered.
+
+**Workaround:** If this row reads Failed after you ran Scan a second time, open the exported file and look at the page it names. If each value you applied is covered, and the value still printed is one you left unticked on purpose, the export is as you meant it.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-63: Apply Records the Words in the Search Field, Not the Search Whose Results Are Shown (Low–Medium)
+**Affects:** Resecta 1.4.0, Search and Verification (Search Re-check and Boxed Text in the File), when the words in the search field are changed after a search and the earlier results, still shown, are then applied. Resecta 1.3.1 has the same code; it has not been tested there.
+
+When you tap Apply, Resecta places boxes over the results shown, but it records the search as the words in the search field at that moment, and verification checks the export against that record. Search runs by itself only when the field holds at least three characters, so if you change the field to fewer than three characters after a search, the earlier results stay on screen. The Search Re-check then runs the search again for the words in the field, so it does not report a match of the earlier search that has no box.
+
+Tested in the app: after a search for "Smith", the field was changed to "Jo", and the "Smith" results were then applied. The Search Re-check read Needs review, "Your search “Jo” still has 1 match.", and Boxed Text in the File read Could not verify, "1 term too short to check."
+
+**Workaround:** Tap Apply only when the results shown are those of the words in the search field. If you have changed the field, run the search again before you apply.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-64: With "All terms must match" On, the Search Re-check Can Miss a Term Left Printed (Low–Medium)
+**Affects:** Resecta 1.4.0, Search in Multi-term mode with "All terms must match" on, and Verification (Search Re-check). Resecta 1.3.1 has the same code; it has not been tested there.
+
+With "All terms must match" on, Search lists a page only when every term of the search matches on it. The Search Re-check runs the search again on the exported file with the same setting, so on a page where one term is now covered, it lists nothing, even where another term of the search is still printed. This affects a match left without a box; a box that sits off its word is still reported.
+
+On a tested page, a Multi-term search for a first name and a surname was run with "All terms must match" on, and only the surname's result was applied. The first name stayed printed, and the Search Re-check read "Re-ran 1 search on the output — no remaining matches in the text the app can read." With the setting off, the same export read Needs review, with 1 match remaining.
+
+**Workaround:** Before you share an export made with "All terms must match" on, open the exported file and check each term of the search on every page the search listed.
+
+**Fix:** Planned for 1.4.1.
 
 ---
 
