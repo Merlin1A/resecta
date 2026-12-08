@@ -1,0 +1,19 @@
+Property: The coverage check judges an applied Scan match on a page the compare skips (a page the request no longer cites, or one with no box) for a box: alone on its page with its box deleted, it is a match with no box, and the Search Re-check reads attention naming that page.
+Area: Search Re-check coverage check (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --no-parallel --filter RegionCoverageNoBoxPageTests
+Must go red: RedactionEngineTests/RegionCoverageNoBoxPageTests singleMatchPageBoxDeleted
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index 736a13aee..5e9c52af5 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -370,7 +370,7 @@ struct RegionCoverage: Sendable {
+                 let onAppliedPage = request.appliedPages.isEmpty || request.appliedPages.contains(result.pageIndex)
+                 guard onAppliedPage, !(regions[result.pageIndex] ?? []).isEmpty else {
+                     if result.occurrenceID != nil { strays.append(PlacedPiece(page: result.pageIndex, match: match)) }
+-                    if match.isScan {
++                    if match.isScan && false /* planted: a skipped page's Scan match is never judged for a box */ {
+                         skippedByPage[result.pageIndex, default: []].append(match)
+                         skippedRead.append((result.pageIndex, skippedByPage[result.pageIndex]!.count - 1,
+                                             result.piiCategory, result.matchedText))

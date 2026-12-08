@@ -53,7 +53,9 @@ extension RegionCoverage {
             guard applied else { continue }
             settled.insert(occurrence)
             let fractions = members.map { coveredFraction(of: $0.match.rect, by: painted[$0.page] ?? []) }
-            guard let bare = fractions.firstIndex(where: { $0 < coveredThreshold }) else { continue }
+            // A line of it with a printed character and no box is bare too.
+            let dropped = members.contains { $0.match.dropsALine } ? 0 : nil
+            guard let bare = fractions.firstIndex(where: { $0 < coveredThreshold }) ?? dropped else { continue }
             let areas = members.map { $0.match.rect.width * $0.match.rect.height }
             let total = areas.reduce(0, +)
             let weighted = total > 0 ? zip(fractions, areas).reduce(0) { $0 + $1.0 * $1.1 } / total : 0

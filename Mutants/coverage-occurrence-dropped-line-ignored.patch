@@ -1,0 +1,19 @@
+Property: An applied occurrence whose boxed pieces are all covered still reads short, once, when one of its lines got no box.
+Area: Search Re-check coverage check (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --no-parallel --filter RegionCoverageDroppedLineTests
+Must go red: RedactionEngineTests/RegionCoverageDroppedLineTests occurrenceWithADroppedLineReadsShort
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
+index a486fdf23..530a21bdf 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage+Occurrences.swift
+@@ -54,7 +54,7 @@ extension RegionCoverage {
+             settled.insert(occurrence)
+             let fractions = members.map { coveredFraction(of: $0.match.rect, by: painted[$0.page] ?? []) }
+             // A line of it with a printed character and no box is bare too.
+-            let dropped = members.contains { $0.match.dropsALine } ? 0 : nil
++            let dropped: Int? = nil   // planted: the occurrence rule ignores a dropped line
+             guard let bare = fractions.firstIndex(where: { $0 < coveredThreshold }) ?? dropped else { continue }
+             let areas = members.map { $0.match.rect.width * $0.match.rect.height }
+             let total = areas.reduce(0, +)

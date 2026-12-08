@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/CouldNotReadRowTests eachCase [Text & Annotati
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/CheckRowComposition.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/CheckRowComposition.swift
-index 303b2fa2..669f080f 100644
+index 9b845eb57..543bfab4f 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/CheckRowComposition.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/CheckRowComposition.swift
-@@ -76,8 +76,7 @@ enum CheckRowComposition {
+@@ -86,8 +86,7 @@ enum CheckRowComposition {
              guard !conditions.isEmpty else {
                  return CheckRow(status: issue.status, pages: issue.pages, couldNotVerify: false)
              }
@@ -19,11 +19,11 @@ index 303b2fa2..669f080f 100644
          if !conditions.isEmpty {
              return CheckRow(status: .warn(joined), pages: conditionPages.isEmpty ? nil : conditionPages,
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-index 9b6a38a7..51d7493b 100644
+index 05bacd3e1..654328b49 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-@@ -178,7 +178,7 @@ struct SearchRecheck: Sendable {
-             pageReferences: pages,
+@@ -212,7 +212,7 @@ struct SearchRecheck: Sendable {
+             pageReferences: Array(Set(pages + (unboxed?.pages ?? []))).sorted(),
              reviewTermTexts: terms,
              queryLines: queryLines,
 -            partSentence: part.isEmpty ? nil : CheckRowComposition.join(part),
@@ -31,8 +31,8 @@ index 9b6a38a7..51d7493b 100644
              partPages: part.isEmpty ? nil : Array(Set(partPages)).sorted())
      }
  
-@@ -443,7 +443,7 @@ struct SearchRecheck: Sendable {
-                 pageReferences: remainingPages,
+@@ -535,7 +535,7 @@ struct SearchRecheck: Sendable {
+                 pageReferences: Array(Set(remainingPages + (unboxed?.pages ?? []))).sorted(),
                  reviewTermTexts: reviewTerms,
                  queryLines: queryLines,
 -                partSentence: couldNotClauses.isEmpty ? nil : CheckRowComposition.join(couldNotClauses),

@@ -1,0 +1,19 @@
+Property: The run's unticked list leaves out a result a box was placed for once that box is deleted (the result was applied, not left unticked), so the coverage check and the Sweep never read the deleted box's match as unticked; an undone apply still puts its result back.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionLiveAppliedTests
+Must go red: ResectaAppTests/RunDeselectionLiveAppliedTests deletedBoxKeepsItsResultOffTheList
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+index de6441a3f..4f13bca66 100644
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -52,7 +52,7 @@ extension RedactionState {
+         guard let snapshot = pendingRunDeselection ?? activeSearch?.deselectionSnapshotForRun() else {
+             return nil
+         }
+-        let applied = boxPlacedSearchResultIDs
++        let applied = liveAppliedSearchResultIDs // planted: a deleted box's result is back on the unticked list
+         return DeselectionSnapshot(
+             items: snapshot.items.filter { !applied.contains($0.id) },
+             totalCount: snapshot.totalCount)

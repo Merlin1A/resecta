@@ -33,18 +33,26 @@ extension RedactionState {
         return pendingRunDeselectionParts.filter { $0.session != search.id } + [(search.id, snapshot)]
     }
 
+    /// The results a box was placed for, live or deleted since: every
+    /// audit record's result. A delete leaves its box's record in place;
+    /// an undone apply removes it (`commitApply`'s undo leg).
+    var boxPlacedSearchResultIDs: Set<UUID> {
+        Set(appliedMatchAudit.values.lazy.map(\.resultID))
+    }
+
     /// The snapshot pipeline entry should record for this run: the
     /// apply-commit snapshot when one is pending (the common path — see
     /// `pendingRunDeselection`), else the live search session's, less
-    /// every result whose applied region is live. The strip's single
-    /// Apply and the nudge's accept leave a result unticked by design,
-    /// so the session's un-checked list still names it; filtering at
-    /// read time puts an undone apply's result back in the count.
+    /// every result a box was placed for. The strip's single Apply and
+    /// the nudge's accept leave a result unticked by design, so the
+    /// session's un-checked list still names it; filtering at read time
+    /// keeps it off the list after its box is deleted (the user did not
+    /// leave it unticked) and puts an undone apply's result back.
     func runEntryDeselectionSnapshot() -> DeselectionSnapshot? {
         guard let snapshot = pendingRunDeselection ?? activeSearch?.deselectionSnapshotForRun() else {
             return nil
         }
-        let applied = liveAppliedSearchResultIDs
+        let applied = boxPlacedSearchResultIDs
         return DeselectionSnapshot(
             items: snapshot.items.filter { !applied.contains($0.id) },
             totalCount: snapshot.totalCount)

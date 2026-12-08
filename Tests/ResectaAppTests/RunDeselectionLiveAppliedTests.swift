@@ -9,9 +9,10 @@ import RedactionEngine
 // leave `isSelected` false by design, so the session's un-checked list
 // still names a result the user applied; the run-entry reader
 // (`RedactionState.runEntryDeselectionSnapshot()`, the one both run
-// sites read) drops the results in `liveAppliedSearchResultIDs` — the
-// join in `RedactionState+AppliedResults.swift` — so an Undo puts the
-// result back in the count.
+// sites read) drops every result a box was placed for
+// (`boxPlacedSearchResultIDs`, in `RedactionState+AppliedResults.swift`),
+// live or deleted since, so a deleted box's result stays off the list and
+// an Undo of the apply puts the result back in the count.
 
 @Suite("Run deselection — live applied results excluded", .tags(.search))
 @MainActor
@@ -55,6 +56,59 @@ struct RunDeselectionLiveAppliedTests {
         redaction.activeSearch = nil
 
         #expect(redaction.runEntryDeselectionSnapshot()?.deselectedCount == 2)
+    }
+
+    @Test("A strip-applied result whose box is then deleted stays off the run's list; undoing the delete keeps it off; results never applied stay on")
+    func deletedBoxKeepsItsResultOffTheList() async throws {
+        let redaction = RedactionState()
+        let search = makeUntickedScanSession(total: 3)
+        redaction.activeSearch = search
+        let undo = makeUndoManager()
+        let applied = try #require(search.results.first)
+
+        undo.beginUndoGrouping()
+        _ = await redaction.applyFindings(.searchResult(id: applied.id), undoManager: undo)
+        undo.endUndoGrouping()
+        let box = try #require(redaction.regions[0]?.first, "precondition: the strip placed one box")
+        undo.beginUndoGrouping()
+        redaction.removeRegion(box.id, page: 0, undoManager: undo)
+        undo.endUndoGrouping()
+        try #require(redaction.regions[0]?.isEmpty ?? true, "precondition: the box is deleted")
+        #expect(redaction.liveAppliedSearchResultIDs.isEmpty)
+
+        let afterDelete = redaction.runEntryDeselectionSnapshot()
+        #expect(afterDelete?.deselectedCount == 2, "the deleted box's result was applied, not left unticked")
+        #expect(afterDelete?.items.contains { $0.id == applied.id } == false)
+        #expect(Set(afterDelete?.items.map(\.id) ?? []) == Set(search.results.dropFirst().map(\.id)),
+                "the two results never applied stay on the list")
+
+        undo.undo()
+        try #require(redaction.regions[0]?.count == 1, "precondition: the delete is undone, the box is live again")
+        #expect(redaction.runEntryDeselectionSnapshot()?.deselectedCount == 2, "the box is live again: still off the list")
+    }
+
+    @Test("An apply undone after its box was deleted and the delete undone puts its result back on the list")
+    func undoneApplyAfterDeletePutsItBack() async throws {
+        let redaction = RedactionState()
+        let search = makeUntickedScanSession(total: 3)
+        redaction.activeSearch = search
+        let undo = makeUndoManager()
+        let applied = try #require(search.results.first)
+
+        undo.beginUndoGrouping()
+        _ = await redaction.applyFindings(.searchResult(id: applied.id), undoManager: undo)
+        undo.endUndoGrouping()
+        let box = try #require(redaction.regions[0]?.first)
+        undo.beginUndoGrouping()
+        redaction.removeRegion(box.id, page: 0, undoManager: undo)
+        undo.endUndoGrouping()
+
+        undo.undo() // the delete
+        undo.undo() // the apply
+        #expect(redaction.boxPlacedSearchResultIDs.isEmpty, "an undone apply leaves no record")
+        let back = redaction.runEntryDeselectionSnapshot()
+        #expect(back?.deselectedCount == 3, "the undone apply puts the result back among the deselected")
+        #expect(back?.items.contains { $0.id == applied.id } == true)
     }
 }
 
