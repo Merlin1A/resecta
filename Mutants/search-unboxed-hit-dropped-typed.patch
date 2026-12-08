@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/NoBoxHitTests typed; RedactionEngineTests/NoBo
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift
-index 286d2e1..cedcea6 100644
+index 4ccf30476..a5cde40a7 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift
 @@ -94,15 +94,7 @@ extension DocumentSearcher {
@@ -24,4 +24,4 @@ index 286d2e1..cedcea6 100644
 +                guard let rects = lines else { continue }
                  // One result per line the match touches (the counting rule).
                  let occurrence = rects.count > 1 ? UUID() : nil
-                 for line in rects {
+                 let drops = dropsALine(for: nsRange, page: page)

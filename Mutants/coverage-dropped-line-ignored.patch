@@ -1,0 +1,19 @@
+Property: The coverage check counts a typed match short, on its page, when a line of it that holds a printed character got no box from the search: the boxed lines alone never read as the whole match covered.
+Area: Search Re-check coverage check (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --no-parallel --filter RegionCoverageDroppedLineTests
+Must go red: RedactionEngineTests/RegionCoverageDroppedLineTests zeroWidthSecondLineReadsShort
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index 27cff42d6..800746248 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -392,7 +392,7 @@ struct RegionCoverage: Sendable {
+                 let match = PageMatch(
+                     requestIndex: index, rect: result.normalizedRect.clampedToNormalized(),
+                     term: result.term, occurrence: result.occurrenceID,
+-                    isScan: request.record.query.isScan, dropsALine: result.dropsALine)
++                    isScan: request.record.query.isScan, dropsALine: false /* planted: the check ignores a dropped line */)
+                 let onAppliedPage = request.appliedPages.isEmpty || request.appliedPages.contains(result.pageIndex)
+                 guard onAppliedPage, !(regions[result.pageIndex] ?? []).isEmpty else {
+                     if result.occurrenceID != nil { strays.append(PlacedPiece(page: result.pageIndex, match: match)) }

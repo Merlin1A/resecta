@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/MatchCharactersTests "A typed match keeps its 
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift
-index 8d1f45d8..61ea5488 100644
+index 4ccf30476..9273468a9 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextMatches.swift
-@@ -115,7 +115,7 @@ extension DocumentSearcher {
+@@ -116,7 +116,7 @@ extension DocumentSearcher {
                          term: term,
                          matchRangeInSnippet: window.matchRange,
                          occurrenceID: occurrence, textLayerRect: line.textLayerRect, inkFitDegraded: line.degraded
--                    ).identified(by: line.identity).carrying(line.characters))
-+                    ).identified(by: line.identity))
+-                    ).identified(by: line.identity).carrying(line.characters).dropping(drops))
++                    ).identified(by: line.identity).dropping(drops))
                  }
              }
          }

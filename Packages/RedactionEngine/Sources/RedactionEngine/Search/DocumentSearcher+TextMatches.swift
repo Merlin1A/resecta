@@ -105,6 +105,7 @@ extension DocumentSearcher {
                 }
                 // One result per line the match touches (the counting rule).
                 let occurrence = rects.count > 1 ? UUID() : nil
+                let drops = dropsALine(for: nsRange, page: page)
                 for line in rects {
                     results.append(SearchResult(
                         pageIndex: pageIndex,
@@ -115,7 +116,7 @@ extension DocumentSearcher {
                         term: term,
                         matchRangeInSnippet: window.matchRange,
                         occurrenceID: occurrence, textLayerRect: line.textLayerRect, inkFitDegraded: line.degraded
-                    ).identified(by: line.identity).carrying(line.characters))
+                    ).identified(by: line.identity).carrying(line.characters).dropping(drops))
                 }
             }
         }

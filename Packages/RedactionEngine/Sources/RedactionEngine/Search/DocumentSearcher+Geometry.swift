@@ -118,6 +118,14 @@ extension DocumentSearcher {
         lineBoxes(for: nsRange, page: page)?.map(\.rect)
     }
 
+    /// Whether a line of the range's selection that holds a printed character
+    /// gets no rect (its bounds have no area on the page): `lineBoxes` leaves
+    /// that line out, so the match's boxes cannot cover it.
+    nonisolated func dropsALine(for nsRange: NSRange, page: PDFPage) -> Bool {
+        guard let lines = page.selection(for: nsRange)?.selectionsByLine(), lines.count > 1 else { return false }
+        return lines.contains { normalizedRect(for: $0, page: page) == nil && ($0.string ?? "").contains { !$0.isWhitespace } }
+    }
+
     /// `lineRects`, each line with the box it is told by (`identity`): its box
     /// before the growth to the match's own glyphs, where the growth moved it;
     /// nil where `rect` is that box. A box grown for cover never widens it.
