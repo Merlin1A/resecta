@@ -1,14 +1,14 @@
-Property: A box's growth starts from the margin's edge, so a letter between that edge and the block line does not grow it.
+Property: A box's growth starts from its regions' own edges, so a letter between the margin's edge and the block line does not grow it, and a box placed from a scan does not grow into the next line's print below its margin.
 Area: the plan's growth (PageRasterizer.paintPlan)
-Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter PlanPaintTests
-Must go red: RedactionEngineTests/PlanPaintTests neighbourLetterDoesNotGrowTheBox
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'PlanPaintTests|GrowthFromTheRegionsEdgeTests'
+Must go red: RedactionEngineTests/PlanPaintTests neighbourLetterDoesNotGrowTheBox; RedactionEngineTests/GrowthFromTheRegionsEdgeTests nextLineAtTheMarginDoesNotGrowTheBox
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
-index 68d303cf8..aee9e666c 100644
+index 6300348..5009bb5 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
-@@ -410,7 +410,7 @@ extension PageRasterizer {
+@@ -412,7 +412,7 @@ extension PageRasterizer {
                         box: placed, regions: regionsByID, raster: raster, content: content, shownDPI: shownDPI) {
                      rect = rect.union(fill.bitmapRect)
                      if regionGrows,
@@ -17,12 +17,12 @@ index 68d303cf8..aee9e666c 100644
                          rect = rect.union(grown)
                      }
                  } else {
-@@ -438,7 +438,7 @@ extension PageRasterizer {
-                 box: box, regions: regionsByID, raster: raster, content: content,
-                 shownDPI: shownDPI) else { return nil }
-             var rect = fill.bitmapRect
--            if grows, let grown = try inkGrowthRect(context: ctx, fillRect: projection.marginEdge.bitmapRect) {
-+            if grows, let grown = try inkGrowthRect(context: ctx, fillRect: projection.painted.bitmapRect) {
-                 rect = rect.union(grown)
-             }
-             if let today = try todayRect(box, grows: grows) { rect = rect.union(today) }
+@@ -448,7 +448,7 @@ extension PageRasterizer {
+                 for id in box.regionIDs where growsOnInk[id] == true {
+                     guard let region = regionsByID[id] else { continue }
+                     if let grown = try inkGrowthRect(
+-                        context: ctx, fillRect: normalizedToFillPixels(region.normalizedRect, content: content),
++                        context: ctx, fillRect: projection.painted.bitmapRect,
+                         limitRect: projection.marginEdge.bitmapRect) {
+                         rect = rect.union(grown)
+                     }
