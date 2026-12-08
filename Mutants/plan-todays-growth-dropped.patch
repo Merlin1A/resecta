@@ -1,0 +1,22 @@
+Property: A box's paint at "as placed" holds what the run paints today for each of its regions, growth included: growth read from each region's own "as placed" rectangle as the record holds it, so a box whose record stands apart from the page's region still grows over the ink crossing the record's rectangle.
+Area: the producer's plan paint (PageRasterizer.paintPlan, todayRect)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter GrowthFromTheRegionsEdgeTests
+Must go red: RedactionEngineTests/GrowthFromTheRegionsEdgeTests todaysGrowthAtTheRecordIsKept
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+index 6300348..c4a2bcf 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -411,10 +411,7 @@ extension PageRasterizer {
+                    let (fill, projection) = Self.boxFillAndProjection(
+                        box: placed, regions: regionsByID, raster: raster, content: content, shownDPI: shownDPI) {
+                     rect = rect.union(fill.bitmapRect)
+-                    if regionGrows,
+-                       let grown = try inkGrowthRect(context: ctx, fillRect: projection.marginEdge.bitmapRect) {
+-                        rect = rect.union(grown)
+-                    }
++                    _ = (regionGrows, projection)
+                 } else {
+                     let filled = normalizedToFillPixels(r, content: content)
+                     if !filled.intersection(bitmap).isEmpty { rect = rect.union(filled.intersection(bitmap)) }

@@ -1,0 +1,19 @@
+Property: A box's growth starts at each growing region's own fill, not at the box's margin's edge, so a box placed from a scan whose margin covers the top of the next line's print does not grow into that line.
+Area: the producer's plan paint (PageRasterizer.paintPlan, asPlacedRect)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter GrowthFromTheRegionsEdgeTests
+Must go red: RedactionEngineTests/GrowthFromTheRegionsEdgeTests nextLineAtTheMarginDoesNotGrowTheBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+index 6300348..0edf343 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -448,7 +448,7 @@ extension PageRasterizer {
+                 for id in box.regionIDs where growsOnInk[id] == true {
+                     guard let region = regionsByID[id] else { continue }
+                     if let grown = try inkGrowthRect(
+-                        context: ctx, fillRect: normalizedToFillPixels(region.normalizedRect, content: content),
++                        context: ctx, fillRect: projection.marginEdge.bitmapRect,
+                         limitRect: projection.marginEdge.bitmapRect) {
+                         rect = rect.union(grown)
+                     }

@@ -1,0 +1,20 @@
+Property: A box's growth reaches as far as the limit of its margin's edge, not only that of the region's own fill, so a stroke of the word reaching past the rectangle further than the region's own limit is grown over.
+Area: the producer's plan paint (PageRasterizer.paintPlan, asPlacedRect)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter GrowthFromTheRegionsEdgeTests
+Must go red: RedactionEngineTests/GrowthFromTheRegionsEdgeTests strokeWithinTheMarginsLimitGrows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+index 6300348..1b12c5c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -448,8 +448,7 @@ extension PageRasterizer {
+                 for id in box.regionIDs where growsOnInk[id] == true {
+                     guard let region = regionsByID[id] else { continue }
+                     if let grown = try inkGrowthRect(
+-                        context: ctx, fillRect: normalizedToFillPixels(region.normalizedRect, content: content),
+-                        limitRect: projection.marginEdge.bitmapRect) {
++                        context: ctx, fillRect: normalizedToFillPixels(region.normalizedRect, content: content)) {
+                         rect = rect.union(grown)
+                     }
+                 }
