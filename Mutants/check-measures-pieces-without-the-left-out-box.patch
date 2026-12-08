@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/OccurrencePaintedBoxesTests wrappedNameHeldByA
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 9b8e97df3..173fe18aa 100644
+index 8bc63ce49..62c27f1d5 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -354,7 +354,7 @@ struct RegionCoverage: Sendable {
+@@ -430,7 +430,7 @@ struct RegionCoverage: Sendable {
                  unread.formUnion(candidates.filter { $0 >= lastPage - 1 })
              }
          }
 -        let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions, painted: painted)
 +        let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions)   // mutant: the left-out boxes are not measured
          var found = occurrences.shortfalls
-         for page in matchesByPage.keys.sorted() {
-             let onPage = matchesByPage[page] ?? []
+         var untouched = 0
+         var excused = 0

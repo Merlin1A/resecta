@@ -1,0 +1,19 @@
+Property: The coverage check counts an applied Scan match that only a neighbour's box grazes, and that the user did not leave unticked, as a match with no box: the Search Re-check reads attention ("1 match has no redaction box on page 1"), never pass; the same match unticked is excused and left out of the pass count.
+Area: Search Re-check coverage check (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --no-parallel --filter RegionCoverageNoBoxNeighbourTests
+Must go red: RedactionEngineTests/RegionCoverageNoBoxNeighbourTests grazedBoxDeleted
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+index 8bc63ce49..f9a35df6c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -232,7 +232,7 @@ struct RegionCoverage: Sendable {
+         // A Scan match only neighbours' boxes graze has no box of its own:
+         // the excuse holds for it only when it was left unticked.
+         let unboxed = ordered.map(\.1).filter { $0.isScan && !$0.unselected }
+-            + excused.filter { $0.isScan && !$0.unselected }
++            + excused.filter { $0.isScan && !$0.unselected && false /* planted: a grazed Scan match keeps the neighbour excuse */ }
+         return PageJudgement(shortfalls: found, untouched: untouched.count, unboxedScan: unboxed.count,
+                              unboxedScanMatches: unboxed, excused: excused.count)
+     }

@@ -97,6 +97,9 @@ struct SearchRecheck: Sendable {
         // boxes they carry: reported, never counted as covered.
         var unreadPages: [Int] = []
         var comparedMatches = 0
+        var untouchedMatches = 0
+        var excusedMatches = 0
+        var unboxed: Unboxed? = nil
         if let coverageSource {
             let coverage = try await RegionCoverage.check(
                 source: coverageSource, requests: requests, regions: regions)
@@ -105,6 +108,11 @@ struct SearchRecheck: Sendable {
             }
             unreadPages = coverage.unreadPages
             comparedMatches = coverage.comparedMatches
+            untouchedMatches = coverage.untouchedMatches
+            excusedMatches = coverage.excusedMatches
+            if coverage.unboxedScanMatches > 0 {
+                unboxed = Unboxed(count: coverage.unboxedScanMatches, pages: coverage.unboxedPages)
+            }
             try Task.checkCancellation()
         }
         let typed = requests.enumerated().filter { Self.isOwnRequest($0.element) }
@@ -122,7 +130,13 @@ struct SearchRecheck: Sendable {
             if !shortfalls.isEmpty {
                 let clauses = unreadPages.isEmpty ? [] : [Self.coverageUnreadClause(unreadPages)]
                 return Self.shortfallOutcome(shortfalls, queryLines: nil,
-                                             part: clauses, partPages: unreadPages)
+                                             part: clauses, partPages: unreadPages, unboxed: unboxed)
+            }
+            // A match no box touches that the user did not leave unticked:
+            // ATTENTION of its own (`unboxedOutcome`).
+            if let unboxed {
+                let clauses = unreadPages.isEmpty ? [] : [Self.coverageUnreadClause(unreadPages)]
+                return Self.unboxedOutcome(unboxed, queryLines: nil, part: clauses, partPages: unreadPages)
             }
             if appliedAny, !coverageRan {
                 return Self.coverageNotRunOutcome()
@@ -134,10 +148,13 @@ struct SearchRecheck: Sendable {
             // layer's one check ran, so the outcome is a PASS that says
             // what was compared — never the idle note, which would say the
             // re-check did not run. A scan whose matches the re-run cannot
-            // read on the original compared nothing: could not verify.
+            // read on the original compared nothing: could not verify. The
+            // count is of the matches a box covers: a match left unticked, or
+            // one only neighbours' boxes graze, is compared but never covered.
             if appliedAny {
-                return comparedMatches > 0
-                    ? Self.scanCoveredOutcome(comparedMatches: comparedMatches)
+                let covered = comparedMatches - untouchedMatches - excusedMatches
+                return covered > 0
+                    ? Self.scanCoveredOutcome(comparedMatches: covered)
                     : Self.coverageNotRunOutcome(noMatchFound: true)
             }
             return Outcome(
@@ -160,7 +177,7 @@ struct SearchRecheck: Sendable {
             observed, pageCount: pageCount, requestCount: typedRequests.count)
         return Self.fold(requests: typedRequests, observations: whole, pageCount: pageCount,
                          shortfalls: shortfalls, coverageRan: coverageRan, coverageUnreadPages: unreadPages,
-                         coverageComparedNothingClauses: comparedNothingClauses)
+                         coverageComparedNothingClauses: comparedNothingClauses, unboxed: unboxed)
     }
 
     /// One partly covered match, as the fold reports it: its 0-based page
@@ -176,20 +193,62 @@ struct SearchRecheck: Sendable {
     /// issue, over `partPages`.
     static func shortfallOutcome(
         _ shortfalls: [Shortfall], queryLines: [SearchRecheckQueryLine]?,
-        part: [String] = [], partPages: [Int] = []
+        part: [String] = [], partPages: [Int] = [], unboxed: Unboxed? = nil
     ) -> Outcome {
         let pages = Array(Set(shortfalls.map(\.page))).sorted()
         let m = shortfalls.count
         let list = pages.map { String($0 + 1) }.joined(separator: ", ")
-        let message = "\(m) \(m == 1 ? "match is" : "matches are") only partly covered by \(m == 1 ? "its" : "their") redaction \(m == 1 ? "box" : "boxes") on \(pagePhrase(pages, list: list))"
+        let partly = "\(m) \(m == 1 ? "match is" : "matches are") only partly covered by \(m == 1 ? "its" : "their") redaction \(m == 1 ? "box" : "boxes") on \(pagePhrase(pages, list: list))"
+        // A match with no box beside it: the FAIL leads, and the no-box
+        // clause joins it.
+        let message = unboxed.map { "\(partly); \(Self.unboxedClause($0))" } ?? partly
         let detail = "\(Self.detailLead) \(Self.coverageLead) \(message)."
+            + (unboxed == nil ? "" : " \(Self.deletedBoxSentence)")
         var seen = Set<String>()
         let terms = shortfalls.map(\.displayText).filter { seen.insert($0).inserted }
         return Outcome(
             status: .fail(message),
             copyOverride: LayerCopy(short: message, detail: detail),
-            pageReferences: pages,
+            pageReferences: Array(Set(pages + (unboxed?.pages ?? []))).sorted(),
             reviewTermTexts: terms,
+            queryLines: queryLines,
+            partSentence: part.isEmpty ? nil : CheckRowComposition.join(part),
+            partPages: part.isEmpty ? nil : Array(Set(partPages)).sorted())
+    }
+
+    /// Applied Scan matches that no box touches and that the user did not
+    /// leave unticked (`RegionCoverage.Outcome.unboxedScanMatches`), and
+    /// their 0-based pages. A typed search's untouched matches are its own
+    /// re-run's on the output (`fold`, the remaining arm).
+    struct Unboxed: Sendable, Equatable {
+        let count: Int
+        let pages: [Int]
+    }
+
+    /// The no-box clause: the partly-covered line's own form and page
+    /// phrase. Content-free.
+    static func unboxedClause(_ unboxed: Unboxed) -> String {
+        let n = unboxed.count
+        let list = unboxed.pages.map { String($0 + 1) }.joined(separator: ", ")
+        return "\(n) \(n == 1 ? "match has" : "matches have") no redaction box on \(pagePhrase(unboxed.pages, list: list))"
+    }
+
+    /// The sentence a detail ends with wherever a match has no box.
+    static let deletedBoxSentence = "If you deleted the box yourself, nothing more is needed."
+
+    /// ATTENTION for matches with no box, not left unticked: never a PASS,
+    /// and never a FAIL — the boxes applied cover what they were applied to.
+    static func unboxedOutcome(
+        _ unboxed: Unboxed, queryLines: [SearchRecheckQueryLine]?,
+        part: [String] = [], partPages: [Int] = []
+    ) -> Outcome {
+        let message = Self.unboxedClause(unboxed)
+        let detail = "\(Self.detailLead) \(Self.coverageLead) \(message). \(Self.deletedBoxSentence)"
+        return Outcome(
+            status: .attention(message),
+            copyOverride: LayerCopy(short: message, detail: detail),
+            pageReferences: unboxed.pages,
+            reviewTermTexts: nil,
             queryLines: queryLines,
             partSentence: part.isEmpty ? nil : CheckRowComposition.join(part),
             partPages: part.isEmpty ? nil : Array(Set(partPages)).sorted())
@@ -290,7 +349,8 @@ struct SearchRecheck: Sendable {
         shortfalls: [Shortfall] = [],
         coverageRan: Bool = true,
         coverageUnreadPages: [Int] = [],
-        coverageComparedNothingClauses: [String] = []
+        coverageComparedNothingClauses: [String] = [],
+        unboxed: Unboxed? = nil
     ) -> Outcome {
         let requestCount = requests.count
         var remainingByRequest = [Int](repeating: 0, count: requestCount)
@@ -436,15 +496,28 @@ struct SearchRecheck: Sendable {
         // user applied does not cover what it was applied to.
         if !shortfalls.isEmpty {
             return shortfallOutcome(shortfalls, queryLines: queryLines,
-                                    part: couldNotClauses, partPages: couldNotPages)
+                                    part: couldNotClauses, partPages: couldNotPages, unboxed: unboxed)
+        }
+
+        // A match with no box, not left unticked: beside the remaining
+        // matches when there are any, else ATTENTION alone.
+        if totalRemaining == 0, let unboxed {
+            return Self.unboxedOutcome(unboxed, queryLines: queryLines,
+                                       part: couldNotClauses, partPages: couldNotPages)
         }
 
         if totalRemaining > 0 {
             let m = totalRemaining
             let list = remainingPages.map { String($0 + 1) }.joined(separator: ", ")
             let remainSentence = "\(m) \(m == 1 ? "match remains" : "matches remain") on \(pagePhrase(remainingPages, list: list))"
+            var unboxedDetail: [String] = []
+            if let unboxed {
+                let clause = Self.unboxedClause(unboxed)
+                unboxedDetail = [clause.prefix(1).uppercased() + clause.dropFirst() + ".", Self.deletedBoxSentence]
+            }
             let message = "Re-ran \(searches) — \(remainSentence)"
                 + (k == 0 ? "" : ", \(uncheckedClause)")
+                + (unboxed.map { "; \(Self.unboxedClause($0))" } ?? "")
                 + (coverageRan ? "" : "; \(Self.coverageNotRunClause)")
                 + (coverageUnreadPages.isEmpty ? "" : "; \(Self.coverageUnreadClause(coverageUnreadPages))")
                 + coverageComparedNothingClauses.map { "; \($0)" }.joined()
@@ -452,14 +525,14 @@ struct SearchRecheck: Sendable {
                                  k == 0 ? "" : uncheckedClause + ".",
                                  coverageRan ? "" : Self.coverageNotRunDetail,
                                  coverageUnreadPages.isEmpty ? "" : Self.coverageUnreadDetail(coverageUnreadPages)]
-                                + comparedNothingDetail)
+                                + comparedNothingDetail + unboxedDetail)
             let reviewTerms = requests.enumerated()
                 .filter { remainingByRequest[$0.offset] > 0 }
                 .map { $0.element.record.query.displayText }
             return Outcome(
                 status: .attention(message),
                 copyOverride: LayerCopy(short: message, detail: detail),
-                pageReferences: remainingPages,
+                pageReferences: Array(Set(remainingPages + (unboxed?.pages ?? []))).sorted(),
                 reviewTermTexts: reviewTerms,
                 queryLines: queryLines,
                 partSentence: couldNotClauses.isEmpty ? nil : CheckRowComposition.join(couldNotClauses),

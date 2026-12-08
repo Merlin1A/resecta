@@ -5,11 +5,11 @@ Must go red: RedactionEngineTests/RegionCoverageCapAndCategoryTests capCountsMat
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 9a331057..3168eeb3 100644
+index 8bc63ce49..aa2f43d24 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -297,7 +297,7 @@ struct RegionCoverage: Sendable {
-             var read: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
+@@ -373,7 +373,7 @@ struct RegionCoverage: Sendable {
+             var skippedRead: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
              for await result in stream {
                  try Task.checkCancellation()
 -                yielded.insert(DocumentSearcher.occurrenceKey(result))
