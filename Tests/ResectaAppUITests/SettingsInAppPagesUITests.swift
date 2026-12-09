@@ -38,9 +38,10 @@ nonisolated final class SettingsInAppPagesUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), "The Redaction Boxes switch is missing from Settings.")
         XCTAssertEqual(toggle.label, "Cover Other Words, Beta")
         // The test tree lists the texts drawn inside a switch under it, so the
-        // tag may be found there, and must be found nowhere else.
+        // tag is found there, once, and must be found nowhere else.
         let everywhere = app.staticTexts.matching(NSPredicate(format: "label == %@", "Beta")).count
         let inTheSwitch = toggle.staticTexts.matching(NSPredicate(format: "label == %@", "Beta")).count
+        XCTAssertEqual(inTheSwitch, 1, "The tag is not drawn once inside the switch in Settings.")
         XCTAssertEqual(everywhere, inTheSwitch, "The tag is an element of its own in Settings.")
     }
 

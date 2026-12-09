@@ -1,0 +1,22 @@
+Property: The tag is drawn once inside the switch, in Settings and on the first-run page, while VoiceOver reads the switch as its name and its tag.
+Area: the Beta tag (drawn, not only spoken)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/FirstRunNoticeUITests/testTheSwitchReadsAsItsNameAndItsTag -only-testing:ResectaAppUITests/SettingsInAppPagesUITests/testCoverOtherWordsReadsAsItsNameAndItsTag
+Must go red: ResectaAppUITests/FirstRunNoticeUITests testTheSwitchReadsAsItsNameAndItsTag; ResectaAppUITests/SettingsInAppPagesUITests testCoverOtherWordsReadsAsItsNameAndItsTag
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/BetaTaggedName.swift b/Sources/ResectaApp/Views/BetaTaggedName.swift
+index 7054a48d7..2782ff60a 100644
+--- a/Sources/ResectaApp/Views/BetaTaggedName.swift
++++ b/Sources/ResectaApp/Views/BetaTaggedName.swift
+@@ -15,11 +15,9 @@ struct BetaTaggedName: View {
+             HStack(alignment: .firstTextBaseline, spacing: ResectaTokens.Spacing.sm) {
+                 Text(name)
+                     .fixedSize(horizontal: true, vertical: false)
+-                BetaTag(word: tag)
+             }
+             VStack(alignment: .leading, spacing: ResectaTokens.Spacing.xs) {
+                 Text(name)
+-                BetaTag(word: tag)
+             }
+         }
+     }

@@ -16,6 +16,7 @@ struct BoxWidthNoticeViewTests {
 
     static let viewPath = "Sources/ResectaApp/Views/BoxWidthNoticeView.swift"
     static let gatePath = "Sources/ResectaApp/Views/EULAGateView.swift"
+    static let tagPath = "Sources/ResectaApp/Views/BetaTaggedName.swift"
 
     /// A neutral filler of the given length.
     static func filler(length: Int) -> String {
@@ -195,6 +196,14 @@ struct BoxWidthNoticeViewTests {
         for word in ["lineLimit", "minimumScaleFactor", "truncationMode", ".disabled(", "allowsHitTesting(false)",
                      "AccessibilityNotification", "UIAccessibility.post"] {
             #expect(!source.contains(word), "the view holds \(word)")
+        }
+    }
+
+    @Test("The switch's name and its tag are never shrunk or cut")
+    func tagNeverCut() throws {
+        let source = Self.codeLines(try loadRepoFile(Self.tagPath)).joined(separator: "\n")
+        for word in ["lineLimit", "minimumScaleFactor", "truncationMode"] {
+            #expect(!source.contains(word), "the tagged name holds \(word)")
         }
     }
 
