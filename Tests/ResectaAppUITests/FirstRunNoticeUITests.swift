@@ -81,6 +81,14 @@ nonisolated final class FirstRunNoticeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["boxWidthNoticeOffNote"].waitForExistence(timeout: 5), "The off note did not come back.")
     }
 
+    /// VoiceOver meets the switch as one element, read as its name and then its tag; the tag is no stop of its own.
+    func testTheSwitchReadsAsItsNameAndItsTag() {
+        launch(["--uitesting", "--resetNotice"])
+        XCTAssertTrue(theSwitch.waitForExistence(timeout: 30))
+        XCTAssertEqual(theSwitch.label, "Cover Other Words, Beta")
+        XCTAssertFalse(app.staticTexts["Beta"].exists, "The tag is an element of its own on the first-run page.")
+    }
+
     func testContinueOpensHome_andLeavesTheSwitchAsItWas() {
         launch(["--uitesting", "--resetNotice"])
         XCTAssertTrue(continueButton.waitForExistence(timeout: 30))

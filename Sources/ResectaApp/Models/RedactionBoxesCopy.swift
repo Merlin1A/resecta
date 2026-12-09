@@ -9,6 +9,13 @@ enum RedactionBoxesCopy {
     /// The switch's name. The sentences below and the measured sentence use it.
     static let switchName = "Cover Other Words"
 
+    /// The tag drawn beside the switch's name wherever the switch is
+    /// offered. It is never part of the name, which sentences use.
+    static let betaTag = "Beta"
+
+    /// What VoiceOver reads for the switch: its name, then the tag.
+    static let switchSpokenName = "\(switchName), \(betaTag)"
+
     static let switchHint = "Where it can, runs boxes out along their lines, stopping short of words in another column, cell, or field. Can cover the other words there."
 
     /// The footer's first paragraph: what a box's width can show.

@@ -17,6 +17,10 @@ struct BoxWidthNoticeView: View {
         let firstParagraph: String
         let secondParagraph: String
         let switchName: String
+        /// The tag drawn beside the switch's name.
+        let switchTag: String
+        /// What VoiceOver reads for the switch: its name and its tag.
+        let switchSpokenName: String
         /// The switch's spoken hint; nil leaves the switch without one.
         let switchHint: String?
         let offNote: String
@@ -189,7 +193,10 @@ struct BoxWidthNoticeColumn: View {
     private var rowGround: some ShapeStyle { Color(.secondarySystemGroupedBackground) }
 
     private var boxSwitch: some View {
-        Toggle(copy.switchName, isOn: $boxesAcrossColumn)
+        Toggle(isOn: $boxesAcrossColumn) {
+            BetaTaggedName(name: copy.switchName, tag: copy.switchTag)
+        }
+            .accessibilityLabel(copy.switchSpokenName)
             .accessibilityHint(copy.switchHint ?? String())
             .padding(.horizontal, ResectaTokens.Spacing.md)
             .frame(minHeight: BoxWidthNoticeView.rowMinHeight)

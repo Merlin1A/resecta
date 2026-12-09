@@ -184,10 +184,13 @@ struct SettingsView: View {
 
     private var redactionBoxesSection: some View {
         Section {
-            Toggle(RedactionBoxesCopy.switchName, isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { settingsState.boxesAcrossColumn },
                 set: { settingsState.boxesAcrossColumn = $0 }
-            ))
+            )) {
+                BetaTaggedName(name: RedactionBoxesCopy.switchName, tag: RedactionBoxesCopy.betaTag)
+            }
+            .accessibilityLabel(RedactionBoxesCopy.switchSpokenName)
             .accessibilityHint(RedactionBoxesCopy.switchHint)
             .accessibilityIdentifier("settingsBoxesAcrossColumnToggle")
 

@@ -77,11 +77,13 @@ struct FirstLaunchFlowTests {
 
     // MARK: - The page's words
 
-    @Test("The first-run page's paragraphs, switch name and hint are the Settings section's own")
+    @Test("The first-run page's paragraphs, switch name, tag, spoken name and hint are the Settings section's own")
     func noticeWordsAreSettings() {
         let page = FirstRunNoticeCopy.page()
         #expect(page.firstParagraph + "\n\n" + page.secondParagraph == RedactionBoxesCopy.footer())
         #expect(page.switchName == RedactionBoxesCopy.switchName)
+        #expect(page.switchTag == RedactionBoxesCopy.betaTag)
+        #expect(page.switchSpokenName == RedactionBoxesCopy.switchSpokenName)
         #expect(page.switchHint == RedactionBoxesCopy.switchHint)
     }
 

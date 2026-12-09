@@ -28,6 +28,8 @@ struct BoxWidthNoticeViewTests {
             firstParagraph: RedactionBoxesCopy.widthParagraph,
             secondParagraph: RedactionBoxesCopy.switchParagraph(measured: measured),
             switchName: RedactionBoxesCopy.switchName,
+            switchTag: RedactionBoxesCopy.betaTag,
+            switchSpokenName: RedactionBoxesCopy.switchSpokenName,
             switchHint: nil,
             offNote: filler(length: 71),
             fullPageRow: "What Boxes Can Show",

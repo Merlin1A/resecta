@@ -2,7 +2,8 @@ import XCTest
 
 /// Settings opens its two in-app pages, each in a sheet from its own row:
 /// What Boxes Can Show from the Redaction Boxes section, Acknowledgements
-/// from the Privacy section. Both read from the app bundle.
+/// from the Privacy section. Both read from the app bundle. The section's
+/// switch reads to VoiceOver as its name and then its tag.
 // nonisolated: XCUITest driving a separate process, no @MainActor app state.
 nonisolated final class SettingsInAppPagesUITests: XCTestCase {
 
@@ -30,6 +31,13 @@ nonisolated final class SettingsInAppPagesUITests: XCTestCase {
         XCTAssertEqual(row.label, "What Boxes Can Show")
         row.tap()
         assertPageOpen(title: "What Boxes Can Show", showing: "What a box can still show")
+    }
+
+    func testCoverOtherWordsReadsAsItsNameAndItsTag() {
+        let toggle = app.switches["settingsBoxesAcrossColumnToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "The Redaction Boxes switch is missing from Settings.")
+        XCTAssertEqual(toggle.label, "Cover Other Words, Beta")
+        XCTAssertFalse(app.staticTexts["Beta"].exists, "The tag is an element of its own in Settings.")
     }
 
     func testAcknowledgementsOpenFromPrivacy() {
