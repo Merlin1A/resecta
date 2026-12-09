@@ -136,7 +136,7 @@ Details a reviewer should know exist:
 **The honest limits:** OCR-based checking is bounded by OCR itself — recall on
 degraded scans is materially lower than on digital text, which is one reason
 the product treats verification as a check on your review, not a substitute
-for it (`THREAT-MODEL.md`, its opening paragraph and §6). The search re-check
+for it (`THREAT-MODEL.md`, parts 1 and 7). The search re-check
 and the detection sweep on image-only output are OCR-bounded the same way and
 say so in their rows. The five text-layer checks
 in Searchable mode inspect the text layer the app itself rebuilt; they are
@@ -388,7 +388,7 @@ assets. The contract between the two repos is enforced, not eyeballed:
   listed. On any verification failure, a one-time notice and a banner in the
   Scan interface say detection is degraded when a scan starts; a
   verification pass that runs without a scan shows no banner
-  (`THREAT-MODEL.md` §4).
+  (`THREAT-MODEL.md`, part 10).
 - What that verdict governs, precisely: one memoized verdict
   (`Detection/Gazetteer/GazetteerTrust.swift`, computed once per process) is
   consulted by both loading paths — the diagnostics loader and the public
@@ -428,9 +428,9 @@ assets. The contract between the two repos is enforced, not eyeballed:
   the engine, and checks the signed manifest's asset list against the
   shipped tree.
 
-The trust boundary this section implements — what the signature shows and
-what it does not — is stated for readers in [`THREAT-MODEL.md`](./THREAT-MODEL.md)
-§4, and the key's custody in the pipeline's `KEY-MANAGEMENT.md`.
+What this section implements — what the signature shows and
+what it does not — is stated for readers in [`THREAT-MODEL.md`](./THREAT-MODEL.md),
+part 10, and the key's custody in the pipeline's `KEY-MANAGEMENT.md`.
 
 ## 9. The engine's public surface is the document-runner API
 

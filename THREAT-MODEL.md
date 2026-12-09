@@ -1,98 +1,329 @@
 # Threat model
 
-This document states what Resecta is built to protect, whom it is built to protect it from, where its trust boundaries lie, and what it does not claim to handle. It is the model the project's own security work is measured against, and it is published so that anyone can hold the code to it. It describes design intent and mechanisms. It is not a promise of any outcome: no tool can confirm that a redaction is complete, and the verification pass is a check, not a substitute for your own review.
+What a file redacted with Resecta can still give away, what Resecta does about each way, and what stays yours to do. Nothing in it is a promise of an outcome: no tool can confirm that a redaction is complete.
 
-Companion documents: [`SECURITY.md`](./SECURITY.md) (how to report a vulnerability, scope, safe harbor), [`PRIVACY.md`](./PRIVACY.md) (what the app stores and what it does not), [`ENGINEERING.md`](./ENGINEERING.md) (how each load-bearing claim is checked in this repository), [`RELEASES/`](./RELEASES/) (the release identity records, such as `RELEASES/1.3.1-identity.md`: what the archived build of a release is, field by field), and the data pipeline's [`KEY-MANAGEMENT.md`](https://github.com/Merlin1A/resecta-datapipeline/blob/main/KEY-MANAGEMENT.md) (what the detection-data signature shows and what it does not, and the key's custody).
+It describes **Resecta 1.4.0**, which is not yet released. The version in the App Store today is 1.3.1, which this document does not describe: 1.3.1 also offers Searchable Redaction, an export with words to select and search, which can keep a word you covered. 1.4.0 has no such export. For 1.3.1, read [its own threat model](https://github.com/Merlin1A/resecta/blob/v1.3.1/THREAT-MODEL.md).
 
-## 1. The promise, and why the promise is the threat
+<a name="1-the-promise-and-why-the-promise-is-the-threat"></a>
 
-Resecta is a free, offline, open-source iPhone app that redacts PDFs. A redaction that a person trusts but that only appears to redact is worse than no redaction: it turns caution into false safety, and the document is shared anyway. The properties that carry the most weight are therefore not confidentiality in transit or account security but two others: the irreversibility of the file the app produces, and the honesty of what the app tells you about it.
+## 1. In one screen
 
-The security policy scopes four properties the app is designed to provide: redaction integrity, verification integrity, metadata handling, and on-device-only operation. Hostile input is a non-goal only in the narrow sense that the app does not sandbox Apple's PDF and image frameworks; it is still reviewed, because a crafted document that produced a silently under-redacted export would breach the core promise through a side door.
+Resecta is a free iPhone app that works without a connection. You cover parts of a PDF or photo with boxes, and it makes a new file to share: the exported file.
 
-## 2. Assets — what must not leak
+**What it does.** The exported file holds one picture of each page, with each box painted solid into it: inside the paint there is only paint. Nothing else of the original is copied in but page sizes. What is printed outside the paint stays, however small. Form values, comments, stamps and shapes added over a page are left out, so text that one of them hid shows again. Ink that reaches past the paint stays; on a photo or scan, so can traces of covered ink beside it.
 
-- **A1 — Redacted content in the exported file.** The text or image regions you marked for removal, in the redacted PDF the app hands to the share sheet. A leak here is the whole point failing.
-- **A2 — Original document content on the device.** The imported source and anything derived from it, after you believe the session is over or the document is gone.
-- **A3 — Sensitive literals you typed.** Custom Terms, saved searches and saved patterns, which may themselves be your own identifiers.
-- **A4 — The truth of the app's public claims.** A statement about the app that turns out to be false is itself a harm to the person who relied on it.
+**What a box still shows.** Where it is, and its size, which follows the covered text. That can be enough to tell which name it was; boxes of one size read as one name.
 
-## 3. Adversaries — who gets what, and when
+**What it checks.** While the setting Verify Before Export is on, as it is unless you turn it off, the app tests each exported file: that each box is painted, and, by searching the file and reading its pictures for text, that text it knows you boxed does not turn up. Checks Passed means only that no check that ran found a fault; a check with nothing to look for counts as passed. It does not mean the file is safe to share.
 
-Resecta is offline and single-user, so the remote attacker of most threat models has little to reach. The adversaries the design is measured against:
+**What it does not judge.** Whether you boxed everything you meant to, or each box sits on its ink. What the rest of the page gives away: taking the names out does not make the people in a document unidentifiable. Scan, the app's own search for names and numbers, misses some.
 
-- **The recipient of the shared document.** Receives exactly the exported file (A1), has unlimited time offline and every PDF and forensics tool. This is the primary adversary. Content this recipient can recover from a file the app presented as redacted is the most serious failure the project recognizes.
-- **The recipient who measures a box.** The same recipient, reading what the boxes themselves show: a box removes the text under it, but its width can still show how long that text was. That can be enough to tell which name or month it was, or how many digits an amount has.
-- **Anyone with the locked device, its backup, or what it left behind.** A lost, stolen or serviced phone while locked, a device backup, a forensic extraction, or another app reading a shared location. Gets whatever residue the app left behind (A2, A3). Access to an unlocked device is out of scope, as the security policy states: at that point the attacker already has whatever you were redacting.
-- **A malicious document author.** Crafts the PDF you import. The aims, in rising order of seriousness: crash the app, exhaust it, or cause it to export something under-redacted while you believe it redacted.
-- **The reader who trusts the claims.** Not an attacker: a person who relied on a public claim (A4) that was false. This is why claim accuracy is treated as a security property and linted like one.
+**Before you share, at least:**
 
-## 4. Trust boundaries
+1. In Resecta, before you redact, search for every form of each name and number: a surname alone, initials, another format. The exported file holds pictures, not text, so an empty search of it shows nothing.
+2. Read what is left as a stranger would: do the words round a box give it away?
+3. Take your last look at the exported file (Preview Redacted Document): the editor shows the original.
 
-- **Import.** Untrusted bytes arrive as a PDF or an image (JPEG, PNG or HEIC) from Files, as photos from the system Photos picker, or dropped onto an open document, and are parsed by Apple's PDFKit, Core Graphics and Image I/O; text recognition runs through Apple's Vision framework. At the boundary, in the order the checks run:
-  - a file over 50 MB is refused by its size on disk, before its bytes are read;
-  - a dropped payload whose leading bytes carry an image signature other than JPEG, PNG or HEIC is declined;
-  - the file is routed by its leading bytes (the type its extension declares is recorded, not trusted): an image signature other than JPEG, PNG or HEIC is refused before any decode, and anything else is validated by parsing its content; a dropped payload that does not parse as a PDF is refused here, the same way as a file opened from Files;
-  - an image is decoded only when Image I/O reports one of the accepted types, as a single still image (for HEIC, its primary image) from a complete file; an animated or incomplete image is refused, and so is one that declares more than 100 million pixels or a side under 42 pixels, before it is decoded; a larger image is downsampled at decode to at most 25 million pixels and 8,000 pixels on its long side; the decoded image is redrawn from its pixels into a new page at 300 pixels per inch, so embedded metadata, thumbnails, auxiliary images and a Live Photo's video are not carried into the document;
-  - a PDF that needs a password to open is opened only with the password you enter, and is refused if, once unlocked, it cannot be read in full; a PDF protected only by an owner password opens without a prompt and the app says so; the redacted copy is not password-protected;
-  - a PDF of more than 500 pages, or with a page more than 5,000 points on a side, is refused;
-  - a PDF with a page whose dictionary cannot be read, with a side under 10 points, with a page-scale entry (`/UserUnit`) other than the default, or with a rotation that is not a right angle or that PDFKit and Core Graphics read differently, is refused;
-  - a PDF that carries JavaScript or a launch action at the top of its catalog, in the catalog's name tree, in the open action, in the catalog's additional actions, in a page's additional actions, in an annotation's action, in a non-widget annotation's additional actions, in a form field's additional actions (off a widget), or as the script of a rendition action is refused; a PDF with XFA form data or embedded files imports with a notice that form data and attachments are not carried into the redacted copy; other carriers and other action types are not refused at import, and the rebuilt output carries none of them.
+## How to read the rest
 
-  The redaction pass checks the same page geometry again before rendering each page. Images inside a PDF reach the exported file only as redrawn page pixels. The parsers themselves are Apple's, run inside the app's process, and are not sandboxed by the app.
-- **Export.** The redacted output goes to the system share sheet. Once handed off, iOS may copy it into another app's or extension's container outside Resecta's control. The app's duty ends at producing a clean file and reporting honestly on it.
-  - Verification is advisory: a failed or attention-level check, a check that reports something it could not verify, any skipped check, or a verification that did not run routes sharing through an explicit confirmation that lists a line for each check that reported, could not verify or was skipped — its name, the outcome and the pages, never the check's own message or any matched text — or says that verification did not run; routine notes, and what the detection sweep reports as remaining outside the categories of every applied scan, appear on the results screen without one; an item remaining in a category an applied scan covered is reported as needing review and routes sharing through the confirmation.
-  - Annotations in the source that cover text no box covers — a black box, a stamp, an unapplied redaction mark — also route sharing through a confirmation that names their pages, on every verdict, PASS included, because an annotation is not part of the page image and the text under it is visible in the exported file.
-  - Sharing is never blocked. A completed share leaves the confirmation spent for that report; backing out of the share sheet re-arms it.
-  - The verification pass ends with a re-run, on the output, of each search you applied (an applied scan is re-checked by the sweep, under the same category limits) and a sweep of the app's detectors over it; the sweep reads the structured categories, and names and addresses are not swept.
-- **Detection data.** The gazetteers and Bloom filters, pattern tables, and classifier assets (scorer weights, calibration, thresholds and document-type keywords) the detector uses are built in a separate open-source pipeline and shipped inside the app as bundled assets.
-  - Once per process, the first time the detectors are needed — when the search sheet opens, a scan starts or a verification pass runs, never at launch — the app verifies an Ed25519 signature over the asset manifest, then checks each listed file's size and SHA-256 digest against its manifest entry. The public key ships inside the app bundle, and a test pins its fingerprint.
-  - Stated plainly: this shows that the bytes the detector reads are the bytes the maintainer's signing run listed, not that the installed app is untampered. Tamper detection of the installed app is the app-bundle code signature, which seals these same files and the public key with them.
-  - On a failed signature, or a digest failure on any file the signature-gated loaders read, the five gated loaders — the name Bloom filters, the driver's-license and passport pattern tables, the context keywords and the negative-context list — are withheld; when a scan starts, a one-time notice and a banner in the Scan interface say detection is degraded, and a verification pass that runs without a scan uses the same withheld loaders and shows no banner. The pattern detectors keep running and manual redaction stays available.
-  - Two reference tables (the address-components gazetteer and the ZIP-to-state table), the classifier assets and the audit rule catalog load outside that verdict by design, and the institution gazetteer sits outside it too but is read only through the withheld negative-context gazetteer; a digest failure on one of them is recorded in the load diagnostics and raises the same banner, and the asset stays in use unless its own loader rejects it, when that loader's fallback (a built-in default, or no table) applies.
-  - How the signing key is held, backed up and rotated is described in the data pipeline's `KEY-MANAGEMENT.md`.
-- **Persistence.** Custom Terms, saved searches and saved patterns are kept in the app's own files on the device, under the complete file-protection class, and are marked with the flag that asks iOS to leave them out of device backups. Your remaining preferences (your settings, the app version that last asked for an App Store rating, the last search filter you used, and your acceptance of the in-app agreement) live in the system preference store, which participates in device backups; none of them holds document content or text you typed. The imported document is held in memory; the redacted output is written into a hardened per-session workspace as the pass runs and moved into place in a single step once it is complete; a change to your boxes deletes the previous output file at once (a delete that fails leaves the file in the session's workspace, which is removed when the session closes, or by the sweep after an interruption); and that workspace is removed when the session closes, with a sweep at launch and on each return to the foreground that removes anything an interrupted session left behind once it is more than an hour old.
-- **Build and distribution.** The App Store binary is built and signed through Apple's toolchain, and there is no reproducible build of it. What you can verify is the source, the tests, and a build you make from that source yourself. The app repository holds no Actions secret, so no workflow can sign a build of the app or upload one: builds are archived on the maintainer's machine and uploaded from there, and the detection-data signing key never enters a repository (the data pipeline's key-management document describes its custody).
+Below, a statement about the app opens with its kind, in bold. S1 to S5 are part 3's five statements.
 
-## 5. Out of scope
+- **By construction:** it follows from how the file is made, on every route the app can take, unless the app or Apple's software under it has a fault.
+- **Checked on each file:** the app tests it on each file it makes. The statement says when, what the check reads and what a pass does not mean.
+- **Tested before release:** established before a release on documents made for testing, never on your file.
+- **Reduced:** made harder, not closed. The measure is named, and what remains is said.
+- **Open:** known and not closed.
+- **Accepted:** known, with a recorded decision not to change it.
+- **No tool can close:** true of every tool that keeps the rest of the page.
+- **Not examined:** the project has not looked, and claims nothing.
 
-These are accepted platform realities, recorded so that no one mistakes a mitigation for a promise:
+<a name="2-assets--what-must-not-leak"></a>
+<a name="3-adversaries--who-gets-what-and-when"></a>
 
-- **A compromised or jailbroken device.** If the device is compromised, the attacker already has whatever you are redacting.
-- **Operating-system memory handling.** Paging or swapping of process memory is the OS's business; the rasterizer's working bitmap buffers are zeroed after each page as a best-effort measure.
-- **The App Switcher snapshot store.** The overlay the app draws over itself when it leaves the foreground reduces what those snapshots can contain; a shield also covers the document during screen recording or mirroring.
-- **A one-shot screenshot** taken with the side button while the document is on screen.
-- **Network adversaries.** The app contains no network client code and makes no network requests of its own; system components it hands off to — the in-app browser sheet, Mail, the App Store app (the Rate row in Settings opens the app's App Store page) and the App Store review prompt — make their own. iOS also fetches the name-recognition model the name tagger uses on its own, without a request from the app, and may download a photo or a file stored only in iCloud before handing it to the app. `ENGINEERING.md` describes a one-minute check of the source for network client code.
-- **Human review of the output.** You are responsible for looking at the redacted document before sharing it.
-- **Third-party services and dependencies** outside this repository; the app has no third-party dependencies (its only package is its own engine; a contribution rule keeps it that way).
+## 2. Whose harm this document counts, and who reads the file
 
-## 6. Accepted risks
+In this order:
 
-Each of the following is true of the current design and is accepted rather than fixed:
+1. **The people in the document.** What is under the boxes is mostly about other people. They chose nothing, see no warning, and carry the harm.
+2. **You,** who answer for the file. Sometimes also its subject, or a sender who must not be known.
+3. **The person who receives the file in good faith,** owed a file in which every removal shows, and nothing else is missing unmarked.
+4. **A person wrongly named** by a confident guess at what a box covers.
 
-1. Apple's PDF, image and text-recognition frameworks parse untrusted input inside the app's process; a flaw in them is outside what this app can fix.
-2. The bundled public key shows that the detection data is what the key holder signed, not that the installed app is untouched; that rests on the app-bundle code signature.
-3. Once a file is handed to the share sheet, copies can exist outside the app's control.
-4. Verification helps you check redaction completeness; it can report an issue and ask for confirmation, but it cannot prove the absence of a leak, and a reported issue does not block sharing. It re-runs each applied search and scan on the original page and reports a redaction box that leaves part of its match uncovered, and it reads the rendered page for the start or the end of a redacted term beside a box; a box no search or scan produced is outside the first check, and a glyph OCR cannot read is outside the second. The first check re-runs the same search engine that placed the boxes, so an error in that engine's own placement is outside it; and when the original pages cannot be read for it — the copy of a password-protected document that stays locked — it reports that it did not run rather than passing.
-5. Two reference tables, the classifier assets and the audit rule catalog load outside the signed verdict by design (the institution gazetteer sits outside it too, read only through the withheld negative-context gazetteer); a digest failure on one of them raises the banner, and the asset stays in use unless its own loader rejects it.
-6. Preferences other than Custom Terms and the saved libraries live in the system preference store and are included in device backups.
-7. Memory zeroing and the snapshot overlay are best-effort mitigations against exposure the operating system controls.
-8. No reproducible build of the App Store binary exists; what can be verified is the source and a build you make from it.
-9. In Searchable Redaction, text you did not redact is rebuilt in the layer, which can differ from the page (`KNOWN_ISSUES.md` KI-27 and KI-29).
-   - A page whose unmarked text shows no ink on the rendered page (white on white, invisible, or beneath an opaque box drawn into the page as vector content) is exported as an image only, and so is a page that names optional content in a document that can hide a layer. The results screen gives the reason as hidden text in the first case and as a failed extraction in the second.
-   - A page names optional content through its own resource dictionary or one it inherits from the page tree (a `/Properties` entry, the way page content names a group), or through a form object, a Type 3 font, a tiling pattern or a soft mask reachable from it that carries or names it; an optional-content entry that is not of its declared shape is read as naming one.
-   - The app treats a document as one that can hide a layer when it has any of three things: a default configuration that turns a group off, by an `/OFF` list or by a base state of off with a group its `/ON` list does not name; a usage-application entry, by which a viewer turns groups off on its own; or a membership dictionary named anywhere a page or form names optional content, which can hide content while every group is on (the last two are read as hidden, not evaluated).
-   - A glyph that lies outside the visible page also counts as showing no ink.
-   - The ink test reads each glyph's rendered pixel box with a one-pixel halo and, for a letter or digit, also its core, the middle band of the box across the font's height without the halo, so a box drawn into the page that stops at the text's edge still counts as hiding it. The box shows no ink when every pixel stays within one band of its first pixel's color, and the core when its darkest and lightest pixels stay within one band, on every channel: 12 of 255 levels on clean paper, half the floor a census of born-digital documents set, so light but inked text keeps its text layer, and 24 where the strips just above and below the glyph span more than 12 levels, as on a scanned page, a photograph or a noisy bar.
-   - It is a measurement with a floor, not a proof: text that shows through a box by more than the band (over black text on white, a uniform bar less than about 95 percent opaque on clean paper, or less than about 91 percent where the wider band applies), text under an opaque cover that is filled with a pattern or is a picture, and stale OCR text under a dark bar that is part of a scanned picture, whose noise spans more than 24 levels, can read as inked at the render resolution (300 dpi by default; lower when Output Quality is set lower or memory is short); the page then keeps its text layer, the hidden word stays in it, and the checks report it only if a detector in the final sweep flags it (accepted risk 10).
-   - The sweep reads the structured categories, and a detector can weigh the words around a number before it flags it; a name or an address is not swept (`KNOWN_ISSUES.md` KI-18).
-10. The detection sweep at the end of verification reads the structured categories; names and addresses are not swept, so a name or address you did not mark is not something the sweep reports.
-11. The checks read the text the app can read: the rebuilt text layer where one exists, and OCR of the rendered pages otherwise. A page OCR could not read is listed as not checked, not counted as clear; text that OCR misread is text the checks did not see.
-12. Once you upload an exported file to an AI service, the service can keep it, including anything the boxes missed, for as long as it decides, and can have people review it.
+For the last two this release does little (part 5; 4.5).
 
-## 7. Security posture
+**The reader of the file** is assumed to have:
 
-As of 2026-11-03 (commit c91008ae). Each line names how a reader can check the state without trusting this document. States are what was true on that date; the repository's settings pages and the files named are the source of truth after that. The state is recorded for the three public repositories (the app, the data pipeline and the sample-document generator) unless a line says otherwise.
+- the file, unlimited time and every tool;
+- this app and its public source code: a reader can try a guess in the same app and compare. A guess that does not fit is ruled out; one that fits may still be wrong;
+- a short list of what the covered text could be, or inside knowledge. Against a short list a small hint is enough, and what the few who fit have in common is learned even when no one name is;
+- another copy (4.7);
+- a language model, which for anyone reads what a page means, measures a box from the page's picture, and always answers: cheaper reading, not a new reader.
+
+Nothing here depends on this document going unread.
+
+## 3. What "redacted" means here
+
+"It worked" is five statements. The first four are owed to you, and each can hold while the next fails. The fifth is owed to the person who receives the file.
+
+| | Statement | Who can establish it |
+|---|---|---|
+| **S1 covered** | Everything you meant to hide is under paint in the file that leaves | You know what you meant. The app can test what it was told and could read (part 7) |
+| **S2 removed** | What was under paint is gone from the file: each painted area holds only fill, and nothing else of the original is carried | The app: on every export it reads back each rectangle it painted, in the page's pixels, before they are compressed, or no file is made; with Verify Before Export on, it also reads each planned box in the finished file (part 7). Ink beside the paint is S1: it is in view |
+| **S3 nothing added** | The file depends only on what you left visible and on your choices | Nobody yet. The test would take made documents that differ only under the boxes and compare their exported files whole, before a release; this release has no such test |
+| **S4 not worked out** | What is left visible, with what the reader holds, gives back neither what you covered nor who sent the file | Nobody. You lower the risk by covering more |
+| **S5 nothing else lost** | Every removal shows as one, and nothing else is missing or changed without a mark | Nobody. In this release it does not hold (part 5) |
+
+**Open:** every box can still show how long its text was. The standard the project means to reach is the same file for any covered text that leaves the rest of the page as it was.
+
+## 4. What a file can still give away
+
+Sections 4.1 to 4.7 are seven ways, not in order of weight and not a complete list. A second list, in order, is what the project judges to matter most, with no frequency measured: a mention left in view; a pass read as "safe to share"; a box off its ink; text back from under a stamp or form field; content the app cannot read; the rest of the page; a box's size; another copy; the wrong file sent; what you typed; a copy that names its sender.
+
+### 4.1 Never covered: it is still in view
+
+*Made example.* You search a letter for "Jane Doe" and box both matches. Page 3 still says "Ms Doe", and a QR code repeats her account number. *Who can change it:* you; Resecta in part.
+
+- **Reduced (S1 covered):** while Verify Before Export is on, the app runs again each search and scan that still has a box, with the same engine; on the exported file it does not look again for names and addresses. A search runs again as its field stood when you tapped Apply, even if changed since its results were listed; one that matched nothing does not. Such a Scan's match that no box covers is reported unless you left it unselected; a search's, only where text recognition (reading a picture for its text) reads it in the exported file, and with *All terms must match* on, not where another term on its page is covered (rows 21 and 27).
+- **Reduced (S1 covered):** text under a stamp, shape, comment or form field of the original comes back into view in the exported file, which does not draw them: an ordinary stamped or filled-in page does this. A confirmation before each share names the pages where the app detects it, and misses some (rows 31 and 32).
+- **Open:** other forms of a name, kinds Scan does not know, and what the app cannot read or misreads, such as handwriting, a stamp or a QR code, are not looked for; on iOS 27 Scan can miss names without saying so (rows 22 to 25 and 34; `KNOWN_ISSUES.md`, KI-22 and KI-52).
+- **Open:** a box from Search or Scan is placed from the page's stored text or from text recognition, not from its ink: it can sit beside its word while every check passes (row 26; on some scans that carry hidden text, a known fault, KI-33). In development runs on made pages with unusual fonts, Search found no match for a word in plain view, or listed a match and placed no box, or none on its second line (row 27).
+
+*You can:* box by hand what the app cannot read; zoom in on each box in the exported file.
+
+### 4.2 Still in the file
+
+*Made example.* A black rectangle drawn over a name in a word processor leaves the name in the saved PDF, where it can be copied. *Who can change it:* Resecta.
+
+- **By construction (S2 removed):** the exported file is new: one picture a page, each box painted solid into the pixels before the picture is compressed, and nothing copied from the original but each page's size. On every export the app reads back what it painted, or no file is made.
+- **Tested before release (S2 removed):** the exported file holds no text, selectable or hidden (row 38).
+- **Open:** a file made by a version up to 1.3.1 can keep a covered word as text (KI-18 and KI-24); updating does not mend it.
+- **Reduced (S1 covered):** ink of a tall letter or a tail can reach past a box. A box from Search or Scan can be widened over ink that crosses its edge by two rules, the stronger on some boxes only (row 28).
+- **Open:** the stronger rule is not tried on a box you moved or resized, a box from text recognition, a box on typed text whose letters the page gives no place for, or a scan that carries hidden text. The effect is not measured. On a shaded row the rule can have nothing to follow (not measured in the app). Likewise for light print on white paper: the stronger rule does not see light colours such as bright yellow, and neither rule sees pale grey, at least up to a quarter of the way to black (by the rules as written; not measured in the app). Nothing tells you when a widening stopped at its limit, was not tried, or found no ink under a box.
+- **Open:** on a photo or scan, traces of covered ink can remain just outside a box, above all one drawn tightly by hand, because the picture was compressed before the box was painted; how strong is not measured.
+
+*You can:* on a photo or scan, draw boxes with room to spare; no margin is known to be enough. In an older exported file, search for a covered word: a match shows the file kept it; no match shows nothing.
+
+### 4.3 The box and the gap
+
+*Made example.* "Approved by ███████ on 3 May." Six people could have approved it. The box is as wide as the name, and "on 3 May" starts where the name ended: one of the six fits. *Who can change it:* Resecta, for the box; you, for the gap.
+
+- **Open:** width alone can tell a common surname, one of a few possible answers such as a month, or how many digits a number has. Boxes of the same size are read as the same name, and each is one more measurement of it. A name boxed word by word, or in two typefaces, shows more than one box over it.
+- **Open:** a box's edge can follow the covered ink, or ink under a neighbouring box, and its height can turn on that ink; the exported file can paint more than the editor showed (rows 48, 59, 90 and 91).
+- **No tool can close:** where the next words sit, where later lines break, and how a column or a centred line was fitted to the covered text.
+
+*You can:* cover the whole line where length matters; box a full name as one box; where a box's edge matters, draw one box yourself, well clear of the text: it is painted as drawn and not widened, and mid-line the next word still shows where the text ended.
+
+### 4.4 The choice of boxes
+
+*Made example.* A staff list has three of twelve salaries boxed. If the reader knows you boxed every salary above a certain sum, the nine in view are below it. *Who can change it:* you, in part.
+
+- **No tool can close:** where a box shows, that something was removed there, and how many things; the kind of value, from the label before the box; the rule you followed; among printed choices such as Yes and No, which one was boxed.
+- **By construction (S3 nothing added):** Resecta puts no label on a box, and writes no record of terms, counts, kinds or check results into the exported file or beside it.
+
+*You can:* box every item of a kind; cover a value whole, not in part; among printed choices, cover every choice, not the chosen one.
+
+### 4.5 The rest of the page
+
+*Made example.* "The complaint was made by ████████, the only night nurse on Ward 6." *Who can change it:* you, by covering more.
+
+- **No tool can close:** grammar and titles that fit few answers; totals that leave one figure to subtraction; a list's order, which places a covered row between its neighbours; facts that single out one person; the uncovered part of a photo. A language model does this reading for anyone, and its fluent wrong answer can name someone the document never mentions.
+
+*You can:* have a second person who may see the original, and does not know the matter, read the exported file; when in doubt, cover more.
+
+### 4.6 How it was made
+
+*Made example.* An office prints each person's copy of a memo with slightly different line spacing, and the exported file still has it. *Who can change it:* Resecta, for the file's own details; you, for the marks you can see.
+
+- **Checked on each file (S3 nothing added):** on every export the app reads the file back and keeps it only if its dates, the text naming the software that made it and its identifier are the app's own. A pass covers those fields only (row 40).
+- **Open:** the file still tells of the system and the run that made it; pages of one file can differ in resolution with nothing said, and the same document and boxes can give two different files (row 43).
+- **Accepted:** the file carries Resecta's name, which any tool could write: it tells a reader which app you use and shows a receiver nothing. Keeping the name is the project's decision.
+- **Open:** marks that name a copy or its sender (shifted lines, a watermark, a copy number) stay where they are drawn into the page. Resecta looks for none; a tool can look only for marks it already knows.
+
+*You can:* box the numbers, stamps and headers that name your copy. Marks you cannot see, you cannot box.
+
+### 4.7 Other copies
+
+*Made example.* You redact a claim form filled in by hand. The reader lays the blank form beside it: every printed word is known, so each box's place and size is read exactly. *Who can change it:* nobody; you, before the first share.
+
+- **No tool can close:** the blank form; another redaction of the same document, where the reader takes both; the original; a file already shared, which a corrected file does not withdraw; a message that says what a box covers; better readers later.
+
+*You can:* settle the boxes before the first share.
+
+## 5. What the file loses
+
+Each of these is **Open:**
+
+- The exported file is pictures only, with no text to select, search or have read aloud, no links and no valid digital signature, and nothing in it says so.
+- Form values, and comments, stamps and signatures added on top of a page (annotations), are not drawn into the exported file, and nothing marks the gap. The app tells you, not the receiver, how many form fields store a value; it does not count what a field may show without storing it.
+- Settings offers a white fill. On white paper a white box does not show as a removal.
+- A box can cover words you did not choose (row 59).
+
+## 6. A document may be built against you
+
+Three parts of the app look at "the page" and do not see the same thing. **The editor** shows the original as Apple's PDF view draws it, with comments, stamps, shapes and form fields. **Search and Scan** read the characters the page stores or, on a scan or photo, what text recognition reads. **The exported file** is painted from the page's own content, without those.
+
+A page can fall between the three by accident (4.1) or by design:
+
+- *A cover the app does not name.* **Open:** a shape laid over text looks like a redaction in the editor, and the confirmation before a share does not name every cover: a line or other mark is named only where it hides at least three fifths of a word under it, an underline, strike-out or note never is, and on a scan or photo a field, highlight or line much larger than the text under it can be missed. Against a document built for this, the confirmation is worth little.
+- *Characters that are not the ink.* **Open:** a page can show one word and store another, or draw text as shapes. You search for what you see and are told "No matches" (row 24).
+
+**Reviewing on a phone.** You see the editor's page, not the exported one, unless you open Preview Redacted Document; and print too small or faint to notice at a phone's size is still in the exported file.
+
+## 7. What the checks establish
+
+The checks run after each Redact while Verify Before Export is on, and Paranoid Mode keeps it on; with it off, only when you tap Run Verification. Most checks read the exported file; two, Search Re-check and Detection Sweep, re-run the engine that placed the boxes.
+
+| Question | Evidence | A pass means | A pass does not mean |
+|---|---|---|---|
+| **Removed** (S2) | The file's bytes and the run's record of its boxes | Box Fill read each planned box whole and found only fill; no text, comment, form, script or attachment was found where the checks read | That the boxes are where the content was. That all the paint was read: beyond a planned box, paint is read in whole blocks only, and colour only well inside the paint, in a small box possibly not at all |
+| **Covered** (S1) | The original, the app's own search engine, text recognition of the file | That engine found, outside the boxes, none of the text you searched or scanned, or boxed by hand on typed pages | Other forms; text never searched or not readable; text under a box you drew on a scan or photo; most boxed text of one or two characters; what rows 21 and 27 say is left out |
+| **Nothing added** (S3) | Row 40's read-back | Its fields are the app's own, nothing more: one file cannot answer the rest | — |
+| **Nothing else lost** (S5) | The file and the run's record | The page count matches the original's, and each page's picture is the one the run recorded | That nothing else was lost (part 5) |
+
+- **Open:** the copy you share is made from the file the checks read, by iOS's file copy when you tap Share, and nothing compares the two.
+- **Open:** the checks share code, and Apple's PDF reader, with the part of the app that makes the file: where both misread a page the same way, the check passes. In development runs, a check that uses text recognition has found something on one run and not the next. On an exported page where text recognition reads no text, as it can where the only print is a single line, the three checks that use it count the page as read and can pass (`KNOWN_ISSUES.md`, KI-57).
+- **Open:** a check's row reads Passed, Nothing to check, Note, Warning, Could not verify, Needs review or Failed, and the first three count toward Checks Passed: a check with nothing to look for, and one that left only a Note, such as a list of possible items of a kind your scan did not cover (row 79).
+- **Open:** no result of a check blocks a share. Before each share the app asks you to confirm when a row reads Failed, Needs review or Could not verify, or the checks did not run; and always for a cover it detects over unboxed text, for possible items the sweep lists outside your boxes, and for form fields that store a value. A Warning does not count toward Checks Passed, and the app asks nothing for it, nor when the results say that text under hand-drawn boxes was not read.
+
+<a name="5-out-of-scope"></a>
+
+## 8. Beyond the file
+
+- **The original.** **By construction:** Resecta does not change or remove the file you imported: it stays in Files, Photos, Mail and your backups.
+- **What you typed.** Custom Terms, saved searches and saved patterns can list the very things you mean to hide (rows 62 and 63).
+- **The device.** Rows 64 to 70 say what is reduced, accepted and not examined on the phone.
+- **Where you send it.** **Accepted:** once the file is handed to the share sheet, copies can exist outside the app's control: the receiver, an AI service included, can keep it, with anything the boxes missed, and nothing recalls it. The message and its sender are yours. **Open:** some AI assistants read only the text of a long PDF, and the exported file has none; do not upload the original instead.
+
+## 9. What no redaction tool can do
+
+A tool that keeps the rest of the page cannot answer for what is left in view, change what the reader holds, or recall a file.
+
+Taking the names out of a document does not make the people in it unidentifiable. Whether a file meets a law, a rule or a contract is not something this document or the app can tell you.
+
+<a name="4-trust-boundaries"></a>
+
+## 10. What the app stands on
+
+- **Apple's software.** **Accepted:** Apple's code reads every import inside the app's process, and a flaw there is outside what the app can fix (Appendix A lists what import refuses). **Open:** it also draws each page, reads its text and writes the exported file, so a new version of iOS can change any of these; that comments, stamps and fields stay out of a page's picture is one such behaviour.
+- **The build.** The project has one maintainer and no outside audit. **Accepted:** the App Store binary is built and signed on the maintainer's machine, and no reproducible build lets anyone compare it with the source; you can check the source and build it yourself.
+- **The detection data.** **Reduced:** at each start, before its first search or scan, the app checks a signature over the lists Scan reads. A pass shows that these are the bytes the maintainer's signing run listed, not that the installed app is untouched or the data's sources right. On a failure the signed lists are withheld and Scan says so; a verification without a scan says nothing. **Accepted:** some tables load whatever the result.
+- **Other code.** **Tested before release:** a lint on every pull request searches the app's source for network calls and allows only the hand-offs of row 70; the app has no third-party code (Appendix B).
+
+<a name="6-accepted-risks"></a>
+
+## 11. Where the app stands
+
+The state at the commit and date given in "About this document". A row keeps its number. Numbers below 21 are not used (earlier versions numbered their accepted risks from 1), and 67 and 78 are retired. The last column says what it would take to change a row; it is not a plan.
+
+| No. | What can happen | Kind | What it would take |
+|---|---|---|---|
+| 21 | Another mention of the same name or number stays in view | Reduced (S1 covered): while Verify Before Export is on, each search that still has a box is run again on the exported file, and each scan except for names and addresses; a search that matched nothing is not. A search runs again as its field stood when you tapped Apply: changed after the results were listed, it is not the search whose results were boxed. With *All terms must match* on, a term left in view is not reported on a page where another term is covered. A Scan's match that no box covers is reported from the original while that Scan still has a box, unless you left it unselected | Other mentions looked for on every route, with a measured miss rate |
+| 22 | Another form stays in view: a surname alone, initials, a nickname, a number written another way | Open (S1 covered) | The app looking for other forms |
+| 23 | Visible content the app cannot read, or misreads, stays in view: handwriting, signatures, faces, stamps, small pictures on typed pages, text drawn as shapes, some print on a blurred, low-resolution or faxed scan, barcodes and QR codes | Open (S1 covered) | A reader for each kind of content, with its misses measured |
+| 87 | In a scan, what a box covers shows on another page: show-through, bleed or the dent a pen left | Open (S1 covered): nothing looks for it | A reader for such traces, with its misses measured |
+| 24 | An empty search is taken as "not in the document". In Resecta, a page can show one word and store another, and Search reads the stored one. In another app, a search of the exported file comes back empty unless that app runs its own text recognition, whether or not a name is still in view | Open (S1 covered): only a search that read some page by text recognition adds "in the text Resecta could read" | The page's picture read and compared with its stored text |
+| 25 | Scan's list is taken as complete: Scan has no kind for group, member, claim or policy numbers; on iOS 27 it can miss names without saying so (`KNOWN_ISSUES.md`, KI-22); where a font gives its letters no width, it can flag nothing on the page and show no notice (KI-52); how often it misses on real documents is not measured | Open (S1 covered) | Scan's misses on real documents measured and published |
+| 26 | A box from Search or Scan sits beside its word while the checks pass | Open (S1 covered) | A check of ink against paint for every box, whoever placed it |
+| 27 | A box from Search or Scan covers only part of its match | Reduced (S1 covered): while Verify Before Export is on, each search and scan that still has a box is run again on the original, and a box that covers only part of its match is reported. Two sorts of box are left out: one that Scan placed only from its second, uncorrected reading of a scan or photo, and one added with Add Nearby Match. If such a box is moved off its text, nothing says so. A line of a match that lies off the visible page, or to which the page gives no size, gets no box: observed on a made page, the match's second line set in a font that gives its letters no width, in the engine on macOS and on the iOS 26.4 and 27.2 simulators; in the file exported on macOS that line's letters stayed in print. A search's match with such a line and a box on another line is reported as only partly covered; a Scan's match, or one across a page break, is not checked for it | Every box compared with the text it was placed for |
+| 28 | Ink of a covered letter reaches past the edge of a box from Search or Scan | Reduced (S1 covered): the box is widened over ink that crosses its edge, by at most a quarter of the paint's shorter side, unless the ink is too pale for the rule to see; a box left where it was placed, on typed text, is also tried by a stronger rule that follows the ink further (row 29 says where it is not). An item Scan missed, part covered by the widening, can go unread by the Detection Sweep, which can then pass: read from the code, not observed | The same check as row 26 |
+| 29 | Ink stays past a box where the stronger rule, or any widening, is not tried: a box you drew, which is painted as drawn and never widened; a box you moved or resized; a box from text recognition; a box on typed text whose letters the page gives no place for; a scan that carries hidden text; a shaded row, where the rule can have nothing to follow; light print on white paper, where the stronger rule does not see light colours such as yellow and neither rule sees pale grey | Open (S1 covered): the effect is not measured in the app. The app does not tell you when a widening stopped at its limit, was not tried, or found no ink under a box | The same check as row 26 |
+| 30 | Traces of covered ink stay beside a box on a photo or scan: compression that blurs fine detail (lossy compression) spread each mark into the paper round it, in the source and again when the app compresses an imported picture, before any box is painted | Open (S1 covered): how strong they are is not measured | No lossy step before the paint; a measured margin |
+| 31 | Text under a shape, stamp, comment or form field of the original comes back into view in the exported file, which does not draw the cover | Reduced (S1 covered): a confirmation before each share names the pages where the app detects such a cover over text no box covers | One page, as shown, used by the editor, Search, the export and the checks |
+| 32 | That confirmation does not name a cover: an underline, strike-out or note over text; a line or other mark that hides less than three fifths of each word under it; on a scan or photo, a field, highlight or line much larger than the text under it | Open (S1 covered) | The same as row 31 |
+| 33 | A box the editor showed is dropped, shrunk or moved in the exported file | Reduced (S1 covered): Redact does not start while a box is too thin to paint or lies off its page, or while the boxes differ from the ones the editor last drew; the run stops before a file is written when a drawn box is not in its plan or not where it was drawn; while Verify Before Export is on, Box Fill reads each planned box in the exported file | That last check on every export, whatever the setting; a test that compares the screen with the file |
+| 34 | Content only looks covered: a blur, a mosaic or a see-through marker made in another tool | Open (S1 covered) | A warning |
+| 35 | Print too small or faint to notice on a phone is read in the exported file | Not examined: how small or faint print can be and still be read there | A measured floor for legible print |
+| 36 | A PDF can hold content in a layer that is switched off, and the editor, Search and the exported file may not treat such a layer alike | Not examined | A test on documents made for it |
+| 37 | Something of the original is copied into the file: fields, comments, attachments, scripts, metadata, earlier versions, a photo's side data | By construction (S2 removed): of the original, only each page's size is carried | Reopened by any output that carries a part of the original |
+| 38 | The file keeps covered words as text | Tested before release (S2 removed): this release makes only picture-only files; the code that can write such text is still in the app's source, kept off by one rule that tests hold | Reopened by any route to a file that holds text |
+| 39 | Covered pixels are recovered from under a box | By construction (S2 removed): each box is painted solid into the page's pixels before the picture is compressed, and on every export the app reads each painted rectangle back, or no file is made | Reopened by a change to the paint, or to its place before compression |
+| 40 | The file's dates, producer text or identifier carry the moment, the system or something of the original | Checked on each file (S3 nothing added): on every export, also with Verify Before Export off, the app reads the file back: its dates and its producer text (the text naming the software that made it) must be the app's fixed values, and its identifier the one computed from the file itself; a file that fails is not kept. A pass covers those fields only | Reopened by a field the check does not read |
+| 41 | The file, or its name, carries what the app worked out or what the original was called: a label on a box; a list of terms, counts, kinds or check results; the original's file name | By construction (S3 nothing added): the app writes none of these into the file or beside it, and names the shared copy `redacted-` plus eight characters computed from the file's own bytes | Reopened by a second way out of the app |
+| 42 | The file dates iOS gives the shared copy show when it was made or shared | Not examined | A look on a device |
+| 43 | The file tells of the system and the run that made it: its resolution; pages that differ in resolution, with nothing said; parts Apple's software writes, which differ by device and by version of iOS; a producer text whose length follows the system's own; two runs of one job that differ, which can include how far a box is widened | Open (S3 nothing added) | Every field of the file fixed, at one resolution; identical files shown by a test before release |
+| 96 | The file carries Resecta's name, which tells a reader which app you use; any tool could write the name, so it shows a receiver nothing | Accepted: keeping the name is the project's decision | — |
+| 44 | A box is as wide as what it covers: a name picked from a short list, a common surname with no list, one of a few possible answers, the number of digits, the outline of a covered picture | Open (S3 nothing added): tests before release compare the boxes planned for some made pages that differ only in the covered text; none compares whole files | The same box whatever text it covers, shown by a test before release |
+| 45 | The layout shows how far the covered text ran: the next word starts where it ended, and line breaks, columns, alignment and letter spacing were fitted to it | No tool can close (S4 not worked out) | — |
+| 88 | A form is laid out by the person who will read it, so that each box and gap shows more | No tool can close (S4 not worked out) | — |
+| 46 | An underline, a row of dots or a highlight left outside a box shows the text's extent | Open (S4 not worked out): nothing widens a box to take one in. Where one touches a box, the widening over ink follows it only as far as its limit (row 28), and the stronger rule does not follow a long straight run | A box that takes in the marks that belong to its text |
+| 47 | A box's height, or one box for each word, shows capitals and tails, how many words there were and how long each was | Open (S3 nothing added): the app paints as one only neighbours that Search or Scan placed on a typed line and you have not moved | One box per run of text, at the line's height |
+| 89 | Boxes of the same size are read as the same text, and one text boxed in several typefaces or sizes is measured once for each | Open (S3 nothing added) | The same as row 44 |
+| 48 | A box's edge follows the ink of the text it covers: where the box was widened over ink; on a scan or photo, the recognised word or line; on a scanned PDF with its own hidden text, the hidden word's place, joined with its ink on the pages where the app can fit the two | Open (S3 nothing added) | Paint decided from the rest of the page only |
+| 90 | A box's edge follows ink under a neighbouring box, where two boxes touch or lie close | Open (S3 nothing added) | The same as row 48 |
+| 91 | Whether a box takes its line's full height or stays tight turns on the ink of what it covers | Open (S3 nothing added) | The same as row 48 |
+| 92 | The shape of the paint shows who placed a box, and so the kind of value: on typed text a box from Search or Scan can run on along its line over blank space, stopping short of the next word; a box you drew does not | Open (S4 not worked out) | One rule for every box |
+| 49 | Where a box shows: that something was removed there, how many things, of what kind and by what rule; among printed choices, which one | No tool can close (S4 not worked out) | — |
+| 50 | A value you covered only in part by hand, such as all but its last four digits or one word of a name, is completed | Open (S4 not worked out): nothing looks at it | The app asking about the rest of a value |
+| 51 | The words, sums, list order and facts left on the page give the covered text back | No tool can close (S4 not worked out) | — |
+| 93 | A writer's style, left in view, names the writer | No tool can close (S4 not worked out) | — |
+| 52 | A reader or a language model names the wrong person with confidence | No tool can close (S4 not worked out) | — |
+| 53 | Marks in the page name the copy or its sender: shifted lines, printer dots, a watermark, a copy number | Open (S4 not worked out): Resecta does not look for them, and keeps every one that is drawn into the page | A search for known marks, which looks only for the kinds it knows |
+| 54 | Another copy: the blank form, another redaction, the original, a file shared before a correction, a message sent with the file; better readers later | No tool can close (S4 not worked out) | — |
+| 55 | Two exports of one document differ, and nothing warns you | Accepted: the app keeps no record of exports; a change to your boxes deletes the earlier export inside the app | — |
+| 56 | Form values, comments, stamps and signatures kept as annotations are missing from the exported file with no mark | Open (S5 nothing else lost): the app tells you how many form fields store a value; what a field may show without storing it is not counted, and is mentioned only where the field is drawn as a cover over the page (row 31) | Forms that keep their values; every dropped kind marked, and named to you |
+| 57 | The exported file has no text to select, search or have read aloud, no links or bookmarks and no valid digital signature, and does not say so | Open (S5 nothing else lost) | A mark in the file |
+| 58 | A white box on white paper does not show as a removal | Open (S5 nothing else lost) | A fill that always shows |
+| 59 | Words are covered that you did not choose: a whole recognised line under a Scan box on a scan or photo; the lines a wrapped Scan match spans; the other words Cover Other Words takes; paint the export adds beyond the box the editor showed; a box placed for a word drawn at zero size, which can lie over other words (`KNOWN_ISSUES.md`, KI-43); a box that hangs over the page's left or bottom edge, which is painted moved onto the page | Open (S5 nothing else lost) | The editor showing each covered word before you redact |
+| 60 | The original, or an earlier export, is sent in place of the exported file | Open: nothing in the app stops it | — |
+| 61 | A locked original gives an exported file with no password | Reduced: the app says so at import and beside Share | — |
+| 62 | Someone with your phone or a backup of it reads the lists you saved in the app (Custom Terms, saved searches, saved patterns), which can name the very things you hide | Reduced: the lists are kept under iOS's complete file protection, which locks them while the phone is locked, and are marked to stay out of backups, which is a request to iOS; each list has Delete All | One control that clears them all |
+| 63 | A third-party keyboard reads what you type | Open | Refusing third-party keyboards |
+| 64 | The document and every saved list are open to whoever holds or watches your unlocked phone, to a screenshot, and to a compromised phone, which can also read page pictures left in memory the app has let go: the app wipes only the pictures it paints on | Accepted | — |
+| 65 | The system's own copy of a file dropped onto the app stays on the device | Not examined | A look on a device |
+| 66 | App-switcher snapshots or a screen recording show the document | Reduced: an overlay when the app leaves the foreground and a shield while the screen is recorded or mirrored, as far as iOS allows | — |
+| 68 | Preferences other than the saved lists are in device backups | Accepted | — |
+| 69 | A session that was interrupted leaves its files, the exported file among them, on the device | Reduced: a sweep when the app starts or comes back to the foreground removes them, once over an hour old | — |
+| 70 | The system makes network requests that the app's own code does not: iOS fetches a name-recognition model, or a photo or file kept only in iCloud, by itself; the browser sheet, Mail and the App Store, which the app hands off to, make their own | Accepted | — |
+| 71 | The place the file goes keeps, indexes and recognises it; an AI service keeps it and knows which account sent it | Accepted | — |
+| 72 | An AI assistant reads little of a picture-only file, and the original is uploaded instead | Open | — |
+| 73 | Visible instructions in the page steer an AI assistant that reads the exported file | No tool can close | — |
+| 74 | A pass is read as "safe to share" | Reduced: by words only, on the results screen and the app's own page about boxes | Results worded per question |
+| 94 | "Redacted" is read as "nobody can be identified" | Reduced: by words only, on the results screen and the app's own page about boxes | — |
+| 75 | A confirmation seen often is tapped through, and the file leaves: no result of a check blocks a share | Open: Share is off only while the boxes have changed since the file was made, or the file is gone | A check result that holds a share |
+| 76 | A public sentence says more than the code does | Reduced: the app repository's documents and the app's own words are linted on every pull request against terms that promise an outcome; a marked line is exempt, and the lint does not show that a sentence is true | Each public sentence tied to a property that is checked |
+| 77 | A flaw in Apple's parsers runs code inside the app | Accepted | — |
+| 79 | A check that had nothing to look for, or that left only a Note, counts toward Checks Passed | Open | Whatever was not run or not looked for shown as its own result |
+| 95 | A pass does not show that every part of the file was read | Open | Each check saying what it read |
+| 80 | A check passes because it shares the maker's mistake, or Apple's reader | Open | Checks with their own reading of the bytes |
+| 81 | The copy you share is not the file the checks read | Open: the shared copy is made from that file by iOS's file copy when you tap Share, and named from the file's bytes; nothing compares the two | The shared copy itself checked |
+| 82 | A new version of iOS, or a release of the app, changes drawing, text reading or the writer, and breaks something that held | Open | Tests on real exports for each release and each version of iOS |
+| 83 | The App Store build is not shown to be the public source: there is no reproducible build | Accepted | A reproducible build |
+| 84 | Nobody outside the project has audited the code | Open | An outside review |
+| 85 | The outside sources of the detection data make Scan miss chosen names or kinds | Open | A review of sources at each data release |
+| 86 | Some detection tables load whatever the signature check says | Accepted | — |
+
+<a name="8-how-to-report"></a>
+
+## 12. How to report
+
+Suspected vulnerabilities go through the channels in [`SECURITY.md`](./SECURITY.md): email `security@resecta.app`, or a private security advisory on this repository's Security tab. Please do not file public issues for security matters until disclosure has been coordinated, and reproduce with made documents, not real ones.
+
+## About this document
+
+It describes Resecta 1.4.0 as its source code stood on 2026-12-09, at commit `1a8f535e`. It changes when the model changes; the release, date and commit change with it, and Appendix B is re-dated when it is re-checked. The project's working record is not published; what it knows that bears on a file you share is meant to be in this document and `KNOWN_ISSUES.md`.
+
+See also [`VERIFICATION-SPEC.md`](./VERIFICATION-SPEC.md), [`PRIVACY.md`](./PRIVACY.md), [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md), [`ENGINEERING.md`](./ENGINEERING.md) and [`RELEASES/`](./RELEASES/).
+
+## Appendix A. What import refuses
+
+Untrusted bytes arrive as a PDF or an image (JPEG, PNG or HEIC) from Files, as photos from the system Photos picker, or dropped onto an open document, and are parsed by Apple's PDFKit, Core Graphics and Image I/O; text recognition runs through Apple's Vision framework. At the boundary, in the order the checks run except where a line says otherwise:
+
+- a file over 50 MB (52,428,800 bytes) is refused: before its bytes are read where iOS reports its size on disk, and after they are read where iOS reports none (for a dropped file, after the check in the next line); a photo picked from Photos is loaded before its size is checked;
+- a dropped payload whose leading bytes carry an image signature other than JPEG, PNG or HEIC is declined;
+- the file is routed by its leading bytes (the type its extension declares is recorded, not trusted): an image signature other than JPEG, PNG or HEIC is refused before any decode, and anything else is validated by parsing its content; a dropped payload that does not parse as a PDF is refused here, the same way as a file opened from Files;
+- an image is decoded only when Image I/O reports one of the accepted types, as a single still image (for HEIC, its primary image) from a complete file; an animated or incomplete image is refused, and so is one that declares more than 100 million pixels or a side under 42 pixels, before it is decoded; a larger image is downsampled at decode to at most 25 million pixels and 8,000 pixels on its long side; the decoded image is redrawn from its pixels into a new page at 300 pixels per inch, so embedded metadata, thumbnails, auxiliary images and a Live Photo's video are not carried into the document;
+- a PDF that needs a password to open is opened only with the password you enter, and is refused if, once unlocked, it cannot be read in full (a check that runs after the page checks in the next two lines); a PDF protected only by an owner password opens without a prompt and the app says so; the exported file is not password-protected;
+- a PDF of more than 500 pages, or with a page more than 5,000 points on a side, is refused;
+- a PDF with a page whose dictionary cannot be read, with a side under 10 points, with a page-scale entry (`/UserUnit`) other than the default, or with a rotation that is not a right angle or that PDFKit and Core Graphics read differently, is refused;
+- a PDF that carries JavaScript or a launch action at the top of its catalog, in the catalog's name tree, in the open action, in the catalog's additional actions, in a page's additional actions, in an annotation's action, in a non-widget annotation's additional actions, in a form field's additional actions (off a widget), or as the script of a rendition action is refused; a PDF with XFA form data or embedded files imports with a notice that form data and attachments are not carried into the exported file; other carriers and other action types are not refused at import, and the exported file carries none of them.
+
+The redaction pass checks the same page geometry again before rendering each page. Images inside a PDF reach the exported file only as redrawn page pixels. The parsers themselves are Apple's, run inside the app's process, and are not sandboxed by the app.
+
+<a name="7-security-posture"></a>
+
+## Appendix B. Repository and release controls
+
+As of 2026-11-03 (commit c91008ae), except the rows marked †, which were read on 2026-12-07 at commit `9b96e21a`. Each line names how a reader can check the state; some checks need a role on the repository, as the note under the table says. States are what was true on that date; the repository's settings pages and the files named are the source of truth after that. The state is recorded for the three public repositories (the app, the data pipeline and the sample-document generator) unless a line says otherwise.
 
 | Control | State | How to check |
 |---|---|---|
@@ -100,31 +331,23 @@ As of 2026-11-03 (commit c91008ae). Each line names how a reader can check the s
 | Push protection | On | The same page |
 | Dependabot alerts and security updates | On | The same page; `.github/dependabot.yml` lists the ecosystems that receive version updates |
 | Private vulnerability reporting | On | The GitHub API's `repos/Merlin1A/resecta/private-vulnerability-reporting` answers `{"enabled": true}` without a login; the other two repositories answer at the same path, and each repository's Security tab shows "Report a vulnerability" |
-| CodeQL code scanning (GitHub's static analysis) | In the app repository: on for Actions and Python on every change. The Swift analysis builds the Xcode project, so the app target and the engine package are both in its database; it runs weekly and by hand, and its build has not completed on the hosted runner since 2026-11-29. The data-pipeline and sample-document repositories stay on the default setup (Actions and Python) | [`codeql.yml`](./.github/workflows/codeql.yml) in the app repository, and its runs on the Actions tab; each repository's Security tab → Code scanning; the Swift database's file list, through the code-scanning API |
+| † CodeQL code scanning (GitHub's static analysis) | In the app repository: on for Actions and Python on every change. The Swift analysis builds the Xcode project, so the app target and the engine package are both in its database; it runs weekly and by hand, and its build has not completed on the hosted runner since 2026-11-29. The data-pipeline and sample-document repositories stay on the default setup (Actions and Python) | [`codeql.yml`](./.github/workflows/codeql.yml) in the app repository, and its runs on the Actions tab; each repository's Security tab → Code scanning; the Swift database's file list, through the code-scanning API |
 | GitHub Actions allow-listed and pinned to full commit SHAs (the repository setting requires the pins) | On | Each repository's Settings → Actions → General; read any workflow file under `.github/workflows` |
 | Branch rules on `main`: pull requests only; the required checks must pass on an up-to-date branch; no force-push or deletion | On; the admin role may bypass the ruleset on a pull request | The GitHub API's `repos/Merlin1A/resecta/rulesets`, readable without a login, lists each ruleset; its rules are at `rulesets/<id>`. The required checks are `pr-gate` and `sim-suite (ResectaApp)` in the app, `gate` in the data pipeline, and `build` and `lint` in the sample-document generator; the other two repositories answer at the same paths, and each repository's Settings → Rules shows the same rules to a repository role |
 | Release tags matching `v*` cannot be updated, deleted or force-pushed once pushed | On since 2026-10-20 | The same rulesets listing, where the `release-tags` ruleset targets tags |
-| The app's pull-request gate builds the app and runs the documented lints from the base branch | On; a pull request that changes only Markdown documents (other than the two the app bundles) skips the builds and runs every lint | The job list in `.github/workflows/ci.yml` |
-| The app's unit-test suite runs on every pull request to `main` and is a required check | On since 2026-10-27 (`sim-suite (ResectaApp)`); a pull request that changes only Markdown documents (other than the two the app bundles) runs the documents' claim checks under the same required check instead of the suite | `.github/workflows/sim-suite.yml`; the `main` ruleset lists the required checks |
-| The regular-expression safety gate's accept/reject checks run in the gating test suite | On | `RegexGateFunctionalTests` in the engine package |
+| † The app's pull-request gate builds the app and runs the documented lints from the base branch | On; a pull request that changes only Markdown documents at the repository's root (other than `EULA.md` and `PRIVACY.md`, which the app bundles) or Markdown release records directly in `RELEASES/` skips the builds and runs every lint | The job list in `.github/workflows/ci.yml` |
+| † The app's unit-test suite runs on every pull request to `main` and is a required check | On since 2026-10-27 (`sim-suite (ResectaApp)`); a pull request that changes only Markdown documents at the repository's root (other than `EULA.md` and `PRIVACY.md`, which the app bundles) or Markdown release records directly in `RELEASES/` runs two wording rules, one on `README.md` and one on `README.md`, `ENGINEERING.md` and this file, under the same required check instead of the suite; the hosted run leaves out two of the app's suites, `PipelineCoordinatorSecurityTests` and `PageParallelRasterizationTests`, which a local run of the test runner runs | `.github/workflows/sim-suite.yml`, where `TEST_BATCHED_EXCLUDE` names the suites left out; the `main` ruleset lists the required checks |
+| † The regular-expression safety gate's accept/reject checks run in the engine package's test suite | On; that suite runs every Monday and on release tags, not on pull requests | `RegexGateFunctionalTests` in the engine package; `.github/workflows/sim-suite.yml` |
 | Signed detection-data manifest with per-asset digests, and a pinned public-key fingerprint | On | [`KEY-MANAGEMENT.md`](https://github.com/Merlin1A/resecta-datapipeline/blob/main/KEY-MANAGEMENT.md) in the data pipeline repository: the fingerprint, the command that recomputes it, and how the key is held; in the engine package, `Detection/GazetteerLoader.swift` and `Detection/Gazetteer/AssetIntegrity.swift`, and the `SignedManifestTests`, `AssetTamperMatrixTests` and `ManifestPublicKeyPinTests` suites |
 | Signing-key custody documented (location, backup, rotation, compromise procedure) | On | `KEY-MANAGEMENT.md` in the data pipeline repository |
-| Release build checked for a named debug-only launch argument and for bundled test fixtures before submission | On (a recorded release step) | `Scripts/release-flag-check.sh --archive` |
+| † Release build checked for two named debug-only launch arguments, for one log message that only the code calling the old text-layer builder holds, and for bundled test fixtures before submission | Set out as a release step since 1.2.0; no release record holds its result; the check cannot show the build is free of the code that can write text into a file (row 38 in part 11) | `Scripts/release-flag-check.sh --archive` |
 | Identity record of the archived release build: executable UUID and digest, linked libraries, imported symbols checked for networking symbols, entitlements, Info.plist keys, privacy manifest, per-file digests | On from 1.2.0 (a recorded release step; the 1.2.0, 1.3.0 and 1.3.1 records were each produced from the archive after submission) | [`RELEASES/1.3.1-identity.md`](./RELEASES/1.3.1-identity.md), [`RELEASES/1.3.0-identity.md`](./RELEASES/1.3.0-identity.md) and [`RELEASES/1.2.0-identity.md`](./RELEASES/1.2.0-identity.md), each made by `Scripts/release-identity.sh --archive` |
 | Signed release tag in the app repository | On from v1.2.0; `v1.0.0` is a signed annotated tag, and `v1.1.0` is an unsigned lightweight tag | `git tag -v v1.3.1`, after the setup in [`SECURITY.md`](./SECURITY.md#verifying-a-release-tag); any other tag the same way (`git config gpg.ssh.allowedSignersFile .github/allowed_signers`, then `git tag -v <tag>`), with the key also published at `https://api.github.com/users/Merlin1A/ssh_signing_keys`; the tag's Verified badge on GitHub |
 | Immutable releases in the app repository: a published release's tag and assets cannot change | On since 2026-10-20 | `gh release verify v1.3.1` (published 2026-11-03); v1.3.0, published 2026-10-27, is the first release published after the setting was turned on |
-| Reproducible build of the App Store binary | None | §4 Build and distribution, §6 item 8 |
+| Reproducible build of the App Store binary | None | Part 10; row 83 in part 11 |
 | Public threat model | On (this document) | This file |
 | `security.txt` and a published disclosure policy | On | `https://resecta.app/.well-known/security.txt` (expires 2027-04-19) |
 | Mail authentication on the reporting domain | On since 2026-10-20; DMARC `p=reject`; SPF `-all` — receiving servers are asked to reject mail that fails the domain's checks | `dig +short TXT _dmarc.resecta.app` and `dig +short TXT resecta.app` |
 | Secrets and access on the public repositories | No Actions secrets, variables or environments, so no workflow can sign or upload a build; one collaborator; no deploy keys or webhooks | The GitHub API's `actions/secrets`, `actions/variables`, `collaborators`, `keys` and `hooks` endpoints answer only to a repository role, and its `environments` endpoint answers without a login; the public contributors graph (the repository's Insights → Contributors, or the API's `repos/Merlin1A/resecta/contributors`) shows who has committed |
 
 Some of these checks need a role on the repository. GitHub shows the code-security settings (secret scanning, push protection and Dependabot), the Actions settings, the code-scanning alerts and analyses, a ruleset's bypass list, and the `actions/secrets`, `actions/variables`, `collaborators`, `keys` and `hooks` endpoints only to repository roles; for anyone else, those lines are the maintainer's statement.
-
-## 8. How to report
-
-Suspected vulnerabilities go through the channels in [`SECURITY.md`](./SECURITY.md): email `security@resecta.app`, or a private security advisory on this repository's Security tab. Please do not file public issues for security matters until disclosure has been coordinated, and please reproduce with the synthetic test corpus rather than real documents.
-
-## About this document
-
-The project keeps an internal review record (issues and evidence) that is not published. What is published is this model, the code, the tests named here, and the changelog's security entries. This document changes when the model changes, and the posture section is re-dated whenever it is re-checked: the date and commit in its first sentence change, and its heading does not, so a link to the section holds.
