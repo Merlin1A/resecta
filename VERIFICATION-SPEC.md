@@ -198,6 +198,6 @@ This document names tests and gives no rate of misses or of false alarms for any
 
 ## About this document
 
-It describes Resecta 1.4.0 as its source code stood on 2026-12-09, at commit `1a8f535e`. It changes when the checks change, and the release, date and commit change with it.
+It describes Resecta 1.4.0 as its source code stood on 2026-12-09, at commit `1f35910e`. It changes when the checks change, and the release, date and commit change with it.
 
 See also [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md).
