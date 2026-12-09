@@ -42,7 +42,7 @@ nonisolated final class NoticeBandUITests: XCTestCase {
         let next = app.buttons["pageNavNext"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 30), "The page bar never appeared.")
         next.tap()
-        app.buttons["pageNavMarkWholePage"].firstMatch.tap()
+        app.toggleWholePageFromTheMenu()
         app.buttons["pageNavPrevious"].firstMatch.tap()
         if extra == Self.largest {
             // At the largest sizes Redact is in the … menu, not on the bar

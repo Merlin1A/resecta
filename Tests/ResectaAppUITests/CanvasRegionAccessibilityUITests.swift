@@ -28,9 +28,7 @@ nonisolated final class CanvasRegionAccessibilityUITests: XCTestCase {
     }
 
     func testRegionsAreInTheAccessibilityTree() {
-        let mark = app.buttons["pageNavMarkWholePage"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForRegionCount(1), "Mark Whole Page added a region")
 
         let tool = app.buttons["drawTool"]

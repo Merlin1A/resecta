@@ -67,12 +67,7 @@ nonisolated final class RunStartMessageActionsUITests: XCTestCase {
 
         // One box before Search opens, so Redact may start; Redact's place
         // is read now, while nothing covers it.
-        let wholePage = app.buttons["pageNavMarkWholePage"]
-        guard wholePage.waitForExistence(timeout: 10) else {
-            XCTFail("The page bar's whole-page control is missing.")
-            return nil
-        }
-        wholePage.tap()
+        app.toggleWholePageFromTheMenu()
         let redact = app.buttons["redactButton"]
         guard redact.waitForExistence(timeout: 10), redact.isEnabled else {
             XCTFail("Redact is not enabled after marking the whole page.")

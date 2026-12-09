@@ -15,6 +15,43 @@ extension XCUIApplication {
                                   ["editorMoreMenu", "OverflowBarButtonItem", "TopOverflowBarButtonItem"]))
             .firstMatch
     }
+
+    /// The open … menu's whole-page row: by its identifier where the
+    /// editor's own menu serves one, else by its words, Mark Whole Page or
+    /// Unmark Whole Page, as a button or a switch (the system's menu on
+    /// iOS 26 serves no identifiers, and draws the toggle either way).
+    nonisolated var wholePageMenuRow: XCUIElement {
+        descendants(matching: .any)
+            .matching(NSPredicate(
+                format: "identifier == %@ OR ((elementType == %d OR elementType == %d) AND label IN %@)",
+                "overflowMarkWholePage",
+                XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.switch.rawValue,
+                ["Mark Whole Page", "Unmark Whole Page"]))
+            .firstMatch
+    }
+
+    /// Marks, or unmarks, the page in view the one way the editor offers:
+    /// the … menu's whole-page row. Each step waits up to `timeout` and
+    /// fails naming the step that did not happen.
+    nonisolated func toggleWholePageFromTheMenu(timeout: TimeInterval = 10,
+                                                file: StaticString = #filePath, line: UInt = #line) {
+        let overflow = editorOverflowButton
+        guard overflow.waitForExistence(timeout: timeout) else {
+            XCTFail("Mark Whole Page: the … menu button never appeared.", file: file, line: line)
+            return
+        }
+        overflow.tap()
+        let row = wholePageMenuRow
+        guard row.waitForExistence(timeout: timeout) else {
+            let opened = buttons["Settings"].firstMatch.exists
+            XCTFail(opened
+                    ? "Mark Whole Page: the … menu opened but has no whole-page row."
+                    : "Mark Whole Page: the … menu did not open after a tap on its button.",
+                    file: file, line: line)
+            return
+        }
+        row.tap()
+    }
 }
 
 extension XCUIElement {
