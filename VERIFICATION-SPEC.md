@@ -6,7 +6,7 @@ It describes **Resecta 1.4.0**, which is not yet released. The version in the Ap
 
 ## 0. What a pass means
 
-The exported file holds each page as one picture. The checks run after each Redact while the setting Verify Before Export is on (Paranoid Mode, another setting, keeps it on); with it off, only when you tap Run Verification. Each check that finishes ends with one result, and the results screen gives them one title.
+The exported file holds each page as one picture. The checks run after each Redact while the setting Verify Before Export is on; with it off, only when you tap Run Verification. Each check that finishes ends with one result, and the results screen gives them one title.
 
 **Checks Passed** is that title when every check reads Passed, Note or Nothing to check. Beside it the app says: "Checks Passed means only that no check that ran reported an issue." "In this version the checks do not show that they read every part of the file." "What remains can still identify someone."
 

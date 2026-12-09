@@ -37,7 +37,7 @@ The core workflow is:
 
 1. **Import** a PDF from Files, or JPEG, PNG and HEIC images from Files or Photos, one page each; or open the bundled sample document. A password-protected PDF opens with its password; the redacted copy is not password-protected.
 2. **View** pages and navigate the document.
-3. **Mark** boxes for redaction by drawing rectangles, by marking a whole page from the page bar, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection).
+3. **Mark** boxes for redaction by drawing rectangles, by marking a whole page from the … menu, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection).
 4. **Apply** redaction. Every page is rasterized, marked or not — vector text and images are converted into flat bitmap data, the pixels under each box you mark are overwritten, and the rebuilt file is designed to leave the original text layer out. Source metadata (author, editing history and the rest) is stripped; the rebuilt file carries a producer tag replaced with a fixed value, timestamps rewritten to a fixed date and a file identifier derived from the file's own bytes, so the export is not metadata-free — see [`PRIVACY.md`](./PRIVACY.md).
 5. **Verify.** By default, a multi-layer verification engine then scans the output for residual content using text extraction, OCR, binary string search across multiple encodings, structural analysis, and metadata checks, re-runs each search you applied on the output, checks on the original page that each box covers the whole match it came from, and runs a detection sweep on the output. The results list groups each check by its outcome and counts only passing checks as passed.
 6. **Export** via the system share sheet.
@@ -49,7 +49,7 @@ The core workflow is:
   - If any unmarked text on a page shows no ink or almost none — white or near-white on white, invisible or nearly transparent, or under an opaque box drawn into the page — that page is exported as an image only.
   - The stated limits: text covered by a picture in the page, text under a cover filled with a pattern, text under a bar that is part of a scanned picture, and text that shows faintly through a box that is not fully opaque can still enter the text layer (`KNOWN_ISSUES.md` KI-18).
 
-Both modes share the same pixel-destruction core. Settings holds the default mode and each document can override it; Paranoid Mode pins Secure Rasterization.
+Both modes share the same pixel-destruction core. Settings holds the default mode and each document can override it.
 
 - Resecta does not delete or change your original. The original, and any copies iOS, iCloud, or other apps keep, stay where they were.
 - Whatever the page itself shows and no box covers stays visible in the export, including marks that are hard to see, such as printer tracking dots or small changes in spacing. An annotation another app added over the page is the exception: the export leaves it out (`KNOWN_ISSUES.md` KI-37). Converting to grayscale does not remove printer tracking dots.
