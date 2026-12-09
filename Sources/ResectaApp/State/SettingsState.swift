@@ -218,7 +218,7 @@ extension SettingsPreset {
         case .conservative:
             return "Requires stronger contextual evidence before flagging an item"
         case .balanced:
-            return "Uses the calibrated default evidence threshold for each item type"
+            return "Uses the default evidence threshold for each item type"
         case .aggressive:
             return "Flags items with weaker evidence; designed to surface more candidates for review"
         }

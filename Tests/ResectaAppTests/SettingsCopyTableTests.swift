@@ -1,4 +1,5 @@
 import Testing
+import RedactionEngine
 @testable import ResectaApp
 
 // Each line the Redaction Boxes section and the edited Settings lines show,
@@ -19,11 +20,14 @@ struct SettingsCopyTableTests {
         case set10
         case set11
         case fr08c
+        case exportQualityNote
+        case balancedPreset
+        case supportFooter
     }
 
-    @Test("Settings shows ten lines of record")
+    @Test("Settings shows thirteen lines of record")
     func lineCount() {
-        #expect(Line.allCases.count == 10)
+        #expect(Line.allCases.count == 13)
     }
 
     private static func shown(_ line: Line) -> String {
@@ -38,6 +42,9 @@ struct SettingsCopyTableTests {
         case .set10: SettingsView.runInProgressTitle
         case .set11: SettingsView.runInProgressBody
         case .fr08c: RedactionBoxesCopy.switchHint
+        case .exportQualityNote: SettingsView.exportQualityNote
+        case .balancedPreset: SettingsPreset.balanced.mechanismDescription
+        case .supportFooter: SettingsView.supportFooter
         }
     }
 
@@ -53,6 +60,9 @@ struct SettingsCopyTableTests {
         case .set10: "Redaction in progress"
         case .set11: "A redaction is running. Changes apply to the next one."
         case .fr08c: "Where it can, runs boxes out along their lines, stopping short of words in another column, cell, or field. Can cover the other words there."
+        case .exportQualityNote: "Higher quality gives sharper pages and larger files. If iOS warns that memory is low, exports drop to 150 DPI until you close the document."
+        case .balancedPreset: "Uses the default evidence threshold for each item type"
+        case .supportFooter: "These links open in Safari, Mail, or the App Store. Resecta itself makes no network connections."
         }
     }
 

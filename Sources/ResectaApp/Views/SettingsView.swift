@@ -11,6 +11,11 @@ struct SettingsView: View {
     // rendering the form.
     /// What every export is: the line under the Processing header.
     static let secureModeDescription = "Produces image-only output with all text removed, so the PDF has no text to search or copy. A court or regulator that requires searchable PDFs may refuse an image-only PDF."
+    /// The line under Output Quality: what the quality changes, and when a
+    /// low-memory warning lowers it for the open document.
+    static let exportQualityNote = "Higher quality gives sharper pages and larger files. If iOS warns that memory is low, exports drop to 150 DPI until you close the document."
+    /// The Support section's footer: where its links open.
+    static let supportFooter = "These links open in Safari, Mail, or the App Store. Resecta itself makes no network connections."
     /// The banner shown while a run is in progress: its title and body.
     static let runInProgressTitle = "Redaction in progress"
     static let runInProgressBody = "A redaction is running. Changes apply to the next one."
@@ -225,7 +230,7 @@ struct SettingsView: View {
             .accessibilityLabel("Output quality in dots per inch")
             .accessibilityHint("Higher values produce sharper output but larger files")
 
-            Text("Maximum output quality \u{2014} may be reduced on memory-constrained devices. Higher quality produces larger files.")
+            Text(Self.exportQualityNote)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .listRowSeparator(.hidden)
@@ -417,7 +422,7 @@ struct SettingsView: View {
             Label("Support", systemImage: "questionmark.circle")
         } footer: {
             // Safari warning footer
-            Text("These links open in Safari or the App Store. Resecta itself makes no network connections.")
+            Text(Self.supportFooter)
         }
     }
 
