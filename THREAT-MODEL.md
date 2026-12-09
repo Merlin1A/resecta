@@ -300,7 +300,7 @@ Suspected vulnerabilities go through the channels in [`SECURITY.md`](./SECURITY.
 
 ## About this document
 
-It describes Resecta 1.4.0 as its source code stood on 2026-12-09, at commit `1a8f535e`. It changes when the model changes; the release, date and commit change with it, and Appendix B is re-dated when it is re-checked. The project's working record is not published; what it knows that bears on a file you share is meant to be in this document and `KNOWN_ISSUES.md`.
+It describes Resecta 1.4.0 as its source code stood on 2026-12-09, at commit `1f35910e`. It changes when the model changes; the release, date and commit change with it, and Appendix B is re-dated when it is re-checked. The project's working record is not published; what it knows that bears on a file you share is meant to be in this document and `KNOWN_ISSUES.md`.
 
 See also [`VERIFICATION-SPEC.md`](./VERIFICATION-SPEC.md), [`PRIVACY.md`](./PRIVACY.md), [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md), [`ENGINEERING.md`](./ENGINEERING.md) and [`RELEASES/`](./RELEASES/).
 
