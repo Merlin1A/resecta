@@ -66,13 +66,16 @@ flag that asks iOS to leave them out of iCloud and computer backups. The flag is
 a request to iOS; it does not guarantee that the files never appear in a backup. <!-- LegalPhrases:safe -->
 Your remaining preferences — your settings (export resolution, fill colour,
 default redaction mode, detection sensitivity, appearance, and the automatic
-verification and Paranoid Mode switches), the app version that last asked for
-an App Store rating, the last search filter you used (its source, confidence
-and sort order), and your acceptance of the in-app agreement — are stored in
-the system `UserDefaults` store, which participates in your device backups the
-way ordinary app preference data does. None of them holds document content or
-text you typed. A snap-to-text value and an export counter that earlier
-versions stored are deleted the first time the updated app opens.
+verification and Cover Other Words switches), whether you have continued past
+the What Boxes Can Show page shown at first launch (stored as that page's
+version number), whether you have used the editor yet (so that its first-time
+hint is not shown again), the app version that last asked for an App Store
+rating, the last search filter you used (its source, confidence and sort
+order), and your acceptance of the in-app agreement — are stored in the system
+`UserDefaults` store, which participates in your device backups the way
+ordinary app preference data does. None of them holds document content or text
+you typed. A snap-to-text value, an export counter and a Paranoid Mode setting
+that earlier versions stored are deleted the first time the updated app opens.
 
 This data is not transmitted anywhere by the app and is removed when you
 delete the app; Custom Terms, the saved-regex library, and the saved-search and
