@@ -6,13 +6,11 @@ import UIKit
 import RedactionEngine
 @testable import ResectaApp
 
-// The page bar's whole-page control: one tap marks the visible page as a
-// region through the ordinary add path, so it behaves like a drawn
-// region in every respect — one undo step, the same counter, no term
-// captured from it, no nearby-match nudge from it — and the next tap
-// unmarks it. The control shows on the bar of a multi-page document in
-// the editing phase and is never disabled: a page it can show is a page
-// it can mark or unmark.
+// The whole-page action, which the editor's … menu row calls: one tap
+// marks the visible page as a region through the ordinary add path, so it
+// behaves like a drawn region in every respect — one undo step, the same
+// counter, no term captured from it, no nearby-match nudge from it — and
+// the next tap unmarks it. The page bar carries no control for it.
 
 @MainActor
 @Suite("Page bar whole-page action")
@@ -218,12 +216,10 @@ struct PageBarWholePageTests {
                 == "Page 1 of 3, 0 boxes")
     }
 
-    @Test("A one-page document's bar keeps the count and drops the page arrows and the whole-page control")
+    @Test("A one-page document's bar keeps the count and drops the page arrows")
     func onePageBarDropsArrowsAndControl() {
         #expect(!PageNavigationBar.showsChevrons(pageCount: 1))
-        #expect(!PageNavigationBar.showsMarkControl(pageCount: 1))
         #expect(PageNavigationBar.showsChevrons(pageCount: 3))
-        #expect(PageNavigationBar.showsMarkControl(pageCount: 3))
     }
 
     @Test("At accessibility sizes the counter stacks its position over its count, each on one line")
@@ -236,59 +232,47 @@ struct PageBarWholePageTests {
 
     // MARK: - The bar's source
 
-    @Test("The bar carries the control with its state's label and identifier, floored to the shared touch target, and no disabled modifier of its own")
+    @Test("The bar carries no whole-page control: the … menu's row is the one way to the action; the bar's controls are floored to the shared touch target")
     func barSourcePins() throws {
         let source = try Self.repoFile("Sources/ResectaApp/Views/PageNavigationBar.swift")
-        #expect(source.contains("accessibilityLabel(PageNavigationBar.wholePageActionLabel(marked: marked))"))
-        #expect(source.contains("accessibilityIdentifier(\"pageNavMarkWholePage\")"))
-        #expect(source.contains("@Environment(\\.undoManager)"))
-        #expect(source.contains("PageNavigationBar.toggleWholePage("))
+        #expect(!source.contains("pageNavMarkWholePage"), "the bar has no whole-page control")
+        #expect(!source.contains("PageNavigationBar.toggleWholePage("), "nothing on the bar calls the action")
+        #expect(!source.contains("rectangle.inset.filled"), "the bar draws no whole-page symbol")
         #expect(source.contains("PageNavigationBar.regionCountLabel("))
+        let toolbar = try Self.repoFile("Sources/ResectaApp/Views/DocumentEditorToolbar.swift")
+        #expect(toolbar.contains("accessibilityIdentifier(\"overflowMarkWholePage\")"))
+        #expect(toolbar.contains("PageNavigationBar.toggleWholePage("), "the … menu's row calls the action")
         // The two chevrons and the count that starts the walk are the only
-        // disabled controls (the count while no walk may start): the action
-        // is enabled whenever the bar is shown.
+        // disabled controls (the count while no walk may start).
         #expect(source.components(separatedBy: ".disabled(").count - 1 == 3)
         #expect(source.contains(".disabled(!mayStart)"))
-        // Five floored controls, each framed to the token and given a
-        // rectangular content shape: the two arrows, the whole-page control
-        // and the count that starts the walk (two uses each), and the
-        // counter that opens the page menu (one, its height).
-        #expect(source.components(separatedBy: "ResectaTokens.TouchTarget.minimum").count - 1 == 9)
-        #expect(source.components(separatedBy: ".contentShape(Rectangle())").count - 1 == 5)
+        // Four floored controls, each framed to the token and given a
+        // rectangular content shape: the two arrows and the count that
+        // starts the walk (two uses each), and the counter that opens the
+        // page menu (one, its height).
+        #expect(source.components(separatedBy: "ResectaTokens.TouchTarget.minimum").count - 1 == 7)
+        #expect(source.components(separatedBy: ".contentShape(Rectangle())").count - 1 == 4)
         // The chevrons' identifiers are untouched.
         #expect(source.contains("accessibilityIdentifier(\"pageNavPrevious\")"))
         #expect(source.contains("accessibilityIdentifier(\"pageNavNext\")"))
     }
 
-    @Test("The bar's control carries its ceiling and its large-content view")
-    func controlCarriesItsCeilingAndLargeContentView() throws {
-        let source = try Self.repoFile("Sources/ResectaApp/Views/PageNavigationBar.swift")
-        #expect(source.contains(".dynamicTypeSize(...PageNavigationBar.wholePageGlyphCeiling)"))
-        #expect(source.contains("accessibilityShowsLargeContentViewer"))
-        #expect(source.contains("Label(PageNavigationBar.wholePageActionLabel(marked: marked), systemImage: \"rectangle.inset.filled\")"))
-    }
-
-    @Test("The bar draws the whole-page control first, then its divider, Previous, the counter and Next")
+    @Test("The bar draws Previous first, then the counter and Next, with no control or divider before Previous")
     func barDrawsTheControlFirst() throws {
         let source = try Self.repoFile("Sources/ResectaApp/Views/PageNavigationBar.swift")
         func at(_ needle: String) throws -> String.Index {
             try #require(source.range(of: needle)?.lowerBound, "the bar's source holds \(needle)")
         }
-        let control = try at("accessibilityIdentifier(\"pageNavMarkWholePage\")")
-        let divider = try at("PageNavigationBar.wholePageDividerHeight(")
+        let stack = try at("HStack(spacing: ResectaTokens.Spacing.md) {")
+        let previousIf = try at("if PageNavigationBar.showsChevrons(")
         let previous = try at("accessibilityIdentifier(\"pageNavPrevious\")")
         let counter = try at("\"pageNavCounter\"")
         let next = try at("\"pageNavNext\"")
-        #expect(control < divider && divider < previous && previous < counter && counter < next,
-                "the control, its divider, Previous, the counter, Next, in that order")
-        // The divider is an overlay of the control, inside the control's
-        // own `if` and before the Previous block's.
-        let controlIf = try at("if PageNavigationBar.showsMarkControl(")
-        let previousIf = try at("if PageNavigationBar.showsChevrons(")
-        #expect(controlIf < divider && divider < previousIf, "the divider sits inside the control's block")
-        let overlay = try #require(source[..<divider].range(of: ".overlay(", options: .backwards)?.lowerBound,
-                                   "the divider is drawn in an overlay")
-        #expect(control < overlay, "the overlay is the control's")
+        #expect(stack < previousIf && previous < counter && counter < next,
+                "Previous, the counter, Next, in that order")
+        let lead = source[stack..<previousIf]
+        #expect(!lead.contains("Button"), "nothing is drawn before Previous: \(lead)")
+        #expect(!source.contains("Color(.separator)"), "the bar draws no divider")
     }
 
     @Test("The count is drawn in the support grey at every number; the orange token is gone")
@@ -303,40 +287,6 @@ struct PageBarWholePageTests {
         let sidebar = try Self.repoFile("Sources/ResectaApp/Views/PageThumbnailList.swift")
         #expect(sidebar.contains("supportText"))
         #expect(!sidebar.contains(".foregroundStyle(.orange)"))
-    }
-
-    @Test("The divider is 28 pt, and 44 pt at the accessibility sizes")
-    func dividerFollowsTheTextSize() {
-        #expect(PageNavigationBar.wholePageDividerHeight(dynamicTypeSize: .large) == 28)
-        #expect(PageNavigationBar.wholePageDividerHeight(dynamicTypeSize: .xxxLarge) == 28)
-        #expect(PageNavigationBar.wholePageDividerHeight(dynamicTypeSize: .accessibility1) == 44)
-        #expect(PageNavigationBar.wholePageDividerHeight(dynamicTypeSize: .accessibility5) == 44)
-    }
-
-    // MARK: - The symbol at large text sizes
-
-    // The control's symbol at the default text size ("Large", body 17 pt),
-    // measured on a screenshot of the shipped build (402 x 874 pt screen,
-    // 3 px per pt).
-    private static let measuredSymbolWidthAtLarge: CGFloat = 19.3
-    private static let measuredSymbolHeightAtLarge: CGFloat = 15.3
-
-    @Test("The symbol's ceiling is the largest text size at which the symbol keeps 4 pt of its disc")
-    func symbolCeilingKeepsItsDisc() {
-        #expect(PageNavigationBar.wholePageGlyphCeiling == .xxxLarge)
-        func body(_ category: UIContentSizeCategory) -> CGFloat {
-            UIFont.preferredFont(forTextStyle: .body,
-                                 compatibleWith: UITraitCollection(preferredContentSizeCategory: category)).pointSize
-        }
-        // The symbol grows in step with the body size; its half diagonal
-        // plus the margin must stay within half the disc.
-        let halfDiagonalAtLarge = hypot(Self.measuredSymbolWidthAtLarge, Self.measuredSymbolHeightAtLarge) / 2
-        func reach(_ category: UIContentSizeCategory) -> CGFloat {
-            halfDiagonalAtLarge * body(category) / body(.large) + PageNavigationBar.wholePageGlyphMargin
-        }
-        let halfDisc = PageNavigationBar.markedDiscDiameter / 2
-        #expect(reach(.extraExtraExtraLarge) <= halfDisc, "at the ceiling the symbol keeps its margin of disc")
-        #expect(reach(.accessibilityMedium) > halfDisc, "at the next size it would not")
     }
 
     @Test("The capture rule's comment names the action as the bar does")

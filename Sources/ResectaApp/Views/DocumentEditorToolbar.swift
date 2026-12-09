@@ -344,11 +344,10 @@ struct DocumentEditorToolbar {
         .accessibilityIdentifier("reviewBoxesMenuItem")
     }
 
-    /// Mark Whole Page in the overflow: the page bar's own toggle on the
-    /// page in view. It shows for every page count; the page bar's
-    /// control is hidden on a one-page document.
-    /// The row reads Mark Whole Page, or Unmark Whole Page with its check on
-    /// a marked page — the page bar's words, through its one label static.
+    /// Mark Whole Page in the overflow, the one way to it: the toggle on
+    /// the page in view, at every page count. The row reads Mark Whole
+    /// Page, or Unmark Whole Page with its check on a marked page, through
+    /// `PageNavigationBar`'s one label static.
     @ViewBuilder
     private var markWholePageButton: some View {
         let marked = PageNavigationBar.isWholePageMarked(

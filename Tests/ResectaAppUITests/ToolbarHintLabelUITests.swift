@@ -55,9 +55,7 @@ nonisolated final class ToolbarHintLabelUITests: XCTestCase {
         XCTAssertTrue(undo.waitForExistence(timeout: 10))
         XCTAssertTrue(waitForLabel(undo, "Undo"), "with no history Undo reads '\(undo.label)'")
 
-        let mark = app.buttons["pageNavMarkWholePage"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForLabel(undo, labelled("Undo", "Touch and hold for Undo and Redo.")),
                       "with a step to undo Undo reads '\(undo.label)'")
 
@@ -68,9 +66,7 @@ nonisolated final class ToolbarHintLabelUITests: XCTestCase {
 
     func testStopSaysWhatItDoes() {
         launchEditor()
-        let mark = app.buttons["pageNavMarkWholePage"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         let redact = app.buttons["redactButton"]
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: redact)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 10), .completed, "a region makes Redact available")
