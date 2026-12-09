@@ -1,0 +1,18 @@
+Property: No sentence the app shows or speaks names Paranoid Mode.
+Area: settings (Paranoid Mode gone from the screen)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SettingsParanoidModeTests
+Must go red: ResectaAppTests/SettingsParanoidModeTests "No sentence the app shows or speaks names Paranoid Mode"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/SettingsView.swift b/Sources/ResectaApp/Views/SettingsView.swift
+index d2cba030f..551db7d03 100644
+--- a/Sources/ResectaApp/Views/SettingsView.swift
++++ b/Sources/ResectaApp/Views/SettingsView.swift
+@@ -15,6 +15,7 @@ struct SettingsView: View {
+     static let runInProgressTitle = "Redaction in progress"
+     static let runInProgressBody = "A redaction is running. Changes apply to the next one."
+     static let fillColorAccessibilityHint = "Color used to fill redacted areas in the output."
++    static let paranoidModeFooter = "Paranoid Mode always runs the checks."
+     static let verifyToggleDefaultHint = "When enabled, the app runs verification checks before you can export"
+ 
+     @Environment(SettingsState.self) private var settingsState

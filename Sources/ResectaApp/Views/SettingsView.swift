@@ -14,19 +14,8 @@ struct SettingsView: View {
     /// The banner shown while a run is in progress: its title and body.
     static let runInProgressTitle = "Redaction in progress"
     static let runInProgressBody = "A redaction is running. Changes apply to the next one."
-    static let paranoidModeFooter = "Paranoid Mode always runs the checks."
     static let fillColorAccessibilityHint = "Color used to fill redacted areas in the output."
     static let verifyToggleDefaultHint = "When enabled, the app runs verification checks before you can export"
-    static let verifyToggleParanoidLockedHint = "Locked on because Paranoid Mode is enabled."
-
-    /// Routes the Verify Before Export toggle hint between the default
-    /// mechanism description and the paranoid-locked variant. Exposed
-    /// as `static` so the conditional can be unit-tested without
-    /// rendering the toggle.
-
-    static func verifyToggleHint(paranoidMode: Bool) -> String {
-        paranoidMode ? verifyToggleParanoidLockedHint : verifyToggleDefaultHint
-    }
 
     @Environment(SettingsState.self) private var settingsState
     // DocumentState may be absent (e.g., from HomeView before any
@@ -86,7 +75,6 @@ struct SettingsView: View {
                 workflowSection
                     .id("workflowSection")
                 appearanceSection
-                paranoidModeSection
                 privacySection        // split from "About"
                 supportSection        // split from "About"
 
@@ -155,8 +143,8 @@ struct SettingsView: View {
 
     /// Non-blocking banner shown while the pipeline is `.detecting`,
     /// `.redacting`, or `.verifying`. The pipeline-affecting
-    /// controls below (`autoVerify`, `paranoidMode`, plus
-    /// `fillColor` / `exportDPI`) remain functional;
+    /// controls below (`autoVerify`, `fillColor`, `exportDPI`)
+    /// remain functional;
     /// the banner describes the mechanism (the settings snapshot
     /// captured at run entry) without promising an outcome.
     /// Mechanism-description language only.
@@ -272,12 +260,7 @@ struct SettingsView: View {
     private var workflowSection: some View {
         Section {
             Toggle(isOn: Binding(
-                get: {
-                    // Override #2: paranoid mode forces verification on.
-                    // The toggle reads as on (and is .disabled below) while
-                    // paranoid is enabled, regardless of the stored setting.
-                    settingsState.paranoidMode || settingsState.autoVerify
-                },
+                get: { settingsState.autoVerify },
                 set: { settingsState.autoVerify = $0 }
             )) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -294,12 +277,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .disabled(settingsState.paranoidMode) // override #2
-            // When paranoid mode forces the toggle
-            // on, swap the hint copy so VoiceOver explains *why* the
-            // control reads as disabled instead of the default mechanism
-            // description.
-            .accessibilityHint(Self.verifyToggleHint(paranoidMode: settingsState.paranoidMode))
+            .accessibilityHint(Self.verifyToggleDefaultHint)
 
             // The "Review Detections Before Applying" toggle is retired;
             // there is no setting to show.
@@ -345,8 +323,8 @@ struct SettingsView: View {
     // MARK: - Appearance
 
     /// Three-option appearance picker. `.menu` style matches iOS Settings →
-    /// Display & Brightness. Section sits between Workflow and Paranoid
-    /// Mode. Footer copy is mechanism
+    /// Display & Brightness. Section sits between Workflow and Privacy.
+    /// Footer copy is mechanism
     /// description only — no outcome promise.
     private var appearanceSection: some View {
         Section {
@@ -367,53 +345,6 @@ struct SettingsView: View {
             Label("Appearance", systemImage: "circle.lefthalf.filled")
         } footer: {
             Text("Choose System to follow your iOS setting, or pin Light or Dark.")
-        }
-    }
-
-    // MARK: - Paranoid Mode
-
-    /// Paranoid-mode toggle. Off by default. Copy uses
-    /// mechanism-description language only: each item
-    /// describes what the app does, not an outcome promise. The listed
-    /// behavior has no sub-toggle by locked design.
-    ///
-    /// The never-shipped
-    /// report-copy behavior was removed from the paranoid copy — that mechanism
-    /// was parked on the overflow menu and never shipped
-    /// (VerificationResultsView.swift), so claiming the paranoid mode suppresses
-    /// it was a false claim (four overrides → three). The Live Photo
-    /// auxiliary-metadata strip left the copy when import became PDF-only:
-    /// no image reaches the import branch that runs it (three → two).
-    private var paranoidModeSection: some View {
-        Section {
-            Toggle(isOn: Binding(
-                get: { settingsState.paranoidMode },
-                set: { settingsState.paranoidMode = $0 }
-            )) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Paranoid Mode")
-                    Text("When on, the app runs verification automatically.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            // Explicit list of the enforced behavior. Phrased in
-            // mechanism-description language. Each row hides its
-            // separator for visual continuity with the toggle row.
-            VStack(alignment: .leading, spacing: 4) {
-                Text("While on:")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Text("\u{2022} Verification runs before every export; the toggle above is disabled.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .listRowSeparator(.hidden)
-        } header: {
-            Label("Paranoid Mode", systemImage: "lock.fill")
-        } footer: {
-            Text(Self.paranoidModeFooter)
         }
     }
 
