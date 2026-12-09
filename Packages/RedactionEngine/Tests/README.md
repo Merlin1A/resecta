@@ -36,8 +36,9 @@ and runs the suites in serial batches on that simulator. It is the runner for lo
   other work on the same machine run inside the batches, report-only.
 - **Hosted exclusions** (`TEST_BATCHED_EXCLUDE` in
   `.github/workflows/sim-suite.yml`). Suites whose full verification or OCR
-  pass never returns on the hosted virtual machine, and timing pins whose
-  limits that machine cannot meet, are left out there, named in its log and
+  pass never returns on the hosted virtual machine, timing pins whose
+  limits that machine cannot meet, and suites that fail on any simulator
+  while the Mac host passes them, are left out there, named in its log and
   counted in its verdict line; local runs of the runner run them.
 - **Disabled.** A test carrying `.disabled("…")` does not run anywhere. A
   new one says in its reason string why, and what would bring it back.
