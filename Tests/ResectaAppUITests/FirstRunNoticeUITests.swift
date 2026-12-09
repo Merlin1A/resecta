@@ -82,11 +82,15 @@ nonisolated final class FirstRunNoticeUITests: XCTestCase {
     }
 
     /// VoiceOver meets the switch as one element, read as its name and then its tag; the tag is no stop of its own.
+    /// The test tree lists the texts drawn inside a switch under it, the name's as well as the tag's, so the
+    /// tag is checked to be there and nowhere else: a tag drawn beside the switch would be an element of its own.
     func testTheSwitchReadsAsItsNameAndItsTag() {
         launch(["--uitesting", "--resetNotice"])
         XCTAssertTrue(theSwitch.waitForExistence(timeout: 30))
         XCTAssertEqual(theSwitch.label, "Cover Other Words, Beta")
-        XCTAssertFalse(app.staticTexts["Beta"].exists, "The tag is an element of its own on the first-run page.")
+        let everywhere = app.staticTexts.matching(NSPredicate(format: "label == %@", "Beta")).count
+        let inTheSwitch = theSwitch.staticTexts.matching(NSPredicate(format: "label == %@", "Beta")).count
+        XCTAssertEqual(everywhere, inTheSwitch, "The tag is an element of its own on the first-run page.")
     }
 
     func testContinueOpensHome_andLeavesTheSwitchAsItWas() {
