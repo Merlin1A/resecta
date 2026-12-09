@@ -124,7 +124,7 @@ extension ResultsScopeNote {
     static func checksPassedSentences(outputExists: Bool) -> [String] {
         guard outputExists else { return [] }
         return [
-            "Checks Passed means no check reported your boxed text in this PDF.",
+            "Checks Passed means only that no check that ran reported an issue.",
             "In this version the checks do not show that they read every part of the file.",
             "What remains can still identify someone.",
         ]

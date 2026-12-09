@@ -23,7 +23,7 @@ enum RedactionBoxesCopy {
     /// there only for a list of kinds.
     static func switchParagraph(measured kinds: [MeasuredLineKinds.Kind] = measuredKinds) -> String {
         [
-            "With it off, a box Search or Scan placed on typed text still runs out along its line where nothing else is printed, stopping short of the next word.",
+            "With it off, a box Search or Scan placed on typed text can still run out along its line where nothing else is printed, stopping short of the next word.",
             "Where it can, \(switchName) runs a box across every line it touches, out to where the lines above and below reach, and stops short of words that belong to another column, cell, or field.",
             "It can cover the other words there too, and that is its cost.",
             "It leaves a box as it is over a scan or a picture, on a page with text with no ink of its own, or on a page that is half or more a picture. It also leaves a box as it is over print that does not run upright and left to right, where there is too little unselected text above and below it to show its column, and where you drew, moved, or resized the box by hand.",

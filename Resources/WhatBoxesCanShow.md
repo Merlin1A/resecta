@@ -16,7 +16,7 @@ The results screen counts every box as one that can still show how long its text
 
 ## What Cover Other Words does
 
-With it off, a box Search or Scan placed on typed text still runs out along its line where nothing else is printed, stopping short of the next word. Where it can, Cover Other Words runs a box across every line it touches, out to where the lines above and below reach, and stops short of words that belong to another column, cell, or field. It can cover the other words there too, and that is its cost. It leaves a box as it is over a scan or a picture, on a page with text with no ink of its own, or on a page that is half or more a picture. It also leaves a box as it is over print that does not run upright and left to right, where there is too little unselected text above and below it to show its column, and where you drew, moved, or resized the box by hand. A widened box can still show about how long its text was: in a paragraph, by where the lines break, and more closely each time the same text appears.
+With it off, a box Search or Scan placed on typed text can still run out along its line where nothing else is printed, stopping short of the next word. Where it can, Cover Other Words runs a box across every line it touches, out to where the lines above and below reach, and stops short of words that belong to another column, cell, or field. It can cover the other words there too, and that is its cost. It leaves a box as it is over a scan or a picture, on a page with text with no ink of its own, or on a page that is half or more a picture. It also leaves a box as it is over print that does not run upright and left to right, where there is too little unselected text above and below it to show its column, and where you drew, moved, or resized the box by hand. A widened box can still show about how long its text was: in a paragraph, by where the lines break, and more closely each time the same text appears.
 
 The cost can be every other word on those lines. In 1,463 public contracts and benefits documents, that was about ten or eleven other words for each line a box touches.
 
@@ -24,7 +24,7 @@ It is off unless you turn it on.
 
 ## What stays in the document
 
-Resecta removes what the boxes cover. Everything else stays, including:
+Resecta removes what the boxes cover. What stays includes:
 
 Other mentions of a name that you did not box, including a short name a contract defines for a party, such as (“Acme”).
 
@@ -40,7 +40,7 @@ Handwritten signatures, barcodes, and QR codes. Box these by hand.
 
 ## What Checks Passed means
 
-Checks Passed means no check reported your boxed text in this PDF. In this version the checks do not show that they read every part of the file. What remains can still identify someone. Look over the redacted PDF in Preview before you share it.
+Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. What remains can still identify someone. Look over the redacted PDF in Preview before you share it.
 
 ## Using AI tools
 
