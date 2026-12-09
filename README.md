@@ -8,6 +8,8 @@ Resecta is a free, open-source iPhone app that redacts PDFs on-device and then c
 
 A black box drawn over text can leave the text underneath readable. Resecta is designed to remove the text in the boxes you mark, not just cover it, and then checks the redacted PDF before you share it. How redaction has failed in practice, with sources: [Redaction by architecture](https://resecta.app/features/#redaction-by-architecture).
 
+Resecta removes what the boxes cover. What no box covers stays in the redacted PDF. A box removes the text under it, but its width can still show how long that text was. Verification is a check, not a substitute for your review.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/readme-home-dark.png">
@@ -19,37 +21,26 @@ A black box drawn over text can leave the text underneath readable. Resecta is d
 
 **License:** [Apache License 2.0](./LICENSE)
 
-**Latest release:** 1.3.1 — see the [CHANGELOG](./CHANGELOG.md). The `main` branch is ahead of that release: what has changed since is listed there under Unreleased, and where the app's behaviour differs, this page describes the release.
+**Version.** This page describes **Resecta 1.4.0**, which is not yet released. The version in the App Store today is 1.3.1: for that version read [its own README](https://github.com/Merlin1A/resecta/blob/v1.3.1/README.md), and for what has changed since, the [CHANGELOG](./CHANGELOG.md).
+
+**For reviewers.** What a redacted file can still give away, and what Resecta does about each way, is [`THREAT-MODEL.md`](./THREAT-MODEL.md); what each check reads, and what a pass does not mean, is [`VERIFICATION-SPEC.md`](./VERIFICATION-SPEC.md); the design reasoning and the check behind each claim are in [`ENGINEERING.md`](./ENGINEERING.md) (start at its "Where to start reading"); the test tree is described under Testing below.
 
 ---
-
-## What it is
-
-Resecta is a focused PDF redaction tool that operates entirely on your device, for anyone who needs to remove sensitive content from PDFs before sharing them. What you mark is overwritten in the page's pixels — every page is rasterized and the file is rebuilt from those rasters — rather than covered with a box; a verification pass, on by default, then re-opens the output and checks it. The app makes no network requests of its own, does not create accounts, and does not collect analytics or telemetry.
-
-**For reviewers.** The design reasoning and the check behind each claim are in [`ENGINEERING.md`](./ENGINEERING.md) (start at its "Where to start reading"); what the app defends and what it does not is [`THREAT-MODEL.md`](./THREAT-MODEL.md); the test tree is described under Testing below.
 
 ## What it does
 
 The core workflow is:
 
-**Import → View → Mark → Apply → Verify → Export**
+**Import → View → Mark → Redact → Verify → Share**
 
-1. **Import** a PDF from Files, or JPEG, PNG and HEIC images from Files or Photos, one page each; or open the bundled sample document. A password-protected PDF opens with its password; the redacted copy is not password-protected.
+1. **Import** a PDF from Files, or JPEG, PNG and HEIC images from Files or Photos, one page each; or open the bundled sample document. PDFs up to 50 MB and 500 pages. A password-protected PDF opens with its password; the redacted copy is not password-protected.
 2. **View** pages and navigate the document.
-3. **Mark** boxes for redaction by drawing rectangles, by marking a whole page from the … menu, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection).
-4. **Apply** redaction. Every page is rasterized, marked or not — vector text and images are converted into flat bitmap data, the pixels under each box you mark are overwritten, and the rebuilt file is designed to leave the original text layer out. Source metadata (author, editing history and the rest) is stripped; the rebuilt file carries a producer tag replaced with a fixed value, timestamps rewritten to a fixed date and a file identifier derived from the file's own bytes, so the export is not metadata-free — see [`PRIVACY.md`](./PRIVACY.md).
-5. **Verify.** By default, a multi-layer verification engine then scans the output for residual content using text extraction, OCR, binary string search across multiple encodings, structural analysis, and metadata checks, re-runs each search you applied on the output, checks on the original page that each box covers the whole match it came from, and runs a detection sweep on the output. The results list groups each check by its outcome and counts only passing checks as passed.
-6. **Export** via the system share sheet.
+3. **Mark** boxes for redaction by drawing rectangles, by marking a whole page from the … menu, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection). Scan looks for 17 kinds of personal information, including names, addresses, phone numbers, email addresses, Social Security numbers, and card and account numbers (many are US formats). Search and Scan results arrive unselected; nothing is redacted without your selection. Review Boxes, in the … menu, steps through every box.
+4. **Redact.** Every page, marked or not, is rasterized: its text, drawings and images are converted into one flat picture of the page, and the pixels under each box are overwritten with the fill colour. The app reads back each rectangle it painted, in the page's pixels, before they are compressed, or no file is made. The redacted PDF is built new from those pictures; apart from them, only each page's size is carried over from the original, so it has no text to select, search or copy. Source metadata (author, editing history and the rest) is stripped; the rebuilt file carries a producer tag replaced with a fixed value, timestamps rewritten to a fixed date and a file identifier derived from the file's own bytes, so the export is not metadata-free — see [`PRIVACY.md`](./PRIVACY.md).
+5. **Verify.** While the setting Verify Before Export is on, as it is unless you turn it off, verification then runs 8 checks on the redacted PDF: Leftover Text & Markup, Scripts & Attachments, Author & File Details, Boxed Text in the File, Box Fill, Text Recognition of Each Page, Search Re-check, and Detection Sweep. Between them they read the file for text, markup, scripts, attachments and author details it should not hold; read each box's fill from the stored page picture; run text recognition (OCR) on each page; search the file, outside its streams, for the text the app knows you boxed; run each applied search and scan again; and sweep the redacted PDF with the detectors, apart from those for names and addresses. The results screen gives each check's result under one title, such as Checks Passed or Needs Review.
+6. **Share** the redacted PDF through the system share sheet. When a check failed, needs review, could not verify or did not run, Share asks you to confirm first; no result of a check blocks a share.
 
-## Two modes
-
-- **Secure Rasterization** — produces image-only output and is the simplest approach for high-sensitivity documents. Verification runs as a 7-layer check.
-- **Searchable Redaction** — keeps a rebuilt copy of the non-redacted text for selection and search (it can differ from the page: `KNOWN_ISSUES.md` KI-27 and KI-29), using a fresh monospace font designed to reduce the glyph-positioning side channels identified in academic research. Verification runs as a 12-layer check (the five additional checks cover the preserved-text layer).
-  - If any unmarked text on a page shows no ink or almost none — white or near-white on white, invisible or nearly transparent, or under an opaque box drawn into the page — that page is exported as an image only.
-  - The stated limits: text covered by a picture in the page, text under a cover filled with a pattern, text under a bar that is part of a scanned picture, and text that shows faintly through a box that is not fully opaque can still enter the text layer (`KNOWN_ISSUES.md` KI-18).
-
-Both modes share the same pixel-destruction core. Settings holds the default mode and each document can override it.
+## What it does not do
 
 - Resecta does not delete or change your original. The original, and any copies iOS, iCloud, or other apps keep, stay where they were.
 - Whatever the page itself shows and no box covers stays visible in the export, including marks that are hard to see, such as printer tracking dots or small changes in spacing. An annotation another app added over the page is the exception: the export leaves it out (`KNOWN_ISSUES.md` KI-37). Converting to grayscale does not remove printer tracking dots.
@@ -57,21 +48,31 @@ Both modes share the same pixel-destruction core. Settings holds the default mod
 
 On some scanned pages a box from Search or Scan can sit off the printed word, for example where the page's pictures together cover less than four fifths of it. Before you share, check that each box on a scanned page covers the printed word (`KNOWN_ISSUES.md` KI-33).
 
+**What a box can still show.** A box removes the text under it, but its width can still show how long that text was. That can be enough to tell which name or month it was, or how many digits an amount has. Where length matters, cover the whole line. The app's page What Boxes Can Show, opened from Settings and from the results screen, says more. Cover Other Words, in Settings under Redaction Boxes, is a new optional setting that, where it can, widens boxes Search or Scan placed on typed text. It is off by default. A widened box can cover the other words in its column on each line it touches, and it can still show about how long its text was. Cover Other Words is new: which boxes it widens, and how far, may change in later versions.
+
+**What Checks Passed means.** Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. What remains can still identify someone. Look over the redacted PDF with Preview Redacted Document, on the results screen, before you share it: the editor shows the original.
+
+**What stays yours to judge.** Whether you boxed everything you meant to, and whether each box covers the printed word. Search looks for the text you type and not for other forms of it, Scan misses some names and numbers, and taking the names out of a document does not make the people in it unidentifiable ([`THREAT-MODEL.md`](./THREAT-MODEL.md)).
+
+## One export mode
+
+Resecta has one export mode, Secure Rasterization. The redacted PDF is pictures only, with no text to select, search or have read aloud, no links and no valid digital signature. A court or regulator that requires searchable PDFs may refuse an image-only PDF.
+
+**Searchable Redaction.** Through version 1.3.1, Resecta had a second mode, Searchable Redaction, which kept a rebuilt copy of the unmarked text in the export so that it could be selected and searched. Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization, which produces image-only output. On iPhone, Apple's Preview app can now make a PDF searchable: from iOS 27, its options for exporting a PDF include Embed Text, which runs text recognition (OCR) on the images in the PDF. A copy that another app has changed is not the file Resecta checked. Dropping the mode focuses Resecta on removing what the boxes cover and checking the result.
+
+A file that a version up to 1.3.1 made with Searchable Redaction can keep a covered word as text, and updating does not mend it (`THREAT-MODEL.md`; `KNOWN_ISSUES.md` KI-18 and KI-24).
+
 ## Architecture
 
-The end-to-end pipeline. The mode shapes the applied output and selects the verification pass:
+The end-to-end pipeline. Every document takes the same path:
 
 ```mermaid
 flowchart LR
   A[Import PDF or image] --> B[View]
   B --> C[Mark: search, scan, or draw boxes]
-  C --> E{Mode}
-  E -->|Secure Rasterization| D1[Apply: rasterize / fill / strip document metadata]
-  E -->|Searchable Redaction| D2[Apply: the same, plus a rebuilt text layer]
-  D1 --> F[Verify - 7-layer pass]
-  D2 --> G[Verify - 12-layer pass]
-  F --> H[Export]
-  G --> H[Export]
+  C --> D[Redact: rasterize / fill / read back / strip document metadata]
+  D --> F[Verify - 8 checks]
+  F --> H[Share]
 ```
 
 _All stages run on-device; the redaction pipeline makes no network calls. Verification is a check, not a substitute for human review of the output._
@@ -82,18 +83,19 @@ _All stages run on-device; the redaction pipeline makes no network calls. Verifi
 - No accounts, no analytics, no telemetry, no server-side components.
 - On-device detection combines regex patterns and checksum validators, bundled gazetteers and context scoring, `NLTagger` named-entity recognition for names, and Vision for OCR.
 - The sample document is bundled in the app — not downloaded.
+- The system services that can reach the network on their own are Apple's rating prompt, the name-recognition model iOS provides, and iOS downloading a photo or file stored only in iCloud before handing it to the app; the links the app shows open in Safari, Mail, or the App Store (`PRIVACY.md`; `THREAT-MODEL.md`, row 70).
 
 Users are responsible for verifying that redaction output meets their specific requirements before sharing documents.
 
 ## Threat model
 
-Resecta is designed to address specific risks that arise when sharing redacted documents. The list below names what is in scope and what is not; the full model — assets, adversaries, trust boundaries, accepted risks and a dated security-posture table — is [`THREAT-MODEL.md`](./THREAT-MODEL.md).
+Resecta is designed to address specific risks that arise when sharing redacted documents. The list below names what is in scope and what is not; the full model — what "redacted" means as five statements, the ways a file can still give something away, what the checks establish, and a numbered table of where the app stands — is [`THREAT-MODEL.md`](./THREAT-MODEL.md).
 
 **In scope:**
 
-- **Residual text after redaction.** Both modes are designed to rasterize every page and leave the original text layer out of the rebuilt file; Searchable Redaction adds a rebuilt layer designed to hold only unmarked text; on a scanned page a box can leave the word in it (`KNOWN_ISSUES.md` KI-24), and the rebuilt text can differ from the page (KI-27 and KI-29). The multi-layer verification pass then checks the output for redacted text that remains. The checks that read a page by text recognition can miss text on a poor scan, such as a blurred, low-resolution or faxed page, and a word left uncovered there that they do not read is not reported.
-- **Document metadata leakage.** Author, editing history, tagged structure, and other source metadata fields are stripped from exported documents. The rebuilt file does carry a producer tag — replaced with a fixed value ("Resecta"), whose length in the file still follows the value the system wrote, which can differ between iOS versions — the writer's creation/modification timestamps, rewritten to a fixed date, and a file identifier derived from the file's own bytes; it is not metadata-free, and some Searchable exports keep the real export time and iOS version (`KNOWN_ISSUES.md` KI-26). See [`PRIVACY.md`](./PRIVACY.md).
-- **Font-positioning side channels (Searchable Redaction).** The rebuilt text layer is drawn in a fresh monospace font on a uniform per-line pitch, designed to reduce the glyph-positioning side channels identified in academic research on PDFs that pair a page image with a hidden text layer.
+- **Residual text after redaction.** Resecta is designed to rasterize every page and leave the original text layer out of the rebuilt file. The verification pass then checks the output for redacted text that remains. The checks that read a page by text recognition can miss text on a poor scan, such as a blurred, low-resolution or faxed page, and a word left uncovered there that they do not read is not reported.
+- **Document metadata leakage.** Author, editing history, tagged structure, and other source metadata fields are stripped from exported documents. The rebuilt file does carry a producer tag — replaced with a fixed value ("Resecta"), whose length in the file still follows the value the system wrote, which can differ between iOS versions — the writer's creation/modification timestamps, rewritten to a fixed date, and a file identifier derived from the file's own bytes; it is not metadata-free. See [`PRIVACY.md`](./PRIVACY.md).
+- **What a box still shows.** This remains: every box can still show how long its text was. Where it is, and its size, which follows the covered text, can be enough to tell which name it was. Boxes of the same width can be read as the same name, and each one is one more measure of it. Cover Other Words widens some boxes, and a widened box can still show about how long its text was.
 
 **Out of scope:**
 
@@ -108,9 +110,11 @@ Each claim in the map below is paired with a mechanical check in this repo. The 
 
 | Claim | Check |
 | --- | --- |
-| What you mark is destroyed, not covered | Per-box pixel readback after every fill (`Pipeline/PageRasterizer.swift`) — one wrong pixel fails the render, the app re-renders the page once at the lowest resolution tier (`Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift`), and a second failure fails the export; the classic annotation-over-text attacks are constructed and destroyed in `SecurityTests/FakeRedactionTests.swift` |
-| The exported file is re-opened and re-checked | The 7/12-layer verification pass re-opens the output and scans its text, OCR of its rendered pages, the raw bytes across seven encodings (outside stream data) plus each page's decoded text, its structure and its metadata, re-runs each applied search on the output, and runs the app's structured detectors on the output to report what they flag — names and addresses are not swept (`Verification/VerificationEngine.swift`) |
-| Placement survives rotated pages | A rotation × crop-box-origin test matrix positions its boxes with a transform written independently of the production code (`SecurityTests/RotatedPageCoordinateTests.swift`) |
+| What you mark is destroyed, not covered | Per-box pixel readback after every fill (`Pipeline/PageRasterizer.swift`) — one wrong pixel fails the render, the app re-renders the page once at the lowest resolution tier (`Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift`), and a second failure fails the export; the fill and its readback are tested on their own in `SecurityTests/PixelDestructionTests.swift` |
+| The exported file is re-opened and re-checked | The verification pass of 8 checks re-opens the output and scans its text, OCR of each page's stored picture, the raw bytes across seven encodings (outside stream data) plus each page's decoded text, its structure and its metadata, reads each box's fill from the stored picture (`Verification/VerificationEngine+BoxFill.swift`), re-runs each applied search on the output, and runs the app's structured detectors on the output to report what they flag — names and addresses are not swept (`Verification/VerificationEngine.swift`) |
+| Every export is image-only, by every route | `PipelineMode.effective` returns Secure Rasterization for every input, whatever a stored setting or a launch argument asks for (`Sources/ResectaApp/State/PipelineCoordinator.swift`, `Tests/ResectaAppTests/EffectivePipelineModeTests.swift`) |
+| The file's own details are the app's fixed values | On every export the finished file is read back, and it is kept only if its producer text, its dates and its identifier are the app's own (`Pipeline/MetaReadBack.swift`, `IntegrationTests/MetaReadBackTests.swift`, `Tests/ResectaAppTests/MetaReadBackGateTests.swift`) |
+| A box on a turned page is painted where it was drawn | On pages turned 90°, 180° and 270°, the production rasterizer in Secure Rasterization renders a page with a box placed over its line of text the way the editor places one: the unfilled render shows the text, and with a white fill no dark pixel is left on the page (`VerificationTests/PageRotationGateTests.swift`). In the editor, on the same turns and on a turned page with an offset crop box, a box drawn over a word on screen is stored where Search places that word, a box from Search is drawn over its word, and a move or a resize is stored as it was made on screen; each word's place on screen comes from PDFKit's and UIKit's own conversions, not from the editor's own map (`Tests/ResectaAppTests/CanvasTurnedPageTests.swift`) |
 | No network requests of its own | A source grep for networking symbols returns no code references (the sole hit is a comment); the pre-commit hook rejects those symbols on added Swift source lines (`Scripts/audit-lint.sh`) |
 | The app's own copy is linted for overclaiming vocabulary | A banned-vocabulary lint walks the legal string catalog, the app's string literals, the verification checks' result copy and the shipping docs (`Tests/ResectaAppTests/LegalPhraseLintTests.swift`, `Scripts/claims-lint.sh`) |
 | Bundled detection data is what the key holder signed | An Ed25519 signature over the gazetteer manifest is verified the first time the detectors are needed, then each listed file's size and SHA-256 digest against its manifest entry; a failure withholds the gated loaders and degrades detection, with a banner in the Scan interface (`Detection/GazetteerLoader.swift`, `Detection/Gazetteer/AssetIntegrity.swift`) |
@@ -118,6 +122,8 @@ Each claim in the map below is paired with a mechanical check in this repo. The 
 ## Project layout
 
 App source lives in `Sources/ResectaApp/`. The redaction engine is an SPM package at [`Packages/RedactionEngine/`](./Packages/RedactionEngine/), consumed through standard SwiftPM (the package also builds on macOS for host-side tests; there is no macOS app).
+
+The app no longer offers Searchable Redaction: `PipelineMode.effective` returns Secure Rasterization for every input. The engine code and its tests remain until they are removed.
 
 ## Contributor quickstart
 
@@ -155,7 +161,7 @@ The test tree is larger than the source tree: roughly 101,000 lines of Swift sou
 
 - **Engine package** (`Packages/RedactionEngine/Tests`) — 3,146 Swift Testing `@Test` functions across 451 suites: the pipeline and rasterization, the verification layers, the security suites (fake redaction, pixel destruction, rotated-page coordinates, adversarial verification), search, detection, and the corpus measurement harnesses.
 - **App target** (`Tests/ResectaAppTests`) — 3,307 `@Test` functions across 469 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
-- **UI / end-to-end** (`Tests/ResectaAppUITests`) — 383 XCUITest methods that drive the built app on a simulator (run from Xcode; the batched runner and CI build them without running them): the first-launch legal gate, search-to-redaction flows, the search re-check on the results screen, and the editor's handling of links inside a document.
+- **UI / end-to-end** (`Tests/ResectaAppUITests`) — 383 XCUITest methods that drive the built app on a simulator (run from Xcode, or one suite at a time with `Scripts/test-batched.sh ResectaAppUI`; the checks on a pull request build them without running them, and one suite, `DocumentLinkUITests`, runs weekly and on each release tag): the first-launch legal gate, search-to-redaction flows, the search re-check on the results screen, and the editor's handling of links inside a document.
 
 Together the suites carry about 21,900 `#expect`/`#require` assertions. Beyond ordinary coverage, they pin the things this project cannot afford to regress: the named fake-redaction attacks (text under an opaque annotation must be destroyed at the text-layer, byte, and annotation level), the rotation × geometry placement matrix, fill-readback edge cases, cancellation and restart races, and the app's own copy — overclaiming is treated as a defect class with its own red tests. The reasoning behind that structure is in [`ENGINEERING.md`](./ENGINEERING.md).
 
