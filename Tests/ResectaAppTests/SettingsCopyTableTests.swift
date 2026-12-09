@@ -16,13 +16,12 @@ struct SettingsCopyTableTests {
         case set06
         case set10
         case set11
-        case set12
         case fr08c
     }
 
-    @Test("Settings shows nine lines of record")
+    @Test("Settings shows eight lines of record")
     func lineCount() {
-        #expect(Line.allCases.count == 9)
+        #expect(Line.allCases.count == 8)
     }
 
     private static func shown(_ line: Line) -> String {
@@ -34,7 +33,6 @@ struct SettingsCopyTableTests {
         case .set06: SettingsView.secureModeDescription
         case .set10: SettingsView.runInProgressTitle
         case .set11: SettingsView.runInProgressBody
-        case .set12: SettingsView.paranoidModeFooter
         case .fr08c: RedactionBoxesCopy.switchHint
         }
     }
@@ -48,7 +46,6 @@ struct SettingsCopyTableTests {
         case .set06: "Produces image-only output with all text removed, so the PDF has no text to search or copy. A court or regulator that requires searchable PDFs may refuse an image-only PDF."
         case .set10: "Redaction in progress"
         case .set11: "A redaction is running. Changes apply to the next one."
-        case .set12: "Paranoid Mode always runs the checks."
         case .fr08c: "Where it can, runs boxes out along their lines, stopping short of words in another column, cell, or field. Can cover the other words there."
         }
     }

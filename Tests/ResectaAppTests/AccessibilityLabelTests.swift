@@ -41,37 +41,14 @@ struct AccessibilityLabelTests {
         #expect(SettingsView.fillColorAccessibilityHint.contains("redacted areas"))
     }
 
-    // MARK: - Verify-Before-Export conditional hint
+    // MARK: - Verify-Before-Export hint
 
     @Test("Verify toggle default hint mentions verification before export")
     func testVerifyToggleDefaultHint() {
-        // The default branch — when paranoid mode is off, the
-        // hint describes the toggle's behavior using mechanism-description
-        // copy.
-        let hint = SettingsView.verifyToggleHint(paranoidMode: false)
-        #expect(hint == SettingsView.verifyToggleDefaultHint)
-        #expect(hint == "When enabled, the app runs verification checks before you can export")
-    }
-
-    @Test("Verify toggle paranoid hint explains the lock reason")
-    func testParanoidLockedHint() {
-        // The paranoid branch — when paranoid mode forces the
-        // toggle on, swap the hint copy so VoiceOver explains *why* the
-        // control reads as disabled. Paranoid-mode override #2 — paranoid mode
-        // forces verification on; see SettingsView.workflowSection.
-        let hint = SettingsView.verifyToggleHint(paranoidMode: true)
-        #expect(hint == SettingsView.verifyToggleParanoidLockedHint)
-        #expect(hint == "Locked on because Paranoid Mode is enabled.")
-    }
-
-    @Test("Verify toggle hint flips on paranoid mode change")
-    func testVerifyToggleHintFlipsOnParanoidChange() {
-        // The hint must differ between paranoid on/off so VoiceOver users
-        // hear the lock reason when the toggle is forced on.
-        #expect(
-            SettingsView.verifyToggleHint(paranoidMode: true)
-            != SettingsView.verifyToggleHint(paranoidMode: false)
-        )
+        // The switch's one hint describes its behavior using
+        // mechanism-description copy.
+        #expect(SettingsView.verifyToggleDefaultHint
+                == "When enabled, the app runs verification checks before you can export")
     }
 
     // MARK: - The brief message at the accessibility sizes
