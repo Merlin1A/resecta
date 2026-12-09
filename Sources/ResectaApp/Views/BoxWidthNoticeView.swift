@@ -126,6 +126,10 @@ struct BoxWidthNoticeView: View {
             LegalDocumentView(document: page)
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        // Scrolled, the column passes under a strip of the page's ground behind the status bar.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(Color(.systemGroupedBackground))
+        }
     }
 }
 

@@ -53,4 +53,32 @@ struct LegalDocumentBundleTests {
             "app-bundle \(document.fileName) differs from \(document.sourcePath) — the app would show a user text that is not the file in the repository (stale build? rebuild after editing the page)"
         )
     }
+
+    /// Paranoid Mode is gone from the app. The privacy policy names it once,
+    /// on purpose, among the values earlier versions stored that the updated
+    /// app deletes; no other document the app shows names it. Read from the
+    /// bundled copies, as a person reads them, with line breaks as spaces.
+    @Test("Only the privacy policy names Paranoid Mode, once, among the values the update deletes")
+    func paranoidModeNamedOnlyAmongTheDeletedValues() throws {
+        var words: [LegalDocument: String] = [:]
+        for document in Self.documents {
+            let url = try #require(
+                appBundle.url(forResource: document.resourceName, withExtension: document.fileExtension),
+                "\(document.fileName) missing from the app bundle"
+            )
+            words[document] = try String(contentsOf: url, encoding: .utf8)
+                .split(whereSeparator: \.isWhitespace)
+                .joined(separator: " ")
+        }
+        let privacy = try #require(words[.privacyPolicy])
+        let named = privacy.lowercased().components(separatedBy: "paranoid").count - 1
+        #expect(named == 1, "PRIVACY.md names Paranoid Mode \(named) times; it is named once, among the deleted values")
+        #expect(
+            privacy.contains("A snap-to-text value, an export counter and a Paranoid Mode setting that earlier versions stored are deleted the first time the updated app opens."),
+            "PRIVACY.md's one Paranoid Mode is not the value earlier versions stored that the update deletes"
+        )
+        for (document, text) in words where document != .privacyPolicy {
+            #expect(!text.lowercased().contains("paranoid"), "\(document.fileName) names Paranoid Mode")
+        }
+    }
 }
