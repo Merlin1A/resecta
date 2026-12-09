@@ -1,6 +1,6 @@
 # End-User License Agreement
 
-**Effective date:** 2026-11-03
+**Effective date:** 2026-12-09
 
 This End-User License Agreement ("Agreement") is between you and Jesse Brookins
 ("Developer") and governs your use of the Resecta application ("the App"). By
@@ -46,15 +46,11 @@ limited under applicable law.
 You are responsible for how you use the App and for verifying redaction results
 before sharing any document.
 
-**How redaction works.** Resecta offers two redaction modes that share the same
-pixel-destruction process for the regions you mark. Secure Rasterization, the
-default, flattens every page of the document to an image, which is designed to
-remove the text layer from the whole output. Searchable Redaction is designed to
-drop the text you mark while keeping a selectable text layer for the content you
-did not redact; for a page whose text cannot be extracted reliably, or whose
-unmarked text does not show on the rendered page, it falls back to image-only
-output. In either mode, the App is designed to remove the original text or
-image data from the regions you select.
+**How redaction works.** Resecta redacts with Secure Rasterization, which
+flattens every page of the document to an image and is designed to remove the
+text layer from the whole output. It uses a pixel-destruction process for the
+regions you mark, and the App is designed to remove the original text or image
+data from the regions you select.
 
 **What the App does not represent.** The App assists with redaction; it does not
 promise any particular outcome, makes no representation that any given redaction

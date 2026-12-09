@@ -61,7 +61,8 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
 
     /// What the audit found on each case when the suite was written, by
     /// audit type: the case's ceiling. A count may fall, never rise. A
-    /// fix lowers its row; nothing raises one. A case not listed has a
+    /// fix lowers its row; nothing raises one, save a system's own row
+    /// below, each with what was measured. A case not listed has a
     /// ceiling of none.
     static let ceilings: [String: [String: Int]] = [
         "testHome_defaultSize_light": ["contrast": 4, "dynamicType": 5],
@@ -94,6 +95,30 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         "testSettings_largestSize_light": ["contrast": 3, "dynamicType": 1],
         "testSettings_largestSize_dark": ["contrast": 3, "dynamicType": 1],
     ]
+
+    /// From iOS 27.2 three cases have their own rows, each one contrast
+    /// issue above its row in `ceilings`. iOS 27.2 draws the page bar on
+    /// Liquid Glass and Settings as a see-through sheet at part height,
+    /// and its audit counts one contrast issue more there. On the audit's
+    /// own screenshot of each case the text it names measures (the text
+    /// pixel farthest from the background, against the background):
+    /// - "1 box", the page bar's count, light: 7.20 to 1;
+    /// - "1 box", the page bar's count, dark: 9.71 to 1;
+    /// - "Cover Other Words", the switch's label in Settings: 13.92 to 1.
+    /// Each is over 4.5 to 1. Every other case keeps its row.
+    static let ceilingsFromIOS27_2: [String: [String: Int]] = [
+        "testBeforeRedact_defaultSize_light": ["contrast": 1],
+        "testEditorBoxSelected_defaultSize_dark": ["contrast": 1, "dynamicType": 1],
+        "testSettings_defaultSize_light": ["contrast": 7, "dynamicType": 1, "textClipped": 1],
+    ]
+
+    /// The case's ceiling on the system the test runs on.
+    static func ceiling(for name: String) -> [String: Int] {
+        let from27_2 = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 0))
+        if from27_2, let row = ceilingsFromIOS27_2[name] { return row }
+        return ceilings[name] ?? [:]
+    }
 
     /// The audit types by name, for the log.
     static var typeNames: [(XCUIAccessibilityAuditType, String)] { [
@@ -211,7 +236,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         // Every issue is taken by the handler and counted, so the audit runs to its end
         // and the case logs its line before it fails: a failed check stops the case at once.
         let used = tally.excluded.keys.sorted().map { "\($0)=\(tally.excluded[$0]!)" }.joined(separator: ",")
-        let ceiling = Self.ceilings[name] ?? [:]
+        let ceiling = Self.ceiling(for: name)
         print("AUDIT case=\(name) done failed=\(tally.failed) excluded=\(used.isEmpty ? "-" : used) ceiling=\(ceiling.values.reduce(0, +))")
         // A count under its ceiling is logged too, so slack left by a fix is seen
         // and its row lowered before a new issue can take its place.

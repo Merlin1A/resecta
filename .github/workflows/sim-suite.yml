@@ -31,10 +31,12 @@
 # never returns on it, and neither does the engine's OCR sweep or re-check
 # over rasterized pages: 900 seconds of silence with no output, and the
 # test's own time limit cannot end a hang inside a system framework. The
-# eight suites that run such a pass, and three ink-fit timing pins, are left
-# out on this runtime (TEST_BATCHED_EXCLUDE below; counted on every totals
-# line and named in the log; a local run of the runner runs them), the runner's stall watchdog
-# is widened (TEST_BATCHED_STALL_SECS) for the OCR-heavy tests that merely
+# eight suites that run such a pass, three ink-fit timing pins, four engine
+# suites that fail on any simulator and one search timing pin (named with
+# their reasons below) are left out on this runtime (TEST_BATCHED_EXCLUDE
+# below; counted on every totals line and named in the log; a local run of
+# the runner runs them), the runner's stall watchdog is widened
+# (TEST_BATCHED_STALL_SECS) for the OCR-heavy tests that merely
 # run slowly here, and a recovery reboots the simulator instead of erasing
 # it.
 name: sim-suite
@@ -151,7 +153,36 @@ jobs:
       # Owner of the 2026-10-26 and 2026-10-29 entries: Merlin1A. They end
       # when the pins judge gates, not a clock, or at the review on
       # 2027-01-31, whichever comes first.
-      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests PacketSearchableProbeTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests' }}
+      # Added 2026-12-07: four engine suites that fail on any simulator, and
+      # one search timing pin, while the behaviour they guard holds. The
+      # four are red here and on a local iPhone simulator alike (iOS 26.4
+      # and 26.5, the same issues on the same lines), and `swift test` on
+      # the Mac host runs and passes all five, which is the pre-push hook's
+      # engine gate. Each with its reason:
+      # - FirstEditStartTests counts the name model's boxes. The simulator
+      #   has no name model (NLTagger offers no .nameType scheme there), so
+      #   the engine reports name detection as unavailable, as it does on
+      #   any device without the model, and those boxes are not drawn.
+      # - BoxFillOwnRecordTests and BoxFillRowTests hand the check a
+      #   PDFDocument made from data, which the check reads back through
+      #   PDFKit's dataRepresentation. On the simulator the check cannot
+      #   read that copy, so the row says the output could not be read for
+      #   this check, never a pass; the same check over the file's own
+      #   bytes reads every page there. The app checks the file it wrote
+      #   (PDFDocument(url:)).
+      # - InkFitBandTests pins which ink-fit branch a band takes, and that
+      #   follows the rendered pixels, which differ between iOS and macOS.
+      #   The word is still fully covered on the simulator.
+      # - DocumentSearcherContentionTests holds a cancelled scan to 3 s,
+      #   which this three-vCPU machine misses on some weekly runs
+      #   (2026-11-09 and 2026-11-23). The runner leaves out whole suites,
+      #   so the suite's other tests go with it; the host runs them all.
+      # Owner of the 2026-12-07 entry: Merlin1A. It ends when the suites run
+      # as meant on the simulator (a file-backed document in the two Box
+      # Fill suites, a name-model check that skips where the simulator has
+      # none, the ink-fit and contention pins judged by gates, not pixels
+      # or a clock), or at the review on 2027-01-31, whichever comes first.
+      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests PacketSearchableProbeTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

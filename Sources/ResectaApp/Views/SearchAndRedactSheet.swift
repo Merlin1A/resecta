@@ -106,6 +106,20 @@ struct SearchAndRedactSheet: View {
     @State private var pinnedDismissRowHeight: CGFloat = 0
     @State var duplicateTermMessage: String?
     @FocusState var isSearchFieldFocused: Bool
+
+    /// Whether a debug launch hook opens the sheet with the field's focus
+    /// off: the saved-searches list, and a seeded query run at once. Read
+    /// in the one place the open sets the focus. Never in a release build.
+    private var launchHookDropsFocus: Bool {
+        #if DEBUG
+        let arguments = CommandLine.arguments
+        return arguments.contains("--openSavedSearches")
+            || (arguments.contains { $0.hasPrefix("--searchQuery=") } && searchState.searchModeType != .piiScan)
+        #else
+        return false
+        #endif
+    }
+
     // `appliedResultIDs` lives on `SearchState`. View-side reads/writes go
     // through `searchState.appliedResultIDs`; cleared symmetrically by
     // `SearchState.clear()` and `clearResults()`.
@@ -452,8 +466,10 @@ struct SearchAndRedactSheet: View {
         .onAppear {
             // No auto-focus at the compact detent (sticky-detent
             // reopen): the raised keyboard would cover the very
-            // document the float exists to expose.
-            isSearchFieldFocused = selectedDetent != .compactFloat
+            // document the float exists to expose. Set once, here: on
+            // iOS 27 a second write in this same pass, turning the focus
+            // off, left the field focused and the keyboard up.
+            isSearchFieldFocused = selectedDetent != .compactFloat && !launchHookDropsFocus
             // Both toast hosts clear the sheet from its first frame, not
             // only after a detent change (a sticky compact reopen).
             toastManager.bottomClearance = toastBottomClearance(sheetPresented: true)
@@ -472,10 +488,9 @@ struct SearchAndRedactSheet: View {
             // Sim-verification hook (read-only MCP — no taps): present
             // the saved-searches list on launch. The arg implies
             // --openSearchSheet at the app root, which mounts this sheet.
-            // Focus is dropped so the
+            // Focus is off (`launchHookDropsFocus`) so the
             // keyboard does not cover the presented list in screenshots.
             if CommandLine.arguments.contains("--openSavedSearches") {
-                isSearchFieldFocused = false
                 activeModal = .savedSearches
             }
             // Sim-verification hook: seed a query and run it, so
@@ -486,7 +501,7 @@ struct SearchAndRedactSheet: View {
                 .first(where: { $0.hasPrefix("--searchQuery=") })?
                 .split(separator: "=").last,
                searchState.searchModeType != .piiScan {
-                isSearchFieldFocused = false
+                // Focus is off (`launchHookDropsFocus`).
                 searchState.queryText = String(queryArg)
                 triggerSearch()
             }
