@@ -71,6 +71,8 @@ Triage orders reports by what the issue would let an adversary do, in this order
 3. A crafted document that makes the app export something under-redacted while reporting a pass, or that crashes or exhausts it.
 4. A public claim about the app that is false.
 
+That a box can still show how long its text was is recorded in the threat model (part 4) and is not by itself a vulnerability. A way an exported file depends on covered content that the threat model does not record is one, in class 1.
+
 The timelines above apply to every class; the order sets what is worked on first.
 
 ## Scope
