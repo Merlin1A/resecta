@@ -16,7 +16,7 @@ enum RedactionBoxesCopy {
     /// What VoiceOver reads for the switch: its name, then the tag.
     static let switchSpokenName = "\(switchName), \(betaTag)"
 
-    static let switchHint = "Where it can, runs boxes out along their lines, stopping short of words in another column, cell, or field. Can cover the other words there."
+    static let switchHint = "Where it can, widens boxes to the edges of their column, stopping short of words set apart by a wide gap, as in another column, cell, or field. Can cover the other words there."
 
     /// The footer's first paragraph: what a box's width can show.
     static let widthParagraph = "A box removes the text under it, but its width can still show how long that text was. That can be enough to tell which name or month it was, or how many digits an amount has."
@@ -34,9 +34,9 @@ enum RedactionBoxesCopy {
     static func switchParagraph(measured kinds: [MeasuredLineKinds.Kind] = measuredKinds) -> String {
         [
             "With it off, a box Search or Scan placed on typed text can still run out along its line where nothing else is printed, stopping short of the next word.",
-            "Where it can, \(switchName) runs a box across every line it touches, out to where the lines above and below reach, and stops short of words that belong to another column, cell, or field.",
+            "Where it can, \(switchName) widens such a box to the edges of its column on every line it touches, and stops short of words set apart by a wide gap, as in another column, cell, or field.",
             "It can cover the other words there too, and that is its cost.",
-            "It leaves a box as it is over a scan or a picture, on a page with text with no ink of its own, or on a page that is half or more a picture. It also leaves a box as it is over print that does not run upright and left to right, where there is too little unselected text above and below it to show its column, and where you drew, moved, or resized the box by hand.",
+            "It leaves a box as it is over a scan or a picture, on a page with invisible text, or on a page that is mostly pictures or carries a high-resolution picture, such as a photo. It also leaves a box as it is over print that does not run level, upright, and left to right, where too little other text above and below it shows its column, and where you drew, moved, or resized the box by hand.",
             MeasuredLineKinds.sentence(for: kinds),
             "A widened box can still show about how long its text was: in a paragraph, by where the lines break, and more closely each time the same text appears.",
             betaSentence,
