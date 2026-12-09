@@ -1,8 +1,8 @@
 import Foundation
 
-// The first-run page's words. Its two paragraphs, the switch's name, its tag,
-// its spoken name and its spoken hint are the Settings section's own, read
-// from there, so the page and Settings say one thing.
+// The first-run page's words. Its two paragraphs, the switch's name and its
+// spoken hint are the Settings section's own, read from there, so the page
+// and Settings say one thing.
 enum FirstRunNoticeCopy {
     /// The page's title, and the row that opens the full page.
     static let title = "What Boxes Can Show"
@@ -19,8 +19,6 @@ enum FirstRunNoticeCopy {
             firstParagraph: RedactionBoxesCopy.widthParagraph,
             secondParagraph: RedactionBoxesCopy.switchParagraph(),
             switchName: RedactionBoxesCopy.switchName,
-            switchTag: RedactionBoxesCopy.betaTag,
-            switchSpokenName: RedactionBoxesCopy.switchSpokenName,
             switchHint: RedactionBoxesCopy.switchHint,
             offNote: offNote,
             fullPageRow: title,

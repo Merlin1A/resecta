@@ -2,8 +2,7 @@ import XCTest
 
 /// Settings opens its two in-app pages, each in a sheet from its own row:
 /// What Boxes Can Show from the Redaction Boxes section, Acknowledgements
-/// from the Privacy section. Both read from the app bundle. The section's
-/// switch reads to VoiceOver as its name and then its tag.
+/// from the Privacy section. Both read from the app bundle.
 // nonisolated: XCUITest driving a separate process, no @MainActor app state.
 nonisolated final class SettingsInAppPagesUITests: XCTestCase {
 
@@ -31,18 +30,6 @@ nonisolated final class SettingsInAppPagesUITests: XCTestCase {
         XCTAssertEqual(row.label, "What Boxes Can Show")
         row.tap()
         assertPageOpen(title: "What Boxes Can Show", showing: "What a box can still show")
-    }
-
-    func testCoverOtherWordsReadsAsItsNameAndItsTag() {
-        let toggle = app.switches["settingsBoxesAcrossColumnToggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "The Redaction Boxes switch is missing from Settings.")
-        XCTAssertEqual(toggle.label, "Cover Other Words, Beta")
-        // The test tree lists the texts drawn inside a switch under it, so the
-        // tag is found there, once, and must be found nowhere else.
-        let everywhere = app.staticTexts.matching(NSPredicate(format: "label == %@", "Beta")).count
-        let inTheSwitch = toggle.staticTexts.matching(NSPredicate(format: "label == %@", "Beta")).count
-        XCTAssertEqual(inTheSwitch, 1, "The tag is not drawn once inside the switch in Settings.")
-        XCTAssertEqual(everywhere, inTheSwitch, "The tag is an element of its own in Settings.")
     }
 
     func testAcknowledgementsOpenFromPrivacy() {
