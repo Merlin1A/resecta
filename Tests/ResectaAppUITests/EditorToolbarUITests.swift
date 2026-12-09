@@ -41,13 +41,13 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
-    /// Open the multipage document and mark page 1 so the page has a region.
+    /// Open the multipage document and mark page 1 from the … menu so the
+    /// page has a region.
     private func launchWithOneRegion() {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
         app.launch()
-        let mark = app.buttons["pageNavMarkWholePage"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 30), "The page bar never appeared.")
-        mark.tap()
+        XCTAssertTrue(counter.waitForExistence(timeout: 30), "The page bar never appeared.")
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "Marking the page did not add a region.")
     }
 
@@ -253,8 +253,7 @@ nonisolated final class EditorToolbarUITests: XCTestCase {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"]
             + (textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         app.launch()
-        let mark = app.buttons["pageNavMarkWholePage"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 30), "The page bar never appeared.")
+        XCTAssertTrue(counter.waitForExistence(timeout: 30), "The page bar never appeared.")
         if textSize != nil {
             XCTAssertGreaterThan(counter.frame.height, 40, "The text size \(textSize ?? "") did not take.")
         }

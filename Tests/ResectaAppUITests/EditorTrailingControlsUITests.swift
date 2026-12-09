@@ -33,9 +33,7 @@ nonisolated final class EditorTrailingControlsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["redactButton"].isEnabled, "with no regions Redact is not available")
         assertSeparate(empty, state: "no regions")
 
-        let mark = app.buttons["pageNavMarkWholePage"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(app.buttons["redactButton"].waitForEnabled(timeout: 10), "a region makes Redact available")
         sleep(2)
         let marked = trailingFrames()

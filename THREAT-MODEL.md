@@ -171,7 +171,7 @@ A page can fall between the three by accident (4.1) or by design:
 
 ## 7. What the checks establish
 
-The checks run after each Redact while Verify Before Export is on, and Paranoid Mode keeps it on; with it off, only when you tap Run Verification. Most checks read the exported file; two, Search Re-check and Detection Sweep, re-run the engine that placed the boxes.
+The checks run after each Redact while Verify Before Export is on; with it off, only when you tap Run Verification. Most checks read the exported file; two, Search Re-check and Detection Sweep, re-run the engine that placed the boxes.
 
 | Question | Evidence | A pass means | A pass does not mean |
 |---|---|---|---|

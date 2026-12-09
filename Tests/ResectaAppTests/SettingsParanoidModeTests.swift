@@ -3,18 +3,22 @@ import Foundation
 @testable import ResectaApp
 @testable import RedactionEngine
 
-// Paranoid-mode toggle tests.
+// Paranoid Mode tests.
 //
-// The toggle is off by default and persists via UserDefaults. When on,
-// the remaining behavior overrides apply as a bundle (no per-behavior
-// sub-toggles):
+// Paranoid Mode is no longer in Settings: no screen shows it and no
+// sentence names it, and its value is not stored. The in-memory property
+// and the run's rules that read it stay for now:
 //
 //   1. Pipeline mode is `.secureRasterization`. Secure Rasterization is
 //      the only mode, so the run's rule gives it with Paranoid Mode on or
 //      off, over a stored `pipelineMode` setting and any per-document
 //      override.
-//   2. `autoVerify` reads as `true` and the Settings UI toggle is
-//      disabled.
+//   2. The run verifies when Paranoid Mode or `autoVerify` is on.
+//
+// A stored Paranoid Mode "on" from an earlier version is folded once, when
+// settings load, into Verify Before Export: that switch is stored on, so
+// the checks keep running and the switch is the person's to turn off. The
+// stored Paranoid Mode value is then removed, whatever it was.
 //
 // `testParanoidModeOffPreservesNormalBehavior` is the explicit negative
 // counterpart: with paranoid off, the stored `autoVerify` is honored.
@@ -46,15 +50,75 @@ final class SettingsParanoidModeTests {
         #expect(state.paranoidMode == false)
     }
 
-    @Test("Paranoid mode persists across a fresh init")
+    @Test("Paranoid mode is not stored: turned on, it writes nothing, and the next load reads it off")
     func testParanoidModePersists() {
         let first = SettingsState(defaults: defaults)
         first.paranoidMode = true
-        #expect(defaults.bool(forKey: "paranoidMode") == true)
+        #expect(defaults.object(forKey: "paranoidMode") == nil)
 
-        // Re-initialize and confirm the stored value is read back.
         let second = SettingsState(defaults: defaults)
-        #expect(second.paranoidMode == true)
+        #expect(second.paranoidMode == false)
+        #expect(second.autoVerify == true)
+    }
+
+    @Test("Reset to Defaults writes nothing under the Paranoid Mode key")
+    func resetWritesNoParanoidValue() {
+        let state = SettingsState(defaults: defaults)
+        state.paranoidMode = true
+        state.resetToDefaults()
+        #expect(state.paranoidMode == false)
+        #expect(defaults.object(forKey: "paranoidMode") == nil)
+    }
+
+    // MARK: - The fold of a stored "on"
+
+    @Test("A stored Paranoid Mode on loads as Verify Before Export on, stored, and the Paranoid value is removed",
+          arguments: [Bool?.none, false, true])
+    func storedOnIsFolded(storedVerify: Bool?) {
+        defaults.set(true, forKey: "paranoidMode")
+        if let storedVerify { defaults.set(storedVerify, forKey: "autoVerify") }
+
+        let state = SettingsState(defaults: defaults)
+
+        #expect(state.autoVerify == true)
+        #expect(state.paranoidMode == false)
+        #expect(defaults.object(forKey: "autoVerify") as? Bool == true, "Verify Before Export is stored on")
+        #expect(defaults.object(forKey: "paranoidMode") == nil, "the Paranoid Mode value is removed")
+    }
+
+    @Test("A stored Paranoid Mode off, or none, leaves Verify Before Export as stored, and no Paranoid value stays",
+          arguments: [Bool?.none, false], [Bool?.none, false, true])
+    func storedOffOrNoneWritesNothing(storedParanoid: Bool?, storedVerify: Bool?) {
+        if let storedParanoid { defaults.set(storedParanoid, forKey: "paranoidMode") }
+        if let storedVerify { defaults.set(storedVerify, forKey: "autoVerify") }
+
+        let state = SettingsState(defaults: defaults)
+
+        #expect(state.autoVerify == (storedVerify ?? true))
+        #expect(state.paranoidMode == false)
+        #expect(defaults.object(forKey: "autoVerify") as? Bool == storedVerify)
+        #expect(defaults.object(forKey: "paranoidMode") == nil)
+    }
+
+    @Test("After the fold a second load changes nothing, and Verify Before Export turned off stays off")
+    func foldHappensOnce() {
+        defaults.set(true, forKey: "paranoidMode")
+        defaults.set(false, forKey: "autoVerify")
+
+        let first = SettingsState(defaults: defaults)
+        #expect(first.autoVerify == true)
+
+        let second = SettingsState(defaults: defaults)
+        #expect(second.autoVerify == true)
+        #expect(second.paranoidMode == false)
+
+        // The person turns the switch off; it stays off on the next launch.
+        second.autoVerify = false
+        let third = SettingsState(defaults: defaults)
+        #expect(third.autoVerify == false)
+        #expect(third.paranoidMode == false)
+        #expect(defaults.object(forKey: "autoVerify") as? Bool == false)
+        #expect(defaults.object(forKey: "paranoidMode") == nil)
     }
 
     // MARK: - Override #1 — force .secureRasterization
@@ -78,7 +142,7 @@ final class SettingsParanoidModeTests {
 
     // MARK: - Override #2 — force autoVerify = true
 
-    @Test("Paranoid mode forces verification-on regardless of stored autoVerify; UI toggle reads disabled")
+    @Test("Paranoid mode forces verification-on regardless of stored autoVerify")
     func testParanoidModeForcesAutoVerify() {
         let settings = SettingsState(defaults: defaults)
         // User has the auto-verify pref off; paranoid must override it.
@@ -86,10 +150,8 @@ final class SettingsParanoidModeTests {
         settings.paranoidMode = true
 
         let verifyForRun = effectiveAutoVerify(settings: settings)
-        let toggleDisabled = settings.paranoidMode
 
         #expect(verifyForRun == true)
-        #expect(toggleDisabled == true)
     }
 
     // MARK: - Negative — both overrides off when paranoid is off
@@ -115,47 +177,42 @@ final class SettingsParanoidModeTests {
         #expect(settings.paranoidMode == false)
     }
 
-    // MARK: - Overrides copy guard
+    // MARK: - No screen names the mode
 
-    /// Paranoid mode lists ONE behavior: Secure Rasterization is the only
-    /// mode, so forcing it is no longer a behavior of Paranoid Mode, and the
-    /// hint that counted the behaviors is gone with the count. The
-    /// "verification-report copy step" was parked on the overflow menu and
-    /// never shipped (VerificationResultsView), so the copy that claimed
-    /// paranoid mode suppresses it was a false mechanism claim. This guard
-    /// reads the SettingsView source (mirroring the LegalKeyExistenceTests
-    /// `#filePath` loader posture) and pins the corrected copy so a future
-    /// string edit cannot re-introduce the phantom fourth override. The
-    /// Live Photo auxiliary-metadata strip left the listed behaviors when
-    /// import became PDF-only, and its code has since been deleted.
-    @Test("Paranoid-mode copy names no count of overrides, no forced mode, no parked copy step and no Live Photo strip")
-    func testParanoidModeHasOneOverride() throws {
-        let source = try loadSettingsViewSource()
-        #expect(
-            !source.contains("verification-report copy"),
-            "SettingsView still references the never-shipped 'verification-report copy step'.")
-        #expect(
-            !source.contains("applies four behavior overrides"),
-            "Paranoid-mode accessibility hint still says 'four' behavior overrides.")
-        #expect(
-            !source.contains("behavior overrides"),
-            "Paranoid-mode copy still counts its behavior overrides.")
-        #expect(
-            !source.contains("forces secure-rasterization") && !source.contains("forces Secure Rasterization")
-                && !source.contains("forced to Secure Rasterization"),
-            "Paranoid-mode copy still says it forces a mode, the only one there is.")
-        #expect(
-            !source.contains("imported Live Photo"),
-            "Paranoid-mode copy still describes the Live Photo metadata strip.")
+    /// Reads the app's sources and resources (mirroring the
+    /// LegalKeyExistenceTests `#filePath` loader posture): outside comment
+    /// lines, no file says "Paranoid", so no screen, hint, alert or results
+    /// line can show or speak the name. The code that stays until it is
+    /// deleted spells it `paranoidMode` or `paranoid:`.
+    @Test("No sentence the app shows or speaks names Paranoid Mode")
+    func noSentenceNamesParanoidMode() throws {
+        let root = repoRoot()
+        let kinds: Set<String> = ["swift", "xcstrings", "strings", "stringsdict", "md", "html", "txt", "json"]
+        var read = 0
+        var named: [String] = []
+        for folder in ["Sources", "Resources"] {
+            let walker = FileManager.default.enumerator(at: root.appendingPathComponent(folder),
+                                                        includingPropertiesForKeys: nil)
+            while let file = walker?.nextObject() as? URL {
+                guard kinds.contains(file.pathExtension) else { continue }
+                let text = try String(contentsOf: file, encoding: .utf8)
+                read += 1
+                for (index, line) in text.components(separatedBy: "\n").enumerated() where line.contains("Paranoid") {
+                    let isComment = file.pathExtension == "swift"
+                        && line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+                    if !isComment { named.append("\(file.lastPathComponent):\(index + 1)") }
+                }
+            }
+        }
+        #expect(read > 200, "the walk read \(read) files; it did not reach the app's sources")
+        #expect(named.isEmpty, "these lines name Paranoid Mode: \(named)")
     }
 
-    private func loadSettingsViewSource(file: StaticString = #filePath) throws -> String {
-        let repoRoot = URL(fileURLWithPath: "\(file)")
+    private func repoRoot(file: StaticString = #filePath) -> URL {
+        URL(fileURLWithPath: "\(file)")
             .deletingLastPathComponent()   // Tests/ResectaAppTests
             .deletingLastPathComponent()   // Tests
             .deletingLastPathComponent()   // <repo root>
-        let source = repoRoot.appendingPathComponent("Sources/ResectaApp/Views/SettingsView.swift")
-        return try String(contentsOf: source, encoding: .utf8)
     }
 
     // MARK: - Helpers (mirror runtime decision points)

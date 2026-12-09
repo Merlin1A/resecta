@@ -76,16 +76,14 @@ class SettingsState {
     }
 
     /// Opt-in paranoid-mode toggle.
-    /// Off by default. When on, `autoVerify` is forced to `true` (UI toggle
-    /// disabled while paranoid is on). The pipeline mode is
+    /// Off by default. When on, `autoVerify` is forced to `true`. The
+    /// pipeline mode is
     /// `.secureRasterization` with Paranoid Mode on or off
     /// (`PipelineMode.effective`). Mechanism-description language: the
     /// bundle is designed to reduce the surface area of optional side
-    /// channels; behavior is best-effort.
-    var paranoidMode: Bool = false {
-        didSet { guard !isInitializing else { return }
-                defaults.set(paranoidMode, forKey: "paranoidMode") }
-    }
+    /// channels; behavior is best-effort. Not stored: a value an earlier
+    /// version stored is folded and removed in `init`.
+    var paranoidMode: Bool = false
 
     /// Appearance preference. Drives SwiftUI .preferredColorScheme at the
     /// WindowGroup root. Default is .system so first-launch users see the
@@ -171,6 +169,17 @@ class SettingsState {
         let storedPreset = defaults.string(forKey: "detectionPreset.v1")
         self.detectionPreset = storedPreset
             .flatMap(SettingsPreset.init(rawValue:)) ?? .balanced
+        // Paranoid Mode is no longer in Settings, and its value is no longer
+        // stored. Its one effect was to keep Verify Before Export on, so a
+        // stored "on" is folded into that switch, once: the switch is stored
+        // on, and is the person's to turn off. The stored value is then
+        // removed, whatever it was.
+        if paranoidMode {
+            autoVerify = true
+            paranoidMode = false
+            defaults.set(true, forKey: "autoVerify")
+        }
+        defaults.removeObject(forKey: "paranoidMode")
         isInitializing = false
     }
 
@@ -209,7 +218,7 @@ extension SettingsPreset {
         case .conservative:
             return "Requires stronger contextual evidence before flagging an item"
         case .balanced:
-            return "Uses the calibrated default evidence threshold for each item type"
+            return "Uses the default evidence threshold for each item type"
         case .aggressive:
             return "Flags items with weaker evidence; designed to surface more candidates for review"
         }

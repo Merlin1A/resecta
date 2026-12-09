@@ -1,0 +1,18 @@
+Property: The fold stores Verify Before Export on, so the checks keep running on every later launch, not only the first.
+Area: settings (Paranoid Mode fold)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SettingsParanoidModeTests
+Must go red: ResectaAppTests/SettingsParanoidModeTests "A stored Paranoid Mode on loads as Verify Before Export on, stored, and the Paranoid value is removed" (arguments nil and false; true stays green); ResectaAppTests/SettingsParanoidModeTests "After the fold a second load changes nothing, and Verify Before Export turned off stays off"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/SettingsState.swift b/Sources/ResectaApp/State/SettingsState.swift
+index d20145a12..f08f74a82 100644
+--- a/Sources/ResectaApp/State/SettingsState.swift
++++ b/Sources/ResectaApp/State/SettingsState.swift
+@@ -177,7 +177,6 @@ class SettingsState {
+         if paranoidMode {
+             autoVerify = true
+             paranoidMode = false
+-            defaults.set(true, forKey: "autoVerify")
+         }
+         defaults.removeObject(forKey: "paranoidMode")
+         isInitializing = false

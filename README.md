@@ -37,7 +37,7 @@ The core workflow is:
 
 1. **Import** a PDF from Files, or JPEG, PNG and HEIC images from Files or Photos, one page each; or open the bundled sample document. A password-protected PDF opens with its password; the redacted copy is not password-protected.
 2. **View** pages and navigate the document.
-3. **Mark** boxes for redaction by drawing rectangles, by marking a whole page from the page bar, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection).
+3. **Mark** boxes for redaction by drawing rectangles, by marking a whole page from the … menu, or by selecting and applying results from Search (text, pattern, and multi-term matching) or Scan (on-device text detection).
 4. **Apply** redaction. Every page is rasterized, marked or not — vector text and images are converted into flat bitmap data, the pixels under each box you mark are overwritten, and the rebuilt file is designed to leave the original text layer out. Source metadata (author, editing history and the rest) is stripped; the rebuilt file carries a producer tag replaced with a fixed value, timestamps rewritten to a fixed date and a file identifier derived from the file's own bytes, so the export is not metadata-free — see [`PRIVACY.md`](./PRIVACY.md).
 5. **Verify.** By default, a multi-layer verification engine then scans the output for residual content using text extraction, OCR, binary string search across multiple encodings, structural analysis, and metadata checks, re-runs each search you applied on the output, checks on the original page that each box covers the whole match it came from, and runs a detection sweep on the output. The results list groups each check by its outcome and counts only passing checks as passed.
 6. **Export** via the system share sheet.
@@ -49,7 +49,7 @@ The core workflow is:
   - If any unmarked text on a page shows no ink or almost none — white or near-white on white, invisible or nearly transparent, or under an opaque box drawn into the page — that page is exported as an image only.
   - The stated limits: text covered by a picture in the page, text under a cover filled with a pattern, text under a bar that is part of a scanned picture, and text that shows faintly through a box that is not fully opaque can still enter the text layer (`KNOWN_ISSUES.md` KI-18).
 
-Both modes share the same pixel-destruction core. Settings holds the default mode and each document can override it; Paranoid Mode pins Secure Rasterization.
+Both modes share the same pixel-destruction core. Settings holds the default mode and each document can override it.
 
 - Resecta does not delete or change your original. The original, and any copies iOS, iCloud, or other apps keep, stay where they were.
 - Whatever the page itself shows and no box covers stays visible in the export, including marks that are hard to see, such as printer tracking dots or small changes in spacing. An annotation another app added over the page is the exception: the export leaves it out (`KNOWN_ISSUES.md` KI-37). Converting to grayscale does not remove printer tracking dots.
@@ -154,8 +154,8 @@ Tests and gates: [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 The test tree is larger than the source tree: roughly 101,000 lines of Swift source to roughly 195,000 lines of test code, about 1.9×. Counted from the current tree:
 
 - **Engine package** (`Packages/RedactionEngine/Tests`) — 3,146 Swift Testing `@Test` functions across 451 suites: the pipeline and rasterization, the verification layers, the security suites (fake redaction, pixel destruction, rotated-page coordinates, adversarial verification), search, detection, and the corpus measurement harnesses.
-- **App target** (`Tests/ResectaAppTests`) — 3,306 `@Test` functions across 469 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
-- **UI / end-to-end** (`Tests/ResectaAppUITests`) — 386 XCUITest methods that drive the built app on a simulator (run from Xcode; the batched runner and CI build them without running them): the first-launch legal gate, search-to-redaction flows, the search re-check on the results screen, and the editor's handling of links inside a document.
+- **App target** (`Tests/ResectaAppTests`) — 3,307 `@Test` functions across 469 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
+- **UI / end-to-end** (`Tests/ResectaAppUITests`) — 383 XCUITest methods that drive the built app on a simulator (run from Xcode; the batched runner and CI build them without running them): the first-launch legal gate, search-to-redaction flows, the search re-check on the results screen, and the editor's handling of links inside a document.
 
 Together the suites carry about 21,900 `#expect`/`#require` assertions. Beyond ordinary coverage, they pin the things this project cannot afford to regress: the named fake-redaction attacks (text under an opaque annotation must be destroyed at the text-layer, byte, and annotation level), the rotation × geometry placement matrix, fill-readback edge cases, cancellation and restart races, and the app's own copy — overclaiming is treated as a defect class with its own red tests. The reasoning behind that structure is in [`ENGINEERING.md`](./ENGINEERING.md).
 

@@ -39,7 +39,7 @@ nonisolated final class FirstDocumentHintUITests: XCTestCase {
     private func launch(_ arguments: [String]) {
         app.launchArguments = Self.document + arguments
         app.launch()
-        XCTAssertTrue(app.buttons["pageNavMarkWholePage"].waitForExistence(timeout: 30), "The page bar never appeared.")
+        XCTAssertTrue(counter.waitForExistence(timeout: 30), "The page bar never appeared.")
     }
 
     /// The line shows; it may wait behind the import's own message first.

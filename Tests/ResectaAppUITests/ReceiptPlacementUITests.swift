@@ -42,14 +42,14 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
     private func launchEditor(_ extra: [String] = []) {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc"] + extra
         app.launch()
-        XCTAssertTrue(app.buttons["pageNavMarkWholePage"].waitForExistence(timeout: 30), "The page bar never appeared.")
+        XCTAssertTrue(counter.waitForExistence(timeout: 30), "The page bar never appeared.")
     }
 
     /// Two boxes on page 1 (the whole page marked, one drawn), both
     /// selected, deleted from the selection bar: "Deleted 2 boxes." with Undo.
     private func deleteTwoBoxes() -> (receipt: XCUIElement, undo: XCUIElement) {
         launchEditor()
-        app.buttons["pageNavMarkWholePage"].tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForLabel(counter, containing: "1 box"), "Marking the page did not add a region.")
         let draw = app.buttons["drawTool"].firstMatch
         XCTAssertTrue(draw.waitForExistence(timeout: 10))
@@ -231,7 +231,7 @@ nonisolated final class ReceiptPlacementUITests: XCTestCase {
         app.launchArguments = ["--uitesting", "--loadTestDocument", "--multipageDoc",
                                "--showToast=searchResultsTruncated"] + Self.largest
         app.launch()
-        XCTAssertTrue(app.buttons["pageNavMarkWholePage"].waitForExistence(timeout: 30), "The page bar never appeared.")
+        XCTAssertTrue(counter.waitForExistence(timeout: 30), "The page bar never appeared.")
         XCTAssertGreaterThan(counter.frame.height, 40, "The largest text size did not take.")
         // Read the receipt while its words are the truncation's.
         let words = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Search results truncated")).firstMatch

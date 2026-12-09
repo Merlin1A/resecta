@@ -1,0 +1,19 @@
+Property: The privacy policy names Paranoid Mode once, among the values earlier versions stored that the update deletes; no document the app shows names it otherwise.
+Area: legal documents (Paranoid Mode gone from the screen)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/LegalDocumentBundleTests
+Must go red: ResectaAppTests/LegalDocumentBundleTests "Only the privacy policy names Paranoid Mode, once, among the values the update deletes"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/PRIVACY.md b/PRIVACY.md
+index 55f2f34e0..85e0972f0 100644
+--- a/PRIVACY.md
++++ b/PRIVACY.md
+@@ -66,7 +66,7 @@ flag that asks iOS to leave them out of iCloud and computer backups. The flag is
+ a request to iOS; it does not guarantee that the files never appear in a backup. <!-- LegalPhrases:safe -->
+ Your remaining preferences — your settings (export resolution, fill colour,
+ default redaction mode, detection sensitivity, appearance, and the automatic
+-verification and Cover Other Words switches), whether you have continued past
++verification and Paranoid Mode switches), whether you have continued past
+ the What Boxes Can Show page shown at first launch (stored as that page's
+ version number), whether you have used the editor yet (so that its first-time
+ hint is not shown again), the app version that last asked for an App Store

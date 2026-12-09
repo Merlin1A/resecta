@@ -541,12 +541,13 @@ nonisolated final class BoxWalkUITests: XCTestCase {
 
     func testTheBarsOrder() {
         launchAtRest()
-        let order = ["pageNavMarkWholePage", "pageNavPrevious", "pageNavCounter", "pageNavReviewBoxes", "pageNavNext"]
+        let order = ["pageNavPrevious", "pageNavCounter", "pageNavReviewBoxes", "pageNavNext"]
             .map { element($0) }
         for item in order { XCTAssertTrue(item.exists, "\(item) is missing.") }
+        XCTAssertFalse(element("pageNavMarkWholePage").exists, "The bar has no whole-page control; it is in the … menu.")
         waitStill(order)
         let xs = order.map { $0.frame.midX }
-        XCTAssertEqual(xs, xs.sorted(), "The bar's order: the whole-page control, Previous, the position, Review Boxes, Next.")
+        XCTAssertEqual(xs, xs.sorted(), "The bar's order: Previous, the position, Review Boxes, Next.")
         XCTAssertEqual(reviewCount.label, "Review Boxes")
     }
 

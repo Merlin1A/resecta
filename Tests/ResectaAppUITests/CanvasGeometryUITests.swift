@@ -283,9 +283,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         let box = reach.insetBy(dx: 0.7, dy: 0.7)
         let clear = try XCTUnwrap(Self.whiteArea(in: drawn, page: page, size: CGSize(width: 60, height: 40)),
                                   "no second white area on the fit page")
-        let mark = app.buttons.matching(identifier: "pageNavMarkWholePage").element
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForRegionCount(2), "Mark Whole Page added the page's box")
         sleep(1)
         let marked = try probe()
@@ -304,7 +302,7 @@ nonisolated final class CanvasGeometryUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Double(veiled), 0.6 * Double(inside),
                                     "white page under the 7 % veil, between the hatch's lines: \(veiled) of \(inside)")
         XCTAssertGreaterThanOrEqual(marked.edgeCoverage(of: box, .teal), 0.8, "the box's teal line under the veil (\(box))")
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForRegionCount(1), "Unmark Whole Page removed the page's box")
         sleep(1)
         let unmarked = try probe()

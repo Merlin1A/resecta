@@ -85,9 +85,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
     }
 
     func testSelectionBar_wholePageDimsDuplicate() {
-        let mark = app.buttons.matching(identifier: "pageNavMarkWholePage").element
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForRegionCount(1), "Mark Whole Page did not add a region.")
         tap(CGVector(dx: 0.5, dy: 0.45))
         XCTAssertTrue(barPart("selectionBar").waitForExistence(timeout: 5), "Selecting the whole-page box must show the bar.")
@@ -130,9 +128,7 @@ nonisolated final class CanvasSelectionUITests: XCTestCase {
     // MARK: - (i) A whole-page region and the gutter
 
     func testTapOnTheGutterClearsAWholePageSelection() {
-        let mark = app.buttons.matching(identifier: "pageNavMarkWholePage").element
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
-        mark.tap()
+        app.toggleWholePageFromTheMenu()
         XCTAssertTrue(waitForRegionCount(1), "Mark Whole Page did not add a region.")
         tap(CGVector(dx: 0.5, dy: 0.45))
         XCTAssertEqual(deleteRow(), "Delete Box", "a tap on the whole-page region selects it")

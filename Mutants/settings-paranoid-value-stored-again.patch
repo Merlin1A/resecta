@@ -1,0 +1,22 @@
+Property: Paranoid Mode's value is not stored: setting it, or Reset to Defaults, writes nothing under its key.
+Area: settings (Paranoid Mode fold)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SettingsParanoidModeTests
+Must go red: ResectaAppTests/SettingsParanoidModeTests "Paranoid mode is not stored: turned on, it writes nothing, and the next load reads it off"; ResectaAppTests/SettingsParanoidModeTests "Reset to Defaults writes nothing under the Paranoid Mode key"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/SettingsState.swift b/Sources/ResectaApp/State/SettingsState.swift
+index d20145a12..58f6a5d68 100644
+--- a/Sources/ResectaApp/State/SettingsState.swift
++++ b/Sources/ResectaApp/State/SettingsState.swift
+@@ -83,7 +83,10 @@ class SettingsState {
+     /// bundle is designed to reduce the surface area of optional side
+     /// channels; behavior is best-effort. Not stored: a value an earlier
+     /// version stored is folded and removed in `init`.
+-    var paranoidMode: Bool = false
++    var paranoidMode: Bool = false {
++        didSet { guard !isInitializing else { return }
++                defaults.set(paranoidMode, forKey: "paranoidMode") }
++    }
+ 
+     /// Appearance preference. Drives SwiftUI .preferredColorScheme at the
+     /// WindowGroup root. Default is .system so first-launch users see the
