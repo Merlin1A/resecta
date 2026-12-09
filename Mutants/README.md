@@ -1182,6 +1182,7 @@ with its reason and the mutant that is caught in its place.
 | `boxes-page-marker-drawn.patch` | The lint marker on the page's one marked line is never drawn. | ResectaAppTests/WhatBoxesCanShowPageTests markerNeverDrawn |
 | `boxes-page-read-from-the-root.patch` | The bundled page is compared with the file in Resources, where it is kept. | ResectaAppTests/LegalDocumentBundleTests bundledCopyMatchesRepoRoot |
 | `privacy-paranoid-mode-named-as-a-switch.patch` | The privacy policy names Paranoid Mode once, among the values earlier versions stored that the update deletes; no document the app shows names it otherwise. | ResectaAppTests/LegalDocumentBundleTests "Only the privacy policy names Paranoid Mode, once, among the values the update deletes" |
+| `boxes-copy-says-beta.patch` | No text in the app or its resources says beta: no feature of the app is called beta. | ResectaAppTests/AppStringsSayBoxTests "No text in the app or its resources says beta" |
 | `boxes-line-without-its-door.patch` | The boxes line opens to its link row to What Boxes Can Show. | ResectaAppTests/FactRowTests boxesLineOpensThePage |
 | `boxes-door-without-its-hint.patch` | The link row to What Boxes Can Show carries its spoken hint. | ResectaAppTests/FactRowTests boxesLineOpensThePage |
 | `boxes-door-line-never-set.patch` | The door line is the boxes line whenever the run burned a box. | ResectaAppTests/FactRowTests doorLineIsTheBoxesLine |

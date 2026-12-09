@@ -43,6 +43,33 @@ import Testing
         #expect(gone.isEmpty, "allow-list entries that no longer occur: \(gone)")
     }
 
+    /// No feature of the app is called beta. Every text file under
+    /// Sources/ResectaApp and Resources is read whole, comments included, for
+    /// the whole word in any capitals ("alphabetical" is not the word).
+    @Test("No text in the app or its resources says beta")
+    func noTextSaysBeta() throws {
+        let root = Self.sources.deletingLastPathComponent().deletingLastPathComponent()
+        let kinds: Set<String> = ["swift", "xcstrings", "strings", "stringsdict", "md", "txt", "json", "html",
+                                  "svg", "plist", "xcprivacy", "entitlements"]
+        var files = 0
+        var found: [String] = []
+        for folder in ["Sources/ResectaApp", "Resources"] {
+            let walker = FileManager.default.enumerator(at: root.appendingPathComponent(folder),
+                                                        includingPropertiesForKeys: nil)
+            while let url = walker?.nextObject() as? URL {
+                guard kinds.contains(url.pathExtension) else { continue }
+                files += 1
+                let text = try String(contentsOf: url, encoding: .utf8)
+                for (index, line) in text.components(separatedBy: "\n").enumerated()
+                where line.range(of: #"\bbeta\b"#, options: [.regularExpression, .caseInsensitive]) != nil {
+                    found.append("\(folder) \(url.lastPathComponent):\(index + 1)")
+                }
+            }
+        }
+        #expect(files > 250, "the scan read \(files) files under \(root.path)")
+        #expect(found.isEmpty, "these lines say beta: \(found)")
+    }
+
     @Test("The reading takes the literals a person can meet and leaves the rest")
     func readingOfAFixedSource() {
         let source = #"""

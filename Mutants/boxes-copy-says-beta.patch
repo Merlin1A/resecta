@@ -1,0 +1,19 @@
+Property: No text in the app or its resources says beta: no feature of the app is called beta.
+Area: app words (no feature called beta)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppStringsSayBoxTests
+Must go red: ResectaAppTests/AppStringsSayBoxTests "No text in the app or its resources says beta"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Models/RedactionBoxesCopy.swift b/Sources/ResectaApp/Models/RedactionBoxesCopy.swift
+index 885fe12a5..6b392f793 100644
+--- a/Sources/ResectaApp/Models/RedactionBoxesCopy.swift
++++ b/Sources/ResectaApp/Models/RedactionBoxesCopy.swift
+@@ -9,6 +9,8 @@ enum RedactionBoxesCopy {
+     /// The switch's name. The sentences below and the measured sentence use it.
+     static let switchName = "Cover Other Words"
+ 
++    static let switchLabelWord = "Beta"
++
+     static let switchHint = "Where it can, widens boxes to the edges of their column, stopping short of words set apart by a wide gap, as in another column, cell, or field. Can cover the other words there."
+ 
+     /// The footer's first paragraph: what a box's width can show.
