@@ -88,6 +88,7 @@ Resecta no longer offers Searchable Redaction; every export uses Secure Rasteriz
 
 ### Fixed
 
+- Page bar: on iOS 27, after a tap on Next or Previous the page bar could go on naming the page before the tap, one page behind the page on screen, until something else changed it. The page is now stored before the views are told it changed.
 - A redaction and its checks now keep the screen awake while they run, so the screen locking on its own no longer cuts a long check short; checks cut short by leaving the app return to the editor's paused notice, where Restart runs them again, instead of ending as skipped.
 - Share confirm: only the slide, or the accessibility action that VoiceOver and Switch Control offer, completes it; a tap on the card's blank corner no longer opens the share sheet.
 - VoiceOver's end-of-run line says the same title as the results screen, such as Some Checks Incomplete.
