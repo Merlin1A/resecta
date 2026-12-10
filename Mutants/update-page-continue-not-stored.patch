@@ -1,0 +1,19 @@
+Property: The update page's Continue stores seen, so the page never shows again.
+Area: update page (when it shows)
+Test command 1: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpdatePageTests
+Test command 2: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/UpdatePageUITests/testS1_from131_theUpdatePageThenTheFirstRunPageThenHome_andARelaunchShowsNeither
+Must go red: ResectaAppTests/UpdatePageTests "U2: from 1.3.1, the update page, then the first-run page, then the app; once"; ResectaAppUITests/UpdatePageUITests testS1_from131_theUpdatePageThenTheFirstRunPageThenHome_andARelaunchShowsNeither
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+index e3a596c..82aa4a8 100644
+--- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
++++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+@@ -104,7 +104,6 @@ enum FirstLaunchFlow {
+ 
+     /// The update page's Continue: the one move to `seen`.
+     static func recordUpdatePageSeen(in defaults: UserDefaults) -> UpdatePageState {
+-        defaults.set(UpdatePageState.seen.rawValue, forKey: updatePageKey)
+         return .seen
+     }
+ }

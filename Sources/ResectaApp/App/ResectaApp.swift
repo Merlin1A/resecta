@@ -13,6 +13,10 @@ struct ResectaApp: App {
     // acceptance site).
     @AppStorage(FirstLaunchFlow.agreementKey) private var disclaimerAccepted = false
     @AppStorage(FirstLaunchFlow.noticeVersionKey) private var noticeVersionSeen: Int?
+    /// The update page's state, read once at launch through the one reader
+    /// that also decides it (`FirstLaunchFlow.updatePage(in:)`); its
+    /// Continue is the only write after that.
+    @State private var updatePage: FirstLaunchFlow.UpdatePageState
     @State private var settingsState: SettingsState
     @State private var savedRegexStore: SavedRegexStore
     @State private var userTermsStore: UserTermsStore
@@ -52,6 +56,14 @@ struct ResectaApp: App {
         #if DEBUG
         Self.handleUITestLaunchArguments()
         #endif
+
+        // The update page, decided once from what an earlier version left
+        // stored, before anything in this launch can write the agreement key.
+        // It stands outside `#if DEBUG` on purpose: every test runs a Debug
+        // build, so a decision compiled into Debug alone would pass them all
+        // while the shipped app never decided. It comes after the Debug hooks
+        // above, which seed those stored values for the tests.
+        _updatePage = State(initialValue: FirstLaunchFlow.updatePage(in: .standard))
 
         // App-wide stores for the power-user library: saved regexes and
         // always/never-flag custom terms. Both persist as protected,
@@ -109,6 +121,17 @@ struct ResectaApp: App {
     /// --seedLegacyAcceptance: The state of a 1.2.0 install — the old
     ///   agreement key accepted, the current one unseen — so
     ///   the upgrade path can be driven. Forces the gate ON, like the above.
+    /// Each of --uitesting, --resetEULA and --seedLegacyAcceptance records
+    ///   the update page as not owed: a simulator keeps the app's stored
+    ///   values between tests, so a page one test left owed would otherwise
+    ///   stand in front of the next.
+    /// --undecidedUpdatePage: Clear the update page's state and the
+    ///   first-run page's version, AFTER the steps above, so this launch
+    ///   decides as the first launch of a build with the page does, on the
+    ///   agreement the other arguments leave: with --uitesting a person
+    ///   coming from 1.3.1; with --seedLegacyAcceptance one coming from
+    ///   1.0.0 to 1.2.0; with --resetEULA a new install, the superseded
+    ///   agreement keys cleared too. DEBUG-only; it adds no path past the gate.
     /// --searchSourceFilter=ocr: Write a persisted Source = OCR filter
     ///   AFTER the --uitesting clear, so the next search sheet opens
     ///   filtered to OCR rows — the state a born-digital document must
@@ -132,6 +155,9 @@ struct ResectaApp: App {
             defaults.removeObject(forKey: "fillColor")
             defaults.removeObject(forKey: "exportDPI")
         }
+        if ["--uitesting", "--resetEULA", "--seedLegacyAcceptance"].contains(where: { CommandLine.arguments.contains($0) }) {
+            defaults.set(FirstLaunchFlow.UpdatePageState.notOwed.rawValue, forKey: FirstLaunchFlow.updatePageKey)
+        }
         if let quality = DebugSeedOptions.parse(arguments: CommandLine.arguments).exportQuality {
             defaults.set(quality, forKey: "exportDPI")
         }
@@ -147,6 +173,15 @@ struct ResectaApp: App {
         }
         if CommandLine.arguments.contains("--resetNotice") {
             defaults.removeObject(forKey: FirstLaunchFlow.noticeVersionKey)
+        }
+        if CommandLine.arguments.contains("--undecidedUpdatePage") {
+            defaults.removeObject(forKey: FirstLaunchFlow.updatePageKey)
+            defaults.removeObject(forKey: FirstLaunchFlow.noticeVersionKey)
+            if CommandLine.arguments.contains("--resetEULA") {
+                for key in FirstLaunchFlow.supersededAgreementKeys {
+                    defaults.removeObject(forKey: key)
+                }
+            }
         }
         if CommandLine.arguments.contains("--searchSourceFilter=ocr"),
            let data = try? JSONEncoder().encode(SearchState.LastSearchFilterShape(
@@ -380,13 +415,16 @@ struct ResectaApp: App {
             // cover the full window on iPad Stage Manager and split-view.
             ZStack {
                 // EULA gate — show clickwrap before any app content, then
-                // the first-run page; the host fades each out and the next in.
+                // the update page when it is owed, then the first-run page;
+                // the host fades each out and the next in.
                 RootGate(
                     screen: FirstLaunchFlow.screen(
-                        agreementAccepted: disclaimerAccepted, noticeVersionSeen: noticeVersionSeen),
+                        agreementAccepted: disclaimerAccepted, noticeVersionSeen: noticeVersionSeen,
+                        updatePage: updatePage),
                     boxesAcrossColumn: Binding(
                         get: { settingsState.boxesAcrossColumn },
                         set: { settingsState.boxesAcrossColumn = $0 }),
+                    onUpdateContinue: { updatePage = FirstLaunchFlow.recordUpdatePageSeen(in: .standard) },
                     onNoticeContinue: { noticeVersionSeen = FirstLaunchFlow.currentNoticeVersion }) {
                     ContentView()
                         .environment(settingsState)
@@ -711,8 +749,8 @@ struct ResectaApp: App {
     }
 }
 
-/// The root swap between the first-launch gate, the first-run page and the
-/// app, with the fade between them: each screen fades out, then the next
+/// The root swap between the first-launch gate, the update page, the
+/// first-run page and the app, with the fade between them: each screen fades out, then the next
 /// fades in after it is gone, so two marks never show together; under
 /// Reduce Motion one plain cross-fade. Hosted as a view so it reads the
 /// environment.
@@ -721,6 +759,8 @@ private struct RootGate<Content: View>: View {
     let screen: FirstLaunchFlow.Screen
     /// The one stored value Settings' switch also writes.
     let boxesAcrossColumn: Binding<Bool>
+    /// Records the update page as seen, and nothing else.
+    let onUpdateContinue: () -> Void
     /// Records the first-run page's version, and nothing else.
     let onNoticeContinue: () -> Void
     @ViewBuilder let content: () -> Content
@@ -736,6 +776,9 @@ private struct RootGate<Content: View>: View {
                     .transition(.asymmetric(
                         insertion: .opacity,
                         removal: fadeOut))
+            case .update:
+                UpdatePageView(copy: UpdatePageCopy.page(), onContinue: onUpdateContinue)
+                    .transition(.asymmetric(insertion: fadeInAfterRemoval, removal: fadeOut))
             case .notice:
                 BoxWidthNoticeView(
                     copy: FirstRunNoticeCopy.page(), boxesAcrossColumn: boxesAcrossColumn,

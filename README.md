@@ -58,7 +58,7 @@ On some scanned pages a box from Search or Scan can sit off the printed word, fo
 
 Resecta has one export mode, Secure Rasterization. The redacted PDF is pictures only, with no text to select, search or have read aloud, no links and no valid digital signature. A court or regulator that requires searchable PDFs may refuse an image-only PDF.
 
-**Searchable Redaction.** Through version 1.3.1, Resecta had a second mode, Searchable Redaction, which kept a rebuilt copy of the unmarked text in the export so that it could be selected and searched. Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization, which produces image-only output. On iPhone, Apple's Preview app can now make a PDF searchable: from iOS 27, its options for exporting a PDF include Embed Text, which runs text recognition (OCR) on the images in the PDF. A copy that another app has changed is not the file Resecta checked. Dropping the mode focuses Resecta on removing what the boxes cover and checking the result.
+**Searchable Redaction.** Through version 1.3.1, Resecta had a second mode, Searchable Redaction, which kept a rebuilt copy of the unmarked text in the export so that it could be selected and searched. Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization, which produces image-only output. Dropping the mode focuses Resecta on removing what the boxes cover and checking the result. A new design for it, based on text recognition (OCR), was too much work for 1.4.0. A searchable export built that way may return in a later release, but it is not a priority for the upcoming releases.
 
 A file that a version up to 1.3.1 made with Searchable Redaction can keep a covered word as text, and updating does not mend it (`THREAT-MODEL.md`; `KNOWN_ISSUES.md` KI-18 and KI-24).
 
@@ -157,11 +157,11 @@ Tests and gates: [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Testing
 
-The test tree is larger than the source tree: roughly 101,000 lines of Swift source to roughly 195,000 lines of test code, about 1.9×. Counted from the current tree:
+The test tree is larger than the source tree: roughly 101,000 lines of Swift source to roughly 195,000 lines of test code, about 2.0×. Counted from the current tree:
 
 - **Engine package** (`Packages/RedactionEngine/Tests`) — 3,146 Swift Testing `@Test` functions across 451 suites: the pipeline and rasterization, the verification layers, the security suites (fake redaction, pixel destruction, rotated-page coordinates, adversarial verification), search, detection, and the corpus measurement harnesses.
-- **App target** (`Tests/ResectaAppTests`) — 3,307 `@Test` functions across 469 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
-- **UI / end-to-end** (`Tests/ResectaAppUITests`) — 383 XCUITest methods that drive the built app on a simulator (run from Xcode, or one suite at a time with `Scripts/test-batched.sh ResectaAppUI`; the checks on a pull request build them without running them, and one suite, `DocumentLinkUITests`, runs weekly and on each release tag): the first-launch legal gate, search-to-redaction flows, the search re-check on the results screen, and the editor's handling of links inside a document.
+- **App target** (`Tests/ResectaAppTests`) — 3,331 `@Test` functions across 471 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
+- **UI / end-to-end** (`Tests/ResectaAppUITests`) — 393 XCUITest methods that drive the built app on a simulator (run from Xcode, or one suite at a time with `Scripts/test-batched.sh ResectaAppUI`; the checks on a pull request build them without running them, and one suite, `DocumentLinkUITests`, runs weekly and on each release tag): the first-launch legal gate, search-to-redaction flows, the search re-check on the results screen, and the editor's handling of links inside a document.
 
 Together the suites carry about 21,900 `#expect`/`#require` assertions. Beyond ordinary coverage, they pin the things this project cannot afford to regress: the named fake-redaction attacks (text under an opaque annotation must be destroyed at the text-layer, byte, and annotation level), the rotation × geometry placement matrix, fill-readback edge cases, cancellation and restart races, and the app's own copy — overclaiming is treated as a defect class with its own red tests. The reasoning behind that structure is in [`ENGINEERING.md`](./ENGINEERING.md).
 

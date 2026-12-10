@@ -1,0 +1,20 @@
+Property: The update page's decision is stored at the launch that takes it, so a new install's later launches are not taken for an update.
+Area: update page (who sees it)
+Test command 1: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpdatePageTests
+Test command 2: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/UpdatePageUITests/testS5_newInstall_agreementThenTheFirstRunPageThenHome_neverTheUpdatePage
+Must go red: ResectaAppTests/UpdatePageTests "The reader never reads an absent key: it decides and stores first"; ResectaAppTests/UpdatePageTests "U1: a new install gets the agreement, the first-run page and the app, and never the update page"; ResectaAppUITests/UpdatePageUITests testS5_newInstall_agreementThenTheFirstRunPageThenHome_neverTheUpdatePage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+index e3a596c..43cbfb2 100644
+--- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
++++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+@@ -97,7 +97,7 @@ enum FirstLaunchFlow {
+             agreementAccepted: defaults.bool(forKey: agreementKey),
+             supersededKeyPresent: supersededAgreementKeys.contains { defaults.object(forKey: $0) != nil })
+         if let decision {
+-            defaults.set(decision.rawValue, forKey: updatePageKey)
++            return decision
+         }
+         return UpdatePageState(stored: defaults.object(forKey: updatePageKey))
+     }

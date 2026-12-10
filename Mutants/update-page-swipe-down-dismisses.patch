@@ -1,0 +1,20 @@
+Property: A swipe down leaves the update page up: only Continue moves on.
+Area: update page (its form)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/UpdatePageUITests/testS2_aSwipeDownLeavesThePageUp
+Must go red: ResectaAppUITests/UpdatePageUITests testS2_aSwipeDownLeavesThePageUp
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/UpdatePageView.swift b/Sources/ResectaApp/Views/UpdatePageView.swift
+index 2605053..0bbe1ff 100644
+--- a/Sources/ResectaApp/Views/UpdatePageView.swift
++++ b/Sources/ResectaApp/Views/UpdatePageView.swift
+@@ -57,6 +57,9 @@ struct UpdatePageView: View {
+         }
+         // The page's root, on the scroll view itself so no child takes it.
+         .accessibilityIdentifier("updatePage")
++        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { value in
++            if value.translation.height > 0 { onContinue() }
++        })
+         .onScrollGeometryChange(for: CGFloat.self) { geometry in
+             // containerSize is already inset by the status bar and the Continue bar.
+             geometry.containerSize.height

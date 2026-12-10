@@ -1,0 +1,26 @@
+Property: The update page's decision is compiled into every build, Release included: a new install of the shipped app never sees the page.
+Area: update page (who sees it, Release)
+Test command: none in Debug. Build Release at the head with this patch applied, install it on a simulator with no Resecta, launch it, and accept the agreement.
+Must go red: that Release check: a new install must not meet the update page after the agreement, and with this patch it does. No Debug test can see this fault: every unit and screen test runs a Debug build, where the decision still runs.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+index e3a596c..e0c1067 100644
+--- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
++++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+@@ -92,6 +92,7 @@ enum FirstLaunchFlow {
+     /// decision is taken: when nothing is stored it decides and stores the
+     /// result before reading, so no screen is ever drawn from an absent key.
+     static func updatePage(in defaults: UserDefaults) -> UpdatePageState {
++        #if DEBUG
+         let decision = updatePageDecision(
+             stored: defaults.object(forKey: updatePageKey),
+             agreementAccepted: defaults.bool(forKey: agreementKey),
+@@ -99,6 +100,7 @@ enum FirstLaunchFlow {
+         if let decision {
+             defaults.set(decision.rawValue, forKey: updatePageKey)
+         }
++        #endif
+         return UpdatePageState(stored: defaults.object(forKey: updatePageKey))
+     }
+ 

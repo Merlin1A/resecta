@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/FirstLaunchFlowTests "The first-run page shows once
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
-index 860bf11d..3b7c830b 100644
+index e3a596c..bf89d3c 100644
 --- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
 +++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
-@@ -36,7 +36,7 @@ enum FirstLaunchFlow {
-     static func screen(agreementAccepted: Bool, noticeVersionSeen: Int?,
+@@ -41,7 +41,7 @@ enum FirstLaunchFlow {
                         currentNoticeVersion: Int = currentNoticeVersion) -> Screen {
          guard agreementAccepted else { return .agreement }
+         if updatePage == .owed { return .update }
 -        guard let seen = noticeVersionSeen, seen >= currentNoticeVersion else { return .notice }
 +        guard let seen = noticeVersionSeen, seen > currentNoticeVersion else { return .notice }
          return .app
      }
- }
+ 
