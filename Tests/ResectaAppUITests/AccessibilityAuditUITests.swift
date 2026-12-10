@@ -1,8 +1,8 @@
 import XCTest
 
 // Apple's accessibility audit on the main screens that exist today:
-// nine screens, each at the default text size and the largest, in light and
-// dark, one test method a screen and variant (36). Each issue the audit
+// ten screens, each at the default text size and the largest, in light and
+// dark, one test method a screen and variant (40). Each issue the audit
 // raises counts against its case unless the one written
 // exclusion below passes over it, by element and audit type. Each case
 // holds the count it had when the suite was written as its ceiling, by
@@ -31,7 +31,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
 
     enum Screen: String, CaseIterable {
         case home, editorIdle, editorBoxSelected, beforeRedact, searchMedium, searchLarge
-        case resultsPassing, resultsFailed, settings
+        case resultsPassing, resultsFailed, settings, updatePage
     }
 
     enum Size: String { case defaultSize, largestSize }
@@ -187,6 +187,12 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
     @MainActor func testSettings_largestSize_light() throws { try audit(.settings, .largestSize, .light) }
     @MainActor func testSettings_largestSize_dark() throws { try audit(.settings, .largestSize, .dark) }
 
+    // The update page has no row in `ceilings`: any issue the audit raises on it fails its case.
+    @MainActor func testUpdatePage_defaultSize_light() throws { try audit(.updatePage, .defaultSize, .light) }
+    @MainActor func testUpdatePage_defaultSize_dark() throws { try audit(.updatePage, .defaultSize, .dark) }
+    @MainActor func testUpdatePage_largestSize_light() throws { try audit(.updatePage, .largestSize, .light) }
+    @MainActor func testUpdatePage_largestSize_dark() throws { try audit(.updatePage, .largestSize, .dark) }
+
     // MARK: - The audit
 
     /// Collects what the audit's handler saw, for the log and the case's verdict.
@@ -260,6 +266,7 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
         case .resultsPassing: ["--uitesting", "--seedVerifiedReport=secureAllPass"]
         case .resultsFailed: ["--uitesting", "--seedVerifiedReport=secureFail"]
         case .settings: ["--uitesting", "--openSettings"]
+        case .updatePage: ["--uitesting", "--undecidedUpdatePage"]
         }
     }
 
@@ -312,6 +319,8 @@ nonisolated final class AccessibilityAuditUITests: XCTestCase {
                           "The seeded results screen never appeared.")
         case .settings:
             XCTAssertTrue(element("settingsView").waitForExistence(timeout: 30), "Settings never presented.")
+        case .updatePage:
+            XCTAssertTrue(app.buttons["updatePageContinue"].waitForExistence(timeout: 30), "The update page never appeared.")
         }
     }
 

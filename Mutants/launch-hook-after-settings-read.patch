@@ -5,10 +5,10 @@ Must go red: ResectaAppUITests/ShareRiskSheetUITests testVerifySettingLeftOff_ne
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/App/ResectaApp.swift b/Sources/ResectaApp/App/ResectaApp.swift
-index 99da491b..80b371b4 100644
+index 76949ba..f0acb97 100644
 --- a/Sources/ResectaApp/App/ResectaApp.swift
 +++ b/Sources/ResectaApp/App/ResectaApp.swift
-@@ -45,13 +45,6 @@ struct ResectaApp: App {
+@@ -50,13 +50,6 @@ struct ResectaApp: App {
          // launch — unconditional and idempotent (no marker key).
          SearchState.purgeRetiredRecentsStorage()
  
@@ -19,10 +19,10 @@ index 99da491b..80b371b4 100644
 -        Self.handleUITestLaunchArguments()
 -        #endif
 -
-         // App-wide stores for the power-user library: saved regexes and
-         // always/never-flag custom terms. Both persist as protected,
-         // backup-excluded JSON files under Application Support (the
-@@ -73,6 +66,10 @@ struct ResectaApp: App {
+         // The update page, decided once from what an earlier version left
+         // stored, before anything in this launch can write the agreement key.
+         // It stands outside `#if DEBUG` on purpose: every test runs a Debug
+@@ -86,6 +79,10 @@ struct ResectaApp: App {
          // Disable shake-to-undo — accidental shakes during precision
          // drawing are disruptive. Toolbar buttons are the sole undo mechanism.
          UIApplication.shared.applicationSupportsShakeToEdit = false
