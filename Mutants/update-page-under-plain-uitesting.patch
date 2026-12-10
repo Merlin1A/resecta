@@ -1,0 +1,21 @@
+Property: A plain test launch records the update page as not owed, so no screen test meets it unless it asks.
+Area: update page (test launches)
+Test command 1: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpdatePageTests
+Test command 2: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/UpdatePageUITests/testS6_aPlainTestLaunchShowsNoUpdatePage_evenAfterOneLeftItOwed
+Must go red: ResectaAppTests/UpdatePageTests "--undecidedUpdatePage clears the state after every other hook; the three first-launch hooks write notOwed"; ResectaAppUITests/UpdatePageUITests testS6_aPlainTestLaunchShowsNoUpdatePage_evenAfterOneLeftItOwed
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/ResectaApp.swift b/Sources/ResectaApp/App/ResectaApp.swift
+index 76949ba..d98f9d4 100644
+--- a/Sources/ResectaApp/App/ResectaApp.swift
++++ b/Sources/ResectaApp/App/ResectaApp.swift
+@@ -155,9 +155,6 @@ struct ResectaApp: App {
+             defaults.removeObject(forKey: "fillColor")
+             defaults.removeObject(forKey: "exportDPI")
+         }
+-        if ["--uitesting", "--resetEULA", "--seedLegacyAcceptance"].contains(where: { CommandLine.arguments.contains($0) }) {
+-            defaults.set(FirstLaunchFlow.UpdatePageState.notOwed.rawValue, forKey: FirstLaunchFlow.updatePageKey)
+-        }
+         if let quality = DebugSeedOptions.parse(arguments: CommandLine.arguments).exportQuality {
+             defaults.set(quality, forKey: "exportDPI")
+         }

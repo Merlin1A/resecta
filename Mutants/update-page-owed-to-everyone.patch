@@ -1,0 +1,20 @@
+Property: A new install is decided not owed: the page is owed only when an earlier version left its agreement.
+Area: update page (who sees it)
+Test command 1: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpdatePageTests
+Test command 2: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/UpdatePageUITests/testS5_newInstall_agreementThenTheFirstRunPageThenHome_neverTheUpdatePage
+Must go red: ResectaAppTests/UpdatePageTests "The decision: a stored value is kept; otherwise owed when the agreement was accepted or a superseded key is present"; ResectaAppTests/UpdatePageTests "U1: a new install gets the agreement, the first-run page and the app, and never the update page"; ResectaAppTests/UpdatePageTests "U8: the agreement key present but not accepted, and no superseded key: a new install"; ResectaAppTests/UpdatePageTests "The reader never reads an absent key: it decides and stores first"; ResectaAppUITests/UpdatePageUITests testS5_newInstall_agreementThenTheFirstRunPageThenHome_neverTheUpdatePage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+index e3a596c..e3f061c 100644
+--- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
++++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+@@ -85,7 +85,7 @@ enum FirstLaunchFlow {
+     static func updatePageDecision(stored: Any?, agreementAccepted: Bool,
+                                    supersededKeyPresent: Bool) -> UpdatePageState? {
+         guard stored == nil else { return nil }
+-        return agreementAccepted || supersededKeyPresent ? .owed : .notOwed
++        return .owed
+     }
+ 
+     /// The one reader of the update page's state, and the one place its

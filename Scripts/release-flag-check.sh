@@ -14,8 +14,9 @@
 #                                                # Debug:  >=1 of the arg
 #   Scripts/release-flag-check.sh --archive PATH/ResectaApp.app
 #                                                # the archived app itself: the
-#                                                # arg, the builder literal and
-#                                                # the skipped-page hook argument
+#                                                # arg, the builder literal, the
+#                                                # skipped-page hook argument and
+#                                                # the update page's test argument
 #                                                # 0 in its code images and
 #                                                # no UITestFixtures file name
 #                                                # anywhere in the bundle. Run at
@@ -43,6 +44,11 @@ BUILDER_LITERAL='whose drawn cell lay inside a redaction region were dropped fro
 # 0 in Release, >=1 in Debug.
 HOOK_ARG='--uitestOCRSkipPage'
 
+# The update page's test argument: it clears the page's stored state so a
+# test launch decides who sees the page. Its reader sits in the app's
+# `#if DEBUG` launch hooks: 0 in Release, >=1 in Debug.
+UPDATE_ARG='--undecidedUpdatePage'
+
 SCRATCH="$(mktemp -d /tmp/release-flag-check.XXXXXX)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
@@ -52,14 +58,14 @@ FAIL=0
 # dylib. Under Xcode's debug-dylib layout the Debug main binary is a thin
 # launcher stub and ALL app code (and its literals) lives in
 # ResectaApp.debug.dylib — a main-binary-only census reads 0 forever.
-# Sets N_DEBUG_ARG, N_BUILDER and N_HOOK_ARG.
+# Sets N_DEBUG_ARG, N_BUILDER, N_HOOK_ARG and N_UPDATE_ARG.
 census_app() {
     APP="$1"
     IMAGES="$APP/ResectaApp"
     for d in "$APP"/*.dylib; do
         [ -e "$d" ] && IMAGES="$IMAGES $d"
     done
-    N_DEBUG_ARG=0; N_BUILDER=0; N_HOOK_ARG=0
+    N_DEBUG_ARG=0; N_BUILDER=0; N_HOOK_ARG=0; N_UPDATE_ARG=0
     for img in $IMAGES; do
         n="$(strings "$img" | $GREP -c -- "$DEBUG_ARG" || true)"
         N_DEBUG_ARG=$((N_DEBUG_ARG + n))
@@ -67,6 +73,8 @@ census_app() {
         N_BUILDER=$((N_BUILDER + n))
         n="$(strings "$img" | $GREP -c -- "$HOOK_ARG" || true)"
         N_HOOK_ARG=$((N_HOOK_ARG + n))
+        n="$(strings "$img" | $GREP -c -- "$UPDATE_ARG" || true)"
+        N_UPDATE_ARG=$((N_UPDATE_ARG + n))
     done
 }
 
@@ -97,9 +105,10 @@ archive_check() {
     fi
     census_app "$APP"
     fixtures_in_app "$APP" "$ROOT/UITestFixtures"
-    echo "archive counts: $DEBUG_ARG=$N_DEBUG_ARG text-layer builder literal=$N_BUILDER $HOOK_ARG=$N_HOOK_ARG"
+    echo "archive counts: $DEBUG_ARG=$N_DEBUG_ARG text-layer builder literal=$N_BUILDER $HOOK_ARG=$N_HOOK_ARG $UPDATE_ARG=$N_UPDATE_ARG"
     echo "archive fixtures: $N_FIXTURES of $N_FIXTURE_NAMES UITestFixtures file names present${FIXTURE_HITS:+ (}${FIXTURE_HITS# }${FIXTURE_HITS:+)}"
-    [ "$N_DEBUG_ARG" -eq 0 ] && [ "$N_BUILDER" -eq 0 ] && [ "$N_HOOK_ARG" -eq 0 ] && [ "$N_FIXTURES" -eq 0 ]
+    [ "$N_DEBUG_ARG" -eq 0 ] && [ "$N_BUILDER" -eq 0 ] && [ "$N_HOOK_ARG" -eq 0 ] && [ "$N_UPDATE_ARG" -eq 0 ] \
+        && [ "$N_FIXTURES" -eq 0 ]
 }
 
 if [ "${1:-}" = "--archive" ]; then
@@ -118,15 +127,17 @@ if [ "${1:-}" = "--self-test" ]; then
     make_app literal "release build $DEBUG_ARG"
     make_app builder "release build $BUILDER_LITERAL"
     make_app hook "release build $HOOK_ARG=0"
+    make_app update "release build $UPDATE_ARG"
     archive_check "$SCRATCH/clean.app" >/dev/null || ok=0
     archive_check "$SCRATCH/fixture.app" >/dev/null && ok=0
     archive_check "$SCRATCH/literal.app" >/dev/null && ok=0
     archive_check "$SCRATCH/builder.app" >/dev/null && ok=0
     archive_check "$SCRATCH/hook.app" >/dev/null && ok=0
+    archive_check "$SCRATCH/update.app" >/dev/null && ok=0
     fixtures_in_app "$SCRATCH/fixture.app" "$ROOT/UITestFixtures"
     [ "$N_FIXTURES" -eq 1 ] || ok=0
     if [ "$ok" -eq 1 ]; then
-        echo "release-flag-check --self-test: OK (a clean bundle passes; a bundled fixture, a compiled-in launch argument, the text-layer builder's literal and the skipped-page hook argument each fail)"
+        echo "release-flag-check --self-test: OK (a clean bundle passes; a bundled fixture, a compiled-in launch argument, the text-layer builder's literal, the skipped-page hook argument and the update page's test argument each fail)"
         exit 0
     fi
     echo "release-flag-check --self-test: DRIFTED — the census or the fixture check misread a synthetic bundle" >&2
@@ -152,7 +163,7 @@ count_in_binary() {
     fi
     census_app "$APP"
     echo "$CONFIG images: $IMAGES"
-    echo "$CONFIG counts: $DEBUG_ARG=$N_DEBUG_ARG text-layer builder literal=$N_BUILDER"
+    echo "$CONFIG counts: $DEBUG_ARG=$N_DEBUG_ARG text-layer builder literal=$N_BUILDER $UPDATE_ARG=$N_UPDATE_ARG"
 }
 
 check() {
@@ -169,11 +180,13 @@ echo "== Release =="
 count_in_binary Release
 check "Release $DEBUG_ARG" "$N_DEBUG_ARG" zero
 check "Release text-layer builder literal" "$N_BUILDER" zero
+check "Release $UPDATE_ARG" "$N_UPDATE_ARG" zero
 
 echo "== Debug =="
 count_in_binary Debug
 check "Debug $DEBUG_ARG (method positive control)" "$N_DEBUG_ARG" nonzero
 check "Debug text-layer builder literal (method positive control)" "$N_BUILDER" nonzero
+check "Debug $UPDATE_ARG (method positive control)" "$N_UPDATE_ARG" nonzero
 
 echo "== #if DEBUG census (drift alarm, not a gate) =="
 $GREP -rn '#if DEBUG' "$ROOT/Sources" | sed "s|$ROOT/||" || true

@@ -1,0 +1,19 @@
+Property: A superseded agreement key (1.0.0 to 1.2.0) makes the page owed, whatever it holds.
+Area: update page (who sees it)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpdatePageTests
+Must go red: ResectaAppTests/UpdatePageTests "U3: from 1.0.0 to 1.2.0, the agreement, the update page, the first-run page, the app; once"; ResectaAppTests/UpdatePageTests "U3b: a superseded key counts by its presence: present but false, the page is owed"
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+index e3a596c..1d7f5d9 100644
+--- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
++++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+@@ -95,7 +95,7 @@ enum FirstLaunchFlow {
+         let decision = updatePageDecision(
+             stored: defaults.object(forKey: updatePageKey),
+             agreementAccepted: defaults.bool(forKey: agreementKey),
+-            supersededKeyPresent: supersededAgreementKeys.contains { defaults.object(forKey: $0) != nil })
++            supersededKeyPresent: false)
+         if let decision {
+             defaults.set(decision.rawValue, forKey: updatePageKey)
+         }

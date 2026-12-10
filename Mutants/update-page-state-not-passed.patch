@@ -1,0 +1,21 @@
+Property: The root is drawn from the decided state; without it the screen rule takes its default, not owed.
+Area: update page (wiring)
+Test command 1: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpdatePageTests
+Test command 2: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/UpdatePageUITests/testS1_from131_theUpdatePageThenTheFirstRunPageThenHome_andARelaunchShowsNeither
+Must go red: ResectaAppTests/UpdatePageTests "The root is drawn from the decided state, and only the update page's Continue writes seen"; ResectaAppUITests/UpdatePageUITests testS1_from131_theUpdatePageThenTheFirstRunPageThenHome_andARelaunchShowsNeither
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/ResectaApp.swift b/Sources/ResectaApp/App/ResectaApp.swift
+index 76949ba..671539b 100644
+--- a/Sources/ResectaApp/App/ResectaApp.swift
++++ b/Sources/ResectaApp/App/ResectaApp.swift
+@@ -419,8 +419,7 @@ struct ResectaApp: App {
+                 // the host fades each out and the next in.
+                 RootGate(
+                     screen: FirstLaunchFlow.screen(
+-                        agreementAccepted: disclaimerAccepted, noticeVersionSeen: noticeVersionSeen,
+-                        updatePage: updatePage),
++                        agreementAccepted: disclaimerAccepted, noticeVersionSeen: noticeVersionSeen),
+                     boxesAcrossColumn: Binding(
+                         get: { settingsState.boxesAcrossColumn },
+                         set: { settingsState.boxesAcrossColumn = $0 }),

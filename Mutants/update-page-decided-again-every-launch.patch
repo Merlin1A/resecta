@@ -1,0 +1,19 @@
+Property: The update page is decided once: a stored state is kept at every later launch.
+Area: update page (who sees it)
+Test command 1: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpdatePageTests
+Test command 2: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -parallel-testing-enabled NO -only-testing:ResectaAppUITests/UpdatePageUITests/testS5_newInstall_agreementThenTheFirstRunPageThenHome_neverTheUpdatePage
+Must go red: ResectaAppTests/UpdatePageTests "The decision: a stored value is kept; otherwise owed when the agreement was accepted or a superseded key is present"; ResectaAppTests/UpdatePageTests "U1: a new install gets the agreement, the first-run page and the app, and never the update page"; ResectaAppTests/UpdatePageTests "U4: a stored notOwed stays notOwed with the agreement now accepted"; ResectaAppUITests/UpdatePageUITests testS5_newInstall_agreementThenTheFirstRunPageThenHome_neverTheUpdatePage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/App/FirstLaunchFlow.swift b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+index e3a596c..ff69ada 100644
+--- a/Sources/ResectaApp/App/FirstLaunchFlow.swift
++++ b/Sources/ResectaApp/App/FirstLaunchFlow.swift
+@@ -84,7 +84,6 @@ enum FirstLaunchFlow {
+     /// so everyone who updates sees the page.
+     static func updatePageDecision(stored: Any?, agreementAccepted: Bool,
+                                    supersededKeyPresent: Bool) -> UpdatePageState? {
+-        guard stored == nil else { return nil }
+         return agreementAccepted || supersededKeyPresent ? .owed : .notOwed
+     }
+ 

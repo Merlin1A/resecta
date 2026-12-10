@@ -184,7 +184,24 @@ class DocumentState {
     /// token, not the object's address — a freed document's address can
     /// be reused by the next one.
     private(set) var sourceDocumentToken = UUID()
-    var currentPageIndex: Int = 0
+    /// The page the editor shows. Stored before its observers are told,
+    /// not after as an observed property's setter does: on iOS 27 SwiftUI
+    /// can redraw a view inside the notice of a change, and a view drawn
+    /// there read the page before the change and was not told of it again,
+    /// so the page bar stayed one page behind the canvas after a tap. A
+    /// write of the page already held tells no one, as before.
+    var currentPageIndex: Int {
+        get {
+            access(keyPath: \.currentPageIndex)
+            return storedPageIndex
+        }
+        set {
+            guard newValue != storedPageIndex else { return }
+            storedPageIndex = newValue
+            withMutation(keyPath: \.currentPageIndex) {}
+        }
+    }
+    @ObservationIgnored private var storedPageIndex = 0
     var pageCount: Int { sourceDocument?.pageCount ?? 0 }
     /// The canvas's visible pages in its own space, rounded outward: written only while a notice wants them.
     var canvasPageFrames: [CanvasRect] = []
