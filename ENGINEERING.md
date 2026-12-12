@@ -1,9 +1,10 @@
 # Engineering Notes
 
-I'm Jesse Brookins. I built Resecta solo — the app, the redaction engine, the
-data pipeline that builds its detection assets, and the test infrastructure —
-and this file is for the reviewer who doesn't want to take the README's claims
-on faith. Each section pairs a claim the project makes with the mechanical
+I'm Jesse Brookins, Resecta's only maintainer. I am responsible for all of it:
+the app, the redaction engine, the data pipeline that builds its detection
+assets, and the test infrastructure. This file is for the reviewer who doesn't
+want to take the README's claims on faith. Each section pairs a claim the
+project makes with the mechanical
 check that keeps it true, and names the limits of that check in the same
 breath, because a check whose boundaries you don't know is worse than no check
 at all.
