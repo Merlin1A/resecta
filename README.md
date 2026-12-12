@@ -58,7 +58,7 @@ On some scanned pages a box from Search or Scan can sit off the printed word, fo
 
 Resecta has one export mode, Secure Rasterization. The redacted PDF is pictures only, with no text to select, search or have read aloud, no links and no valid digital signature. A court or regulator that requires searchable PDFs may refuse an image-only PDF.
 
-**Searchable Redaction.** Through version 1.3.1, Resecta had a second mode, Searchable Redaction, which kept a rebuilt copy of the unmarked text in the export so that it could be selected and searched. Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization, which produces image-only output. Dropping the mode focuses Resecta on removing what the boxes cover and checking the result. A new design for it, based on text recognition (OCR), was too much work for 1.4.0. A searchable export built that way may return in a later release, but it is not a priority for the upcoming releases.
+**Searchable Redaction.** Through version 1.3.1, Resecta had a second mode, Searchable Redaction, which kept a rebuilt copy of the unmarked text in the export so that it could be selected and searched. Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization, which produces image-only output. Dropping the mode focuses Resecta on removing what the boxes cover and checking the result. A new design for it, based on text recognition (OCR), was too much work for 1.4.0. A searchable export built that way may return in a later release.
 
 A file that a version up to 1.3.1 made with Searchable Redaction can keep a covered word as text, and updating does not mend it (`THREAT-MODEL.md`; `KNOWN_ISSUES.md` KI-18 and KI-24).
 
