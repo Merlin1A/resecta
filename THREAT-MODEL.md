@@ -2,7 +2,7 @@
 
 What a file redacted with Resecta can still give away, what Resecta does about each way, and what stays yours to do. Nothing in it is a promise of an outcome: no tool can confirm that a redaction is complete.
 
-It describes **Resecta 1.4.0**, which is not yet released. The version in the App Store today is 1.3.1, which this document does not describe: 1.3.1 also offers Searchable Redaction, an export with words to select and search, which can keep a word you covered. 1.4.0 has no such export. For 1.3.1, read [its own threat model](https://github.com/Merlin1A/resecta/blob/v1.3.1/THREAT-MODEL.md).
+It describes **Resecta 1.4.0**, and not 1.3.1: 1.3.1 also offers Searchable Redaction, an export with words to select and search, which can keep a word you covered. 1.4.0 has no such export. For 1.3.1, read [its own threat model](https://github.com/Merlin1A/resecta/blob/v1.3.1/THREAT-MODEL.md).
 
 <a name="1-the-promise-and-why-the-promise-is-the-threat"></a>
 
