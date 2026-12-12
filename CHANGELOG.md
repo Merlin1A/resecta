@@ -81,7 +81,7 @@ Resecta no longer offers Searchable Redaction; every export uses Secure Rasteriz
 
 ### Removed
 
-- Searchable Redaction: Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization, which produces image-only output with all text removed, including documents and a default setting that chose Searchable Redaction. Settings no longer shows a mode choice, and the editor's … menu no longer has Switch Mode.
+- Searchable Redaction: Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization, which produces image-only output with all text removed, also for a document or a default setting that had chosen Searchable Redaction. Settings no longer shows a mode choice, and the editor's … menu no longer has Switch Mode.
 - Paranoid Mode: Settings no longer has Paranoid Mode. With Searchable Redaction gone, its only effect was to keep Verify Before Export on. If you had it on, Verify Before Export is on after you update, and it is now a switch you can turn off.
 
 ### Fixed
