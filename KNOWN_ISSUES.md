@@ -580,7 +580,7 @@ The hidden copy of the page's text leaves out the characters closest to a box, o
 ### KI-42: In a Searchable Export, Colour Emoji Can Show Twice (Low)
 **Affects:** Searchable Redaction (pages whose text includes colour emoji)
 
-A Searchable export carries a hidden copy of the page's text, drawn over the picture of the page, which is what makes the file searchable. Colour emoji in that hidden copy are not hidden: they are drawn as visible pictures. On the exported page each such emoji can then show twice, once in the picture of the page and once from the hidden copy, and one can lie partly over the edge of a box. No text or emoji that a box covers is drawn this way. The results of such an export read Checks Failed: Font Verification reports the emoji font in the hidden copy.
+A Searchable export carries a hidden copy of the page's text, drawn over the picture of the page, which is what makes the file searchable. Colour emoji in that hidden copy are not hidden: they are drawn as visible pictures. On the exported page each such emoji can then show twice, once in the picture of the page and once from the hidden copy, and one can lie partly over the edge of a box. No text or emoji that a box covers is drawn this way. The results of such an export read Checks Failed: Monospace Fonts reports the emoji font in the hidden copy.
 
 **Workaround:** Export such a document with Secure Rasterization, which keeps no text layer; the file then has no text to search or copy.
 
