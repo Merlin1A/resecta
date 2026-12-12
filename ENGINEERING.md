@@ -334,7 +334,7 @@ concurrent entry points. The working rules, checkable by grep:
   rendering goes through a synchronous C call with no cancellation points, so
   a timeout task races it and *reports* an over-long render rather than
   bounding it: the draw cannot be interrupted, the error surfaces once the
-  render completes, and the app's Cancel is likewise ineffective for the
+  render completes, and the app's Stop Processing is likewise ineffective for the
   duration of one page's draw (`KNOWN_ISSUES.md` KI-9). The one place
   cancellation cannot reach is documented rather than assumed away.
 - Cancel and restart paths have their own regression suites: re-running the

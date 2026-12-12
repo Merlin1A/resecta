@@ -150,21 +150,6 @@ A box you draw by hand on a page with no text layer (a photo, a screenshot or a 
 
 ---
 
-### KI-18: A Bar or Cover Already in a Received Page Can Leave Text in a Searchable Export (Medium)
-**Affects:** Searchable Redaction (documents that were blacked out before you opened them)
-
-Searchable Redaction exports a page as an image only when it reads unmarked text there as showing no ink. Bars and covers of these kinds already in a received page can defeat that reading:
-
-- a dark bar that is part of a scanned picture, whose scanning noise reads as ink, over a word the page's own OCR text layer still holds;
-- a bar drawn over live text that is not fully opaque, so the text shows through faintly;
-- a cover drawn over live text that is filled with a pattern, such as hatching or dots, or is a picture.
-
-The page then keeps its text layer, the word under the bar or cover can be selected, copied and searched in the export, and verification reports it only if a detector in its final sweep flags it. The sweep reads the structured categories, and a detector can weigh the words around a number before it flags it; a name or an address is not swept. A cover that is an annotation, such as a highlight or a form field, is a different case: see KI-37.
-
-**Workaround:** For a document that was already blacked out, export with Secure Rasterization, which keeps no text layer.
-
----
-
 ### KI-19: A Filled PDF Form Exports with Its Field Values Removed (Low–Medium)
 **Affects:** Export (PDF forms whose fields were filled in before you opened them)
 
@@ -205,33 +190,6 @@ On iOS 27, the system's name model can be unavailable or unreliable. After the i
 
 ---
 
-### KI-24: On a Scanned Page, a Box Can Leave the Word in a Searchable Export (High)
-**Affects:** Searchable Redaction (scanned pages that carry their own text, such as a scan made searchable by OCR)
-
-Some scanned PDFs carry an invisible layer of text over the picture of each page, which is what makes them searchable. That layer does not always line up with the printed words: a word's hidden copy can sit a little to one side of where it is printed. A box placed from a Search or Scan match of that text, and left where it was placed, removes the hidden copy where it is. A box you draw by hand, or one made with Duplicate Region, removes only the hidden text under the box itself; so does one placed where Resecta read the word from the page's picture because the hidden text spells it differently. A box from Search or Scan that you resize or move still removes the hidden copy it was placed for, and under its new place only the hidden text there. On such a page the hidden copy of the word you covered can stay in a Searchable export, where it can be selected, copied and searched. Verification reports it only if a detector in its final sweep flags it. The sweep reads the structured categories, and a detector can weigh the words around a number before it flags it; a name or an address is not swept. On some scanned pages the box itself can sit off the printed word: see KI-33.
-
-**Workaround:** Export scanned documents with Secure Rasterization, which keeps no text layer.
-
----
-
-### KI-26: Some Searchable Exports Keep the Real Export Time and iOS Version (Low)
-**Affects:** Searchable Redaction
-
-On Searchable exports that need a large fallback font, such as Chinese or Japanese text, the file keeps the real export time and iOS version instead of the fixed values: its Producer field names the iOS version and build, and its creation and change dates are the time of the export. Resecta looks for these values only in the last 256 KB of the file, and the large font can push them further from the end. No document content is affected. Document Metadata reports this as a warning: "Producer or timestamp fields were not rewritten to the fixed values". The results of such an export read Checks Failed, because Monospace Fonts reports the fallback font in the hidden text. When Verify Before Export is off, nothing reports it.
-
-**Workaround:** Export the document again with Secure Rasterization, or treat the iOS version and the export time as visible to whoever receives the file.
-
----
-
-### KI-27: A Searchable Export Can Write Some Letters Twice in Its Hidden Text (Low–Medium)
-**Affects:** Searchable Redaction
-
-A Searchable export carries a hidden copy of the page's text, which is what makes the file searchable. Where the original file draws two letters as one joined shape, as some typeset documents do for "fi", "fl" and "ff", the hidden copy can carry both letters twice: "Benefit" is written "Benefifit". The same can happen to a Thai syllable written with the vowel sign ำ and to an emoji made of several joined emoji. In the exported file a search for such a word can find nothing even though the word is printed on the page, and text copied from the file carries the doubles. The Character Count check can then warn on a file that is otherwise correct. Some Devanagari and Tamil marks can be missing from the hidden copy. The picture of the page is not affected. In the cases tested, a box that touched any part of such a joined shape removed all of its letters from the hidden copy. <!-- LegalPhrases:safe -->
-
-**Workaround:** If wrong text in the file would matter, export with Secure Rasterization, which keeps no text layer; the file then has no text to search or copy.
-
----
-
 ### KI-28: On a Scanned Page That Reads Sideways or Upside Down, a Multi-Word Search Can Miss Text That Runs onto the Next Line (Medium)
 **Affects:** Search in text read from a picture (a scan, photo or screenshot)
 
@@ -240,15 +198,6 @@ A Searchable export carries a hidden copy of the page's text, which is what make
 On a scanned page whose print reads sideways or upside down as the page is shown, a name, address or other phrase that ends one line and continues on the next is not found by a search for the whole phrase. No box is placed on it, so it stays readable in the export. Verification does not report it: its Search Re-check looks for the phrase the same way, and a search that found nothing is not run again after export.
 
 **Workaround:** Search each word of the phrase on its own, check each such page in the preview before sharing, and draw a box over anything Search missed.
-
----
-
-### KI-29: In a Searchable Export, a Number Next to a Box Can Lose Digits in the Hidden Text (Low–Medium)
-**Affects:** Searchable Redaction
-
-The hidden copy of the page's text leaves out the characters closest to a box, on purpose: any character within three points (about a millimeter) of it, on a line the box touches. A number that stands beside a box, or on a line just above or below that the box reaches into, can lose the digits nearest the box that way, so "1290" can read "12" when it is copied or searched, while the page you see still shows the number, whole or in part. A word can lose the letters nearest a box the same way. No boxed text comes back, and no digit is added. In some files the hidden copy also loses the space between two words.
-
-**Workaround:** If wrong text in the file would matter, export with Secure Rasterization, which keeps no text layer; the file then has no text to search or copy.
 
 ---
 
@@ -352,15 +301,6 @@ On a page with a text layer, Search also reads the page's images for text when o
 On such a page, the text the page carries can leave out the space between words on a tightly set line: "between Halvorsen Marine Supply, Inc." is read as "betweenHalvorsenMarineSupply,Inc." Search matches what you type against that text, so a search for two or more words, such as a full name or a company name, does not match them on that line. No box is placed there, so the words stay readable in the export. When you have applied at least one result of the same search elsewhere in the document, the checks after export read every page of the redacted copy for that text and can report it: OCR of Page Images and Search Re-check can flag the page, and the results then read Needs Review. A search that found nothing is not run again after export, so text Search did not match anywhere in the document is not reported.
 
 **Workaround:** Search each word of the name on its own with Whole word off, check each such page in the preview before sharing, and draw a box over anything Search missed.
-
----
-
-### KI-42: In a Searchable Export, Colour Emoji Can Show Twice (Low)
-**Affects:** Searchable Redaction (pages whose text includes colour emoji)
-
-A Searchable export carries a hidden copy of the page's text, drawn over the picture of the page, which is what makes the file searchable. Colour emoji in that hidden copy are not hidden: they are drawn as visible pictures. On the exported page each such emoji can then show twice, once in the picture of the page and once from the hidden copy, and one can lie partly over the edge of a box. No text or emoji that a box covers is drawn this way. The results of such an export read Checks Failed: Font Verification reports the emoji font in the hidden copy.
-
-**Workaround:** Export such a document with Secure Rasterization, which keeps no text layer; the file then has no text to search or copy.
 
 ---
 
@@ -579,6 +519,70 @@ On a tested page, a Multi-term search for a first name and a surname was run wit
 **Workaround:** Before you share an export made with "All terms must match" on, open the exported file and check each term of the search on every page the search listed.
 
 **Fix:** Planned for 1.4.1.
+
+---
+
+## Files made with Searchable Redaction in 1.3.1 or earlier
+
+Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
+
+### KI-18: A Bar or Cover Already in a Received Page Can Leave Text in a Searchable Export (Medium)
+**Affects:** Searchable Redaction (documents that were blacked out before you opened them)
+
+Searchable Redaction exports a page as an image only when it reads unmarked text there as showing no ink. Bars and covers of these kinds already in a received page can defeat that reading:
+
+- a dark bar that is part of a scanned picture, whose scanning noise reads as ink, over a word the page's own OCR text layer still holds;
+- a bar drawn over live text that is not fully opaque, so the text shows through faintly;
+- a cover drawn over live text that is filled with a pattern, such as hatching or dots, or is a picture.
+
+The page then keeps its text layer, the word under the bar or cover can be selected, copied and searched in the export, and verification reports it only if a detector in its final sweep flags it. The sweep reads the structured categories, and a detector can weigh the words around a number before it flags it; a name or an address is not swept. A cover that is an annotation, such as a highlight or a form field, is a different case: see KI-37.
+
+**Workaround:** For a document that was already blacked out, export with Secure Rasterization, which keeps no text layer.
+
+---
+
+### KI-24: On a Scanned Page, a Box Can Leave the Word in a Searchable Export (High)
+**Affects:** Searchable Redaction (scanned pages that carry their own text, such as a scan made searchable by OCR)
+
+Some scanned PDFs carry an invisible layer of text over the picture of each page, which is what makes them searchable. That layer does not always line up with the printed words: a word's hidden copy can sit a little to one side of where it is printed. A box placed from a Search or Scan match of that text, and left where it was placed, removes the hidden copy where it is. A box you draw by hand, or one made with Duplicate Region, removes only the hidden text under the box itself; so does one placed where Resecta read the word from the page's picture because the hidden text spells it differently. A box from Search or Scan that you resize or move still removes the hidden copy it was placed for, and under its new place only the hidden text there. On such a page the hidden copy of the word you covered can stay in a Searchable export, where it can be selected, copied and searched. Verification reports it only if a detector in its final sweep flags it. The sweep reads the structured categories, and a detector can weigh the words around a number before it flags it; a name or an address is not swept. On some scanned pages the box itself can sit off the printed word: see KI-33.
+
+**Workaround:** Export scanned documents with Secure Rasterization, which keeps no text layer.
+
+---
+
+### KI-26: Some Searchable Exports Keep the Real Export Time and iOS Version (Low)
+**Affects:** Searchable Redaction
+
+On Searchable exports that need a large fallback font, such as Chinese or Japanese text, the file keeps the real export time and iOS version instead of the fixed values: its Producer field names the iOS version and build, and its creation and change dates are the time of the export. Resecta looks for these values only in the last 256 KB of the file, and the large font can push them further from the end. No document content is affected. Document Metadata reports this as a warning: "Producer or timestamp fields were not rewritten to the fixed values". The results of such an export read Checks Failed, because Monospace Fonts reports the fallback font in the hidden text. When Verify Before Export is off, nothing reports it.
+
+**Workaround:** Export the document again with Secure Rasterization, or treat the iOS version and the export time as visible to whoever receives the file.
+
+---
+
+### KI-27: A Searchable Export Can Write Some Letters Twice in Its Hidden Text (Low–Medium)
+**Affects:** Searchable Redaction
+
+A Searchable export carries a hidden copy of the page's text, which is what makes the file searchable. Where the original file draws two letters as one joined shape, as some typeset documents do for "fi", "fl" and "ff", the hidden copy can carry both letters twice: "Benefit" is written "Benefifit". The same can happen to a Thai syllable written with the vowel sign ำ and to an emoji made of several joined emoji. In the exported file a search for such a word can find nothing even though the word is printed on the page, and text copied from the file carries the doubles. The Character Count check can then warn on a file that is otherwise correct. Some Devanagari and Tamil marks can be missing from the hidden copy. The picture of the page is not affected. In the cases tested, a box that touched any part of such a joined shape removed all of its letters from the hidden copy. <!-- LegalPhrases:safe -->
+
+**Workaround:** If wrong text in the file would matter, export with Secure Rasterization, which keeps no text layer; the file then has no text to search or copy.
+
+---
+
+### KI-29: In a Searchable Export, a Number Next to a Box Can Lose Digits in the Hidden Text (Low–Medium)
+**Affects:** Searchable Redaction
+
+The hidden copy of the page's text leaves out the characters closest to a box, on purpose: any character within three points (about a millimeter) of it, on a line the box touches. A number that stands beside a box, or on a line just above or below that the box reaches into, can lose the digits nearest the box that way, so "1290" can read "12" when it is copied or searched, while the page you see still shows the number, whole or in part. A word can lose the letters nearest a box the same way. No boxed text comes back, and no digit is added. In some files the hidden copy also loses the space between two words.
+
+**Workaround:** If wrong text in the file would matter, export with Secure Rasterization, which keeps no text layer; the file then has no text to search or copy.
+
+---
+
+### KI-42: In a Searchable Export, Colour Emoji Can Show Twice (Low)
+**Affects:** Searchable Redaction (pages whose text includes colour emoji)
+
+A Searchable export carries a hidden copy of the page's text, drawn over the picture of the page, which is what makes the file searchable. Colour emoji in that hidden copy are not hidden: they are drawn as visible pictures. On the exported page each such emoji can then show twice, once in the picture of the page and once from the hidden copy, and one can lie partly over the edge of a box. No text or emoji that a box covers is drawn this way. The results of such an export read Checks Failed: Font Verification reports the emoji font in the hidden copy.
+
+**Workaround:** Export such a document with Secure Rasterization, which keeps no text layer; the file then has no text to search or copy.
 
 ---
 
