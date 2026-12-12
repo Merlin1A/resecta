@@ -11,8 +11,7 @@ enum UpdatePageCopy {
     /// The page's paragraphs, in their order.
     static let paragraphs = [
         "Resecta no longer offers Searchable Redaction, the export mode that kept unredacted text for search and selection. Every export now uses Secure Rasterization, which was already the default, and is image-only, with no text to search or copy. This update does not check or change files you already made with Searchable Redaction. What is known about them is in Known Issues, with the source code (Settings, Source Code).",
-        "Resecta is one person's project, and Searchable Redaction needed a complex pipeline of its own: the wrong architecture for one person to maintain. Rebuilding the mode on text recognition (OCR) was too much work for this release. I may do that in a later one, but it is not a priority for the upcoming releases. My work now goes into one export mode and one set of checks. That is the project maturing, especially in security.",
-        "If you relied on it, I am sorry to take it away.",
+        "Searchable Redaction needed a complex pipeline of its own: the wrong architecture for a project of Resecta's size to maintain. Rebuilding the mode on text recognition (OCR) was too much work for this release. It may return in a later release, built that way. Until then, development goes into one export mode and one set of checks. That is the project maturing, especially in security.",
     ]
 
     static let continueTitle = "Continue"

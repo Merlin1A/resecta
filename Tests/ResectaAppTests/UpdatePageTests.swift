@@ -293,14 +293,14 @@ struct UpdatePageTests {
         #expect(page.continueTitle == FirstRunNoticeCopy.continueTitle, "the button reads as the first-run page's")
     }
 
-    @Test("The page's words are exactly its text: the title, three paragraphs and Continue, by SHA-256")
+    @Test("The page's words are exactly its text: the title, two paragraphs and Continue, by SHA-256")
     func wordsExactly() {
         let page = UpdatePageCopy.page()
         let text = ([page.title] + page.paragraphs + [page.continueTitle]).joined(separator: "\n\n") + "\n"
         let digest = SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
-        #expect(digest == "570ba7f79e9a1595822f28b6303a296ec75541148ebaab336d2072707c29ada2")
-        #expect(page.paragraphs.count == 3)
-        #expect(text.utf8.count == 949)
+        #expect(digest == "d4ad06870974fab9136896fa0495eded1da87091bb062eab2f60df1a17ff2c1d")
+        #expect(page.paragraphs.count == 2)
+        #expect(text.utf8.count == 859)
     }
 
     @Test("The page never shrinks its type, cuts a word, holds back Continue, announces anything or links out")
