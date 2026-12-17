@@ -8,12 +8,6 @@ import Foundation
 
 extension TestFixtures {
 
-    /// The three fixed fields as the producer leaves them.
-    static var fixedWriterFields: String {
-        let date = PDFStreamReconstructor.fixedDateValue
-        return "/Producer (\(PDFStreamReconstructor.fixedProducerValue)) /CreationDate (\(date)) /ModDate (\(date))"
-    }
-
     /// `data` with an `/ID` pair derived from its own bytes in the trailer,
     /// as the producer writes it. The pair goes into the trailer, after the
     /// cross-reference table, so no offset moves. Nil when `data` has no
