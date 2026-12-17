@@ -15,9 +15,7 @@ import OSLog
 // `confidence` enum (`high / medium-high / medium / medium (flag) / low`)
 // is preserved on the entry struct but NOT consumed at scoring time — the
 // existing scorer's `hasPositive` check (`ContextWindowScorer.score:97`)
-// is binary contains over `Set<String>`. The `weight(for:)` helper below
-// maps the enum to numeric values for V1.1+ soft-gating; no production
-// caller in V1.
+// is binary contains over `Set<String>`.
 //
 // Loader-version fence aligned with the datapipeline's asset versioning:
 // bump `supportedVersions` when the A21 shape changes in a way the Swift
@@ -38,12 +36,10 @@ public struct ContextKeywordsLoader: Sendable {
         public let locale: String             // const "en"
         public let doctypes: [String]         // empty = global
         public let confidence: String
-        public let detectorNote: String?
         public let detectorRequiresSecondary: Bool?
 
         enum CodingKeys: String, CodingKey {
             case term, category, polarity, locale, doctypes, confidence
-            case detectorNote = "detector_note"
             case detectorRequiresSecondary = "detector_requires_secondary"
         }
     }
@@ -111,21 +107,6 @@ public struct ContextKeywordsLoader: Sendable {
         }
         guard !filtered.isEmpty else { return nil }
         return Set(filtered.map { $0.term.lowercased() })
-    }
-
-    /// Numeric weight per `confidence` enum. **V1.1+ helper** — the V1
-    /// scorer ignores it; reserved for future soft-gating. The disposition
-    /// keeps the five-case enum intact (don't coerce to numeric); the values
-    /// below are illustrative scaffolding only.
-    public static func weight(for confidence: String) -> Double {
-        switch confidence {
-        case "high":           return 1.0
-        case "medium-high":    return 0.85
-        case "medium":         return 0.7
-        case "medium (flag)":  return 0.55
-        case "low":            return 0.4
-        default:               return 0.7   // schema-gated; defensive
-        }
     }
 
     /// Raw entries for a category — exposed for tests and audit tooling.

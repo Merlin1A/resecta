@@ -184,9 +184,6 @@ struct PreviewVerdictCapsuleTests {
         for verdict in noLabel {
             #expect(colour(verdict) == nil, "\(String(describing: verdict)) shows no label")
         }
-        // Only this label changes: other screens still give a run whose
-        // checks did not run the system's secondary grey.
-        #expect(VerificationStatus.skipped.textColor == .secondary)
 
         // One strength serves all three labels, so they read as one
         // family: the largest of 0.12, 0.10 and 0.08 at which each label

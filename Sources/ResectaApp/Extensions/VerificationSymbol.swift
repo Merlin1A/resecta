@@ -31,13 +31,6 @@ enum VerificationSymbol {
         layer.layer.flatMap { layerAssets[$0] }
     }
 
-    /// Whether the row icon is one of the custom assets (drawn at its
-    /// optical size — the sources render ≈ 15 % smaller than an SF symbol
-    /// at the same point size) rather than the stored SF fallback.
-    static func isCustom(_ layer: LayerResult) -> Bool {
-        assetName(for: layer) != nil
-    }
-
     /// Row icon: custom asset by identity, stored-symbol fallback otherwise.
     static func icon(for layer: LayerResult) -> Image {
         if let asset = assetName(for: layer) {

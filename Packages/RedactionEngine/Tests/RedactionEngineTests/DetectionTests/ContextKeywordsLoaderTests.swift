@@ -86,18 +86,6 @@ struct ContextKeywordsLoaderTests {
         #expect(ContextKeywordsLoader.supportedVersions == 1...1)
     }
 
-    @Test("`weight(for:)` honors the five-case enum")
-    func confidenceWeightMapping() {
-        #expect(ContextKeywordsLoader.weight(for: "high") == 1.0)
-        #expect(ContextKeywordsLoader.weight(for: "medium-high") == 0.85)
-        #expect(ContextKeywordsLoader.weight(for: "medium") == 0.7)
-        #expect(ContextKeywordsLoader.weight(for: "medium (flag)") == 0.55)
-        #expect(ContextKeywordsLoader.weight(for: "low") == 0.4)
-        // Defensive default for an out-of-enum string (schema gates this
-        // at build but the loader should not crash on a hand-edited JSON).
-        #expect(ContextKeywordsLoader.weight(for: "garbage") == 0.7)
-    }
-
     // MARK: - Axis 1 (positive lane): every Swift positive appears in A21
 
     @Test("Axis 1: SSN positives in Swift all present as A21 ssn rows")
@@ -236,7 +224,7 @@ struct ContextKeywordsLoaderTests {
         }
     }
 
-    // MARK: - Optional flags surfaced through Entry struct
+    // MARK: - Optional flag surfaced through Entry struct
 
     @Test("`detector_requires_secondary` exposed for bare DEA")
     func detectorRequiresSecondaryExposedForBareDEA() throws {
@@ -246,18 +234,5 @@ struct ContextKeywordsLoaderTests {
         #expect(flagged.count == 1,
                 "Exactly one A21 row should carry detector_requires_secondary=true (bare DEA)")
         #expect(flagged.first?.term.lowercased() == "dea")
-    }
-
-    @Test("`detector_note` exposed for the DOB windowed-matching family")
-    func detectorNoteExposedForDOBFamily() throws {
-        let loader = try ContextKeywordsLoader()
-        let dobNotes = loader.entries(for: .dateOfBirth)
-            .filter { $0.detectorNote != nil }
-        #expect(!dobNotes.isEmpty,
-                "DOB family must carry detector_note rows for windowed-matching")
-        for entry in dobNotes {
-            #expect(entry.detectorNote?.contains("F-52") == true,
-                    "DOB detector_note should reference the windowed-matching caveat (got \(entry.detectorNote ?? "nil"))")
-        }
     }
 }

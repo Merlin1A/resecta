@@ -261,22 +261,17 @@ extension SearchState {
         return results[idx]
     }
 
-    /// Return only the results visible in the active navigation scope.
-    /// `.wholeDocument` returns all results; `.currentPage` filters to the
-    /// page the caller currently has loaded.
+    /// Return the results navigation steps through: every result in the
+    /// document.
     /// Sources from `filteredResults` so J/K navigation respects
     /// active source/confidence/category/applied filters — results hidden
     /// by the filter are skipped during traversal. One stop per match: a
     /// wrapped match is visited at its lead line (`occurrenceRows`).
     func scopedResults(currentPageIndex: Int) -> [SearchResult] {
-        switch navigationScope {
-        case .wholeDocument: return Self.occurrenceRows(filteredResults)
-        case .currentPage: return Self.occurrenceRows(filteredResults).filter { $0.pageIndex == currentPageIndex }
-        }
+        Self.occurrenceRows(filteredResults)
     }
 
-    /// Navigate to the next result within the current scope. Wraps. No-op
-    /// when the scope is empty (e.g. `.currentPage` on a page with no hits).
+    /// Navigate to the next result. Wraps. No-op when no result is shown.
     func navigateToNext(currentPageIndex: Int) {
         let scoped = scopedResults(currentPageIndex: currentPageIndex)
         guard !scoped.isEmpty else { return }
@@ -290,7 +285,7 @@ extension SearchState {
         }
     }
 
-    /// Navigate to the previous result within the current scope. Wraps.
+    /// Navigate to the previous result. Wraps.
     func navigateToPrevious(currentPageIndex: Int) {
         let scoped = scopedResults(currentPageIndex: currentPageIndex)
         guard !scoped.isEmpty else { return }

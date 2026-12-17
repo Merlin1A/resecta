@@ -559,10 +559,6 @@ struct SearchAndRedactSheet: View {
             // the old visible page — the new page needs fresh ranges.
             scheduleLivePreviewIfApplicable()
         }
-        // Scope change re-runs the preview pass with new totals.
-        .onChange(of: searchState.navigationScope) { _, _ in
-            scheduleLivePreviewIfApplicable()
-        }
         // Notify when results are truncated.
         .onChange(of: searchState.resultsAtCap) { _, atCap in
             if atCap {

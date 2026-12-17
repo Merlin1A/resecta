@@ -241,29 +241,6 @@ struct SearchStateSelectionTests {
         #expect(state.currentResultFilteredPosition == 2)
     }
 
-    @Test("J/K with .currentPage scope respects active filter on the page")
-    func jkCurrentPageScopeRespectsFilter() {
-        let state = SearchState()
-        let textP0 = makePagedResult(source: .textLayer, page: 0)
-        let ocrP0  = makePagedResult(source: .ocr(confidence: 0.9), page: 0)
-        let textP1 = makePagedResult(source: .textLayer, page: 1)
-        state.results = [textP0, ocrP0, textP1]
-        state.sourceFilter = .textOnly
-        state.navigationScope = .currentPage
-
-        // On page 0, only textP0 is visible after filter.
-        state.navigateToNext(currentPageIndex: 0)
-        #expect(state.currentResult?.id == textP0.id)
-
-        // Wraps within page 0's filtered set (only 1 result).
-        state.navigateToNext(currentPageIndex: 0)
-        #expect(state.currentResult?.id == textP0.id)
-
-        // On page 1, only textP1 is visible.
-        state.navigateToNext(currentPageIndex: 1)
-        #expect(state.currentResult?.id == textP1.id)
-    }
-
     // MARK: - result(for:) O(1) lookup
 
     @Test("result(for:) returns the live value by id and nil for absent ids")
@@ -322,23 +299,6 @@ struct SearchStateSelectionTests {
             isSelected: isSelected,
             piiCategory: piiCategory,
             piiConfidence: piiConfidence
-        )
-    }
-
-    private func makePagedResult(
-        source: SearchSource = .textLayer,
-        page: Int
-    ) -> SearchResult {
-        SearchResult(
-            pageIndex: page,
-            normalizedRect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.04),
-            matchedText: "x",
-            contextSnippet: "...",
-            source: source,
-            term: "x",
-            isSelected: false,
-            piiCategory: nil,
-            piiConfidence: nil
         )
     }
 }
