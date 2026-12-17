@@ -152,8 +152,12 @@ extension SearchCore {
             let matchRange = nsReading.range(
                 of: query, options: comparison, range: NSRange(location: cursor, length: nsLength - cursor), locale: nil)
             if matchRange.location == NSNotFound { break }
-            guard let indices = Range(matchRange, in: reading) else { break }
-            let advance = matchRange.location + max(matchRange.length, 1)
+            guard let found = Range(matchRange, in: reading) else { break }
+            // Rounded out to whole Characters, as in the first walk
+            // (`wholeCharacters`).
+            let indices = wholeCharacters(found, in: reading)
+            let advance = max(matchRange.location + max(matchRange.length, 1),
+                              NSMaxRange(NSRange(indices, in: reading)))
 
             let start = readingOffset + reading.distance(from: readingIndex, to: indices.lowerBound)
             let length = reading.distance(from: indices.lowerBound, to: indices.upperBound)
@@ -181,13 +185,9 @@ extension SearchCore {
                 base = span
             }
             if wholeWord {
-                let isBoundaried: Bool
-                if let baseChars = page.baseChars, let base {
-                    isBoundaried = isWholeWordInBase(chars: baseChars, start: base.lowerBound, endExclusive: base.upperBound)
-                } else {
-                    isBoundaried = isWholeWord(lower..<upper, in: text)
-                }
-                if !isBoundaried {
+                // Decided on the term's own end (`isWholeWord(_:from:joinedAt:base:in:)`).
+                let joined = indices.upperBound == found.upperBound ? nil : last
+                if !isWholeWord(lower..<upper, from: first, joinedAt: joined, base: base, in: page) {
                     cursor = advance
                     continue
                 }
@@ -401,8 +401,12 @@ extension SearchCore {
             let matchRange = nsReading.range(
                 of: closed, options: comparison, range: NSRange(location: cursor, length: nsLength - cursor), locale: nil)
             if matchRange.location == NSNotFound { break }
-            guard let indices = Range(matchRange, in: reading) else { break }
-            let past = matchRange.location + max(matchRange.length, 1)
+            guard let found = Range(matchRange, in: reading) else { break }
+            // Rounded out to whole Characters, as in the first walk
+            // (`wholeCharacters`).
+            let indices = wholeCharacters(found, in: reading)
+            let past = max(matchRange.location + max(matchRange.length, 1),
+                           NSMaxRange(NSRange(indices, in: reading)))
             let oneOn = matchRange.location + max(nsReading.rangeOfComposedCharacterSequence(at: matchRange.location).length, 1)
 
             let start = readingOffset + reading.distance(from: readingIndex, to: indices.lowerBound)
@@ -458,13 +462,10 @@ extension SearchCore {
                 base = span
             }
             if wholeWord {
-                let isBoundaried: Bool
-                if let baseChars = page.baseChars, let base {
-                    isBoundaried = isWholeWordInBase(chars: baseChars, start: base.lowerBound, endExclusive: base.upperBound)
-                } else {
-                    isBoundaried = isWholeWord(lower..<upper, in: text)
-                }
-                if !isBoundaried {
+                // Decided on the term's own end (`isWholeWord(_:from:joinedAt:base:in:)`),
+                // the Character before any trailing space.
+                let joined = indices.upperBound == found.upperBound ? nil : searchedOffset[start + count - 1]
+                if !isWholeWord(lower..<upper, from: first, joinedAt: joined, base: base, in: page) {
                     cursor = past
                     continue
                 }

@@ -1,0 +1,19 @@
+Property: A match the closed-spelling walk takes across a dropped line-end hyphen, ending inside one Character, is listed with that whole Character: not cut short of it, and not dropped when that Character is the first after the hyphen.
+Area: search (literal matching, the closed-spelling walk)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter '^RedactionEngineTests\.JoinedLetterSearchTests/'
+Must go red: RedactionEngineTests/JoinedLetterSearchTests closedSpellingWalkCoversTheJoinedLetter(_:) [a cased word broken at a line-end hyphen, the letter after the break carrying a spacing vowel sign]; RedactionEngineTests/JoinedLetterSearchTests joinedMatchListedOnce(_:) [a cased word joined, once as read and once broken at a line-end hyphen]; RedactionEngineTests/JoinedLetterSearchTests wholeWordOffCoversTheJoinedEnd(_:) [the closed-spelling walk: a cased word broken at a line-end hyphen, joined to a spacing vowel sign, then a space]
+Puts back the walk's count before the rounding at this place only. The walk over the page as read and the optional-space walk keep the rounding.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
+@@ -155,7 +155,7 @@
+             guard let found = Range(matchRange, in: reading) else { break }
+             // Rounded out to whole Characters, as in the first walk
+             // (`wholeCharacters`).
+-            let indices = wholeCharacters(found, in: reading)
++            let indices = found  // mutant: an end inside a Character counted down, as before the rounding
+             let advance = max(matchRange.location + max(matchRange.length, 1),
+                               NSMaxRange(NSRange(indices, in: reading)))
+ 
