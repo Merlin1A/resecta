@@ -475,8 +475,7 @@ public struct VerificationEngine: Sendable {
                 if pageMode == .secureRasterization {
                     selectableTextPages.append(i)
                 }
-                // Searchable Redaction: text is expected, but verify none in redacted areas
-                // Full spatial verification is Layer 6 (Phase 7)
+                // Searchable Redaction: text is expected on the page.
             }
 
             // Check for annotations
@@ -582,15 +581,9 @@ func pageCountPhrase(_ count: Int) -> String {
     count == 1 ? "1 page" : "\(count) pages"
 }
 
-/// WARN copy for pages a per-page layer loop could not open
-/// (Layers 1/6/8), mirroring Layer 10's per-page unavailability shape.
+/// The sentence for pages a check could not open, for a row that joins it.
 /// `pages` are 0-based (the UI chip convention); the copy prints 1-based
 /// numbers — a single page by number, multiple as count + list.
-func unreadablePagesWarn(_ pages: [Int]) -> VerificationStatus {
-    .warn(unreadablePagesSentence(pages))
-}
-
-/// The sentence of `unreadablePagesWarn`, for a row that joins it.
 func unreadablePagesSentence(_ pages: [Int]) -> String {
     let list = pages.map { String($0 + 1) }.joined(separator: ", ")
     return pages.count == 1

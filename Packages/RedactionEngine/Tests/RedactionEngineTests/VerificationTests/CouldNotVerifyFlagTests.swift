@@ -244,18 +244,18 @@ struct CouldNotVerifyFlagTests {
     // MARK: - Source census
 
     /// Every `.warn(` construction in the verification files is classified
-    /// here — the could-not-verify family (18 sites) and the routine-note
+    /// here — the could-not-verify family (17 sites) and the routine-note
     /// WARNs — and so is every could-not-verify condition and joined warning
     /// a check hands the row composer (`UnverifiedCondition(`,
     /// `CheckWarning(`), so a new site cannot land silently: an
     /// unclassified construction, a moved message or a changed count fails.
-    @Test("source census: the could-not-verify family is exactly 18 sites and every WARN construction is classified")
+    @Test("source census: the could-not-verify family is exactly 17 sites and every WARN construction is classified")
     func warnSiteCensus() throws {
         struct Marker { let text: String; let family: Bool; let sites: Int; let lines: Int }
         let markers: [String: [Marker]] = [
             "VerificationEngine.swift": [
                 Marker(text: "Could not verify /AcroForm absence", family: true, sites: 1, lines: 1),
-                Marker(text: "could not be read for this check", family: true, sites: 1, lines: 2),
+                Marker(text: "could not be read for this check", family: true, sites: 0, lines: 2),
                 Marker(text: "return .warn(msg)", family: false, sites: 0, lines: 1),
                 Marker(text: "Some verification checks were skipped", family: false, sites: 0, lines: 1),
             ],
@@ -310,7 +310,7 @@ struct CouldNotVerifyFlagTests {
         // Pinned `.warn(` construction counts (pattern matches excluded),
         // and pinned condition / joined-warning construction counts.
         let constructionCounts = [
-            "VerificationEngine.swift": 3, "VerificationEngine+Structural.swift": 3,
+            "VerificationEngine.swift": 2, "VerificationEngine+Structural.swift": 3,
             "VerificationEngine+Layer3.swift": 3,
             "Layer2OCRCheck+Sweep.swift": 0,
             "SearchRecheck.swift": 2, "DetectionSweep.swift": 1,
@@ -354,6 +354,6 @@ struct CouldNotVerifyFlagTests {
                 familySites += m.sites
             }
         }
-        #expect(familySites == 18, "the could-not-verify family is \(familySites) sites; the contract says 18")
+        #expect(familySites == 17, "the could-not-verify family is \(familySites) sites; the contract says 17")
     }
 }

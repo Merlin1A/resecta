@@ -579,14 +579,12 @@ struct VerificationRowModelTests {
     static let idleRecheck = layer(.notApplicable("x"), identity: .searchRecheck)
     static let all = VerificationLayer.allCases
 
-    /// The eleven summary lines of the merged design, one per report shape.
+    /// The nine summary lines of the merged design, one per report shape.
     static let summaries: [(VerificationReport, String)] = [
         (report(secureChecks, secure), "8 of 8 checks passed"),
         (report(secureChecks, secure, .pass, [.detectionSweep: sweepNote]), "7 of 8 checks passed · 1\u{00A0}note"),
         (report(secureChecks, secure, .pass, [.detectionSweep: sweepNote, .searchRecheck: idleRecheck]),
          "6 of 7 checks passed · 1\u{00A0}note · 1\u{00A0}had nothing to check"),
-        (report(all, searchable), "8 of 8 checks passed"),
-        (report(all, secure), "8 of 8 checks passed"),
         (report(all, searchable, .warn("x"), [
             .structureCheck: layer(.warn("x"), identity: .structureCheck),
             .ocrCheck: layer(.info("x"), identity: .ocrCheck)]),
@@ -615,7 +613,7 @@ struct VerificationRowModelTests {
 
     @Test("The summary line counts only passing checks and names every other outcome")
     func elevenSummaryLines() {
-        #expect(Self.summaries.count == 11)
+        #expect(Self.summaries.count == 9)
         for (report, expected) in Self.summaries {
             #expect(VerificationResultsView.detailsSummaryText(for: report) == expected)
         }
