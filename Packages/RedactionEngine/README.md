@@ -31,8 +31,8 @@ boundary.
 - **Audit** — Reads the gazetteer manifest's version from bundled JSON.
 - **Detection** — The PII detectors the search path runs (regex and
   NLTagger matching, spatial address assembly, calibrated scoring and
-  cross-category overlap resolution) and the document-type classifier
-  that explains a match.
+  cross-category overlap resolution), and a document-type classifier
+  that no app surface calls.
 - **Export** — Serializes search results and applied redactions into
   CSV and JSON audit artifacts with consistent schema versioning; matched
   text is reduced to its first and last two characters unless the caller
