@@ -138,7 +138,7 @@ struct RotatedSearchRegionTests {
         )
 
         let outURL = try await TestPipeline.processAndExport(
-            data, mode: .searchableRedaction, regions: [0: [region]]
+            data, regions: [0: [region]]
         )
         defer { try? FileManager.default.removeItem(at: outURL) }
         let outDoc = try #require(PDFDocument(url: outURL))
@@ -149,8 +149,8 @@ struct RotatedSearchRegionTests {
         let l2 = await engine.runLayer(
             .ocrCheck, outputDocument: SendablePDFDocument(outDoc),
             sourcePageCount: 1, regions: [0: [region]], sensitiveTerms: ["MARKER"].map { SensitiveTerm(text: $0) },
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil], perPageModes: [.searchableRedaction]
+            pipelineMode: .secureRasterization,
+            filterDigests: [nil], perPageModes: [.secureRasterization]
         )
         #expect(!l2.status.isFail,
                 "Layer 2 OCR must be clean under a search-sourced region on a /Rotate 90 page")
