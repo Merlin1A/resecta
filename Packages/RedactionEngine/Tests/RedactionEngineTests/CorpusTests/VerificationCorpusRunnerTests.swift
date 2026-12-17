@@ -189,6 +189,7 @@ struct VerificationCorpusRunnerTests {
         let clock = ContinuousClock()
         let redactionStart = clock.now
         let outcome: RedactionOutcome
+        var record: RunRecord?
         if input.verifyOnly {
             try input.data.write(to: outputURL, options: .atomic)
             outcome = RedactionOutcome(
@@ -202,6 +203,7 @@ struct VerificationCorpusRunnerTests {
                 doc: doc, effectiveMode: mode, regionsByPage: regionsByPage,
                 textLayerStatus: status, hasHiddenOCG: hasHiddenOCG)
             outcome = try await runRedaction(pages: pages, outputURL: outputURL)
+            record = Self.record(pages: pages, outcome: outcome)
         }
         let redactionElapsed = clock.now - redactionStart
         let redactionSeconds = Double(redactionElapsed.components.seconds)
@@ -237,7 +239,8 @@ struct VerificationCorpusRunnerTests {
                 perPageFallbackReasons: outcome.perPageFallbackReasons,
                 appliedSearches: appliedSearches,
                 manualRegionsWithoutText: manual.regionsWithoutText,
-                sourceDocument: SendablePDFDocument(doc))
+                sourceDocument: SendablePDFDocument(doc),
+                record: record)
             try report.jsonData().write(
                 to: URL(fileURLWithPath: "\(cellDir)/report-run-\(sweep).json"),
                 options: .atomic)
@@ -261,7 +264,14 @@ struct VerificationCorpusRunnerTests {
         if let firstReport {
             try writeJSON(Self.sweepRecord(firstReport, appliedSearches: appliedSearches),
                           to: "\(cellDir)/sweep.json")
+            // Only a verify-only cell has no record. In any other, a skipped
+            // Box Fill says the record did not reach the checks.
+            let boxFillSkipped = firstReport.layers.contains { $0.layer == .boxFill && $0.status == .skipped }
+            #expect(input.verifyOnly || !boxFillSkipped,
+                    "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name): Box Fill was skipped, so the run's record did not reach it")
         }
+        try Self.recordText(record).write(
+            toFile: "\(cellDir)/record.txt", atomically: true, encoding: .utf8)
         let deterministic = identityPerSweep.dropFirst().allSatisfy {
             $0 == identityPerSweep[0]
         }
