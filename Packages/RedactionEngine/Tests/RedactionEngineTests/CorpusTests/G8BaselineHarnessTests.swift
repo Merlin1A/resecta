@@ -148,6 +148,12 @@ struct G8BaselineHarnessTests {
         let rows: [RawScoreRow]
     }
 
+    /// The data pipeline's raw-scores schema requires `absorbing_state_floor`.
+    /// The app applies no prior floor (its scores carry no prior term); the
+    /// report keeps the last value the app applied so the file stays
+    /// byte-identical for the pipeline until its schema drops the field.
+    static let reportedAbsorbingStateFloor = 0.35
+
     // MARK: - File 5: per-fire feature dump
     //
     // Offset-only, emitted ONLY for the five scored families
@@ -690,7 +696,7 @@ struct G8BaselineHarnessTests {
             schema_version: 1,
             site: "detector",
             balanced_cutoffs: cutoffMap,
-            absorbing_state_floor: DetectionOrchestrator.absorbingStateFloor,
+            absorbing_state_floor: Self.reportedAbsorbingStateFloor,
             rows: rawRows
         )
         try Self.writeJSON(rawReport, to: "\(base)_raw_scores.json")

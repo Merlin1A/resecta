@@ -101,7 +101,7 @@ public actor DocumentSearcher {
 
     // Site-B / Search parity. The five scored families
     // {account, phone, mrn, ein, itin} gate at Search on the composed
-    // posterior (prior floor, context term, calibrated scorer),
+    // posterior (context term, calibrated scorer),
     // rather than on raw match.confidence. Both are `Sendable` value types,
     // constructed once at actor init and shared across pages.
     // `contextScorer` is whole-scorer
@@ -110,12 +110,6 @@ public actor DocumentSearcher {
     // w_family 1 and mrn/ein/itin at w_family 0.
     private let calibratedScorer = CalibratedScorer()
     private let contextScorer = ContextScorerWeights.loadFromEngineBundle()
-    // Empty priors at Search (no triage history is threaded into a scan),
-    // so `PerCategoryPriors().mean(category)` is 0.5 for every category ⇒
-    // logit(prior) is 0 and priorMean floors to absorbingStateFloor only when the
-    // category has accrued enough rejections elsewhere (it has not, at scan time).
-    // Held as a stored value for parity with the orchestrator's `priors` local.
-    private let searchPriors = PerCategoryPriors()
 
     // Spatial address assembly on the Search legs. Without
     // `AddressSpatialAssembler` over per-line records,
@@ -252,7 +246,7 @@ public actor DocumentSearcher {
         self.textLayerStatusByPage = textLayerStatusByPage
     }
 
-    /// The instance-bound Site-B gate: the actor's vector, scorers and priors
+    /// The instance-bound Site-B gate: the actor's vector and scorers
     /// applied through the frozen composition in DocumentSearcher+SiteB.swift.
     func composedSurvivors(
         _ matches: [PIIDetector.PIIMatch],
@@ -263,8 +257,7 @@ public actor DocumentSearcher {
             pageText: pageText,
             thresholdVector: thresholdVector,
             calibratedScorer: calibratedScorer,
-            contextScorer: contextScorer,
-            priors: searchPriors
+            contextScorer: contextScorer
         )
     }
 }
