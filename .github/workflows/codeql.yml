@@ -20,7 +20,9 @@
 #   34 from 12-01 to 12-07; the rest reached the time limit or the runner
 #   stopped answering. On every pull request and push it held one of the
 #   account's macOS runners for the whole limit, beside the two required
-#   checks.
+#   checks. On the Intel runner the job took 39 and 46 minutes in two runs
+#   on 2026-12-17; its limit is the longer run plus 20 minutes, and a
+#   quarter more, rounded up.
 #
 # An analysis from this workflow is rejected while the repository's CodeQL
 # default setup is enabled (Settings → Code security).
@@ -60,7 +62,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     # The build still targets the arm64 simulator (ARCHS below).
     runs-on: macos-26-intel
-    timeout-minutes: 150
+    timeout-minutes: 85
     permissions:
       contents: read
       security-events: write
