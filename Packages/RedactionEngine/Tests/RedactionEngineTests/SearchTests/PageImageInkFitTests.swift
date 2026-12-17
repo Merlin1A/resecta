@@ -16,8 +16,7 @@ import CoreText
 @Suite("Page-image ink fit", .tags(.search))
 struct PageImageInkFitTests {
 
-    /// The sample statement as pictures under a hidden text layer
-    /// (`TestFixtures.pictureUnderHiddenLayer`) with every "Sample" redacted.
+    /// The sample statement as pictures under a hidden text layer, every "Sample" redacted.
     static func reimportedExport() async throws -> (export: PDFDocument, source: PDFDocument) {
         let data = try TestFixtures.sampleStatementPDF()
         let source = try #require(PDFDocument(data: data))
@@ -363,10 +362,9 @@ struct PageImageInkFitTests {
         } when: { HostRun.isMac && runningHeadFitted } matching: { issue in issue.comments.contains { $0.rawValue.hasPrefix("every fitted paint is as tall as its word's ink: ") } }
     }
 
-    /// The statement turned by `rotation` as pictures under a hidden text
-    /// layer (`TestFixtures.pictureUnderHiddenLayer` bakes the turn into its
-    /// page: the text runs sideways or upside down on an unrotated page),
-    /// and the turned source.
+    /// The statement turned by `rotation` as pictures under a hidden text layer (the
+    /// fixture bakes the turn into its page: the text runs sideways or upside down on
+    /// an unrotated page), and the turned source.
     static func turnedExport(_ rotation: Int) async throws -> (export: PDFDocument, source: PDFDocument) {
         let original = try #require(PDFDocument(data: try TestFixtures.sampleStatementPDF()))
         for index in 0..<original.pageCount { original.page(at: index)?.rotation = rotation }
