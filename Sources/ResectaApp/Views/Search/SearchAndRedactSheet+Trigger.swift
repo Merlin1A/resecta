@@ -6,8 +6,7 @@ import RedactionEngine
 // Search trigger + debounce helpers lifted from
 // `SearchAndRedactSheet.swift` (split target
 // "<500 LOC sheet"). Pure structural lift; no behavior change. The
-// run itself is `SearchRun` (State/SearchRun.swift); the static helper
-// `firstPageText` stays here on the sheet, and the run names it on it.
+// run itself is `SearchRun` (State/SearchRun.swift).
 
 extension SearchAndRedactSheet {
 
@@ -171,30 +170,6 @@ extension SearchAndRedactSheet {
         }
         return message
     }
-
-    // MARK: - Helpers
-
-    /// Returns the text of the first page (up to `maxPages` scanned) whose
-    /// PDFKit text extraction yields a non-empty string. Runs in a
-    /// detached task so the per-page `page.string` (synchronous PDFKit,
-    /// 10–100 ms per page on scanned-only PDFs) doesn't block MainActor
-    /// at scan kickoff.
-    static func firstPageText(
-        of doc: SendablePDFDocument,
-        maxPages: Int = 5
-    ) async -> String? {
-        await Task.detached(priority: .utility) {
-            let document = doc.document
-            let cap = min(maxPages, document.pageCount)
-            for idx in 0..<cap {
-                guard let page = document.page(at: idx) else { continue }
-                let text = page.string ?? ""
-                if !text.isEmpty { return text }
-            }
-            return nil
-        }.value
-    }
-
 
     // MARK: - Apply (search origin)
 

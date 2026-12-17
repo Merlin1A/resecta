@@ -62,7 +62,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shows the score each detector would emit for the selected text in isolation. For full-document context, run the scan."
+            "value" : "The row for this match shows its score from the scan. The other rows show the score each detector would give the selected text on its own."
           }
         }
       }

@@ -56,6 +56,25 @@ public struct MatchRationale: Sendable, Equatable, Hashable, Codable {
         )
     }
 
+    /// Return a copy whose final score is the score a gate compared with
+    /// `appliedThreshold`, with an extra signal. `preThresholdScore` keeps
+    /// what it held: for a match judged on a composed score
+    /// (`DocumentSearcher.composedSurvivors`) that is the detector's own
+    /// score for a phone number or an EIN, and the profile's base
+    /// confidence for an account number, a medical record number or an
+    /// ITIN.
+    func with(
+        finalScore: Double, appliedThreshold: Double, addingSignal signal: Signal
+    ) -> MatchRationale {
+        MatchRationale(
+            ruleID: ruleID,
+            signals: signals + [signal],
+            preThresholdScore: preThresholdScore,
+            finalScore: finalScore,
+            appliedThreshold: appliedThreshold
+        )
+    }
+
     /// Evidence types recorded during detection. Stable set — adding a case
     /// is additive (old rationale blobs decode fine) but renaming a case is
     /// an audit-log break.

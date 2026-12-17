@@ -30,6 +30,39 @@ public struct ReverseRationale: Sendable, Equatable {
     }
 }
 
+/// What Scan stored for the match a "Why this match?" sheet is opened
+/// from: the match's category and its rationale, whose final score is the
+/// score Scan compared with its cutoff. The sheet's row for that category
+/// is built from it, not scored again on the sheet's context.
+public struct ScannedMatchScore: Sendable, Equatable {
+    let category: PIICategory
+    let rationale: MatchRationale
+
+    init(category: PIICategory, rationale: MatchRationale) {
+        self.category = category
+        self.rationale = rationale
+    }
+
+    /// What Scan stored for `result`; nil for a row with no category or no
+    /// rationale (a typed search's row, an always-flag row).
+    public init?(_ result: SearchResult) {
+        guard let category = result.piiCategory, let rationale = result.rationale else { return nil }
+        self.init(category: category, rationale: rationale)
+    }
+
+    /// The match's own row: matched, with the score and cutoff Scan used.
+    var row: ConsiderationResult {
+        ConsiderationResult(
+            category: category,
+            ruleID: rationale.ruleID,
+            matched: true,
+            finalScore: rationale.finalScore,
+            threshold: rationale.appliedThreshold,
+            reason: .aboveThreshold
+        )
+    }
+}
+
 /// Per-category evaluation. Populated for every `PIICategory` even
 /// when the detector does not run (doctypeGated / snippetNotInContext) so
 /// the UI can render a stable row list.

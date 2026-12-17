@@ -4,11 +4,6 @@ import RedactionEngine
 extension SearchState {
     // MARK: - Diagnostics
 
-    /// Setter used by the scan orchestration in `SearchAndRedactSheet`.
-    func setDoctypeExplanation(_ explanation: DoctypeExplanation?) {
-        lastDoctypeExplanation = explanation
-    }
-
     /// Value snapshot of the session's deselection facts,
     /// captured by `PipelineCoordinator.runFullPipeline` at run entry and
     /// surfaced on the verification-results screen. Gated on a completed

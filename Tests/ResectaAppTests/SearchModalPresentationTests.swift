@@ -1,5 +1,7 @@
 import Testing
 import Foundation
+import CoreGraphics
+@testable import RedactionEngine
 @testable import ResectaApp
 
 // `SearchModal` is the Identifiable enum driving the
@@ -17,7 +19,7 @@ struct SearchModalPresentationTests {
     @Test("Distinct cases have distinct ids — switching forces dismiss + present")
     func distinctCasesHaveDistinctIDs() {
         let modals: [SearchModal] = [
-            .rationale(ReverseRationaleRequest(snippet: "x", fullContext: "x", doctype: nil)),
+            .rationale(ReverseRationaleRequest(snippet: "x", fullContext: "x", scanned: nil)),
             .rowRationale(rowID: UUID()),
             .savedSearches
         ]
@@ -42,8 +44,8 @@ struct SearchModalPresentationTests {
 
     @Test("Rationale-request identity tracks the request's id")
     func rationaleRequestIdentityTracksRequest() {
-        let requestA = ReverseRationaleRequest(snippet: "a", fullContext: "ctx", doctype: nil)
-        let requestB = ReverseRationaleRequest(snippet: "b", fullContext: "ctx", doctype: nil)
+        let requestA = ReverseRationaleRequest(snippet: "a", fullContext: "ctx", scanned: nil)
+        let requestB = ReverseRationaleRequest(snippet: "b", fullContext: "ctx", scanned: nil)
         let modalA: SearchModal = .rationale(requestA)
         let modalB: SearchModal = .rationale(requestB)
         #expect(modalA.id != modalB.id,
@@ -55,5 +57,23 @@ struct SearchModalPresentationTests {
         let a: SearchModal = .savedSearches
         let b: SearchModal = .savedSearches
         #expect(a.id == b.id)
+    }
+
+    @Test("The sheet's request for a tapped row carries what Scan stored for it")
+    func rationaleRequestCarriesTheStoredScore() {
+        let rationale = MatchRationale(
+            ruleID: "phone.regex", signals: [.regexPattern(name: "phone")],
+            preThresholdScore: 0.6, finalScore: 0.979, appliedThreshold: 0.7)
+        let row = SearchResult(
+            pageIndex: 0, normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.03),
+            matchedText: "555-010-0199", contextSnippet: "Call 555-010-0199 today", source: .textLayer,
+            term: "Phone", piiCategory: .phone, piiConfidence: 0.979, rationale: rationale)
+        let request = ReverseRationaleRequest(row)
+        #expect(request.snippet == "555-010-0199")
+        #expect(request.scanned == ScannedMatchScore(category: .phone, rationale: rationale))
+        let typed = SearchResult(
+            pageIndex: 0, normalizedRect: .zero, matchedText: "555-010-0199",
+            contextSnippet: "Call 555-010-0199 today", source: .textLayer, term: "555")
+        #expect(ReverseRationaleRequest(typed).scanned == nil, "a typed search's row has nothing stored")
     }
 }
