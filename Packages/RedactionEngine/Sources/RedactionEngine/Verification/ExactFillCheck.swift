@@ -108,15 +108,6 @@ enum BoxOutcome: Equatable, Sendable {
     case issue(BoxCounts, [BoxWrongBlock])
     case inconclusive(CheckRule, BoxCounts?)
     case couldNotFinish(FaultName, BoxCounts?)
-
-    var kind: OutcomeKind {
-        switch self {
-        case .completed, .offPage: .completed
-        case .issue: .issue
-        case .inconclusive(let rule, _): .inconclusive(rule)
-        case .couldNotFinish(let fault, _): .fault(fault)
-        }
-    }
 }
 
 /// One page's answer: how its picture was read, the quality found for it,
@@ -137,26 +128,6 @@ struct BoxCheckPage: Equatable, Sendable {
 enum BoxCheckReport: Equatable, Sendable {
     case pages([BoxCheckPage])
     case noRecord
-
-    /// Every unit the check was given and how it ended on it: each page's
-    /// picture, then each box of that page's plan, then each region the
-    /// producer painted outside that plan.
-    var outcomes: [(unit: CheckUnit, kind: OutcomeKind)] {
-        switch self {
-        case .noRecord:
-            return [(.document, .fault(.noRecord))]
-        case .pages(let pages):
-            var out: [(unit: CheckUnit, kind: OutcomeKind)] = []
-            for (i, page) in pages.enumerated() {
-                out.append((.page(i), page.picture))
-                for (j, box) in page.boxes.enumerated() { out.append((.box(page: i, planIndex: j), box.kind)) }
-                for id in page.outsidePlan {
-                    out.append((.region(page: i, id: id), .inconclusive(ExactFillCheck.paintedOutsideThePlan)))
-                }
-            }
-            return out
-        }
-    }
 }
 
 /// The check that each box of the record is painted as the rule says, read
@@ -174,7 +145,6 @@ enum ExactFillCheck {
     static let reportDoesNotHoldThePaint = CheckRule("the reported rectangle does not contain the rule's paint")
     static let noReport = CheckRule("the record holds no reported rectangle for the box")
     static let tooManyBoxes = CheckRule("more boxes on the page than the check reads")
-    static let paintedOutsideThePlan = CheckRule("the region was painted outside the plan, where no rule places its paint")
 
     /// A brightness block that is exactly the fill: flat, and its DC value
     /// times its step at most −1021 (black) or at least 1013 (white), the

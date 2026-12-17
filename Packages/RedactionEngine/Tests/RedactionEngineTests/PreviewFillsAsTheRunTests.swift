@@ -14,8 +14,8 @@ import Testing
 /// What the kept plan cannot know, named limits: a memory warning during the
 /// run (the cap drops to 150 for the pages started after it), and the one
 /// page redone at 150 after its fill comparison failed once. Memory itself
-/// is not read when the quality is chosen (`runTierBudget`): a page that
-/// does not fit is refused, not drawn at a lower quality.
+/// is not read when the quality is chosen (`selectDPI`): a page that does
+/// not fit is refused, not drawn at a lower quality.
 @Suite("The preview fills as the run fills")
 struct PreviewFillsAsTheRunTests {
 

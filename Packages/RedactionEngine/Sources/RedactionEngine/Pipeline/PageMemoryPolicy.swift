@@ -5,54 +5,29 @@ import UIKit
 #endif
 import os
 
-// Page memory policy: the resolution tier a page renders at under the
-// device's memory, and the pre-render checks (geometry, memory) every
-// page passes before the rasterizer draws it.
+// Page memory policy: the resolution tier a page renders at, and the
+// pre-render checks (geometry, memory) every page passes before the
+// rasterizer draws it.
 
 // MARK: - DPI Selection
 
-/// Select the effective DPI for a page, respecting both the user's
-/// chosen maximum and the device's available memory.
-/// Returns nil if even 150 DPI exceeds available memory (abort).
-/// Page dimensions default to US Letter for backward compatibility;
-/// callers should pass actual dimensions for large-format pages.
-public func selectDPI(
-    availableMemory: Int,
-    userMaxDPI: Int,
-    pageWidth: CGFloat = 612,
-    pageHeight: CGFloat = 792
-) -> Int? {
-    let clampedMax = [150, 200, 300].filter { $0 <= userMaxDPI }.max() ?? 150
-    // 150 MB headroom. Floor at 0 for constrained devices
-    // where availableMemory <= 150 MB — the tier loop returns nil gracefully.
-    let budget = max(0, availableMemory - 150_000_000)
-    // Compute actual memory needed at each DPI tier based on page dimensions.
-    // The tier test budgets TWO bitmaps per page (the render and the fill
-    // contexts); the admission predicate below budgets three.
-    let tiers = [300, 200, 150].filter { $0 <= clampedMax }
-    for dpi in tiers {
-        let scale = CGFloat(dpi) / 72.0
-        let bytes = Int(ceil(pageWidth * scale)) * Int(ceil(pageHeight * scale)) * 4
-        if bytes * 2 < budget { return dpi }
-    }
-    return nil
+/// The resolution tier for a page: the highest of 150, 200 and 300 DPI at or
+/// below the user's chosen maximum, and 150 when the maximum is below every
+/// tier. Memory is not read here (KI-5: `os_proc_available_memory()` does not
+/// reflect CGImage memory); a page whose raster does not fit is refused by
+/// `validatePageMemory` instead.
+public func selectDPI(userMaxDPI: Int) -> Int {
+    [150, 200, 300].filter { $0 <= userMaxDPI }.max() ?? 150
 }
 
-/// The budget the run's tier test reads (KI-5: `os_proc_available_memory()`
-/// does not reflect CGImage memory, so the run does not read memory here).
-/// A page that does not fit is refused by `validatePageMemory` instead.
-let runTierBudget: Int = Int.max / 4
-
 /// The quality a run rasterizes a page at: the highest tier at or below the
-/// chosen quality under the cap (`dpiCap`, 150 after a memory warning), on
-/// the page's sides as turned. The tier test runs over `runTierBudget`, so a
-/// page's quality is the same whenever it is read. The run's pre-flight and
-/// the editor's kept plan (`DrawnPlan`) both read this one function. Nil
-/// where `selectDPI` is nil.
+/// chosen quality under the cap (`dpiCap`, 150 after a memory warning). The
+/// page's sides do not change it, so a page's quality is the same whenever it
+/// is read. The run's pre-flight and the editor's kept plan (`DrawnPlan`)
+/// both read this one function. Never nil: the optional result and the
+/// page's sides are kept for the callers.
 public func runQuality(chosenDPI: Int, dpiCap: Int, cropBox: CGSize, rotation: Int) -> Int? {
-    let size = effectiveBounds(CGRect(origin: .zero, size: cropBox), rotation: rotation).size
-    return selectDPI(availableMemory: runTierBudget, userMaxDPI: min(chosenDPI, dpiCap),
-                     pageWidth: size.width, pageHeight: size.height)
+    selectDPI(userMaxDPI: min(chosenDPI, dpiCap))
 }
 
 // MARK: - Input Validation
@@ -111,10 +86,9 @@ func validatePageMemory(_ page: PDFPage, effectiveDPI: Int = 300) -> Bool {
     // on the simulator — it reports well under 67 MB regardless of real
     // headroom, so a standard page's 300-DPI raster (~33.7 MB) fails the
     // fraction-of-available test and the pre-flight would then refuse every page.
-    // When the reading is at or below the 150 MB headroom — the same
-    // floor at which `selectDPI` yields zero budget — treat it as unusable and
-    // defer the memory decision to the runtime DPI cap + `selectDPI` (KI-5),
-    // which are the effective memory defense. The geometry half
+    // When the reading is at or below a 150 MB headroom, treat it as
+    // unusable and defer the memory decision to the runtime DPI cap (KI-5),
+    // the effective memory defense. The geometry half
     // (`validatePageGeometry`) runs first in every case, so the pre-flight
     // keeps rejecting out-of-range pages.
     #if canImport(UIKit)
@@ -124,7 +98,7 @@ func validatePageMemory(_ page: PDFPage, effectiveDPI: Int = 300) -> Bool {
     #else
     // macOS tooling destination: os_proc_available_memory() is iOS-only.
     // Treat the reading as unusable — the same outcome as the simulator
-    // case above — and defer to the runtime DPI cap + `selectDPI`.
+    // case above — and defer to the runtime DPI cap.
     _ = bytes
     return true
     #endif

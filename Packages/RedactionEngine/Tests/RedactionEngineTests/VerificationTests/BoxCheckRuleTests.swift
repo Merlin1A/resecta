@@ -6,8 +6,7 @@ import Testing
 
 // The box check beyond its table: every grid position, agreement with the
 // system's decoder, a block whose DC is the fill's but is not flat, the
-// outcome rows as data, the entry point over an export, and the two seams
-// that wait on other work.
+// entry point over an export, and the two seams that wait on other work.
 
 @Suite("The box check's rule, its decoder agreement and its entry point")
 struct BoxCheckRuleTests {
@@ -115,24 +114,6 @@ struct BoxCheckRuleTests {
         #expect(!ExactFillCheck.isExactFill(CodedBlock(dcTimesStep: -far, flat: false), .black))
     }
 
-    @Test("The seven outcome rows as data, against the names the verdict reads")
-    func outcomeRows() {
-        let rows: [(BoxOutcome, OutcomeKind, RowClass)] = [
-            (.completed(BoxCounts(), .reportedLarger), .completed, .passed),
-            (.issue(BoxCounts(), []), .issue, .needsReview),
-            (.inconclusive(ExactFillCheck.frameFitsNoQuality, nil), .inconclusive(ExactFillCheck.frameFitsNoQuality), .couldNotVerify),
-            (.inconclusive(ExactFillCheck.mapsToNoPixel, nil), .inconclusive(ExactFillCheck.mapsToNoPixel), .couldNotVerify),
-            (.inconclusive(ExactFillCheck.reportDoesNotHoldThePaint, nil), .inconclusive(ExactFillCheck.reportDoesNotHoldThePaint), .couldNotVerify),
-            (.couldNotFinish(.evidenceShort, nil), .fault(.evidenceShort), .couldNotVerify),
-            (.inconclusive(ExactFillCheck.noReport, nil), .inconclusive(ExactFillCheck.noReport), .couldNotVerify),
-        ]
-        #expect(rows.count == 7)
-        for (outcome, kind, row) in rows {
-            #expect(outcome.kind == kind)
-            #expect(kind.rowClass == row, "\(outcome)")
-        }
-    }
-
     @Test("The entry point over an export: the page's picture located by its digest and the box judged; no record is one answer")
     func entryPoint() async throws {
         let (b, p) = BoxCheckTests.boxAt(Lines(left: 100, top: 100, right: 220, bottom: 140), dpi: 300, width: 600, height: 600)
@@ -143,10 +124,11 @@ struct BoxCheckRuleTests {
                                   pages: [.init(widthSixtyFourths: 9216, heightSixtyFourths: 9216, boxes: [b], reported: [0: F.report(p, height: 600)])],
                                   pageImageDigests: [PageImageFixtures.sha256(jpeg)])
         let report = try ExactFillCheck.run(fileData: file, source: source, input: input)
-        let kinds = report.outcomes.map(\.kind)
-        #expect(kinds == [.completed, .completed], "\(report.outcomes)")
+        let pages = F.pages(report)
+        #expect(pages.map(\.picture) == [.completed], "\(report)")
+        #expect(pages.map(\.boxes.count) == [1] && F.completed(pages.first?.boxes.first), "\(report)")
         let none = try ExactFillCheck.run(fileData: file, source: source, input: nil)
-        #expect(none.outcomes.count == 1 && none.outcomes[0].unit == .document && none.outcomes[0].kind == .fault(.noRecord))
+        #expect(none == .noRecord)
     }
 
     @Test("A record of two pages against a one-page export: the page the file lacks and its box read as the wrong file; a file page the record lacks reads the same")
@@ -159,18 +141,22 @@ struct BoxCheckRuleTests {
         let two = BoxCheckInput(fill: .black, chosenDPI: 300, pages: [page, page],
                                 pageImageDigests: [PageImageFixtures.sha256(jpeg), Data(repeating: 7, count: 32)])
         let report = try ExactFillCheck.run(fileData: file, source: source, input: two)
-        #expect(report.outcomes.map(\.unit) == [.page(0), .box(page: 0, planIndex: 0), .page(1), .box(page: 1, planIndex: 0)])
-        #expect(report.outcomes.map(\.kind) == [.completed, .completed, .fault(.wrongSubject), .fault(.wrongSubject)], "\(report.outcomes)")
+        let pages = F.pages(report)
+        #expect(pages.map(\.picture) == [.completed, .fault(.wrongSubject)], "\(report)")
+        #expect(pages.map(\.boxes.count) == [1, 1] && F.completed(pages.first?.boxes.first), "\(report)")
+        #expect(pages.dropFirst().map(\.boxes) == [[.couldNotFinish(.wrongSubject, nil)]], "\(report)")
         // The record's digests stop at its first page without one, so a page
         // past them and past the file's last is answered by the check itself.
         let undigested = BoxCheckInput(fill: .black, chosenDPI: 300, pages: [page, page],
                                        pageImageDigests: [PageImageFixtures.sha256(jpeg)])
-        let short = try ExactFillCheck.run(fileData: file, source: source, input: undigested)
-        #expect(short.outcomes.map(\.unit) == [.page(0), .box(page: 0, planIndex: 0), .page(1), .box(page: 1, planIndex: 0)])
-        #expect(short.outcomes.map(\.kind) == [.completed, .completed, .fault(.wrongSubject), .fault(.wrongSubject)], "\(short.outcomes)")
+        let short = F.pages(try ExactFillCheck.run(fileData: file, source: source, input: undigested))
+        #expect(short.map(\.picture) == [.completed, .fault(.wrongSubject)], "\(short)")
+        #expect(short.map(\.boxes.count) == [1, 1] && F.completed(short.first?.boxes.first), "\(short)")
+        #expect(short.dropFirst().map(\.boxes) == [[.couldNotFinish(.wrongSubject, nil)]], "\(short)")
         let none = BoxCheckInput(fill: .black, chosenDPI: 300, pages: [], pageImageDigests: [PageImageFixtures.sha256(jpeg)])
-        let outside = try ExactFillCheck.run(fileData: file, source: source, input: none)
-        #expect(outside.outcomes.map(\.kind) == [.fault(.wrongSubject)], "\(outside.outcomes)")
+        let outside = F.pages(try ExactFillCheck.run(fileData: file, source: source, input: none))
+        #expect(outside.map(\.picture) == [.fault(.wrongSubject)], "\(outside)")
+        #expect(outside.allSatisfy { $0.boxes.isEmpty && $0.outsidePlan.isEmpty }, "\(outside)")
     }
 
     @Test("A record whose page has no plan gives the check no input; it never works out a page's size itself")

@@ -91,6 +91,13 @@ struct BoxCheckTests {
         }
     }
 
+    /// The rule an inconclusive box names, whatever its counts; nil for any
+    /// other outcome.
+    static func inconclusiveRule(_ o: BoxOutcome) -> CheckRule? {
+        if case .inconclusive(let rule, _) = o { return rule }
+        return nil
+    }
+
     static func isWhole(_ o: BoxOutcome, note: BoxReportNote = .none) -> Bool {
         guard case .completed(let c, let n) = o, n == note else { return false }
         return c.unitExpected > 0 && c.unitExpected == c.unitExamined && c.unitExamined == c.unitExact
@@ -247,8 +254,8 @@ struct BoxCheckTests {
             let smaller = F.judge(b, report: F.report(part, height: 600), on: walk, dpi: 300, sides: Self.square, fill: .white)
             let outside = F.judge(b, report: F.report(past, height: 600), on: walk, dpi: 300, sides: Self.square, fill: .white)
             let none = F.judge(b, report: nil, on: walk, dpi: 300, sides: Self.square, fill: .white)
-            #expect(smaller.kind == .inconclusive(rule) && outside.kind == .inconclusive(rule), "\(smaller) · \(outside)")
-            #expect(none.kind == .inconclusive(ExactFillCheck.noReport), "\(none)")
+            #expect(Self.inconclusiveRule(smaller) == rule && Self.inconclusiveRule(outside) == rule, "\(smaller) · \(outside)")
+            #expect(Self.inconclusiveRule(none) == ExactFillCheck.noReport, "\(none)")
         case 34:
             #expect(PixelPaintRule.pageQuality(widthSixtyFourths: 39168, heightSixtyFourths: 50688, frameWidth: 2550, frameHeight: 3300, chosen: 300) == 300)
             #expect(PixelPaintRule.pageQuality(widthSixtyFourths: 39168, heightSixtyFourths: 50688, frameWidth: 2550, frameHeight: 3301, chosen: 300) == nil)
