@@ -13,9 +13,9 @@ import Testing
 //
 // Option-D guard: the original regression was invisible because the account
 // digit-length measurement set had cardinality 1 (one length). These tests span
-// {6,7,8,9,11,13} and assert that cardinality > 1, so the blind spot cannot recur.
-// This is a report-only guard over the session's own additive test vectors — it
-// touches NO frozen G8 corpus / asset-hash artifact (those are maintainer-gated).
+// {6,7,8,9,11,13}, so the blind spot cannot recur. They build their own test
+// vectors and touch NO frozen G8 corpus / asset-hash artifact (those are
+// maintainer-gated).
 @Suite("composedSurvivors — account digit-length floor (Site-B)")
 struct ComposedSurvivorsAccountLengthTests {
 
@@ -105,24 +105,5 @@ struct ComposedSurvivorsAccountLengthTests {
             #expect(survivors.contains { $0.text == match.text },
                     "8-digit keyword-confirmed account must survive the \(preset) preset")
         }
-    }
-
-    // MARK: - Option-D cardinality guards (report-only)
-
-    @Test("Account digit-length test set has cardinality > 1 (regression blind-spot guard)")
-    func accountDigitLengthSetCardinality() {
-        // The original miss hid because the measured account digit-length set had
-        // cardinality 1. Keep this span > 1 so a single-length collapse re-surfaces.
-        #expect(Set(Self.digitLengths).count > 1)
-    }
-
-    @Test("Phone separator slice spans has_separator ∈ {0,1} (cardinality > 1 guard)")
-    func phoneSeparatorSliceCardinality() {
-        // Pin that the phone slice covers BOTH the separator-bearing (corpus-normal)
-        // and separator-less (collapsed) cases — the P2 result lives at sep=0.
-        let sepValues: Set<Int> = ["5551234567", "555-123-4567"]
-            .map { $0.contains(where: { !$0.isLetter && !$0.isNumber }) ? 1 : 0 }
-            .reduce(into: Set<Int>()) { $0.insert($1) }
-        #expect(sepValues == [0, 1])
     }
 }

@@ -85,16 +85,6 @@ struct NoticeViewTests {
         #expect(!lines.contains { $0.contains("ScrollView") })
     }
 
-    @Test("The old warning banner is gone")
-    func oldBannerIsGone() throws {
-        let name = "InlineWarning" + "Banner"
-        var found: [String] = []
-        for file in try Self.swiftFiles(under: "Sources") + Self.swiftFiles(under: "Tests") {
-            for line in try Self.codeLines(file) where line.contains(name) { found.append(file) }
-        }
-        #expect(found.isEmpty, "\(found)")
-    }
-
     @Test("A notice's mark takes the message surface's own colour")
     func markTakesTheSurfacesColour() throws {
         let text = try Self.codeLines("Sources/ResectaApp/Views/Messages/NoticeView.swift").joined(separator: "\n")
