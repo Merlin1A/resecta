@@ -22,7 +22,7 @@
 #   account's macOS runners for the whole limit, beside the two required
 #   checks. On the Intel runner the job took 39 and 46 minutes in two runs
 #   on 2026-12-17; its limit is the longer run plus 20 minutes, and a
-#   quarter more, rounded up.
+#   quarter more, rounded up to the next 5 minutes.
 #
 # An analysis from this workflow is rejected while the repository's CodeQL
 # default setup is enabled (Settings → Code security).
