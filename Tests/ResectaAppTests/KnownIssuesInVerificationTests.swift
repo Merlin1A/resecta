@@ -6,12 +6,12 @@ import UIKit
 @testable import RedactionEngine
 @testable import ResectaApp
 
-// KI-60 to KI-64 of KNOWN_ISSUES.md, as failing cases. Each runs the steps
-// the document publishes beside the same steps without the cause, which give
-// the right answer today, and asks for that answer. The expectation is marked
-// as a known issue only for the published wrong answer, by its words: any
-// other answer fails the test, and so does the right one, which says that the
-// mark can go.
+// KI-60 to KI-64 of KNOWN_ISSUES.md, as cases. Each runs the steps the document
+// publishes beside the same steps without the cause, which give the right
+// answer, and asks for that answer. Where an issue still stands the expectation
+// is marked as a known issue, only for the published wrong answer, by its
+// words: any other answer fails the test, and so does the right one, which says
+// that the mark can go.
 
 @Suite("Known issues in the checks: the published steps, and the answer they should give", .serialized, .tags(.coordination))
 @MainActor
@@ -179,10 +179,10 @@ struct KnownIssuesInVerificationTests {
         }
         let kept = try #require(reports["Smith"]), changed = try #require(reports["Jo"])
         #expect(try kept.row(.searchRecheck).shownWord == "Passed")
-        Self.stillWrong("KI-63", try changed.row(.searchRecheck) == kept.row(.searchRecheck),
-                        reported: "\(try changed.row(.searchRecheck))", today: "Needs review | Your search “Jo” still has 1 match")
-        Self.stillWrong("KI-63", try changed.row(.binaryStringSearch) == kept.row(.binaryStringSearch),
-                        reported: "\(try changed.row(.binaryStringSearch))", today: "1 term too short to check")
+        for check in [VerificationLayer.searchRecheck, .binaryStringSearch] {
+            let one = try kept.row(check), other = try changed.row(check)
+            #expect(other == one, "\(other)")
+        }
     }
 
     // MARK: - KI-64: all terms must match
