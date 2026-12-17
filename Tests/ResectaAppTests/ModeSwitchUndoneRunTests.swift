@@ -72,15 +72,17 @@ struct ModeSwitchUndoneRunTests {
     }
 
     /// Scan; apply the phone number and the first address; delete that
-    /// address's box; switch to Search and Undo if `switched`; apply the third
-    /// address; redact. What the run is told was left open, and how it reads.
-    private static func deletedBoxReading(switched: Bool) async throws -> (open: [String], overall: VerificationStatus, words: [String]) {
+    /// address's box; Scan again if `secondScan`; switch to Search and Undo if
+    /// `switched`; apply the third address; redact. What the run is told was
+    /// left open, and how it reads.
+    private static func deletedBoxReading(switched: Bool, secondScan: Bool) async throws -> (open: [String], overall: VerificationStatus, words: [String]) {
         let coord = try Controls.printed(["Write to \(a)", "Copy to \(b)", "Mail \(c)", "Call 217-555-0142"])
         let state = coord.redactionState
         var session = try await scanned(on: coord)
         try await Controls.apply(session, on: coord) { $0.piiCategory == .phone || $0.matchedText == a }
         let box = try #require(state.regions[0]?.first { state.appliedMatchAudit[$0.id]?.matchedText == a }, "the first address has its box")
         state.removeRegion(box.id, page: 0, undoManager: nil)
+        if secondScan { try await Controls.run(session, on: coord) }
         if switched { session = try await switchedAndUndone(session, .undone, on: coord) }
         try await Controls.apply(session, on: coord) { $0.matchedText == c }
         let open = leftOpen(state)
@@ -89,11 +91,11 @@ struct ModeSwitchUndoneRunTests {
         return (open, report.overallStatus, words)
     }
 
-    @Test("A value whose box was deleted is not left unticked after the Undo: the export asks for review, as with no switch",
-          .timeLimit(.minutes(5)))
-    func deletedBox() async throws {
-        let plain = try await Self.deletedBoxReading(switched: false)
-        let undone = try await Self.deletedBoxReading(switched: true)
+    @Test("A value whose box was deleted is not left unticked after the Undo, also with a second Scan before the switch: the export asks for review, as with no switch",
+          .timeLimit(.minutes(5)), arguments: [false, true])
+    func deletedBox(secondScan: Bool) async throws {
+        let plain = try await Self.deletedBoxReading(switched: false, secondScan: secondScan)
+        let undone = try await Self.deletedBoxReading(switched: true, secondScan: secondScan)
         #expect(plain.open == [Self.b], "only the address left unticked is named")
         #expect(plain.overall != .pass, "the address whose box was deleted is printed in the export")
         #expect(undone.open == plain.open)

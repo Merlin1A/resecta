@@ -23,39 +23,52 @@ extension RedactionState {
     /// by the session's id.
     typealias RunDeselectionPart = (session: UUID, snapshot: DeselectionSnapshot)
 
-    /// The pending deselection parts after an apply from `search`: its
-    /// facts replace its own earlier part (its unchecked list is that
-    /// session's current view) or join as a new part; a session with no
-    /// facts (a typed search) leaves the parts as they are, so a later
-    /// apply keeps an earlier Scan's unchecked results.
-    func runDeselectionParts(after search: SearchState) -> [RunDeselectionPart] {
-        guard let snapshot = search.deselectionSnapshotForRun() else { return pendingRunDeselectionParts }
-        return pendingRunDeselectionParts.filter { $0.session != search.id } + [(search.id, snapshot)]
-    }
-
-    /// The results a box was placed for, live or deleted since: every
-    /// audit record's result. A delete leaves its box's record in place;
-    /// an undone apply removes it (`commitApply`'s undo leg).
-    var boxPlacedSearchResultIDs: Set<UUID> {
-        Set(appliedMatchAudit.values.lazy.map(\.resultID))
+    /// The pending deselection parts after an apply of `taken` from
+    /// `search`: its facts replace its own earlier part (its unchecked list
+    /// is that session's current view) or join as a new part; a session with
+    /// no facts (a typed search) adds none, so a later apply keeps an
+    /// earlier Scan's unchecked results. A later Scan lists each print again
+    /// under a new id, so parts are compared by print (`PrintedMatches`): one
+    /// in `taken` leaves the earlier parts, and an unchecked one a box already
+    /// held joins only where an earlier part names it, for it is unchecked
+    /// because of that box. (A print left open stays named under a neighbour's
+    /// box, which may not speak for it: `RegionCoverage.vouches`.)
+    func runDeselectionParts(after search: SearchState, applying taken: [SearchResult]) -> [RunDeselectionPart] {
+        let takenValues = PrintedMatches(taken)
+        let parts = pendingRunDeselectionParts.map { part in
+            (session: part.session, snapshot: part.snapshot.keeping { !takenValues.contains($0) })
+        }
+        guard let snapshot = search.deselectionSnapshotForRun() else { return parts }
+        let leftOpen = PrintedMatches(parts.flatMap(\.snapshot.items))
+        let (paints, strips) = coveringRectsByPage(regions)
+        let own = snapshot.keeping { item in
+            leftOpen.contains(item)
+                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [])
+        }
+        return parts.filter { $0.session != search.id } + [(search.id, own)]
     }
 
     /// The snapshot pipeline entry should record for this run: the
     /// apply-commit snapshot when one is pending (the common path — see
     /// `pendingRunDeselection`), else the live search session's, less
-    /// every result a box was placed for. The strip's single Apply and
+    /// every result a box was placed for, live or deleted since, and every
+    /// later listing of its print. A delete leaves its box's record in the
+    /// audit; an undone apply removes it. The strip's single Apply and
     /// the nudge's accept leave a result unticked by design, so the
     /// session's un-checked list still names it; filtering at read time
     /// keeps it off the list after its box is deleted (the user did not
-    /// leave it unticked) and puts an undone apply's result back.
+    /// leave it unticked), whichever Scan's list is applied after the
+    /// delete, and puts an undone apply's result back. A print
+    /// two Scans left open is named once, so that its second copy excuses no
+    /// other print of the same words.
     func runEntryDeselectionSnapshot() -> DeselectionSnapshot? {
         guard let snapshot = pendingRunDeselection ?? activeSearch?.deselectionSnapshotForRun() else {
             return nil
         }
-        let applied = boxPlacedSearchResultIDs
-        return DeselectionSnapshot(
-            items: snapshot.items.filter { !applied.contains($0.id) },
-            totalCount: snapshot.totalCount)
+        let placed = appliedMatchAudit.values
+        let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
+        var named = PrintedMatches([])
+        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && named.insert($0) }
     }
 
     /// The sheet's markers, derived from the live document: the results
@@ -103,6 +116,53 @@ extension RedactionState.DeselectionSnapshot {
     init?(merging parts: [Self]) {
         guard !parts.isEmpty else { return nil }
         self.init(items: parts.flatMap(\.items), totalCount: parts.reduce(0) { $0 + $1.totalCount })
+    }
+
+    /// The facts with only the items `kept` names; the total is the session's.
+    func keeping(_ kept: (SearchResult) -> Bool) -> Self {
+        Self(items: items.filter(kept), totalCount: totalCount)
+    }
+}
+
+/// Results told apart by print, whichever run listed them: the same page and
+/// words, in boxes that overlap by half (the checks' own share,
+/// `DetectionSweep.subtractionOverlap`). The same words elsewhere on the page
+/// are another print.
+struct PrintedMatches {
+    private struct Words: Hashable {
+        let page: Int
+        let text: String
+    }
+
+    private var rects: [Words: [CGRect]] = [:]
+
+    init(_ results: [SearchResult]) {
+        for result in results { insert(result) }
+    }
+
+    init(boxedIn audit: some Sequence<MatchAuditSnapshot>) {
+        for record in audit {
+            guard let text = record.matchedText, let rect = record.listedRect else { continue }
+            rects[Words(page: record.pageIndex, text: text), default: []].append(rect)
+        }
+    }
+
+    func contains(_ result: SearchResult) -> Bool {
+        (rects[Words(page: result.pageIndex, text: result.matchedText)] ?? []).contains { held in
+            let shared = held.intersection(result.normalizedRect)
+            guard !shared.isNull else { return false }
+            let both = shared.width * shared.height
+            let either = held.width * held.height + result.normalizedRect.width * result.normalizedRect.height - both
+            return either > 0 && both / either >= 0.5
+        }
+    }
+
+    /// Adds `result`; false when it was there already.
+    @discardableResult
+    mutating func insert(_ result: SearchResult) -> Bool {
+        guard !contains(result) else { return false }
+        rects[Words(page: result.pageIndex, text: result.matchedText), default: []].append(result.normalizedRect)
+        return true
     }
 }
 

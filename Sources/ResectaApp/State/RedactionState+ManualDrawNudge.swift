@@ -105,7 +105,7 @@ extension RedactionState {
             // as an applied one is, and every request leaves it out.
             searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded,
             uncorrectedReadingAddition: nudge.isUncorrectedReadingAddition,
-            additionPlacedRect: region.normalizedRect
+            additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect
         )
         addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
         regionMetadata[region.id] = metadata

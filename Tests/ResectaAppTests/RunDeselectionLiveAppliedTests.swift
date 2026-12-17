@@ -9,8 +9,8 @@ import RedactionEngine
 // leave `isSelected` false by design, so the session's un-checked list
 // still names a result the user applied; the run-entry reader
 // (`RedactionState.runEntryDeselectionSnapshot()`, the one both run
-// sites read) drops every result a box was placed for
-// (`boxPlacedSearchResultIDs`, in `RedactionState+AppliedResults.swift`),
+// sites read) drops every result a box was placed for, and every later
+// listing of its print (`RedactionState+AppliedResults.swift`),
 // live or deleted since, so a deleted box's result stays off the list and
 // an Undo of the apply puts the result back in the count.
 
@@ -105,7 +105,7 @@ struct RunDeselectionLiveAppliedTests {
 
         undo.undo() // the delete
         undo.undo() // the apply
-        #expect(redaction.boxPlacedSearchResultIDs.isEmpty, "an undone apply leaves no record")
+        #expect(redaction.appliedMatchAudit.isEmpty, "an undone apply leaves no record")
         let back = redaction.runEntryDeselectionSnapshot()
         #expect(back?.deselectedCount == 3, "the undone apply puts the result back among the deselected")
         #expect(back?.items.contains { $0.id == applied.id } == true)

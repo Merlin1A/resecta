@@ -1,0 +1,17 @@
+Property: Two prints of the same words are two values. Planted: they are told apart by their words alone, not their place.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KnownIssuesInVerificationTests -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests leftOpenTwice; ResectaAppTests/RunDeselectionSecondScanTests repeatedValue; ResectaAppTests/KnownIssuesInVerificationTests addressPrintedTwice
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -148,7 +148,7 @@
+     }
+ 
+     func contains(_ result: SearchResult) -> Bool {
+-        (rects[Words(page: result.pageIndex, text: result.matchedText)] ?? []).contains { held in
++        (rects[Words(page: result.pageIndex, text: result.matchedText)] ?? []).contains { held in if !held.isNull { return true }
+             let shared = held.intersection(result.normalizedRect)
+             guard !shared.isNull else { return false }
+             let both = shared.width * shared.height

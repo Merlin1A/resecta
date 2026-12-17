@@ -1,0 +1,17 @@
+Property: A result a box was placed for is off the run's list by its own record, also where its place has no height and so overlaps nothing. Planted: only the place is asked.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests placeWithNoHeight
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -68,7 +68,7 @@
+         let placed = appliedMatchAudit.values
+         let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
+         var named = PrintedMatches([])
+-        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && named.insert($0) }
++        return snapshot.keeping { !prints.contains($0) && named.insert($0) }
+     }
+ 
+     /// The sheet's markers, derived from the live document: the results

@@ -1,19 +1,17 @@
-Property: The run's unticked list leaves out a result a box was placed for once that box is deleted (the result was applied, not left unticked), so the coverage check and the Sweep never read the deleted box's match as unticked; an undone apply still puts its result back.
+Property: The run's unticked list leaves out a print a box was placed for once that box is deleted, whichever Scan's list is applied after it, so the checks never read the deleted box's value as one left open by choice. Planted: the deletion is forgotten, and only a box still there keeps its print off the list.
 Area: the run's deselection facts (the app)
-Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionLiveAppliedTests
-Must go red: ResectaAppTests/RunDeselectionLiveAppliedTests deletedBoxKeepsItsResultOffTheList
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KnownIssuesInVerificationTests -only-testing:ResectaAppTests/RunDeselectionLiveAppliedTests -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionLiveAppliedTests deletedBoxKeepsItsResultOffTheList; ResectaAppTests/RunDeselectionSecondScanTests boxGoneBeforeTheSecondApply; ResectaAppTests/RunDeselectionSecondScanTests acceptedNearbyMatch; ResectaAppTests/RunDeselectionSecondScanTests placeWithNoHeight; ResectaAppTests/KnownIssuesInVerificationTests boxDeletedBeforeTheSecondApply
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-index de6441a3f..4f13bca66 100644
 --- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
 +++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-@@ -52,7 +52,7 @@ extension RedactionState {
+@@ -65,7 +65,7 @@
          guard let snapshot = pendingRunDeselection ?? activeSearch?.deselectionSnapshotForRun() else {
              return nil
          }
--        let applied = boxPlacedSearchResultIDs
-+        let applied = liveAppliedSearchResultIDs // planted: a deleted box's result is back on the unticked list
-         return DeselectionSnapshot(
-             items: snapshot.items.filter { !applied.contains($0.id) },
-             totalCount: snapshot.totalCount)
+-        let placed = appliedMatchAudit.values
++        let placed = appliedMatchAudit.values.filter { liveAppliedSearchResultIDs.contains($0.resultID) }
+         let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
+         var named = PrintedMatches([])
+         return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && named.insert($0) }

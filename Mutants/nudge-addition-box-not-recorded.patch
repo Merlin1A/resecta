@@ -4,16 +4,14 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/AdditionBoxEditTests nudgeAdditionBoxExcusesNoNeighbour
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
-index 41f63d6da..3b1f034f6 100644
 --- a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
 +++ b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
-@@ -102,7 +102,7 @@ extension RedactionState {
+@@ -104,7 +104,7 @@
              // result Scan's uncorrected reading added: its box is recorded so,
              // as an applied one is, and every request leaves it out.
              searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded,
 -            uncorrectedReadingAddition: nudge.isUncorrectedReadingAddition,
 +            uncorrectedReadingAddition: false,   // mutant: the nudge forgets the addition
-             additionPlacedRect: region.normalizedRect
+             additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect
          )
          addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
