@@ -165,8 +165,8 @@ struct RegionCoverageTests {
     ) async -> LayerResult {
         await VerificationEngine().runLayer(
             .searchRecheck, outputDocument: SendablePDFDocument(output), sourcePageCount: 1,
-            regions: [0: [region]], sensitiveTerms: [], pipelineMode: .searchableRedaction,
-            filterDigests: [nil], perPageModes: [.searchableRedaction],
+            regions: [0: [region]], sensitiveTerms: [], pipelineMode: .secureRasterization,
+            filterDigests: [nil], perPageModes: [.secureRasterization],
             appliedSearches: [request], sourceDocument: SendablePDFDocument(source))
     }
 
@@ -184,11 +184,12 @@ struct RegionCoverageTests {
         let trueRect = try #require(searcher.boundingRect(for: trueRange, page: page))
         let legacyRect = try #require(searcher.boundingRect(for: legacy, page: page))
         let request = TestFixtures.textRequest(term)
+        // Each output: the page's text less the term, a file that still holds
+        // text and carries no trace of the term.
+        let outputData = TestFixtures.textLayerPDF(text: text.replacingOccurrences(of: term, with: ""))
 
         let drifted = RedactionRegion(id: UUID(), normalizedRect: legacyRect, source: .searchMatch(term: term))
-        let driftedURL = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [0: [drifted]])
-        defer { try? FileManager.default.removeItem(at: driftedURL) }
-        let driftedOut = try #require(PDFDocument(url: driftedURL))
+        let driftedOut = try #require(PDFDocument(data: outputData))
         let failed = await Self.recheck(source: doc, output: driftedOut, region: drifted, request: request)
         #expect(failed.status.isFail, "\(name): a box short of its glyphs must fail — got \(failed.status)")
         #expect(failed.shortDescription == "1 match is only partly covered by its redaction box on page 1", "\(name)")
@@ -196,19 +197,17 @@ struct RegionCoverageTests {
         #expect(failed.reviewTermTexts == [term], "\(name)")
 
         let placed = RedactionRegion(id: UUID(), normalizedRect: trueRect, source: .searchMatch(term: term))
-        let placedURL = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [0: [placed]])
-        defer { try? FileManager.default.removeItem(at: placedURL) }
-        let placedOut = try #require(PDFDocument(url: placedURL))
+        let placedOut = try #require(PDFDocument(data: outputData))
         let passed = await Self.recheck(source: doc, output: placedOut, region: placed, request: request)
         #expect(passed.status == .pass, "\(name): the searcher's own box covers its match — got \(passed.status)")
 
         // Without the source the coverage check cannot run, and the layer
-        // says so: the drifted output's rebuilt text layer has no trace of the
-        // term, so the output half is clean — never a PASS by silence.
+        // says so: the drifted output has no trace of the term, so the
+        // output half is clean — never a PASS by silence.
         let blind = await VerificationEngine().runLayer(
             .searchRecheck, outputDocument: SendablePDFDocument(driftedOut), sourcePageCount: 1,
-            regions: [0: [drifted]], sensitiveTerms: [], pipelineMode: .searchableRedaction,
-            filterDigests: [nil], perPageModes: [.searchableRedaction], appliedSearches: [request])
+            regions: [0: [drifted]], sensitiveTerms: [], pipelineMode: .secureRasterization,
+            filterDigests: [nil], perPageModes: [.secureRasterization], appliedSearches: [request])
         #expect(blind.status.isWarn && blind.couldNotVerify, "\(name): got \(blind.status)")
         #expect(blind.shortDescription == "Re-ran 1 search; \(SearchRecheck.coverageNotRunClause)", "\(name)")
     }
@@ -327,8 +326,8 @@ struct RegionCoverageTests {
         let output = try #require(PDFDocument(data: TestFixtures.textLayerPDF(text: "nothing to see")))
         let result = await VerificationEngine().runLayer(
             .searchRecheck, outputDocument: SendablePDFDocument(output), sourcePageCount: 2,
-            regions: [0: [box], 1: [box]], sensitiveTerms: [], pipelineMode: .searchableRedaction,
-            filterDigests: [nil], perPageModes: [.searchableRedaction],
+            regions: [0: [box], 1: [box]], sensitiveTerms: [], pipelineMode: .secureRasterization,
+            filterDigests: [nil], perPageModes: [.secureRasterization],
             appliedSearches: [request], sourceDocument: SendablePDFDocument(source))
         #expect(result.status.isWarn && result.couldNotVerify, "got \(result.status)")
         #expect(result.shortDescription == "Re-ran 1 search; the coverage check could not read original page 2; \(SearchRecheck.coverageNoSearchMatchClause)")
@@ -359,7 +358,7 @@ struct RegionCoverageTests {
         // Through the layer: the could-not-verify flag follows the WARN.
         let layer = await VerificationEngine().runLayer(
             .searchRecheck, outputDocument: output, sourcePageCount: 1, regions: [0: [box]], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction, filterDigests: [nil], perPageModes: [.searchableRedaction],
+            pipelineMode: .secureRasterization, filterDigests: [nil], perPageModes: [.secureRasterization],
             appliedSearches: [applied], sourceDocument: SendablePDFDocument(blank))
         #expect(layer.status.isWarn && layer.couldNotVerify)
         // Nothing applied at all: NOT APPLICABLE stands (the aggregate folds it as if absent).
@@ -368,7 +367,7 @@ struct RegionCoverageTests {
         #expect(idle.status == .notApplicable(SearchRecheck.infoMessage))
     }
 
-    @Test("Independence proof: a legal-prefix name boxed one character short, as the detector sized it before its fix, reads ATTENTION from the OCR Check on the Searchable output; the whole name boxed, with a legitimate neighbouring word, does not")
+    @Test("Independence proof: a legal-prefix name boxed one character short, as the detector sized it before its fix, reads ATTENTION from the OCR Check on the Secure output; the whole name boxed, with a legitimate neighbouring word, does not")
     func edgeResidueIndependenceProof() async throws {
         // "Mr. John␠␠Smith": the collapsed name is ten characters, the raw span eleven; the short box covers "John␠␠Smit".
         let data = TestFixtures.textLayerPDF(text: "Mr. John  Smith lives here", fontSize: 28)
@@ -386,13 +385,13 @@ struct RegionCoverageTests {
         let term = SensitiveTerm(text: "John Smith")
         func ocrCheck(_ rect: CGRect) async throws -> LayerResult {
             let region = RedactionRegion(id: UUID(), normalizedRect: rect, source: .detectedPII(kind: .name))
-            let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [0: [region]])
+            let url = try await TestPipeline.processAndExport(data, regions: [0: [region]])
             defer { try? FileManager.default.removeItem(at: url) }
             let output = try #require(PDFDocument(url: url))
             return await VerificationEngine().runLayer(
                 .ocrCheck, outputDocument: SendablePDFDocument(output), sourcePageCount: 1,
-                regions: [0: [region]], sensitiveTerms: [term], pipelineMode: .searchableRedaction,
-                filterDigests: [nil], perPageModes: [.searchableRedaction])
+                regions: [0: [region]], sensitiveTerms: [term], pipelineMode: .secureRasterization,
+                filterDigests: [nil], perPageModes: [.secureRasterization])
         }
         let residue = try await ocrCheck(shortRect)
         #expect(residue.status.isAttention, "the printed 'h' beside the box must be read: got \(residue.status) — \(residue.shortDescription)")
@@ -450,13 +449,13 @@ struct RegionCoverageTests {
         let request = TestFixtures.regexRequest("\\d{3}-\\d{2}-\\d{4}")
         for (rect, expectFail) in [(legacyRect, true), (trueRect, false)] {
             let region = RedactionRegion(id: UUID(), normalizedRect: rect, source: .searchMatch(term: "\\d{3}-\\d{2}-\\d{4}"))
-            let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [0: [region]])
+            let url = try await TestPipeline.processAndExport(data, regions: [0: [region]])
             defer { try? FileManager.default.removeItem(at: url) }
             let out = try #require(PDFDocument(url: url))
             let report = try await VerificationOrchestrator().run(
                 outputDocument: SendablePDFDocument(out), sourcePageCount: 1, regions: [0: [region]],
-                sensitiveTerms: [SensitiveTerm(text: "123-45-6789")], pipelineMode: .searchableRedaction,
-                filterDigests: [nil], perPageModes: [.searchableRedaction], perPageFallbackReasons: [nil],
+                sensitiveTerms: [SensitiveTerm(text: "123-45-6789")], pipelineMode: .secureRasterization,
+                filterDigests: [nil], perPageModes: [.secureRasterization], perPageFallbackReasons: [nil],
                 appliedSearches: [request], sourceDocument: SendablePDFDocument(doc),
                 provisionLayerDocuments: { _ in nil }, events: { _ in })
             let recheck = try #require(report.layers.first { $0.layer == .searchRecheck })

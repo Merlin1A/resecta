@@ -10,7 +10,8 @@ import PDFKit
 
 @Suite("Ink fit: a busy task pool")
 struct InkFitBusyPoolTests {
-    /// A re-imported Searchable export of the statement with a mark of this
+    /// The statement as pictures under a hidden text layer
+    /// (`TestFixtures.pictureUnderHiddenLayer`) with a mark of this
     /// test's own in a blank corner of each page, so its page content keys
     /// (and any stall set on them) are no other test's.
     static func export(mark: CGRect) async throws -> Data {
@@ -18,7 +19,7 @@ struct InkFitBusyPoolTests {
         let pages = try #require(PDFDocument(data: data)).pageCount
         var regions: [Int: [RedactionRegion]] = [:]
         for index in 0..<pages { regions[index] = [RedactionRegion(id: UUID(), normalizedRect: mark, source: .manual)] }
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         return try Data(contentsOf: url)
     }

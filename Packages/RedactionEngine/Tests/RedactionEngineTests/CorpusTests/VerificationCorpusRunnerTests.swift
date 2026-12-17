@@ -36,7 +36,7 @@ import CryptoKit
 // manifest document from its own source scan at the balanced preset,
 // redacts every hit, and verifies with the applied scan beside the sweep —
 // the sweep's residual on fully-applied output, per cell and per category
-// (`sweep.json`), both modes.
+// (`sweep.json`), Secure Rasterization.
 //
 // Region sets (plan §4): `all-must-fire` (every GT `must_fire` box, rect),
 // `seeded-subset` (k boxes, seeded PRNG), `polygon` (the all-must-fire boxes
@@ -436,7 +436,7 @@ struct VerificationCorpusRunnerTests {
         }
 
         // --- FULL-APPLY (the measurement mode): every manifest PDF seeded
-        // from its own source scan, every hit applied, both modes; nothing
+        // from its own source scan, every hit applied, in Secure Rasterization; nothing
         // else runs ---
         if Self.fullApply() {
             let manifest = try Self.loadManifest()
@@ -470,7 +470,7 @@ struct VerificationCorpusRunnerTests {
                     expectedVisible: [],
                     notes: "full apply: every source-scan hit at the balanced preset is redacted; the Detection Sweep's residual is the measurement",
                     verifyOnly: false, termsOverride: nil, appliedScan: results)
-                try await execute(input, modes: [.secureRasterization, .searchableRedaction])
+                try await execute(input, modes: [.secureRasterization])
             }
             try Self.writeJSON(
                 RunnerSummary(
@@ -486,7 +486,7 @@ struct VerificationCorpusRunnerTests {
             return
         }
 
-        // --- A. Manifest rows with drawable GT: three region sets × both modes ---
+        // --- A. Manifest rows with drawable GT: three region sets in Secure Rasterization ---
         let manifest = try Self.loadManifest()
         for row in manifest where row.path.hasSuffix(".pdf") && row.gt != nil {
             guard let url = Self.resolve(row, root: root),
@@ -517,7 +517,7 @@ struct VerificationCorpusRunnerTests {
                     expectedVisible: [],
                     notes: "regions from GT must_fire boxes; ambient-value handling is the oracle's (carried_stmt values recur unburned)",
                     verifyOnly: false, termsOverride: nil)
-                try await execute(input, modes: [.secureRasterization, .searchableRedaction])
+                try await execute(input, modes: [.secureRasterization])
             }
         }
 
@@ -534,7 +534,7 @@ struct VerificationCorpusRunnerTests {
                 expectedVisible: [],
                 notes: "no drawable GT (carried_stmt is count-declared); fixed grid probes fill/placement/structure only — no term claims",
                 verifyOnly: false, termsOverride: [])
-            try await execute(input, modes: [.secureRasterization, .searchableRedaction])
+            try await execute(input, modes: [.secureRasterization])
         } else {
             cellsSkipped["sample-bank-statement"] = "bundle resource missing"
         }
@@ -572,23 +572,7 @@ struct VerificationCorpusRunnerTests {
         // --- D. The RawPDFBuilder adversarial factory set ---
         for input in Self.factoryInputs() {
             try await execute(
-                input, modes: [.secureRasterization, .searchableRedaction])
-        }
-
-        // --- D2. The Layer-10 normalization-parity cell (searchable only) ---
-        for input in Self.compatResidueInputs() {
-            try await execute(input, modes: [.searchableRedaction])
-        }
-
-        // --- E. PB-86 hidden-text probe (searchable path; 1.2 P1.4) ---
-        var pb86Rows: [PB86PlantRow] = []
-        for (input, rows) in Self.pb86FactoryInputs()
-            + Self.pb86SDInputs(root: root, skipped: &cellsSkipped) {
-            try await execute(input, modes: [.searchableRedaction])
-            pb86Rows.append(contentsOf: rows)
-        }
-        if !pb86Rows.isEmpty {
-            try Self.writePB86Plants(pb86Rows, out: out)
+                input, modes: [.secureRasterization])
         }
 
         #if targetEnvironment(simulator)

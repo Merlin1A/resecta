@@ -100,9 +100,9 @@ struct PDFKitConcurrencyStressTests {
         return url
     }
 
-    // Layer dispatch parameters shared by T3/T4. Searchable mode keeps all 10
-    // layer indices valid; empty regions/terms make the layer outcomes
-    // deterministic functions of the (immutable) fixture bytes.
+    // Layer dispatch parameters for the distinct-documents test, a Secure
+    // run's: empty regions/terms make the layer outcomes deterministic
+    // functions of the (immutable) fixture bytes.
     private func layerParams(pageCount: Int)
         -> (regions: [Int: [RedactionRegion]], terms: [SensitiveTerm],
             digests: [PageFilterDigest?], modes: [PipelineMode]) {
@@ -110,7 +110,7 @@ struct PDFKitConcurrencyStressTests {
             regions: [:],
             terms: [],
             digests: Array(repeating: nil, count: pageCount),
-            modes: Array(repeating: .searchableRedaction, count: pageCount)
+            modes: Array(repeating: .secureRasterization, count: pageCount)
         )
     }
 
@@ -242,9 +242,10 @@ struct PDFKitConcurrencyStressTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let verifier = VerificationEngine()
         let params = layerParams(pageCount: 10)
-        // Layers 0/1/2 + the layer-9 operator re-extraction path — the four
-        // base layers, each on its OWN PDFDocument(url:) instance.
-        let layers = [0, 1, 2, 9]
+        // The base layers a Secure run has (layers 0/1/2), named, each on its
+        // OWN PDFDocument(url:) instance. The operator re-extraction (layer 9)
+        // runs only on Searchable pages.
+        let layers: [VerificationLayer] = [.textExtraction, .ocrCheck, .binaryStringSearch]
 
         let reference = try await serialLayerReference(
             url: url, layers: layers, verifier: verifier, params: params)
@@ -253,7 +254,7 @@ struct PDFKitConcurrencyStressTests {
         var peakDelta = 0
         for _ in 0..<30 {
             let barrier = StartBarrier(expected: layers.count)
-            let observed = try await withThrowingTaskGroup(of: (Int, VerificationStatus?).self) { group in
+            let observed = try await withThrowingTaskGroup(of: (VerificationLayer, VerificationStatus?).self) { group in
                 for layer in layers {
                     group.addTask {
                         await barrier.arrive()
@@ -261,16 +262,16 @@ struct PDFKitConcurrencyStressTests {
                         // what this gate validates — open inside the raced span.
                         guard let doc = PDFDocument(url: url) else { return (layer, nil) }
                         let r = await verifier.runLayer(
-                            verifier.layers(for: .searchableRedaction)[layer], outputDocument: SendablePDFDocument(doc),
+                            layer, outputDocument: SendablePDFDocument(doc),
                             sourcePageCount: 10,
                             regions: params.regions, sensitiveTerms: params.terms,
-                            pipelineMode: .searchableRedaction,
+                            pipelineMode: .secureRasterization,
                             filterDigests: params.digests, perPageModes: params.modes)
                         return (layer, r.status)
                     }
                 }
                 await barrier.release()
-                var out: [Int: VerificationStatus] = [:]
+                var out: [VerificationLayer: VerificationStatus] = [:]
                 for try await (l, s) in group { out[l] = s }
                 return out
             }
@@ -431,7 +432,9 @@ struct PDFKitConcurrencyStressTests {
         }
         let extractElapsed = ContinuousClock.now - extractStart
 
-        // (b) full serial rasterize per page (searchable mode).
+        // (b) full serial rasterize per page (Secure mode). A Secure rasterize
+        // extracts nothing, so the figure is extraction time against a
+        // rasterize that does none, not a share of it.
         let rasterStart = ContinuousClock.now
         for i in 0..<pageCount {
             guard let page = doc.page(at: i) else { continue }
@@ -439,7 +442,7 @@ struct PDFKitConcurrencyStressTests {
                 page: page, pageIndex: i,
                 regions: [],
                 fillColor: .black, targetDPI: 150,
-                pipelineMode: .searchableRedaction, rotation: page.rotation,
+                pipelineMode: .secureRasterization, rotation: page.rotation,
                 cropBoxBounds: page.bounds(for: .cropBox),
                 cgPage: page.pageRef, hasText: (page.string?.isEmpty == false))
             _ = try await rasterizer.rasterize(data, dpiCap: 150)
@@ -519,17 +522,17 @@ struct PDFKitConcurrencyStressTests {
     // MARK: - Helpers
 
     private func serialLayerReference(
-        url: URL, layers: [Int], verifier: VerificationEngine,
+        url: URL, layers: [VerificationLayer], verifier: VerificationEngine,
         params: (regions: [Int: [RedactionRegion]], terms: [SensitiveTerm],
                  digests: [PageFilterDigest?], modes: [PipelineMode])
-    ) async throws -> [Int: VerificationStatus] {
+    ) async throws -> [VerificationLayer: VerificationStatus] {
         let doc = SendablePDFDocument(try #require(PDFDocument(url: url)))
-        var out: [Int: VerificationStatus] = [:]
+        var out: [VerificationLayer: VerificationStatus] = [:]
         for layer in layers {
             let r = await verifier.runLayer(
-                verifier.layers(for: .searchableRedaction)[layer], outputDocument: doc, sourcePageCount: doc.document.pageCount,
+                layer, outputDocument: doc, sourcePageCount: doc.document.pageCount,
                 regions: params.regions, sensitiveTerms: params.terms,
-                pipelineMode: .searchableRedaction,
+                pipelineMode: .secureRasterization,
                 filterDigests: params.digests, perPageModes: params.modes)
             out[layer] = r.status
         }

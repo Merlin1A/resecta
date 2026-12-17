@@ -19,8 +19,8 @@ struct Layer3ManualTokenBoundaryTests {
         return await engine.runLayer(
             .binaryStringSearch, outputDocument: SendablePDFDocument(doc),
             sourcePageCount: 1, regions: [:], sensitiveTerms: [term],
-            pipelineMode: .searchableRedaction, filterDigests: [nil],
-            perPageModes: [.searchableRedaction])
+            pipelineMode: .secureRasterization, filterDigests: [nil],
+            perPageModes: [.secureRasterization])
     }
 
     @Test("Embedded in a longer word: the boundary-required token does not flag; the substring form does")

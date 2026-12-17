@@ -9,8 +9,9 @@ import PDFKit
 // found with one result per line, both lines sharing one occurrence, in Text
 // and Multi-term modes and on the recognised route; the live preview counts
 // it once; a pattern is never read this way. Across a page boundary a
-// one-word search is not tried. After a Searchable export the Search
-// Re-check reads the closed spelling too: nothing remains when both lines
+// one-word search is not tried. On the text a redaction leaves (a page made
+// here, `WrappedPhraseRectTests.courierLinesLess`) the Search Re-check reads
+// the closed spelling too: nothing remains when both lines
 // were applied, and an occurrence left unapplied is reported as remaining.
 //
 // Privacy rule (audit-lint M-1): locate/match/cover vocabulary.
@@ -20,6 +21,12 @@ struct HyphenBreakClosedSpellingSearchTests {
 
     static let brokenPage = WrappedPhraseRectTests.courierPage(
         "BT /F1 12 Tf 72 700 Td (Payments go to Bright-) Tj ET\nBT /F1 12 Tf 72 686 Td (water Benefit Services LLC today.) Tj ET")
+    /// The lines of `brokenPage`.
+    static let brokenLines: [(text: String, x: CGFloat, y: CGFloat)] = [
+        ("Payments go to Bright-", 72, 700), ("water Benefit Services LLC today.", 72, 686)]
+    /// The lines of `twicePage`.
+    static let twiceLines: [(text: String, x: CGFloat, y: CGFloat)] = brokenLines + [
+        ("Refunds come from Bright-", 72, 658), ("water as well.", 72, 644)]
     /// Two occurrences of the broken word, on lines 700/686 and 658/644.
     static let twicePage = WrappedPhraseRectTests.courierPage("""
         BT /F1 12 Tf 72 700 Td (Payments go to Bright-) Tj ET
@@ -151,10 +158,8 @@ struct HyphenBreakClosedSpellingSearchTests {
         let hits = try await Self.results(Self.brokenPage, .text("Brightwater", options: SearchOptions()))
         try #require(hits.count == 2)
         let regions = hits.map { RedactionRegion(id: UUID(), normalizedRect: $0.normalizedRect, source: .manual) }
-        let url = try await TestPipeline.processAndExport(
-            Self.brokenPage, mode: .searchableRedaction, regions: [0: regions], fillColor: .black, dpi: 150)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let output = try #require(PDFDocument(url: url))
+        let output = try #require(PDFDocument(
+            data: WrappedPhraseRectTests.courierLinesLess(Self.brokenLines, applied: regions.map(\.normalizedRect))))
         let layer = output.page(at: 0)?.string ?? ""
         #expect(!layer.contains("Bright") && !layer.contains("water"), "the rebuilt layer: \(layer)")
         let outcome = try await Self.recheck(output: output, foundCount: hits.count, appliedCount: hits.count)
@@ -171,10 +176,8 @@ struct HyphenBreakClosedSpellingSearchTests {
         let applied = hits.filter { $0.occurrenceID == firstOccurrence }
         try #require(applied.count == 2)
         let regions = applied.map { RedactionRegion(id: UUID(), normalizedRect: $0.normalizedRect, source: .manual) }
-        let url = try await TestPipeline.processAndExport(
-            Self.twicePage, mode: .searchableRedaction, regions: [0: regions], fillColor: .black, dpi: 150)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let output = try #require(PDFDocument(url: url))
+        let output = try #require(PDFDocument(
+            data: WrappedPhraseRectTests.courierLinesLess(Self.twiceLines, applied: regions.map(\.normalizedRect))))
         let outcome = try await Self.recheck(output: output, foundCount: hits.count, appliedCount: applied.count)
         guard case .attention = outcome.status else { Issue.record("expected the re-check to ask, got \(outcome.status)"); return }
         #expect(outcome.reviewTermTexts == ["Brightwater"])

@@ -95,16 +95,13 @@ struct VerificationPageCountIntegrityTests {
 
     @Test("verify-only cancel race never yields .verified+.pass with a skipped layer")
     func verifyOnlyCancelRaceHoldsInvariant() async throws {
-        // ~200 iterations on a blank 1-page output in Searchable mode (so the
-        // digest-consuming Layers 7 & 9 report `.skipped` on the all-nil-digest
-        // resume path). Each iteration starts verify-only, cancels after a
-        // seeded 0–49 ms jitter, awaits the task, and asserts the invariant
-        // never holds: phase == .verified with overall `.pass` while any layer
-        // is `.skipped`. Post-fix the invariant holds at any timing, so the
-        // green side is timing-independent — a deterministic regression guard
-        // for the final cancellation checkpoint. (On this blank fixture Layer 2
-        // WARNs — no extractable image — so a *completed* run aggregates to
-        // WARN; the harness primarily guards the cancel→checkpoint path.)
+        // ~200 iterations on a blank 1-page output. Each iteration starts
+        // verify-only, cancels after a seeded 0–49 ms jitter, awaits the
+        // task, and asserts the invariant never holds: phase == .verified
+        // with overall `.pass` while any layer is `.skipped`. The invariant
+        // holds at any timing, so the green side is timing-independent — a
+        // deterministic regression guard for the final cancellation
+        // checkpoint.
         let iterations = 200
         var rng = SeededLCG(seed: 0xCA7_0373)
 
@@ -119,7 +116,6 @@ struct VerificationPageCountIntegrityTests {
             let documentState = coordinator.documentState
             let redactionState = coordinator.redactionState
             documentState.sourceDocument = makeMultiPagePDFDocument(pages: 1)
-            documentState.lastUsedPipelineMode = .searchableRedaction
             redactionState.outputURL = outputURL
             documentState.phase = .verified(report: .skipped)
 

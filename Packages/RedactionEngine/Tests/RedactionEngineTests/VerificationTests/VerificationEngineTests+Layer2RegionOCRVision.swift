@@ -239,12 +239,12 @@ extension VerificationEngineTests {
                 "no in-region or out-of-region text → PASS (no over-block); got \(result.status)")
     }
 
-    @Test("Layer 2: fallback-rasterized page in a Searchable-mode run — in-region text → FAIL")
+    @Test("Layer 2: two rasterized pages — in-region text on page 2 → FAIL naming page 2")
     func layer2ScopedOCR_mixedMode_fallbackPageFails() async throws {
         let size = CGSize(width: 600, height: 800)
         // Page 1: clean. Page 2: readable text inside its region — and page 2
-        // was fallback-rasterized (perPageModes), so its region is a
-        // destroyed-pixel box that holds no readable text by construction.
+        // is rasterized (perPageModes), so its region is a destroyed-pixel
+        // box that holds no readable text by construction.
         let clean = try renderTextPageImage([], size: size)
         let leaky = try renderTextPageImage(
             [("CONFIDENTIAL", CGPoint(x: 30, y: 400), 64)], size: size)
@@ -256,16 +256,14 @@ extension VerificationEngineTests {
         let result = await engine.runLayer(
             .ocrCheck, outputDocument: SendablePDFDocument(doc),
             sourcePageCount: 2, regions: [1: [region]], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
+            pipelineMode: .secureRasterization,
             filterDigests: [],
-            perPageModes: [.searchableRedaction, .secureRasterization])
-        // Before the per-page fold, the document-level Searchable mode demoted
-        // this to the glyph-layer WARN — a real leak reported at the wrong tier
-        // (Layer 2 is the only layer that inspects a fallback page's pixels).
+            perPageModes: [.secureRasterization, .secureRasterization])
+        // Layer 2 is the only layer that inspects a rasterized page's pixels.
         #expect(result.status.isFail,
-                "in-region text on a fallback-rasterized page must FAIL; got \(result.status)")
+                "in-region text on a rasterized page must FAIL; got \(result.status)")
         if case .fail(let msg) = result.status {
-            #expect(msg.contains("2"), "FAIL must name the fallback page; got \(msg)")
+            #expect(msg.contains("2"), "FAIL must name the page with the text; got \(msg)")
         }
     }
 

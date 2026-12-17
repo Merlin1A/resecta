@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import CoreGraphics
+import CoreText
 import PDFKit
 @testable import RedactionEngine
 
@@ -204,10 +205,55 @@ struct HiddenGlyphStripTests {
                 "the fixture no longer leaves an address glyph past the painted box; the test above proves nothing")
     }
 
-    @Test("on a re-imported export the address hit carries its hidden glyphs' box and is painted clear of the next line")
+    /// A holder's block and the line after it, printed (12 pt Helvetica,
+    /// 18 pt pitch) on a page picture, the address assembled from the three
+    /// block lines (as `SearchAddressAssemblyTests` builds its block).
+    static let holderBlock: [(text: String, x: CGFloat, y: CGFloat)] = [
+        ("Delia R. Hartwell", 72, 700), ("4127 N Wrenfield Pl", 72, 682),
+        ("Boise, ID 83702", 72, 664), ("Account Summary", 72, 646),
+    ]
+
+    /// How far the hidden layer sits from the print: along the line, and down
+    /// across it (under half the pitch, so each hidden line stays nearer its
+    /// own print). Down 8 pt, the address's last line's hidden glyph box
+    /// reaches about a point into the next line's print by the font's
+    /// metrics: a paint left on the hidden glyphs' box would reach it.
+    static let layerDrift = (along: CGFloat(14), down: CGFloat(8))
+
+    /// One page: `lines` printed black on white at 300 dpi as one page-sized
+    /// 8-bit gray picture, under the same lines in render mode 3 moved by
+    /// `layerDrift` (a scanner's text layer that sits low and to one side).
+    static func driftedLayerScan(_ lines: [(text: String, x: CGFloat, y: CGFloat)]) -> Data {
+        typealias S = PiecewiseScan
+        let scale: CGFloat = 300 / 72
+        var gray = S.Gray(width: Int(S.page.width * scale), height: Int(S.page.height * scale))
+        let w = gray.width, h = gray.height
+        let font = CTFontCreateWithName("Helvetica" as CFString, 12, nil)
+        gray.pixels.withUnsafeMutableBytes { buffer in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            else { return }
+            ctx.scaleBy(x: scale, y: scale)
+            for line in lines {
+                let attributes: [NSAttributedString.Key: Any] = [
+                    NSAttributedString.Key(kCTFontAttributeName as String): font,
+                    NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
+                ]
+                ctx.textPosition = CGPoint(x: line.x, y: line.y)
+                CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: line.text, attributes: attributes)), ctx)
+            }
+        }
+        let picture = S.draw(gray, dpi: 300, .one)
+        let layer = lines.map {
+            S.line($0.text, x: $0.x + layerDrift.along, y: $0.y - layerDrift.down, mode: 3, size: 12)
+        }.joined()
+        return S.document([S.Page(picture.ops + layer, resources: "/XObject << \(picture.names)>>",
+                                  objects: picture.objects)])
+    }
+
+    @Test("on a scan whose hidden layer sits low and to one side, the address hit carries its hidden glyphs' box and is painted clear of the next line")
     func addressHitOnReimportedExport() async throws {
-        let (export, _) = try await PageImageInkFitTests.reimportedExport()
-        let page = try #require(export.page(at: 0))
+        let (export, page, _) = try #require(PiecewiseScan.pdfPage(Self.driftedLayerScan(Self.holderBlock)))
         var options = SearchOptions()
         options.includeOCR = false
         var hits: [SearchResult] = []
@@ -216,7 +262,7 @@ struct HiddenGlyphStripTests {
                                                       progress: { _, _ in }) where result.pageIndex == 0 {
             hits.append(result)
         }
-        // The holder's address line the scan reports on the re-imported page.
+        // The holder's address line the scan reports on the page.
         let hit = try #require(hits.first { $0.matchedText.contains("83702") }, "the address on page 1: \(hits.map(\.matchedText))")
         let strip = try #require(hit.textLayerRect, "the address carries its hidden glyphs' box")
         // Every hidden glyph of the address lies inside it.
@@ -232,30 +278,28 @@ struct HiddenGlyphStripTests {
         // The paint is the address's ink: it reaches no glyph of the line after it.
         let next = try #require(await PageImageInkFitTests.hits(export, "Account Summary", includeOCR: false)
             .first { $0.pageIndex == 0 })
+        // The drift does what the fixture says: the hidden glyphs' box reaches
+        // the next line by at least half a point, so a paint left on it would.
+        let pageHeight = page.bounds(for: .cropBox).height
+        let reach = strip.intersection(next.normalizedRect)
+        try #require(!reach.isNull && reach.height * pageHeight >= 0.5,
+                     "the hidden glyphs' box \(strip) does not reach the next line \(next.normalizedRect); the check below proves nothing")
         let overlap = hit.normalizedRect.intersection(next.normalizedRect)
-        #expect(overlap.isNull || overlap.height * page.bounds(for: .cropBox).height < 0.5,
+        #expect(overlap.isNull || overlap.height * pageHeight < 0.5,
                 "the address paint \(hit.normalizedRect) reaches the next line \(next.normalizedRect)")
     }
 
     @Test("a search over a stalled page read marks its results degraded with the drift envelope, and keeps none of it")
     func stalledFitMarksResultsDegraded() async throws {
-        // An export of this test's own (two words redacted, and the corner
-        // mark on its page 1), so its page content key is no other test's.
-        let data = try TestFixtures.sampleStatementPDF()
-        let source = try #require(PDFDocument(data: data))
-        var regions: [Int: [RedactionRegion]] = [0: [RedactionRegion(id: UUID(), normalizedRect: HybridDedupTests.mark, source: .manual)]]
-        for hit in await PageImageInkFitTests.hits(source, "Sample", includeOCR: false)
-            + (await PageImageInkFitTests.hits(source, "Summary", includeOCR: false)) {
-            regions[hit.pageIndex, default: []].append(
-                RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
-        }
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let export = try #require(PDFDocument(data: try Data(contentsOf: url)))
-        let page = try #require(export.page(at: 0))
-        let key = InkTokenCache.key(page: page, cgPage: try #require(page.pageRef), visual: page.bounds(for: .cropBox).size)
-        try #require(!(try HybridDedupTests.pageKeys(try await PageImageInkFitTests.reimportedExport().export)).contains(key),
-                     "the stalled page shares its key with the shared re-imported export")
+        // A page of this test's own (the holder's block and one line more),
+        // so its page content key is no other test's.
+        let (export, page, cgPage) = try #require(PiecewiseScan.pdfPage(Self.driftedLayerScan(
+            Self.holderBlock + [("Closing balance 4,210.55", 72, 610)])))
+        let key = InkTokenCache.key(page: page, cgPage: cgPage, visual: page.bounds(for: .cropBox).size)
+        // The address test's page, opened in this page's fit session.
+        let blockScan = try #require(PDFDocument(data: Self.driftedLayerScan(Self.holderBlock)))
+        try #require(!(try HybridDedupTests.pageKeys(blockScan)).contains(key),
+                     "the stalled page shares its key with the address test's page")
         DocumentSearcher.inkFitInjectedStalls.set((3.0, 0.5), for: key)
         let stalled = await PageImageInkFitTests.hits(export, "Hartwell", includeOCR: false).filter { $0.pageIndex == 0 }
         DocumentSearcher.inkFitInjectedStalls.set(nil, for: key)

@@ -22,13 +22,14 @@ struct ManualCaptureShortSurnameTests {
     /// One page, Helvetica 24: the region's line, then the recurrence.
     private static let lines = ["Ann Lee", "Prepared by Lee for IBM"]
 
-    private static func textPDF() -> PDFDocument {
+    /// The page, with only the lines `kept` (by index) drawn; every line when nil.
+    private static func textPDF(keeping kept: Set<Int>? = nil) -> PDFDocument {
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792))
         let data = renderer.pdfData { ctx in
             ctx.beginPage()
             let attrs: [NSAttributedString.Key: Any] = [.font: UIFont(name: "Helvetica", size: 24)!,
                                                         .foregroundColor: UIColor.black]
-            for (i, line) in lines.enumerated() {
+            for (i, line) in lines.enumerated() where kept?.contains(i) ?? true {
                 (line as NSString).draw(at: CGPoint(x: 72, y: 80 + 60 * i), withAttributes: attrs)
             }
         }
@@ -87,6 +88,35 @@ struct ManualCaptureShortSurnameTests {
                 sourcePageCount: 1, regions: [0: [region]], sensitiveTerms: terms,
                 pipelineMode: .searchableRedaction,
                 filterDigests: outcome.filterDigests, perPageModes: outcome.perPageModes)
+        }
+        let withException = await layer3(capture.terms)
+        #expect(withException.status == .attention(""),
+                "Lee is still readable outside the region: \(withException.status)")
+        let lineOnly = await layer3(capture.terms.filter { $0.text == "Ann Lee" })
+        #expect(lineOnly.status == .pass, "the line term alone reads nothing: \(lineOnly.status)")
+    }
+
+    /// The same Layer 3 read on a file made by hand: the page as the
+    /// redaction leaves it, the region's line gone and the recurrence's line
+    /// where it was printed, a file that still holds text. No export runs.
+    @Test("Lee recurring outside the region raises ATTENTION on the text the redaction leaves; without the standalone term it does not")
+    func recurrenceRaisesAttentionOnTheRedactedText() async throws {
+        let doc = Self.textPDF()
+        let seed = try Self.firstLineSeed(doc)
+        let region = try #require(Mirror.region(from: seed, polygon: false))
+        let capture = Mirror.manualRegionTerms(
+            seeds: [seed], doc: doc, polygon: false, textLayerStatus: [0: .rich])
+        let output = Self.textPDF(keeping: [1])
+        #expect(output.page(at: 0)?.string?.contains("Ann Lee") == false, "the region's text is gone")
+
+        let engine = VerificationEngine()
+        func layer3(_ terms: [SensitiveTerm]) async -> LayerResult {
+            await engine.runLayer(
+                .binaryStringSearch,
+                outputDocument: SendablePDFDocument(output),
+                sourcePageCount: 1, regions: [0: [region]], sensitiveTerms: terms,
+                pipelineMode: .secureRasterization,
+                filterDigests: [nil], perPageModes: [.secureRasterization])
         }
         let withException = await layer3(capture.terms)
         #expect(withException.status == .attention(""),

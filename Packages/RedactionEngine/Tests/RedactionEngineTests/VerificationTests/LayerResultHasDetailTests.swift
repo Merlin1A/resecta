@@ -97,7 +97,7 @@ struct LayerResultHasDetailTests {
         let (doc, url) = try TestFixtures.writeTempPDF(
             TestFixtures.withSensitiveTermInTextStream(term: "Acme"), prefix: "hd_attention_")
         defer { try? FileManager.default.removeItem(at: url) }
-        let r = await run(2, doc, mode: .searchableRedaction, terms: ["acme"])
+        let r = await run(2, doc, mode: .secureRasterization, terms: ["acme"])
         #expect(r.status.isAttention, "got \(r.status)")
         #expect(r.detailDescription == "", "got: \(r.detailDescription)")
         #expect(r.hasDetail == false)
@@ -105,11 +105,11 @@ struct LayerResultHasDetailTests {
 
     @Test("FAIL: the short line names the issue; no restating detail")
     func failDetailIsEmpty() async throws {
-        // A text layer on a page declared image-only.
+        // A text layer on a rasterized page: Layer 1 fails the selectable text.
         let (doc, url) = try TestFixtures.writeTempPDF(
             TestFixtures.textLayerPDF(text: "Hello World"), prefix: "hd_fail_")
         defer { try? FileManager.default.removeItem(at: url) }
-        let r = await run(5, doc, mode: .searchableRedaction, modes: [.secureRasterization])
+        let r = await run(0, doc, mode: .secureRasterization)
         #expect(r.status.isFail, "got \(r.status)")
         #expect(r.detailDescription == "", "got: \(r.detailDescription)")
         #expect(r.hasDetail == false)
@@ -135,11 +135,13 @@ struct LayerResultHasDetailTests {
     func skippedKeepsItsGenericDetailSentence() async throws {
         let (doc, url) = try blankPDF(pageCount: 2)
         defer { try? FileManager.default.removeItem(at: url) }
-        // Layer 7 with nil digests on every eligible page → skipped.
-        let r = await run(6, doc, mode: .searchableRedaction, digests: [nil, nil])
+        // Box Fill with no record of the run → skipped.
+        let boxFill = try #require(VerificationEngine().layers(for: .secureRasterization).firstIndex(of: .boxFill))
+        let r = await run(boxFill, doc, mode: .secureRasterization)
+        #expect(r.layer == .boxFill)
         #expect(r.status == .skipped, "got \(r.status)")
         #expect(r.shortDescription == "Skipped.")
-        #expect(r.detailDescription == "Character Count was not applicable for this pipeline mode.",
+        #expect(r.detailDescription == "Box Fill was not applicable for this pipeline mode.",
                 "got: \(r.detailDescription)")
         #expect(r.hasDetail == true)
     }
@@ -194,7 +196,7 @@ struct LayerResultHasDetailTests {
         let (doc, url) = try TestFixtures.writeTempPDF(
             TestFixtures.withSensitiveTermInTextStream(term: "Acme"), prefix: "hd_l3_manual_attention_")
         defer { try? FileManager.default.removeItem(at: url) }
-        let attention = await run(2, doc, mode: .searchableRedaction, terms: ["acme"], manualRegionsWithoutText: 2)
+        let attention = await run(2, doc, mode: .secureRasterization, terms: ["acme"], manualRegionsWithoutText: 2)
         #expect(attention.status.isAttention, "got \(attention.status)")
         #expect(attention.detailDescription == "", "got: \(attention.detailDescription)")
         let (blank, blankURL) = try TestFixtures.writeTempPDF(TestFixtures.blankPage(), prefix: "hd_l3_manual_zero_")

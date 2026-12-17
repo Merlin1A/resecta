@@ -37,7 +37,7 @@ extension PageImageInkFitTests {
                 RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
         }
         Self.markEveryPage(&regions, of: source, at: CGRect(x: 0.021, y: 0.011, width: 0.013, height: 0.008))
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let export = try #require(PDFDocument(data: try Data(contentsOf: url)))
         try await Self.requireOwnKeys(export)
@@ -81,7 +81,7 @@ extension PageImageInkFitTests {
                 RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
         }
         Self.markEveryPage(&regions, of: source, at: CGRect(x: 0.022, y: 0.014, width: 0.012, height: 0.007))
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let export = try #require(PDFDocument(data: try Data(contentsOf: url)))
         try await Self.requireOwnKeys(export)
@@ -119,7 +119,7 @@ extension PageImageInkFitTests {
         let data = try TestFixtures.sampleStatementPDF()
         // An export of this test's own (a mark in a blank corner of page 1).
         let mark = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.012, y: 0.013, width: 0.021, height: 0.007), source: .manual)
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [0: [mark]], dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: [0: [mark]], dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let shared = SendablePDFDocument(try #require(PDFDocument(data: try Data(contentsOf: url))))
         let page = try #require(shared.document.page(at: 0)), cgPage = try #require(page.pageRef)
@@ -150,7 +150,7 @@ extension PageImageInkFitTests {
                 RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
         }
         Self.markEveryPage(&regions, of: source, at: CGRect(x: 0.018, y: 0.015, width: 0.016, height: 0.006))
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let shared = SendablePDFDocument(try #require(PDFDocument(data: try Data(contentsOf: url))))
         try await Self.requireOwnKeys(shared.document)
@@ -182,7 +182,7 @@ extension PageImageInkFitTests {
             regions[hit.pageIndex, default: []].append(RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
         }
         regions[0, default: []].append(RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.014, y: 0.011, width: 0.018, height: 0.009), source: .manual))
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let export = try #require(PDFDocument(data: try Data(contentsOf: url)))
         let page = try #require(export.page(at: 0)), sourcePage = try #require(source.page(at: 0))
@@ -211,7 +211,7 @@ extension PageImageInkFitTests {
         // An export of this test's own (a mark in a blank corner of page 1).
         let data = try TestFixtures.sampleStatementPDF()
         let mark = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.016, y: 0.012, width: 0.017, height: 0.008), source: .manual)
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [0: [mark]], dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: [0: [mark]], dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let shared = SendablePDFDocument(try #require(PDFDocument(data: try Data(contentsOf: url))))
         let page = try #require(shared.document.page(at: 0)), cgPage = try #require(page.pageRef)
@@ -281,7 +281,7 @@ struct PageImageInkFitStallTests {
             regions[index] = [RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.011, y: 0.012, width: 0.017, height: 0.009),
                                               source: .manual)]
         }
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let exported = try Data(contentsOf: url)
         @Sendable func fit(_ shared: SendablePDFDocument, _ index: Int, _ word: String) async -> Fit? {
