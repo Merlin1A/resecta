@@ -1,9 +1,10 @@
 # Engineering Notes
 
-I'm Jesse Brookins. I built Resecta solo — the app, the redaction engine, the
-data pipeline that builds its detection assets, and the test infrastructure —
-and this file is for the reviewer who doesn't want to take the README's claims
-on faith. Each section pairs a claim the project makes with the mechanical
+I'm Jesse Brookins, Resecta's only maintainer. I am responsible for all of it:
+the app, the redaction engine, the data pipeline that builds its detection
+assets, and the test infrastructure. This file is for the reviewer who doesn't
+want to take the README's claims on faith. Each section pairs a claim the
+project makes with the mechanical
 check that keeps it true, and names the limits of that check in the same
 breath, because a check whose boundaries you don't know is worse than no check
 at all.
@@ -334,7 +335,7 @@ concurrent entry points. The working rules, checkable by grep:
   rendering goes through a synchronous C call with no cancellation points, so
   a timeout task races it and *reports* an over-long render rather than
   bounding it: the draw cannot be interrupted, the error surfaces once the
-  render completes, and the app's Cancel is likewise ineffective for the
+  render completes, and the app's Stop Processing is likewise ineffective for the
   duration of one page's draw (`KNOWN_ISSUES.md` KI-9). The one place
   cancellation cannot reach is documented rather than assumed away.
 - Cancel and restart paths have their own regression suites: re-running the

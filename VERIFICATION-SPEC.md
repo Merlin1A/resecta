@@ -2,7 +2,7 @@
 
 What Resecta's checks read in an exported file, what each result means, and what a pass does not mean. Nothing in it is a promise of an outcome: no check can confirm that a redaction is complete.
 
-It describes **Resecta 1.4.0**, which is not yet released. The version in the App Store today is 1.3.1, and this document does not describe it: among other differences, 1.3.1 has no Box Fill check. The names, the statements S1 to S5 and the four questions are those of [`THREAT-MODEL.md`](./THREAT-MODEL.md), "the threat model" below; a row cited by number is in its part 11.
+It describes **Resecta 1.4.0**, and not 1.3.1: among other differences, 1.3.1 has no Box Fill check. The names, the statements S1 to S5 and the four questions are those of [`THREAT-MODEL.md`](./THREAT-MODEL.md), "the threat model" below; a row cited by number is in its part 11.
 
 ## 0. What a pass means
 

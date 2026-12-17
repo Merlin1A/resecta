@@ -21,7 +21,7 @@ Resecta removes what the boxes cover. What no box covers stays in the redacted P
 
 **License:** [Apache License 2.0](./LICENSE)
 
-**Version.** This page describes **Resecta 1.4.0**, which is not yet released. The version in the App Store today is 1.3.1: for that version read [its own README](https://github.com/Merlin1A/resecta/blob/v1.3.1/README.md), and for what has changed since, the [CHANGELOG](./CHANGELOG.md).
+**Version.** This page describes **Resecta 1.4.0**. For 1.3.1, read [its own README](https://github.com/Merlin1A/resecta/blob/v1.3.1/README.md), and for what has changed since, the [CHANGELOG](./CHANGELOG.md).
 
 **For reviewers.** What a redacted file can still give away, and what Resecta does about each way, is [`THREAT-MODEL.md`](./THREAT-MODEL.md); what each check reads, and what a pass does not mean, is [`VERIFICATION-SPEC.md`](./VERIFICATION-SPEC.md); the design reasoning and the check behind each claim are in [`ENGINEERING.md`](./ENGINEERING.md) (start at its "Where to start reading"); the test tree is described under Testing below.
 
