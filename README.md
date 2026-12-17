@@ -157,7 +157,7 @@ Tests and gates: [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Testing
 
-The test tree is larger than the source tree: roughly 101,000 lines of Swift source to roughly 195,000 lines of test code, about 1.9×. Counted from the current tree:
+The test tree is larger than the source tree: roughly 101,000 lines of Swift source to roughly 195,000 lines of test code, about 2.0×. Counted from the current tree:
 
 - **Engine package** (`Packages/RedactionEngine/Tests`) — 3,097 Swift Testing `@Test` functions across 440 suites: the pipeline and rasterization, the verification layers, the security suites (fake redaction, pixel destruction, rotated-page coordinates, adversarial verification), search, detection, and the corpus measurement harnesses.
 - **App target** (`Tests/ResectaAppTests`) — 3,261 `@Test` functions across 471 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
