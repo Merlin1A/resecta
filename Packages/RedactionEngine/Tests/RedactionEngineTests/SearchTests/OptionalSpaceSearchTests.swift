@@ -8,8 +8,9 @@ import PDFKit
 // no space on every iOS; "Halvorsen Marine Supply, Inc." as typed is found
 // on it, boxed on the phrase's own Characters. The live preview counts it
 // once; the recognised route matches a pair a reading ran together; a pattern
-// is never read this way. After a Searchable export the Search Re-check
-// reads it too: nothing remains when both occurrences were applied, and a
+// is never read this way. On the text a redaction leaves (a page made here,
+// `WrappedPhraseRectTests.courierLinesLess`) the Search Re-check reads it
+// too: nothing remains when both occurrences were applied, and a
 // run-together occurrence left unapplied is reported as remaining.
 //
 // Privacy rule (audit-lint M-1): locate/match/cover vocabulary.
@@ -21,6 +22,9 @@ struct OptionalSpaceSearchTests {
     static let runPage = WrappedPhraseRectTests.courierPage("BT /F1 12 Tf 72 700 Td (betweenHalvorsenMarineSupply,Inc.) Tj ET")
     static let twoLinePage = WrappedPhraseRectTests.courierPage(
         "BT /F1 12 Tf 72 700 Td (betweenHalvorsenMarine) Tj ET\nBT /F1 12 Tf 72 686 Td (Supply,Inc.) Tj ET")
+    /// The lines of `bothPage`.
+    static let bothLines: [(text: String, x: CGFloat, y: CGFloat)] = [
+        ("Payments to Halvorsen Marine Supply, Inc. today.", 72, 700), ("andbetweenHalvorsenMarineSupply,Inc.and", 72, 672)]
     /// One spaced occurrence on line 700, one run together on line 672.
     static let bothPage = WrappedPhraseRectTests.courierPage("""
         BT /F1 12 Tf 72 700 Td (Payments to Halvorsen Marine Supply, Inc. today.) Tj ET
@@ -112,10 +116,8 @@ struct OptionalSpaceSearchTests {
 
     static func export(_ applied: [SearchResult]) async throws -> PDFDocument {
         let regions = applied.map { RedactionRegion(id: UUID(), normalizedRect: $0.normalizedRect, source: .manual) }
-        let url = try await TestPipeline.processAndExport(
-            Self.bothPage, mode: .searchableRedaction, regions: [0: regions], fillColor: .black, dpi: 150)
-        defer { try? FileManager.default.removeItem(at: url) }
-        return try #require(PDFDocument(url: url))
+        return try #require(PDFDocument(
+            data: WrappedPhraseRectTests.courierLinesLess(Self.bothLines, applied: regions.map(\.normalizedRect))))
     }
 
     @Test("A Searchable export: both applied, the re-check lists nothing; only the spaced one applied, it asks")
