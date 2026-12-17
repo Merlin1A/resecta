@@ -56,6 +56,26 @@ extension ExportControls {
         #expect((outcome?.applied ?? 0) > 0, "the apply placed no box")
     }
 
+    /// Search for `term`, then apply the results `ticked` names.
+    static func searchAndApply(_ term: String, on coord: PipelineCoordinator,
+                               where ticked: (SearchResult) -> Bool) async throws {
+        let session = SearchState()
+        session.searchModeType = .text
+        session.queryText = term
+        try await run(session, on: coord)
+        try await apply(session, on: coord, where: ticked)
+    }
+
+    /// Scan for `categories`, then apply the results `ticked` names.
+    static func scanAndApply(_ categories: Set<PIICategory>, on coord: PipelineCoordinator,
+                             where ticked: (SearchResult) -> Bool) async throws {
+        let session = SearchState()
+        session.searchModeType = .piiScan
+        session.enabledPIICategories = categories
+        try await run(session, on: coord)
+        try await apply(session, on: coord, where: ticked)
+    }
+
     /// Closes the sheet, redacts, and reads the result rows.
     static func rowsAfterRedacting(_ coord: PipelineCoordinator) async throws -> VerificationReport {
         coord.redactionState.activeSearch = nil

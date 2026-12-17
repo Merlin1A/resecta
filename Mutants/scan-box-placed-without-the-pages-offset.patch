@@ -1,0 +1,19 @@
+Property: A box placed from a scan's hidden text lands on its word where the page is cut from a larger sheet. Planted: the cut's corner is left out.
+Area: boxes placed on a scan, from the list to the file
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlacedBoxesOnScansTests
+Must go red: ResectaAppTests/PlacedBoxesOnScansTests boxesOnAScan (the two offset pages with hidden text)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift
+@@ -306,8 +306,7 @@
+         // TextLayerExtractor's `.offsetBy(dx:-cropBox.origin.x, dy:-cropBox.origin.y)`
+         // so both region producers agree on offset-CropBox pages. SECURITY: omitting
+         // this displaces the redaction fill by (origin / dimension).
+-        let bounds = absoluteBounds.offsetBy(
+-            dx: -pageBounds.origin.x, dy: -pageBounds.origin.y)
++        let bounds = absoluteBounds
+ 
+         // Transform selection bounds from un-rotated PDF space to post-rotation
+         // visual space. PDF /Rotate is CW display rotation (ISO 32000 §8.3.2).
