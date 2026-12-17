@@ -176,8 +176,7 @@ redacted content.
 Before 1.0 I also ran repeated adversarial review passes over the
 verification engine itself, hunting for paths where a real leak
 could report as PASS. Every confirmed defect from those passes was fixed and
-re-verified, and the defect classes they surfaced are pinned by the
-adversarial suites above. The engine's job is to tell the truth about my own
+re-verified. The engine's job is to tell the truth about my own
 output; it got the most hostile review in the codebase.
 
 ## 4. Placement correctness has its own matrix

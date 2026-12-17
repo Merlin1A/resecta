@@ -234,8 +234,6 @@ public struct VerificationOrchestrator: Sendable {
                     filterDigests: filterDigests,
                     perPageModes: perPageModes,
                     manualRegionsWithoutText: manualRegionsWithoutText,
-                    // The Search Re-check reads the original's pages.
-                    sourceDocument: sourceDocument,
                     // Box Fill reads the record's boxes.
                     record: record
                 )
