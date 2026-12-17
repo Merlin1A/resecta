@@ -1,0 +1,18 @@
+Property: A document opened before the deferred release runs is left in the canvas; the release takes out only a closed document.
+Area: canvas (document close)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild build-for-testing -scheme ResectaApp -destination id=<simulator>, then DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test-without-building -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasCloseReleaseTests
+Must go red: ResectaAppTests/CanvasCloseReleaseTests aDocumentOpenedAtOnceStays() (on an iOS 26 simulator)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator+DeletesAndNotices.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator+DeletesAndNotices.swift
+index bf72eb694..75c9783a9 100644
+--- a/Sources/ResectaApp/Overlay/PDFViewCoordinator+DeletesAndNotices.swift
++++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator+DeletesAndNotices.swift
+@@ -64,7 +64,6 @@ extension PDFViewCoordinator {
+     func releaseAfterUpdate(from pdfView: PDFView) {
+         activeOverlays.removeAll()
+         Task { @MainActor in
+-            guard documentState?.sourceDocument == nil else { return }
+             assign(nil, to: pdfView)
+         }
+     }

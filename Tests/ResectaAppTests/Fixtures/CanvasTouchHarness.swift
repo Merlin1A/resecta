@@ -17,7 +17,7 @@ import CoreGraphics
 
 /// Test-only coordinator that records the overlay's commit calls so the
 /// drag-end paths can be asserted without mounting a real PDFView.
-/// `testOverlays` mirrors the base class's private `activeOverlays`
+/// `testOverlays` mirrors the base class's `activeOverlays`
 /// dictionary so the tool-switch discard path can be exercised without
 /// the PDFKit delegate callback that normally populates it.
 final class RecordingCoordinator: PDFViewCoordinator {

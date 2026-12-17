@@ -282,9 +282,48 @@ struct AddressSpatialAssembler: Sendable {
         return city.isEmpty ? nil : city
     }
 
-    private static func findState(in text: String) -> String? {
+    /// The state names in a fixed order, longest first and then A to Z, so
+    /// that "west virginia" is tried before "virginia" and "arkansas" before
+    /// "kansas" on every launch (a Dictionary's order is seeded per launch).
+    private static let stateNamesLongestFirst: [(name: String, code: String)] =
+        stateNameToCode.map { (name: $0.key, code: $0.value) }.sorted {
+            $0.name.count != $1.name.count ? $0.name.count > $1.name.count : $0.name < $1.name
+        }
+
+    /// A two-letter capital word as the last word of the text before a ZIP.
+    private static let codeBesideZIPPattern = try! NSRegularExpression(pattern: #"\b([A-Z]{2})$"#)
+
+    /// Each state name as the last words of the (case-folded) text before a
+    /// ZIP, with a word boundary before it; in `stateNamesLongestFirst` order.
+    private static let nameBesideZIPPatterns: [(pattern: NSRegularExpression, code: String)] =
+        stateNamesLongestFirst.map {
+            (try! NSRegularExpression(pattern: #"\b"# + NSRegularExpression.escapedPattern(for: $0.name) + "$"), $0.code)
+        }
+
+    /// The line's state. On a line that holds a ZIP, the state is the word or
+    /// name just before the ZIP's first digit, when that is one: a city such
+    /// as "Kansas City" or "La Mesa" or a street word such as "Ct" or "NE"
+    /// earlier on the line does not decide it. Otherwise, as before, the
+    /// first state name the line contains (in a fixed order), then the first
+    /// two-letter capital word that is a state's code.
+    static func findState(in text: String) -> String? {
+        let line = text as NSString
+        if let zip = zipPattern.firstMatch(in: text, range: NSRange(location: 0, length: line.length)) {
+            let left = line.substring(to: zip.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
+            let leftLength = (left as NSString).length
+            if let match = codeBesideZIPPattern.firstMatch(in: left, range: NSRange(location: 0, length: leftLength)) {
+                let code = (left as NSString).substring(with: match.range(at: 1))
+                if validStateCodes.contains(code) { return code }
+            }
+            let lowerLeft = left.lowercased()
+            let lowerRange = NSRange(location: 0, length: (lowerLeft as NSString).length)
+            for (pattern, code) in nameBesideZIPPatterns
+            where pattern.firstMatch(in: lowerLeft, range: lowerRange) != nil {
+                return code
+            }
+        }
         let lower = text.lowercased()
-        for (name, code) in stateNameToCode where lower.contains(name) {
+        for (name, code) in stateNamesLongestFirst where lower.contains(name) {
             return code
         }
         // Two-letter state codes must be uppercase and word-bounded —
