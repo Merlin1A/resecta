@@ -188,9 +188,9 @@ extension VerificationEngineTests {
         let result = await engine.runLayer(
             .binaryStringSearch, outputDocument: SendablePDFDocument(doc),
             sourcePageCount: 3, regions: [:], sensitiveTerms: ["acme"].map { SensitiveTerm(text: $0) },
-            pipelineMode: .searchableRedaction,
+            pipelineMode: .secureRasterization,
             filterDigests: [nil, nil, nil],
-            perPageModes: Array(repeating: .searchableRedaction, count: 3))
+            perPageModes: Array(repeating: .secureRasterization, count: 3))
         #expect(result.status.isAttention,
                 "decoded-page leak must flag (residual tier); got \(result.status)")
         #expect(result.pageReferences == [0, 2],

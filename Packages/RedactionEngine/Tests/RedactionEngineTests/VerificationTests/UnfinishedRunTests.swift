@@ -90,8 +90,8 @@ struct UnfinishedRunTests {
         let n = doc.document.pageCount
         return await VerificationEngine().runLayer(
             layer, outputDocument: doc, sourcePageCount: n, regions: [:], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction, filterDigests: Array(repeating: nil, count: n),
-            perPageModes: Array(repeating: .searchableRedaction, count: n),
+            pipelineMode: .secureRasterization, filterDigests: Array(repeating: nil, count: n),
+            perPageModes: Array(repeating: .secureRasterization, count: n),
             appliedSearches: requests, manualRegionsWithoutText: 0,
             batch: PostSequentialBatch(observations: observations, seconds: 0),
             sourceDocument: doc)

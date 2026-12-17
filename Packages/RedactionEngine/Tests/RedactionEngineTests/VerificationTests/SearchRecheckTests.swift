@@ -37,8 +37,8 @@ struct SearchRecheckTests {
         }
         return await VerificationEngine().runLayer(
             .searchRecheck, outputDocument: try output(out), sourcePageCount: 1, regions: [0: boxes],
-            sensitiveTerms: [], pipelineMode: .searchableRedaction, filterDigests: [nil],
-            perPageModes: [.searchableRedaction], appliedSearches: terms.map { TestFixtures.textRequest($0) },
+            sensitiveTerms: [], pipelineMode: .secureRasterization, filterDigests: [nil],
+            perPageModes: [.secureRasterization], appliedSearches: terms.map { TestFixtures.textRequest($0) },
             sourceDocument: SendablePDFDocument(source))
     }
 

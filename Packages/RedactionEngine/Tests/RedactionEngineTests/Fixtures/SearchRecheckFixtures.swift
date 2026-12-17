@@ -23,7 +23,7 @@ extension TestFixtures {
     static func recheck(
         _ doc: SendablePDFDocument,
         requests: [SearchRecheckRequest],
-        mode: PipelineMode = .searchableRedaction
+        mode: PipelineMode = .secureRasterization
     ) async -> LayerResult {
         let n = doc.document.pageCount
         return await VerificationEngine().runLayer(
