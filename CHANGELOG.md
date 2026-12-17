@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-17
+
 Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization. Search matches a name that wraps between its words onto a second line, or breaks at its own hyphen, as one match, with a box on each line (on a scan, also where the print runs sideways, upside down or at a slant, if at least three of the page's lines run the same way). On photos and scans, a typed search now boxes the words it matched instead of the whole line. Share now also asks you to confirm first when the Detection Sweep lists possible items outside your boxes, or when form values were not carried over; slide to share. Copies of different documents get their own names, so saving several in one folder no longer replaces one with another. A redaction and its checks keep the screen awake while they run.
 
 ### Added
@@ -36,8 +38,6 @@ Resecta no longer offers Searchable Redaction; every export uses Secure Rasteriz
 - Documentation: the threat model names the import caps (500 pages, 5,000 points on a side, and an image that declares more than 100 million pixels refused before it is decoded); its network notes name the name-recognition model iOS fetches on its own and the iCloud download of a photo or a file stored only there; and it says that a change to your boxes deletes the earlier export inside the app.
 - Documentation: the threat model, the engineering notes and the README's claims map narrow the detection-data signature claim to what the key holder signed — the bytes the detector reads are the bytes the maintainer's signing run listed — and leave the installed app's integrity to the app-bundle code signature.
 - Documentation: the README says the app runs on iOS 26 or later.
-- Documentation: SECURITY.md's tag-verification example checks `v1.3.1`.
-- Documentation: the threat model's posture table names the 1.3.1 identity record (`RELEASES/1.3.1-identity.md`), `git tag -v v1.3.1` and `gh release verify v1.3.1`; v1.3.0 stays named as the first release published after immutable releases were turned on.
 - Documentation: the engineering notes describe the fake-redaction suite's control, which asserts that the text survives when nothing is marked.
 - Documentation: KNOWN_ISSUES describes the App Store release's results screen (KI-17, KI-19), the alignment guides as they are (KI-10), the Stop Processing control (KI-9), the third case in which Search reads a typed page's images (KI-13), and names Search before Scan (KI-22).
 - Documentation: the engineering notes name the two reference tables that stay live when the detection-data signature fails and the fill's growth over ink that crosses a box's edge; the device-harness README names the scripts' options and prerequisites as they are.
@@ -659,7 +659,8 @@ Initial public release.
 - **Pixel-destruction core shared by both modes.** Every page is rasterized, marked or not; vector text and images are converted into flat bitmap data, and the redaction process is designed to remove the original text layer from marked regions.
 - **Searchable Redaction text-layer design.** The reconstructed text layer uses a fresh monospace font with uniform spacing, designed to remove the glyph-positioning side channels identified in academic research on sandwich PDFs.
 
-[Unreleased]: https://github.com/Merlin1A/resecta/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/Merlin1A/resecta/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Merlin1A/resecta/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Merlin1A/resecta/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Merlin1A/resecta/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Merlin1A/resecta/compare/v1.1.0...v1.2.0
