@@ -23,22 +23,20 @@ package-level orientation lives in this README.
 The Swift source root is `Sources/RedactionEngine/`, organized into the
 top-level subdirectories below. The entries describe what each
 subsystem produces or consumes; the subsystems call each other directly
-and pass the shared `Models/` types between them. A second target,
-`Sources/PDFKitGuard/`, ships in the same product: one Objective-C
-function that puts `-[PDFDocument dataRepresentation]` behind an exception
+and pass the shared `Models/` types between them. Two more targets ship
+in the same product: `Sources/RedactionCore/`, Foundation-only value
+types and pure judging code (geometry, text, scoring, shared models and
+`PDFFinding`, which `Import`'s `AnnotationAnalyzer` reports through), which
+the engine re-exports so a client needs one import; and `Sources/PDFKitGuard/`, one Objective-C function
+that puts `-[PDFDocument dataRepresentation]` behind an exception
 boundary.
 
-- **Audit** — Reads the gazetteer manifest's version from bundled JSON.
 - **Detection** — The PII detectors the search path runs (regex and
   NLTagger matching, spatial address assembly, calibrated scoring and
   cross-category overlap resolution), and a document-type classifier
   that no app surface calls.
-- **Export** — Serializes search results and applied redactions into
-  CSV and JSON audit artifacts with consistent schema versioning; matched
-  text is reduced to its first and last two characters unless the caller
-  asks for the full text. The exporter returns bytes, and no app surface
-  calls it. The module also provides the hardened per-session directory
-  the app writes the redacted copy into (`TempExportDirectory`,
+- **Export** — Provides the hardened per-session directory the app
+  writes the redacted copy into (`TempExportDirectory`,
   `TempFileHardening`).
 - **Import** — Analyzes PDF annotations using PDFKit to classify the
   document profile (unredacted, or redacted with a mark count) and
@@ -49,8 +47,6 @@ boundary.
   boundaries. The `UserTerm` and `SavedRegex` value types live here; their
   persistence lives in the app target (`UserTermsStore` /
   `SavedRegexStore`), not in this package.
-- **PDFInternals** — Defines `PDFFinding`, the shared structural-finding
-  type `Import`'s `AnnotationAnalyzer` reports through.
 - **Pipeline** — Processes individual PDF pages through rasterization,
   character filtering, pixel destruction, and text-layer reconstruction,
   coordinating DPI budgeting and memory constraints across the
