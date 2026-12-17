@@ -4,7 +4,7 @@ import Foundation
 @testable import RedactionEngine
 
 // The results screen's line for where a check stopped at an issue before it
-// had read everything. The seventeen rows are the engine's own, as its table
+// had read everything. The sixteen rows are the engine's own, as its table
 // (`CheckStopTests`) pins them: status, pages and where the check stopped;
 // each row here reads its opened block's lead lines. The line follows
 // whatever lead the row has, and a check that read everything shows none.
@@ -66,9 +66,6 @@ nonisolated struct CheckStopLineTests {
             pages: nil, pageCount: 1, stopped: .stoppedAtThisFind, outcome: .needsReview, lead: [acl]),
         Row(id: "S-16", layer: .metadataCheck, status: .attention("File identifier was not derived from the file contents"),
             pages: nil, pageCount: 1, stopped: nil, outcome: .needsReview, lead: []),
-        Row(id: "S-17", layer: .operatorReExtraction, status: .attention("A redacted term was found in a content stream on page 3"),
-            pages: [2], pageCount: 5, stopped: nil, outcome: .needsReview,
-            lead: [review, "Scanning stopped at page 3. Later pages were not searched."]),
     ]
 
     static func layer(_ r: Row) -> LayerResult {
@@ -81,10 +78,10 @@ nonisolated struct CheckStopLineTests {
                            reviewTermTexts: r.status.isAttention ? [term] : nil, layer: r.layer, stopped: r.stopped)
     }
 
-    @Test("The table holds seventeen rows")
+    @Test("The table holds sixteen rows")
     func tableLength() {
-        #expect(Self.rows.count == 17)
-        #expect(Set(Self.rows.map(\.id)).count == 17)
+        #expect(Self.rows.count == 16)
+        #expect(Set(Self.rows.map(\.id)).count == 16)
     }
 
     @Test("Each row's opened block: its lead, then where the check stopped", arguments: Self.rows)

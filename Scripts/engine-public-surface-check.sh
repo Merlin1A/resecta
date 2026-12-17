@@ -50,7 +50,6 @@ FILE_CAPS = [
     ("Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift", 2826),
     ("Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine.swift", 2554),
     ("Packages/RedactionEngine/Sources/RedactionEngine/Detection/PIIDetector.swift", 2028),
-    ("Packages/RedactionEngine/Sources/RedactionEngine/Verification/SandwichVerification.swift", 1014),
     ("Packages/RedactionEngine/Sources/RedactionEngine/Detection/DetectionOrchestrator.swift", 997),
     ("Sources/ResectaApp/Views/DocumentEditorView.swift", 2952),
     ("Sources/ResectaApp/Overlay/RedactionOverlayView.swift", 2562),

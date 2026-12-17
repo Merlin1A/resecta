@@ -29,9 +29,9 @@ struct VerificationProblemModelTests {
         case failedWithPages, failedWithoutPages
     }
 
-    /// The five checks of the generated reports: the three that look for the
+    /// The four checks of the generated reports: the two that look for the
     /// person's words, the Search Re-check and the Detection Sweep.
-    static let identities: [VerificationLayer] = [.ocrCheck, .binaryStringSearch, .operatorReExtraction,
+    static let identities: [VerificationLayer] = [.ocrCheck, .binaryStringSearch,
                                                   .searchRecheck, .detectionSweep]
 
     static func states(for identity: VerificationLayer) -> [State] {
@@ -89,7 +89,7 @@ struct VerificationProblemModelTests {
     }
 
     /// Each one-check generated report whose check failed or needs review
-    /// (19), that check given a part it could not read on a page and on none.
+    /// (15), that check given a part it could not read on a page and on none.
     static func reportsWithUnreadParts() -> [VerificationReport] {
         let base = identities.map { layer($0, .passed) }
         var out: [VerificationReport] = []
@@ -242,7 +242,7 @@ struct VerificationProblemModelTests {
             }
         }
         print("[problems-model] generated cases \(cases), gate keys \(keys.count)")
-        #expect(cases == 5_060)
+        #expect(cases == 3_080)
         #expect(cases > 1_000)
         #expect(keys.count == 40)
     }
@@ -277,7 +277,7 @@ struct VerificationProblemModelTests {
             ran += 1
         }
         print("[problems-model] reports \(ran)")
-        #expect(ran == 1_265 + 16 + 38)
+        #expect(ran == 770 + 16 + 30)
     }
 
     // MARK: - The right kind for a failed re-check and a fragment
@@ -289,12 +289,12 @@ struct VerificationProblemModelTests {
         }
         let passing = Self.identities.map { Self.layer($0, .passed) }
         var withPages = passing
-        withPages[3] = Self.layer(.searchRecheck, .failedWithPages)
+        withPages[2] = Self.layer(.searchRecheck, .failedWithPages)
         let a = derive(withPages)
         #expect(a.map(\.kind) == [.partOfBoxedText])
         #expect(a.first?.mark == .failed)
         var noPages = passing
-        noPages[3] = Self.layer(.searchRecheck, .failedWithoutPages)
+        noPages[2] = Self.layer(.searchRecheck, .failedWithoutPages)
         #expect(derive(noPages).map(\.kind) == [.failedCheck])
         var fragment = passing
         fragment[1] = Self.layer(.binaryStringSearch, .needsReviewFragment)
@@ -328,7 +328,7 @@ struct VerificationProblemModelTests {
             (cancelled, [], 0, [], nil),
             (off, [], 2, [.formValuesNotCarried], 2),
             (off, [0], 0, [.coveredTextInOriginal], nil),
-            (allSkipped, [], 0, [.skippedChecks], 5),
+            (allSkipped, [], 0, [.skippedChecks], 4),
         ]
         var ran = 0
         for (report, covered, forms, kinds, count) in rows {
@@ -341,7 +341,7 @@ struct VerificationProblemModelTests {
         let pages = VerificationProblemModel.derive(report: off, coveredPages: [0], formValueCount: 0).first?.pages
         #expect(pages == [0])
         #expect(VerificationProblemModel.derive(report: allSkipped, coveredPages: [], formValueCount: 0)
-            .first?.checks.count == 5)
+            .first?.checks.count == 4)
         print("[problems-model] not-run rows \(ran)")
         #expect(ran == 5)
     }
@@ -365,7 +365,7 @@ struct VerificationProblemModelTests {
         let passing = Self.identities.map { Self.layer($0, .passed) }
         var failed = passing; failed[0] = Self.layer(.ocrCheck, .failedWithPages)
         var skippedOne = passing; skippedOne[0] = Self.layer(.ocrCheck, .skipped)
-        var items = passing; items[4] = Self.layer(.detectionSweep, .noteWithItems)
+        var items = passing; items[3] = Self.layer(.detectionSweep, .noteWithItems)
         let families: [(VerificationReport, [Int], Int, Bool)] = [  // report, covered, own flag, problems expected
             (Self.report(failed), [], 0, true),
             (VerificationReport.skipped(reason: .autoVerifyOff), [], 1, false),

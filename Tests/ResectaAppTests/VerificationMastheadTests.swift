@@ -92,7 +92,7 @@ struct VerificationMastheadTests {
     func warnArms() {
         let warning = Self.row(.warn("w"), .structureCheck)
         let cnv = Self.row(.warn("w"), .ocrCheck, cnv: true)
-        let skipped = Self.row(.skipped, .characterCount)
+        let skipped = Self.row(.skipped, .boxFill)
         func sentence(_ rows: [LayerResult]) -> String? {
             Results.mastheadSubtitle(report: Self.report(.warn("w"), rows))
         }

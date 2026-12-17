@@ -33,9 +33,9 @@ struct VerificationSymbolTests {
         }
     }
 
-    @Test("router covers exactly the ten layers with a glyph")
-    func routerCoversExactlyTen() {
-        #expect(VerificationSymbol.layerAssets.count == 10)
+    @Test("router covers exactly the five layers with a glyph")
+    func routerCoversExactlyFive() {
+        #expect(VerificationSymbol.layerAssets.count == 5)
         #expect(!VerificationSymbol.layerAssets.keys.contains(.searchRecheck))
     }
 
@@ -71,12 +71,12 @@ struct VerificationSymbolTests {
         #expect(PipelineMode.secureRasterization.symbolAssetName == "resecta.verify.mode.rasterized")
     }
 
-    @Test("all 12 custom symbol assets resolve from the app bundle")
+    @Test("all 7 custom symbol assets resolve from the app bundle")
     func symbolAssetsAreBundled() {
         var names = Array(VerificationSymbol.layerAssets.values)
         names.append(PipelineMode.searchableRedaction.symbolAssetName)
         names.append(PipelineMode.secureRasterization.symbolAssetName)
-        #expect(names.count == 12)
+        #expect(names.count == 7)
         for name in names {
             #expect(UIImage(named: name, in: appBundle, with: nil) != nil,
                     "missing symbol asset: \(name)")

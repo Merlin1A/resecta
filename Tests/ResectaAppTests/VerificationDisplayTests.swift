@@ -156,11 +156,11 @@ struct VerificationDisplayTests {
             pageReferences: [1, 2], durationSeconds: 0,
             reviewTermTexts: ["DELIA"], layer: .binaryStringSearch)
         let echo = LayerResult(
-            name: "Operator Re-Extraction", symbolName: "shield",
-            status: .attention("Text matching your redactions is readable in page 2 content (1 instance)"),
+            name: "OCR Check", symbolName: "shield",
+            status: .attention("Text matching your redactions is still readable on page 2 (1 instance)"),
             shortDescription: "", detailDescription: "",
             pageReferences: [1], durationSeconds: 0,
-            reviewTermTexts: ["DELIA"], layer: .operatorReExtraction)
+            reviewTermTexts: ["DELIA"], layer: .ocrCheck)
         let report = VerificationReport(
             layers: [residual, echo],
             overallStatus: .attention("x"), durationSeconds: 0)
@@ -653,7 +653,7 @@ struct SearchRecheckQueryLineDisplayTests {
 
     // MARK: - The schedule's summary line
 
-    @Test("A clean run reads N of N checks passed with no suffix — eight in Secure Rasterization, fourteen in Searchable")
+    @Test("A clean run reads N of N checks passed with no suffix — eight in Secure Rasterization, eight in Searchable")
     func cleanRunSummaryPerMode() {
         func report(_ mode: PipelineMode) -> VerificationReport {
             let layers = VerificationEngine().layers(for: mode).map { layer in
@@ -665,7 +665,7 @@ struct SearchRecheckQueryLineDisplayTests {
             return VerificationReport(layers: layers, overallStatus: .pass, durationSeconds: 0)
         }
         #expect(VerificationResultsView.detailsSummaryText(for: report(.secureRasterization)) == "8 of 8 checks passed")
-        #expect(VerificationResultsView.detailsSummaryText(for: report(.searchableRedaction)) == "14 of 14 checks passed")
+        #expect(VerificationResultsView.detailsSummaryText(for: report(.searchableRedaction)) == "8 of 8 checks passed")
     }
 
 }

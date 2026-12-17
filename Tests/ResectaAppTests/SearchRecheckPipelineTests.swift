@@ -208,7 +208,7 @@ struct SearchRecheckPipelineTests {
 
     // MARK: - PASS
 
-    @Test("PASS end to end in Searchable: fourteen layers, the re-check, the sweep, then Box Fill last, 2 found · 2 redacted · 0 remaining")
+    @Test("PASS end to end in Searchable: eight layers, the re-check, the sweep, then Box Fill last, 2 found · 2 redacted · 0 remaining")
     func passSearchable() async throws {
         let h = try await makeHarness(mode: .searchableRedaction)
         defer { h.removeOutput() }
@@ -218,7 +218,9 @@ struct SearchRecheckPipelineTests {
 
         let report = try await runVerifyOnly(h)
 
-        #expect(report.layers.count == 14)
+        #expect(report.layers.count == 8)
+        #expect(report.layers.map(\.layer) == [.textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck,
+                                                .metadataCheck, .searchRecheck, .detectionSweep, .boxFill])
         #expect(report.layers.last?.layer == .boxFill)
         #expect(report.layers.dropLast().last?.layer == .detectionSweep)
         #expect(report.layers.dropLast(2).last?.layer == .searchRecheck)
@@ -241,8 +243,8 @@ struct SearchRecheckPipelineTests {
                 == ["\u{201C}\(Self.term)\u{201D} · 2 found · 2 redacted · 0 remaining"])
         #expect(!report.layers.contains { $0.layer == .searchRecheck && $0.status.isSkipped })
         // Fixture honesty under the searchable rules: nothing FAILs; the
-        // aggregate is at most the skip-induced WARN of the digest-less
-        // verify-only path (Layers 7 / 9), never a verdict the fixture forged.
+        // aggregate is at most the skip-induced WARN of the verify-only path
+        // (Box Fill without the record), never a verdict the fixture forged.
         #expect(!report.layers.contains { $0.status.isFail },
                 "the Courier text fixture satisfies every searchable-mode layer")
         #expect(!report.overallStatus.isFail && !report.overallStatus.isAttention)
@@ -307,13 +309,13 @@ struct SearchRecheckPipelineTests {
         #expect(layer2.reviewTermTexts == [Self.term])
         #expect(layer2.pageReferences == [1])
         let attentionLayers = report.layers.filter { $0.status.isAttention }.compactMap(\.layer)
-        #expect(attentionLayers == [.ocrCheck, .binaryStringSearch, .operatorReExtraction, .searchRecheck],
+        #expect(attentionLayers == [.ocrCheck, .binaryStringSearch, .searchRecheck],
                 "got \(attentionLayers)")
         #expect(report.overallStatus.isAttention)
         #expect(VerificationResultsView.reviewTermTexts(report: report) == [Self.term])
         #expect(VerificationResultsView.mastheadSubtitle(report: report)
                 == "Keep\u{00A0}editing, then use text\u{00A0}search to redact \u{201C}\(Self.term)\u{201D}.")
-        #expect(VerificationResultsView.detailsSummaryText(for: report).contains("4\u{00A0}need review"),
+        #expect(VerificationResultsView.detailsSummaryText(for: report).contains("3\u{00A0}need review"),
                 "got \(VerificationResultsView.detailsSummaryText(for: report))")
     }
 

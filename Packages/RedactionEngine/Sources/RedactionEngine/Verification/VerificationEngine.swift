@@ -10,9 +10,9 @@ import AppKit  // macOS tooling destination: thumbnail returns NSImage
 #endif
 
 // Verification engine. Each check is a `VerificationLayer` case; the
-// per-mode order and count come from `layers(for:)` (Secure Rasterization
-// runs eight checks, Searchable Redaction fourteen; Box Fill is listed last
-// in both, after the two post-sequential checks), never from an index table.
+// per-mode order and count come from `layers(for:)` (both modes run eight
+// checks; Box Fill is listed last, after the two post-sequential checks),
+// never from an index table.
 
 /// Stateless verification engine. Runs individual layers on output PDFs.
 public struct VerificationEngine: Sendable {
@@ -160,12 +160,10 @@ public struct VerificationEngine: Sendable {
         await onRunLayerEnter?(ordinal)
         #endif
 
-        let sandwichVerifier = SandwichVerification()
-
-        var status: VerificationStatus
+        let status: VerificationStatus
         var layerPageReferences: [Int]? = nil
-        // Display-only term texts behind an `.attention` result (Layers 2, 3
-        // and 10, and the Search Re-check) — threaded into
+        // Display-only term texts behind an `.attention` result (Layers 2
+        // and 3, and the Search Re-check) — threaded into
         // LayerResult.reviewTermTexts; nil elsewhere.
         var layerReviewTerms: [String]? = nil
         // True when Layer 2's `.attention` is its edge-fragment arm (part of
@@ -174,7 +172,7 @@ public struct VerificationEngine: Sendable {
         var layerReviewIsFragment = false
         // A layer that supplies its own copy (the two post-sequential
         // checks; Layers 2 and 5 for a PASS that read something and reports
-        // nothing; the Layer-7 promotion below is the precedent).
+        // nothing).
         var copyOverride: LayerCopy? = nil
         // Display-only per-query lines (the two post-sequential checks only).
         var layerQueryLines: [SearchRecheckQueryLine]? = nil
@@ -255,70 +253,6 @@ public struct VerificationEngine: Sendable {
                 partPages = row4.partPages
                 copyOverride = copy4
                 stopped = row4.stopped
-            // Layers 6–10: Sandwich-specific.
-            // Only run for Searchable Redaction pages.
-            case .spatialVerification:
-                let row5 = try await runLayer6SpatialVerification(
-                    doc, regions: regions, perPageModes: perPageModes,
-                    verifier: sandwichVerifier, record: record)
-                status = row5.status
-                layerPageReferences = row5.pages
-                couldNotVerify = row5.couldNotVerify
-                partSentence = row5.partSentence
-                partPages = row5.partPages
-            case .characterCount:
-                let row6 = try await runLayer7CharacterCount(
-                    doc, filterDigests: filterDigests, perPageModes: perPageModes,
-                    verifier: sandwichVerifier)
-                status = row6.status
-                layerPageReferences = row6.pages
-                couldNotVerify = row6.couldNotVerify
-                partSentence = row6.partSentence
-                partPages = row6.partPages
-            case .fontVerification:
-                let row7 = try await runLayer8FontVerification(
-                    doc, perPageModes: perPageModes, verifier: sandwichVerifier)
-                status = row7.status
-                layerPageReferences = row7.pages
-                couldNotVerify = row7.couldNotVerify
-                partSentence = row7.partSentence
-                partPages = row7.partPages
-            case .characterLineage:
-                let row8 = try await runLayer9CharacterLineage(
-                    doc, filterDigests: filterDigests, perPageModes: perPageModes,
-                    verifier: sandwichVerifier)
-                status = row8.status
-                layerPageReferences = row8.pages
-                couldNotVerify = row8.couldNotVerify
-                partSentence = row8.partSentence
-                partPages = row8.partPages
-            case .operatorReExtraction:
-                // Layer 10 — operator-semantic re-extraction.
-                // Independent of `regions`, `perPageModes`, `filterDigests`, and
-                // `sourcePageCount`: walks the output content streams directly.
-                // Pairs with Layer 3 as a two-decoder cross-check.
-                let l10 = await sandwichVerifier.verifyTextOperatorSemantics(
-                    outputDocument: outputDocument,
-                    sensitiveTerms: sensitiveTerms
-                )
-                status = l10.status
-                layerPageReferences = l10.pageReferences
-                layerReviewTerms = l10.reviewTermTexts
-                couldNotVerify = l10.couldNotVerify
-                partSentence = l10.partSentence
-                partPages = l10.partPages
-            case .hiddenWordInk:
-                // Hidden words under boxes — each word left in the text
-                // layer placed on the source page's print by its own read,
-                // failing when that print lies under a box.
-                let (s11, pages11, cnv11, copy11, part11, partPages11) = try await runHiddenWordInk(
-                    doc, regions: regions, sourceDocument: sourceDocument)
-                status = s11
-                layerPageReferences = pages11
-                couldNotVerify = cnv11
-                copyOverride = copy11
-                partSentence = part11
-                partPages = partPages11
             case .searchRecheck:
                 // Search Re-check — re-runs every applied typed search on
                 // the output through the search engine itself (text layer
@@ -430,21 +364,6 @@ public struct VerificationEngine: Sendable {
         case .skipped:
             shortDesc = "Skipped."
             detailDesc = "\(name) was not applicable for this pipeline mode."
-        }
-
-        // WP9c: For Layer 7 (Character Count), surface boundary character count
-        // when passing — helps users understand near-miss proximity to redacted regions.
-        // Promoted to .info so the row lands in the METADATA group rather than
-        // silently inflating the "passed" count.
-        if layer == .characterCount, status == .pass {
-            let totalBoundary = filterDigests.compactMap { $0 }
-                .reduce(0) { $0 + $1.boundaryCharacters.count }
-            if totalBoundary > 0 {
-                // The short line carries the count; nothing to add.
-                shortDesc = "\(totalBoundary) character\(totalBoundary == 1 ? "" : "s") near redaction boundaries."
-                detailDesc = ""
-                status = .info(shortDesc)
-            }
         }
 
         // A layer-supplied copy replaces the generic composition for the
@@ -679,10 +598,9 @@ func unreadablePagesSentence(_ pages: [Int]) -> String {
         : "\(pages.count) pages could not be read for this check: \(list)"
 }
 
-/// Partial-drop honesty tail for the term-search layers (3 and 10): reported
-/// on the otherwise-clean path when some but not all sensitive terms were too
-/// short to search (`AhoCorasick.isSearchableTerm`). Internal — shared with
-/// `SandwichVerification.verifyTextOperatorSemantics`.
+/// Partial-drop honesty tail for the term-search layer (3): reported on the
+/// otherwise-clean path when some but not all sensitive terms were too short
+/// to search (`AhoCorasick.isSearchableTerm`). Internal.
 func shortTermTail(_ droppedCount: Int) -> String {
     droppedCount == 1
         ? "1 term too short to check"

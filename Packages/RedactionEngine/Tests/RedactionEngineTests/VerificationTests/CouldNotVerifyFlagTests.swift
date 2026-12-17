@@ -40,11 +40,6 @@ struct CouldNotVerifyFlagTests {
         return (doc, url)
     }
 
-    private func zeroDigest(page: Int, lineage: Data = Data()) -> PageFilterDigest {
-        PageFilterDigest(pageIndex: page, extractedCount: 0, excludedCount: 0,
-                         survivingCount: 0, boundaryCharacters: [], lineageHash: lineage)
-    }
-
     private func run(
         _ index: Int, _ doc: PDFDocument, mode: PipelineMode,
         modes: [PipelineMode]? = nil, digests: [PageFilterDigest?]? = nil,
@@ -205,180 +200,6 @@ struct CouldNotVerifyFlagTests {
         expectFlag(attest, false, "L5 not rewritten")
     }
 
-    // MARK: - Layer 6 (Spatial Verification)
-
-    @Test("Layer 6: characters with no measurable position → true")
-    func layer6ZeroBounds() async throws {
-        let (doc, url) = try TestFixtures.writeTempPDF(TestFixtures.zeroBoundsGlyphPDF(text: "AB"), prefix: "cnv_l6z_")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let r = await run(5, doc, mode: .searchableRedaction)
-        #expect(message(r).contains("had no measurable position"), "got \(r.status)")
-        expectFlag(r, true, "L6 zero-bounds")
-    }
-
-    @Test("Layer 6: an edge graze (a positional note) → false")
-    func layer6Graze() async throws {
-        let doc = try #require(PDFDocument(data: TestFixtures.textLayerPDF(text: "SECRET CONTENT")))
-        let page = try #require(doc.page(at: 0))
-        let sel = try #require(page.selection(for: NSRange(location: 0, length: 1)))
-        let bounds = sel.bounds(for: page)
-        let pageBounds = page.bounds(for: .cropBox)
-        let sliver = CGRect(x: bounds.minX - 10, y: bounds.minY,
-                            width: 10 + bounds.width * 0.2, height: bounds.height)
-        let region = RedactionRegion(
-            id: UUID(),
-            normalizedRect: CGRect(x: sliver.minX / pageBounds.width, y: sliver.minY / pageBounds.height,
-                                   width: sliver.width / pageBounds.width, height: sliver.height / pageBounds.height),
-            source: .manual)
-        let r = await run(5, doc, mode: .searchableRedaction, regions: [0: [region]])
-        #expect(message(r).contains("touches the edge"), "got \(r.status)")
-        expectFlag(r, false, "L6 graze")
-    }
-
-    /// A sliver region over the left fifth of `page`'s first character: the
-    /// glyph box crosses the region's edge while its centre stays outside
-    /// (the edge-graze shape).
-    private func grazeRegion(on page: PDFPage) throws -> RedactionRegion {
-        let sel = try #require(page.selection(for: NSRange(location: 0, length: 1)))
-        let bounds = sel.bounds(for: page)
-        try #require(bounds.width > 0 && bounds.height > 0)
-        let pageBounds = page.bounds(for: .cropBox)
-        let sliver = CGRect(x: bounds.minX - 10, y: bounds.minY,
-                            width: 10 + bounds.width * 0.2, height: bounds.height)
-        return RedactionRegion(
-            id: UUID(),
-            normalizedRect: CGRect(x: sliver.minX / pageBounds.width, y: sliver.minY / pageBounds.height,
-                                   width: sliver.width / pageBounds.width, height: sliver.height / pageBounds.height),
-            source: .manual)
-    }
-
-    /// One page: a measurable line, then two glyphs drawn under a text
-    /// matrix of zero height (extracted, with no measurable position).
-    private static func grazeAndZeroBoundsPDF() -> Data {
-        let stream = "BT /F1 24 Tf 72 700 Td (SECRET CONTENT) Tj ET "
-            + "BT /F1 12 Tf 1 0 0 0 100 600 Tm (AB) Tj ET"
-        return buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] \
-                /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: "<< /Length \(stream.utf8.count) >>\nstream\n\(stream)\nendstream"),
-            PDFObject(id: 5, content: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
-        ], rootId: 1)
-    }
-
-    @Test("Layer 6: a graze beside unmeasured characters on one page → the unmeasured WARN, true")
-    func layer6GrazeAndZeroBoundsSamePage() async throws {
-        let (doc, url) = try TestFixtures.writeTempPDF(Self.grazeAndZeroBoundsPDF(), prefix: "cnv_l6gz_")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let region = try grazeRegion(on: try #require(doc.page(at: 0)))
-        let r = await run(5, doc, mode: .searchableRedaction, regions: [0: [region]])
-        #expect(message(r).contains("had no measurable position"), "got \(r.status)")
-        expectFlag(r, true, "L6 graze + zero-bounds, one page")
-        #expect(r.pageReferences == [0])
-    }
-
-    @Test("Layer 6: a grazed page before a page of unmeasured characters → the unmeasured WARN, true, both pages referenced")
-    func layer6GrazeThenZeroBoundsPage() async throws {
-        let merged = PDFDocument()
-        let grazed = try #require(PDFDocument(data: TestFixtures.textLayerPDF(text: "SECRET CONTENT")))
-        let unmeasured = try #require(PDFDocument(data: TestFixtures.zeroBoundsGlyphPDF(text: "AB")))
-        merged.insert(try #require(grazed.page(at: 0)), at: 0)
-        merged.insert(try #require(unmeasured.page(at: 0)), at: 1)
-        let data = try #require(merged.dataRepresentation())
-        let (doc, url) = try TestFixtures.writeTempPDF(data, prefix: "cnv_l6g2_")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let region = try grazeRegion(on: try #require(doc.page(at: 0)))
-        let r = await run(5, doc, mode: .searchableRedaction, regions: [0: [region]])
-        #expect(message(r).contains("had no measurable position"), "got \(r.status)")
-        expectFlag(r, true, "L6 graze page + zero-bounds page")
-        #expect(r.pageReferences == [1], "the unmeasured page only, never the grazed one")
-    }
-
-    @Test("Layer 6: an unreadable searchable page → true; a short per-page mode array → true")
-    func layer6UnreadableAndCoverage() async throws {
-        let (doc, url) = try unopenableSecondPageDoc()
-        defer { try? FileManager.default.removeItem(at: url) }
-        let unreadable = await run(5, doc, mode: .searchableRedaction)
-        #expect(message(unreadable).contains("could not be read"), "got \(unreadable.status)")
-        expectFlag(unreadable, true, "L6 unreadable")
-
-        let (blank, u2) = try TestFixtures.writeTempPDF(TestFixtures.twoBlankPages(), prefix: "cnv_l6c_")
-        defer { try? FileManager.default.removeItem(at: u2) }
-        let coverage = await run(5, blank, mode: .searchableRedaction, modes: [.searchableRedaction])
-        #expect(message(coverage).contains("not checked"), "got \(coverage.status)")
-        expectFlag(coverage, true, "L6 coverage")
-    }
-
-    // MARK: - Layers 7 / 9 (Character Count, Character Lineage)
-
-    @Test("Layers 7 and 9: a digest-less searchable page beside a checked one → true; full coverage → false",
-          arguments: [6, 8])
-    func digestLayersPartial(index: Int) async throws {
-        let (doc, url) = try TestFixtures.writeTempPDF(TestFixtures.twoBlankPages(), prefix: "cnv_l\(index)_")
-        defer { try? FileManager.default.removeItem(at: url) }
-        // A blank page's lineage record is the digest of no characters: with
-        // it, Layer 9 compares the page (an empty record is not compared).
-        let lineage = SandwichMetrics.emptyLineageDigest
-        let partial = await run(index, doc, mode: .searchableRedaction,
-                                digests: [zeroDigest(page: 0, lineage: lineage), nil])
-        #expect(message(partial).contains("Cross-checked 1 of 2"), "got \(partial.status)")
-        expectFlag(partial, true, "L\(index + 1) partial digests")
-
-        let full = await run(index, doc, mode: .searchableRedaction,
-                             digests: [zeroDigest(page: 0, lineage: lineage), zeroDigest(page: 1, lineage: lineage)])
-        #expect(!full.status.isWarn && !full.status.isFail, "got \(full.status)")
-        expectFlag(full, false, "L\(index + 1) full")
-    }
-
-    @Test("Layers 7 and 9: a short per-page mode array → true", arguments: [6, 8])
-    func digestLayersCoverage(index: Int) async throws {
-        let (doc, url) = try TestFixtures.writeTempPDF(TestFixtures.twoBlankPages(), prefix: "cnv_l\(index)c_")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let r = await run(index, doc, mode: .searchableRedaction, modes: [.secureRasterization])
-        #expect(message(r).contains("not checked"), "got \(r.status)")
-        expectFlag(r, true, "L\(index + 1) coverage")
-    }
-
-    // MARK: - Layer 8 (Font Verification)
-
-    @Test("Layer 8: an unreadable searchable page → true; a short per-page mode array → true")
-    func layer8UnreadableAndCoverage() async throws {
-        let (doc, url) = try unopenableSecondPageDoc()
-        defer { try? FileManager.default.removeItem(at: url) }
-        let unreadable = await run(7, doc, mode: .searchableRedaction)
-        #expect(message(unreadable).contains("could not be read"), "got \(unreadable.status)")
-        expectFlag(unreadable, true, "L8 unreadable")
-
-        let (blank, u2) = try TestFixtures.writeTempPDF(TestFixtures.twoBlankPages(), prefix: "cnv_l8c_")
-        defer { try? FileManager.default.removeItem(at: u2) }
-        let coverage = await run(7, blank, mode: .searchableRedaction, modes: [.searchableRedaction])
-        #expect(message(coverage).contains("not checked"), "got \(coverage.status)")
-        expectFlag(coverage, true, "L8 coverage")
-    }
-
-    // MARK: - Layer 10 (Operator Re-Extraction)
-
-    @Test("Layer 10: all terms too short → true; over the size limit → true; no terms → INFO false; clean → PASS false")
-    func layer10() async throws {
-        let (doc, url) = try TestFixtures.writeTempPDF(TestFixtures.blankPage(), prefix: "cnv_l10_")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let short = await run(9, doc, mode: .searchableRedaction, terms: ["ab"])
-        #expect(message(short).contains("shorter than 3 characters"), "got \(short.status)")
-        expectFlag(short, true, "L10 all-short")
-        let degraded = await run(9, doc, mode: .searchableRedaction, terms: [String(repeating: "a", count: 400_000)])
-        #expect(message(degraded).contains("exceeded size limit"), "got \(degraded.status)")
-        expectFlag(degraded, true, "L10 degraded")
-        let info = await run(9, doc, mode: .searchableRedaction, terms: [])
-        #expect(info.status.isNotApplicable, "got \(info.status)")
-        expectFlag(info, false, "L10 no terms")
-        let clean = await run(9, doc, mode: .searchableRedaction, terms: ["NONEXISTENT_TERM_12345"])
-        #expect(clean.status == .pass, "got \(clean.status)")
-        expectFlag(clean, false, "L10 clean")
-    }
-
     // MARK: - Search Re-check
 
     @Test("Search Re-check: a page that could not be checked → true; no searches → INFO false; an applied search with no box over its matches compared nothing → true")
@@ -423,12 +244,12 @@ struct CouldNotVerifyFlagTests {
     // MARK: - Source census
 
     /// Every `.warn(` construction in the verification files is classified
-    /// here — the could-not-verify family (30 sites) and the routine-note
+    /// here — the could-not-verify family (18 sites) and the routine-note
     /// WARNs — and so is every could-not-verify condition and joined warning
     /// a check hands the row composer (`UnverifiedCondition(`,
     /// `CheckWarning(`), so a new site cannot land silently: an
     /// unclassified construction, a moved message or a changed count fails.
-    @Test("source census: the could-not-verify family is exactly 30 sites and every WARN construction is classified")
+    @Test("source census: the could-not-verify family is exactly 18 sites and every WARN construction is classified")
     func warnSiteCensus() throws {
         struct Marker { let text: String; let family: Bool; let sites: Int; let lines: Int }
         let markers: [String: [Marker]] = [
@@ -438,23 +259,6 @@ struct CouldNotVerifyFlagTests {
                 Marker(text: "return .warn(msg)", family: false, sites: 0, lines: 1),
                 Marker(text: "Some verification checks were skipped", family: false, sites: 0, lines: 1),
             ],
-            // The dispatch of the four text-layer checks (Layers 6–9) and the
-            // per-page mode coverage, in their own file. Layer 6's
-            // unmeasured-position condition and Layer 8's font condition pass
-            // the verifier's sentence through (the classifying sites are in
-            // `SandwichVerification.swift` below); Layer 7's count excess is
-            // a joined note.
-            "VerificationEngine+SandwichDispatch.swift": [
-                Marker(text: "Per-page mode data covered", family: true, sites: 1, lines: 1),
-                Marker(text: "Cross-checked \\(checked) of \\(eligible)", family: true, sites: 1, lines: 1),
-                Marker(text: "UnverifiedCondition(sentence: $0, pages: unmeasuredPages)", family: false, sites: 0, lines: 1),
-                Marker(text: "UnverifiedCondition(sentence: sentence, pages: w.1 ?? [])", family: false, sites: 0, lines: 1),
-                Marker(text: "UnverifiedCondition(sentence: unreadablePagesSentence(pages), pages: pages)", family: false, sites: 0, lines: 1),
-                Marker(text: "CheckWarning(sentence: sentence, pages: w.1)", family: false, sites: 0, lines: 1),
-            ],
-            // The Layer 7/8 per-page fold: passes the verifier's WARN through
-            // (the classifying sites are the verifier's, in
-            // `SandwichVerification.swift` below).
             // Layers 4 and 5, in their own file. Could not inspect document
             // structure has two sites: a document that could not be loaded,
             // and a file with no end marker. Could not inspect metadata has
@@ -470,9 +274,6 @@ struct CouldNotVerifyFlagTests {
                 Marker(text: "File identifier was not derived from the file contents", family: false, sites: 0, lines: 1),
                 Marker(text: "\\(prefix): \\(warnings.joined", family: false, sites: 0, lines: 1),
             ],
-            "VerificationEngine+CouldNotVerify.swift": [
-                Marker(text: "firstWarnMessage.map { (.warn($0), warnedPages, couldNotVerify) }", family: false, sites: 0, lines: 1),
-            ],
             "VerificationEngine+Layer3.swift": [
                 Marker(text: "All sensitive terms shorter than 3 characters", family: true, sites: 1, lines: 1),
                 Marker(text: "UnverifiedCondition(sentence: shortTermTail(droppedTermCount), pages: [])", family: true, sites: 1, lines: 1),
@@ -485,23 +286,6 @@ struct CouldNotVerifyFlagTests {
                 Marker(text: "OCR coordinates could not be mapped to page space", family: true, sites: 1, lines: 1),
                 Marker(text: "OCR could not be run on", family: true, sites: 1, lines: 1),
                 Marker(text: "OCR detected text within a redacted region", family: false, sites: 0, lines: 1),
-            ],
-            "SandwichVerification.swift": [
-                Marker(text: "had no measurable position", family: true, sites: 1, lines: 1),
-                Marker(text: "Could not inspect page fonts on page", family: true, sites: 1, lines: 1),
-                Marker(text: "has no page-level /Resources", family: true, sites: 1, lines: 1),
-                Marker(text: "A character touches the edge of a redacted area on", family: false, sites: 0, lines: 1),
-                Marker(text: "Character count excess on page", family: false, sites: 0, lines: 1),
-            ],
-            // Layer 10, in its own file since the split beside Layer 3's. The
-            // could-not-traverse sentence has two sites: a scan that did not
-            // complete, and a page with an operand that was not read.
-            "SandwichVerification+Layer10.swift": [
-                Marker(text: "All sensitive terms shorter than 3 characters", family: true, sites: 1, lines: 1),
-                Marker(text: "UnverifiedCondition(sentence: shortTermTail(droppedTermCount), pages: [])", family: true, sites: 1, lines: 1),
-                Marker(text: "Operator-semantic term search exceeded size limit", family: true, sites: 1, lines: 1),
-                Marker(text: "Operator scanner unavailable for page", family: true, sites: 1, lines: 1),
-                Marker(text: "Operator scanner could not traverse page", family: true, sites: 2, lines: 2),
             ],
             // The re-check's two WARN sites, both could-not-verify: the fold's
             // (pages it could not check, a coverage check it could not run,
@@ -516,11 +300,6 @@ struct CouldNotVerifyFlagTests {
                 Marker(text: "status: .warn(message)", family: true, sites: 1, lines: 1),
                 Marker(text: "UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)", family: false, sites: 0, lines: 1),
             ],
-            // The hidden-word check's one could-not-verify condition: pages
-            // whose hidden text could not be matched to the print.
-            "VerificationEngine+HiddenWordInk.swift": [
-                Marker(text: "UnverifiedCondition(sentence: hiddenWordInkCouldNotCheck(page: $0 + 1), pages: unsure)", family: true, sites: 1, lines: 1),
-            ],
             // The row composer: it joins the sentences the checks hand it and
             // classifies none of its own.
             "CheckRowComposition.swift": [
@@ -532,28 +311,20 @@ struct CouldNotVerifyFlagTests {
         // and pinned condition / joined-warning construction counts.
         let constructionCounts = [
             "VerificationEngine.swift": 3, "VerificationEngine+Structural.swift": 3,
-            "VerificationEngine+SandwichDispatch.swift": 0,
-            "VerificationEngine+CouldNotVerify.swift": 1,
             "VerificationEngine+Layer3.swift": 3,
-            "Layer2OCRCheck+Sweep.swift": 0, "SandwichVerification.swift": 5,
-            "SandwichVerification+Layer10.swift": 4,
+            "Layer2OCRCheck+Sweep.swift": 0,
             "SearchRecheck.swift": 2, "DetectionSweep.swift": 1,
-            "VerificationEngine+HiddenWordInk.swift": 0,
             "CheckRowComposition.swift": 2,
         ]
         let conditionCounts = [
             "VerificationEngine.swift": 2, "VerificationEngine+Structural.swift": 3,
-            "VerificationEngine+SandwichDispatch.swift": 5,
-            "VerificationEngine+CouldNotVerify.swift": 0,
             "VerificationEngine+Layer3.swift": 2,
-            "Layer2OCRCheck+Sweep.swift": 2, "SandwichVerification.swift": 0,
-            "SandwichVerification+Layer10.swift": 2,
+            "Layer2OCRCheck+Sweep.swift": 2,
             "SearchRecheck.swift": 0, "DetectionSweep.swift": 1,
-            "VerificationEngine+HiddenWordInk.swift": 1,
             "CheckRowComposition.swift": 0,
         ]
         let joinedWarningCounts = [
-            "VerificationEngine+Structural.swift": 1, "VerificationEngine+SandwichDispatch.swift": 1,
+            "VerificationEngine+Structural.swift": 1,
             "VerificationEngine+Layer3.swift": 1, "Layer2OCRCheck+Sweep.swift": 1,
         ]
 
@@ -583,6 +354,6 @@ struct CouldNotVerifyFlagTests {
                 familySites += m.sites
             }
         }
-        #expect(familySites == 30, "the could-not-verify family is \(familySites) sites; the contract says 30")
+        #expect(familySites == 18, "the could-not-verify family is \(familySites) sites; the contract says 18")
     }
 }

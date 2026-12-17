@@ -33,9 +33,9 @@ struct VerificationScheduleTests {
             #expect(parallel == [.textExtraction, .ocrCheck, .binaryStringSearch])
             #expect(sandwich.isEmpty)
         case .searchableRedaction:
-            #expect(layers.count == 14)
-            #expect(parallel == [.textExtraction, .ocrCheck, .binaryStringSearch, .operatorReExtraction])
-            #expect(sandwich == [.spatialVerification, .characterCount, .fontVerification, .characterLineage, .hiddenWordInk])
+            #expect(layers.count == 8)
+            #expect(parallel == [.textExtraction, .ocrCheck, .binaryStringSearch])
+            #expect(sandwich.isEmpty)
         }
     }
 
@@ -93,20 +93,19 @@ struct VerificationScheduleTests {
                 "an idle re-check has nothing to check, never a skipped layer")
     }
 
-    @Test("Searchable verify-only reports fourteen layers in canonical order; the parallel-batch layer keeps its ordinal")
+    @Test("Searchable verify-only reports eight layers in canonical order")
     func searchableReportIsCanonical() async throws {
         let report = try await verifyOnlyReport(mode: .searchableRedaction)
         let expected = VerificationEngine().layers(for: .searchableRedaction)
-        #expect(report.layers.count == 14)
+        #expect(report.layers.count == 8)
         #expect(report.layers.map(\.name) == expected.map(\.name))
-        #expect(report.layers[13].layer == .boxFill)
-        // Operator Re-Extraction completes in the parallel base batch but
-        // the report places it at its canonical ordinal (index 9).
-        #expect(report.layers[9].layer == .operatorReExtraction)
-        #expect(report.layers[11].layer == .searchRecheck)
-        #expect(report.layers[11].status == .notApplicable(""))
-        #expect(report.layers[12].layer == .detectionSweep)
-        #expect(report.layers[12].status == .pass, "the sweep ran on the output — never the idle note")
+        #expect(report.layers.map(\.layer) == [.textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck,
+                                                .metadataCheck, .searchRecheck, .detectionSweep, .boxFill])
+        #expect(report.layers.last?.layer == .boxFill)
+        let recheck = try #require(report.layers.first { $0.layer == .searchRecheck })
+        #expect(recheck.status == .notApplicable(""))
+        let sweep = try #require(report.layers.first { $0.layer == .detectionSweep })
+        #expect(sweep.status == .pass, "the sweep ran on the output — never the idle note")
     }
 
     @Test("The idle re-check row reads NOT APPLICABLE, never a pass, a note, a warn or an attention row")

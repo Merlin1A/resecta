@@ -5,15 +5,15 @@ Must go red: ResectaAppTests/VerificationRowModelTests everyCheckHasItsPlainName
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/VerificationRowModel.swift b/Sources/ResectaApp/Views/VerificationRowModel.swift
-index a3b93bf7..1c96c283 100644
+index 2823afd..e3ea08c 100644
 --- a/Sources/ResectaApp/Views/VerificationRowModel.swift
 +++ b/Sources/ResectaApp/Views/VerificationRowModel.swift
-@@ -230,7 +230,7 @@ nonisolated struct VerificationRowModel: Equatable {
+@@ -223,7 +223,7 @@ nonisolated struct VerificationRowModel: Equatable {
+         case .textExtraction:       return "Leftover Text & Markup"
+         case .ocrCheck:             return "Text Recognition of Each Page"
          case .binaryStringSearch:   return "Boxed Text in the File"
-         case .structureCheck:       return "Scripts & Attachments"
+-        case .structureCheck:       return "Scripts & Attachments"
++        case .structureCheck:       return "Scripts & Attachmants"
          case .metadataCheck:        return "Author & File Details"
--        case .spatialVerification:  return "Kept Text Clear of Boxes"
-+        case .spatialVerification:  return "Kept Text Clear of Boxas"
-         case .characterCount:       return "Character Count"
-         case .fontVerification:     return "Fonts in the Searchable Copy"
-         case .characterLineage:     return "Kept Text Unchanged"
+         case .searchRecheck:        return "Search Re-check"
+         case .detectionSweep:       return "Detection Sweep"

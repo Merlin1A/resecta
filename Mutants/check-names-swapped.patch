@@ -8,7 +8,7 @@ diff --git a/Sources/ResectaApp/Views/VerificationRowModel.swift b/Sources/Resec
 index a3b93bf7..7b47f6ab 100644
 --- a/Sources/ResectaApp/Views/VerificationRowModel.swift
 +++ b/Sources/ResectaApp/Views/VerificationRowModel.swift
-@@ -228,8 +228,8 @@ nonisolated struct VerificationRowModel: Equatable {
+@@ -223,8 +223,8 @@ nonisolated struct VerificationRowModel: Equatable {
          case .textExtraction:       return "Leftover Text & Markup"
          case .ocrCheck:             return "Text Recognition of Each Page"
          case .binaryStringSearch:   return "Boxed Text in the File"
@@ -16,6 +16,6 @@ index a3b93bf7..7b47f6ab 100644
 -        case .metadataCheck:        return "Author & File Details"
 +        case .structureCheck:       return "Author & File Details"
 +        case .metadataCheck:        return "Scripts & Attachments"
-         case .spatialVerification:  return "Kept Text Clear of Boxes"
-         case .characterCount:       return "Character Count"
-         case .fontVerification:     return "Fonts in the Searchable Copy"
+         case .searchRecheck:        return "Search Re-check"
+         case .detectionSweep:       return "Detection Sweep"
+         case .boxFill:              return "Box Fill"

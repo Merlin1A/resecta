@@ -222,17 +222,11 @@ struct VerificationOrchestratorTests {
 
     private static func postLines(_ mode: PipelineMode) -> PostLines {
         switch mode {
-        case .secureRasterization:
+        case .secureRasterization, .searchableRedaction:
             // Eight checks; Box Fill (catalog-sequential) finishes before
             // the two post checks start.
             PostLines(after: "F8 boxFill", reCheckStarts: "S6/8 searchRecheck after:6", reCheckEnds: "F6 searchRecheck",
                       sweepStarts: "S7/8 detectionSweep after:7", sweepEnds: "F7 detectionSweep")
-        case .searchableRedaction:
-            // Fourteen checks; the sandwich checks end with Hidden Words
-            // Under Boxes, then the two post checks start.
-            PostLines(after: "F11 hiddenWordInk", reCheckStarts: "S12/14 searchRecheck after:12",
-                      reCheckEnds: "F12 searchRecheck", sweepStarts: "S13/14 detectionSweep after:13",
-                      sweepEnds: "F13 detectionSweep")
         }
     }
 

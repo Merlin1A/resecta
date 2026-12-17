@@ -10,7 +10,7 @@ import RedactionEngine
 /// asset both fall back to the stored system symbol.
 enum VerificationSymbol {
     /// Layer identity → asset name, numbered in the canonical order of the
-    /// first ten checks. The post-sequential checks (the Search Re-check
+    /// first five checks. The post-sequential checks (the Search Re-check
     /// and later ones) ship on their SF symbols until their glyphs land.
     static let layerAssets: [VerificationLayer: String] = [
         .textExtraction: "resecta.verify.layer01",
@@ -18,11 +18,6 @@ enum VerificationSymbol {
         .binaryStringSearch: "resecta.verify.layer03",
         .structureCheck: "resecta.verify.layer04",
         .metadataCheck: "resecta.verify.layer05",
-        .spatialVerification: "resecta.verify.layer06",
-        .characterCount: "resecta.verify.layer07",
-        .fontVerification: "resecta.verify.layer08",
-        .characterLineage: "resecta.verify.layer09",
-        .operatorReExtraction: "resecta.verify.layer10",
     ]
 
     /// Asset name for a result's layer identity; nil for a result without

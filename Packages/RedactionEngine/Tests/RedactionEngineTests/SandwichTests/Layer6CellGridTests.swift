@@ -30,8 +30,6 @@ import AppKit
 @Suite("Character Positions accepts a piece that starts on its line's cell grid")
 struct Layer6CellGridTests {
     typealias F = HiddenWordInkFixtures
-    let verifier = SandwichVerification()
-    static let advanceFail = VerificationStatus.fail("Non-uniform glyph advance on page 1")
 
     // MARK: - The source page
 
@@ -140,74 +138,6 @@ struct Layer6CellGridTests {
     /// How far a length lies from a whole number of cells.
     static func offGrid(_ length: CGFloat, cell: CGFloat) -> CGFloat {
         abs(length - (length / cell).rounded() * cell)
-    }
-
-    // MARK: - A-3, A-4 and A-8: made hidden layers
-
-    static let size: CGFloat = 9
-    static var cell: CGFloat { SandwichMetrics.courierAdvancePerPoint * size }
-
-    /// Invisible Courier pieces drawn writer-style on one line at y 600.
-    static func madeLayer(_ pieces: [(text: String, x: CGFloat)]) throws -> PDFPage {
-        let out = NSMutableData()
-        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let consumer = try #require(CGDataConsumer(data: out as CFMutableData))
-        let ctx = try #require(CGContext(consumer: consumer, mediaBox: &box, nil))
-        ctx.beginPDFPage(nil)
-        ctx.setTextDrawingMode(.invisible)
-        let font = CTFontCreateWithName("Courier" as CFString, size, nil)
-        for piece in pieces {
-            ctx.saveGState()
-            ctx.textMatrix = .identity
-            ctx.textPosition = CGPoint(x: piece.x, y: 600)
-            CTLineDraw(CTLineCreateWithAttributedString(
-                NSAttributedString(string: piece.text, attributes: [.font: font])), ctx)
-            ctx.restoreGState()
-        }
-        ctx.endPDFPage()
-        ctx.closePDF()
-        let page = try #require(PDFDocument(data: out as Data)?.page(at: 0))
-        let read = (page.string ?? "").filter { !$0.isWhitespace }
-        try #require(read == pieces.map(\.text).joined(), "the made layer must read back (got \(read))")
-        return page
-    }
-
-    static func courierAdvance(_ text: String) -> CGFloat {
-        let font = CTFontCreateWithName("Courier" as CFString, size, nil)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
-        return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
-    }
-
-    @Test("A-3: after an off-cell character, a character 1 pt from both allowed places fails")
-    func a3() async throws {
-        let first = "abc≈", start = 20 * Self.cell
-        let end = start + Self.courierAdvance(first)
-        let second = 30 * Self.cell + 1
-        let pastFirst = Self.offGrid(second - end, cell: Self.cell)
-        try #require(min(pastFirst, Self.cell - pastFirst) >= 1, "1 pt or more from every place past the first piece")
-        try #require(Self.offGrid(second, cell: Self.cell) >= 1, "1 pt or more from the grid")
-        let page = try Self.madeLayer([(first, start), ("def", second)])
-        #expect(try await verifier.verifySpatialExclusion(outputPage: page, regionShapes: []) == Self.advanceFail)
-    }
-
-    @Test("A-4: after a one-cell character, a character moved 1 pt fails (a pin)")
-    func a4() async throws {
-        let page = try Self.madeLayer([("abcd", 20 * Self.cell), ("efg", 30 * Self.cell + 1)])
-        #expect(try await verifier.verifySpatialExclusion(outputPage: page, regionShapes: []) == Self.advanceFail)
-    }
-
-    @Test("A-8: a piece whose letters each stand 0.38 of the size off the grid, then a piece on the grid, does not fail")
-    func a8() async throws {
-        let offset = 0.38 * Self.size
-        let page = try Self.madeLayer([("abcd", 20 * Self.cell + offset), ("efgh", 30 * Self.cell)])
-        let line = Self.units(page).sorted { $0.bounds.minX < $1.bounds.minX }
-        let d = try #require(line.first { $0.text == "d" }), e = try #require(line.first { $0.text == "e" })
-        let tolerance = SandwichMetrics.advanceWidthTolerancePerPoint * Self.size
-        try #require(Self.offGrid(d.bounds.minX, cell: Self.cell) > tolerance, "the first piece's letters stand off the grid")
-        try #require(Self.offGrid(e.bounds.minX - d.bounds.minX - Self.cell, cell: Self.cell) > tolerance,
-                     "the second piece is not a whole number of cells past the first")
-        let row = try await verifier.verifySpatialExclusion(outputPage: page, regionShapes: [])
-        #expect(!row.isFail, "a piece that starts on the grid must not fail; got \(row)")
     }
 
     // MARK: - A-7: a correct export's hidden layer

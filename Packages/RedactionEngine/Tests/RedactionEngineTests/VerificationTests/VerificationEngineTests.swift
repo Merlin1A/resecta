@@ -12,15 +12,17 @@ struct VerificationEngineTests {
 
     // MARK: - Layer Count (never hardcoded)
 
-    @Test("Secure Rasterization has 8 layers, Searchable has 14")
+    @Test("Secure Rasterization has 8 layers, Searchable has 8")
     func layerCounts() {
         let engine = VerificationEngine()
         #expect(engine.layers(for: .secureRasterization).count == 8)
-        #expect(engine.layers(for: .searchableRedaction).count == 14)
+        #expect(engine.layers(for: .searchableRedaction).count == 8)
         // The two post-sequential checks, then Box Fill, close both orders.
         #expect(engine.layers(for: .searchableRedaction).suffix(3) == [.searchRecheck, .detectionSweep, .boxFill])
-        #expect(engine.layers(for: .searchableRedaction)[11].name == "Search Re-check")
-        #expect(engine.layers(for: .searchableRedaction)[12].name == "Detection Sweep")
+        #expect(engine.layers(for: .searchableRedaction) == [
+            .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
+            .searchRecheck, .detectionSweep, .boxFill,
+        ])
         #expect(engine.layers(for: .secureRasterization)[5].name == "Search Re-check")
         #expect(engine.layers(for: .secureRasterization)[6].name == "Detection Sweep")
     }

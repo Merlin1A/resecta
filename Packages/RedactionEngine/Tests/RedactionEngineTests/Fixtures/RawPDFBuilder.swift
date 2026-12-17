@@ -879,40 +879,6 @@ enum TestFixtures {
 
     // MARK: - Searchable Trust-Parity Fixtures
 
-    /// PDF where the reconstructed Courier `/Font` dict carries a
-    /// `/ToUnicode` CMap on an ACCEPTED Courier-suffixed `/BaseFont`.
-    /// Originally an attack fixture (an earlier era failed on any CMap);
-    /// since the writer began emitting load-bearing CMaps for
-    /// encoding-external glyphs (measured 2026-06-09) this shape is
-    /// INTENTIONALLY tolerated — it now backs the documented-residual tests.
-    static func withToUnicodeOnReconstructedFont() -> Data {
-        let toUnicode = """
-        /CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
-        /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n\
-        /CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n\
-        1 begincodespacerange <00> <FF> endcodespacerange\n\
-        1 beginbfchar <41> <0041> endbfchar\n\
-        endcmap CMapName currentdict /CMap defineresource pop end end
-        """
-        return buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R \
-                /MediaBox [0 0 612 792] \
-                /Contents 4 0 R \
-                /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: "<< /Length 0 >>\nstream\n\nendstream"),
-            PDFObject(id: 5, content: """
-                << /Type /Font /Subtype /TrueType \
-                /BaseFont /AAAAAB+Courier \
-                /ToUnicode 6 0 R >>
-                """),
-            PDFObject(id: 6, content: "<< /Length \(toUnicode.utf8.count) >>\nstream\n\(toUnicode)\nendstream"),
-        ], rootId: 1)
-    }
-
     /// PDF with a sensitive term written as a literal string inside a
     /// text-show operator. Layer 3's raw-byte scan excludes stream ranges,
     /// so a term whose only occurrence is inside a content stream slips

@@ -59,7 +59,7 @@ struct FindingRowTests {
         #expect(Model.skippedChecks(2) == "2 checks were skipped.")
 
         // (layers, covered pages, form values, expected kind, main line with no chips, line under it)
-        let failed = Self.layer(.fail("f"), .fontVerification, pages: [2])
+        let failed = Self.layer(.fail("f"), .metadataCheck, pages: [2])
         let recheckFailedNoPages = Self.layer(.fail("f"), .searchRecheck)
         let gate = Self.layer(.fail("f"), nil)
         let words = Self.layer(.attention("a"), .binaryStringSearch, terms: ["Delia"], pages: [1])
@@ -75,8 +75,8 @@ struct FindingRowTests {
         let unread = Self.layer(.warn("w"), .ocrCheck, pages: [2], cnv: true)
         let unreadToo = Self.layer(.warn("w"), .metadataCheck, pages: [6], cnv: true)
         let unfinished = Self.layer(.warn("w"), .textExtraction, cnv: true)
-        let skipped = Self.layer(.skipped, .characterCount)
-        let skippedToo = Self.layer(.skipped, .characterLineage)
+        let skipped = Self.layer(.skipped, .boxFill)
+        let skippedToo = Self.layer(.skipped, .binaryStringSearch)
         let fact = { (layer: LayerResult, word: String) in DocumentEditorView.confirmFactLine(layer: layer, outcome: word) }
         let rows: [([LayerResult], [Int], Int, Problem.Kind, String, String?)] = [
             ([failed], [], 0, .failedCheck, fact(failed, "failed"), "Short line."),
@@ -139,26 +139,25 @@ struct FindingRowTests {
         #expect(Model.markOutcome(try Self.only(Self.report([Self.layer(.info("i"), .detectionSweep,
                                                                          lines: [Self.sweepLine], pages: [0])])))
                 == .note)
-        #expect(Model.markOutcome(try Self.only(Self.report([Self.layer(.skipped, .characterCount)]))) == .couldNotVerify)
+        #expect(Model.markOutcome(try Self.only(Self.report([Self.layer(.skipped, .boxFill)]))) == .couldNotVerify)
         #expect(VerificationOutcome.note.markSymbolName == "info.circle")
     }
 
     // MARK: - Steps by kind
 
-    @Test("Each kind's step: the Secure step only where a Secure export does not run the check, the remedy by its count")
+    @Test("Each kind's step: none on a failed check, the remedy by its count")
     func stepsByKind() throws {
-        // A failed check: the Secure step on exactly the checks a Secure export does not run.
+        // A failed check: no step. Every check runs in a Secure export.
         var withStep = 0
         for identity in VerificationLayer.allCases {
             let report = Self.report([Self.layer(.fail("f"), identity)])
             let step = Model.step(try Self.only(report), report: report, previewAvailable: true)
-            let expected: Model.Step? = identity.appliesTo(.secureRasterization)
-                ? nil : .sentence("Exporting as Secure Rasterization avoids this.")
-            #expect(step == expected, "\(identity)")
-            withStep += expected == nil ? 0 : 1
+            #expect(identity.appliesTo(.secureRasterization), "\(identity)")
+            #expect(step == nil, "\(identity)")
+            withStep += step == nil ? 0 : 1
         }
-        print("[problem-steps] failed checks with the Secure step \(withStep) of \(VerificationLayer.allCases.count)")
-        #expect(withStep == 6)
+        print("[problem-steps] failed checks with a step \(withStep) of \(VerificationLayer.allCases.count)")
+        #expect(withStep == 0)
         let gate = Self.report([Self.layer(.fail("f"), nil)])
         #expect(Model.step(try Self.only(gate), report: gate, previewAvailable: true) == nil)
 
@@ -216,7 +215,7 @@ struct FindingRowTests {
         // No step: covered text, form values, a check that could not finish,
         // skipped checks.
         let unfinished = Self.report([Self.layer(.warn("w"), .textExtraction, cnv: true)])
-        let skipped = Self.report([Self.layer(.skipped, .characterCount)])
+        let skipped = Self.report([Self.layer(.skipped, .boxFill)])
         #expect(Model.step(try Self.only(Self.report([]), covered: [0]), report: Self.report([]), previewAvailable: true) == nil)
         #expect(Model.step(try Self.only(Self.report([]), forms: 1), report: Self.report([]), previewAvailable: true) == nil)
         #expect(Model.step(try Self.only(unfinished), report: unfinished, previewAvailable: true) == nil)
@@ -433,8 +432,8 @@ struct FindingRowTests {
             Self.layer(.attention("a"), .ocrCheck, terms: [Self.sentinel], pages: [1], fragment: true),
             Self.layer(.info("i"), .detectionSweep, lines: [Self.sweepLine], pages: [0, 1]),
             Self.layer(.warn("w"), .ocrCheck, terms: [Self.sentinel], pages: [2], cnv: true),
-            Self.layer(.fail("f"), .fontVerification, terms: [Self.sentinel], pages: [3]),
-            Self.layer(.skipped, .characterCount),
+            Self.layer(.fail("f"), .metadataCheck, terms: [Self.sentinel], pages: [3]),
+            Self.layer(.skipped, .boxFill),
         ]
         let report = Self.report(layers)
         let problems = VerificationProblemModel.derive(report: report, coveredPages: [0], formValueCount: 2)
