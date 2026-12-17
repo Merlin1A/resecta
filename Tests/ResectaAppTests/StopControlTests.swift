@@ -14,7 +14,6 @@ struct StopControlTests {
 
     @Test("Stop reads Processing while pages are processed and Verification while they are checked")
     func titlesPerPhase() {
-        #expect(DocumentEditorToolbar.stopLabel(for: .detecting) == "Stop Processing")
         #expect(DocumentEditorToolbar.stopLabel(for: .redacting) == "Stop Processing")
         #expect(DocumentEditorToolbar.stopLabel(for: .verifying) == "Stop Verification")
         for kind in [DocumentState.PhaseKind.empty, .importing, .editing, .verified, .exporting, .failed] {

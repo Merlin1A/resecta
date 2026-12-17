@@ -8,7 +8,7 @@ import RedactionEngine
 // Deselection visibility at share time. A user who leaves scan results
 // un-checked sees a results screen whose PASS speaks only to what WAS
 // redacted; the counts of what they chose to leave lived solely in the
-// search sheet's coverage panel. These tests pin the run-entry snapshot
+// search sheet. These tests pin the run-entry snapshot
 // (`SearchState.deselectionSnapshotForRun()` →
 // `RedactionState.LastRunInputs.deselection`), the results-screen row gates
 // and copy, and the Review affordance's routing preamble.
@@ -17,14 +17,19 @@ import RedactionEngine
 @MainActor
 struct DeselectionSnapshotDerivationTests {
 
-    @Test("Snapshot reports deselected/total with the coverage panel's definition")
-    func snapshotCountsMatchPanelDefinition() {
+    @Test("Snapshot reports deselected/total after a completed Scan, and the results screen states those counts")
+    func snapshotCountsReachTheResultsRow() {
         let state = makeScanSession(total: 5, deselected: 2)
+        #expect(state.scanCompletedSinceClear, "the completed Scan the snapshot is gated on")
         let snapshot = state.deselectionSnapshotForRun()
         #expect(snapshot?.deselectedCount == 2)
         #expect(snapshot?.totalCount == 5)
-        // Same definition as the panel: the folded report's counter.
-        #expect(state.coverageReportForDisplay()?.deselectedCount == 2)
+        // What the results screen reads from it: the row shows, with these counts.
+        let shows = VerificationResultsView.shouldShowDeselectionRow(snapshot: snapshot)
+        #expect(shows == true)
+        let text = VerificationResultsView.deselectionRowText(
+            deselected: snapshot?.deselectedCount ?? 0, total: snapshot?.totalCount ?? 0)
+        #expect(text == "You left 2 of 5 detected items unredacted.")
     }
 
     @Test("A captured snapshot does not drift when selection changes mid-run")
@@ -42,14 +47,16 @@ struct DeselectionSnapshotDerivationTests {
         #expect(state.deselectionSnapshotForRun()?.deselectedCount == 1)
     }
 
-    @Test("No stored scan report means no snapshot — same gate as the panel mount")
-    func nilWithoutCoverageReport() {
-        let state = makeScanSession(total: 3, deselected: 1)
-        state.setCoverageReport(nil)
-        #expect(state.deselectionSnapshotForRun() == nil)
+    @Test("No completed Scan means no snapshot — the results screen mentions no unselected items")
+    func nilWithoutCompletedScan() {
+        let state = makeScanSession(total: 3, deselected: 1, scanCompleted: false)
+        let snapshot = state.deselectionSnapshotForRun()
+        #expect(snapshot == nil)
+        let shows = VerificationResultsView.shouldShowDeselectionRow(snapshot: snapshot)
+        #expect(shows == false)
     }
 
-    @Test("Plain-text sessions yield no snapshot — the panel never mounts for them")
+    @Test("Plain-text sessions yield no snapshot")
     func nilForTextMode() {
         let state = makeScanSession(total: 3, deselected: 1)
         state.searchModeType = .text
@@ -248,10 +255,10 @@ struct DeselectionRowTests {
 // MARK: - Fixtures
 
 /// A `.piiScan` session with `total` results, the first `deselected` of
-/// them un-checked, and a stored scan report — the exact state the
-/// coverage panel mounts under in `SearchResultsSection`.
+/// them un-checked, and (unless `scanCompleted` is false) a completed Scan
+/// marked — the state the run-entry snapshot is taken under.
 @MainActor
-private func makeScanSession(total: Int, deselected: Int) -> SearchState {
+private func makeScanSession(total: Int, deselected: Int, scanCompleted: Bool = true) -> SearchState {
     let state = SearchState()
     state.searchModeType = .piiScan
     state.results = (0..<total).map { index in
@@ -266,16 +273,6 @@ private func makeScanSession(total: Int, deselected: Int) -> SearchState {
             isSelected: index >= deselected
         )
     }
-    state.setCoverageReport(CoverageReport(
-        scannedPageCount: 1,
-        enabledCategories: [.ssn],
-        candidateCountByCategory: [.ssn: total],
-        appliedCount: 0,
-        deselectedCount: 0,
-        belowThresholdSuppressedCount: 0,
-        overlapSuppressedCountByCategory: [:],
-        startedAt: Date(timeIntervalSince1970: 0),
-        completedAt: Date(timeIntervalSince1970: 1)
-    ))
+    if scanCompleted { state.markScanCompleted() }
     return state
 }

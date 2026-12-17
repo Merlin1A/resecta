@@ -2,6 +2,7 @@ Property: A page drawn while its read is asked for keeps the plan made as placed
 Area: the editor's kept plans (PDFViewCoordinator.noteDrawn, the plan made before the read)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/OverlayDrawnPlanTests
 Must go red: ResectaAppTests/OverlayDrawnPlanTests aSwitchChangeBeforeTheRead
+Planted: that plan is made with the switch off.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift

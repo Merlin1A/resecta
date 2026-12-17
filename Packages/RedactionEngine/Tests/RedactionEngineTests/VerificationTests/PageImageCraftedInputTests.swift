@@ -26,8 +26,9 @@ struct PageImageCraftedInputTests {
     /// The one page's outcome of a hand-written file.
     static func pageOutcome(_ file: Data, picture: Data) throws -> (reason: String?, completed: Bool) {
         let source = try #require(SystemPageImageSource(fileData: file))
-        let report = try PageImageLocator.read(fileData: file, source: source, recordedHashes: [C.sha256(picture)])
-        guard case .pages(let pages) = report, pages.count == 1 else { throw CraftedFailure("not one page") }
+        var pages: [PageImageOutcome] = []
+        try PageImageLocator.readEach(fileData: file, source: source, recordedHashes: [C.sha256(picture)]) { pages.append($1) }
+        guard pages.count == 1 else { throw CraftedFailure("not one page") }
         switch pages[0] {
         case .completed: return (nil, true)
         case .couldNotFinish(let r): return (r.reason.rawValue, false)
@@ -252,8 +253,9 @@ struct PageImageCraftedInputTests {
         let file = C.formsPage(picture: Self.picture, columns: 1, rows: 1, pageForms: [], forms: [])
         let source = try #require(SystemPageImageSource(fileData: file))
         let hash = C.sha256(Self.picture)
-        let report = try PageImageLocator.read(fileData: file, source: source, recordedHashes: [hash, hash, hash])
-        guard case .pages(let pages) = report else { Issue.record("no pages read"); return }
+        var pages: [PageImageOutcome] = []
+        let hadRecord = try PageImageLocator.readEach(fileData: file, source: source, recordedHashes: [hash, hash, hash]) { pages.append($1) }
+        guard hadRecord else { Issue.record("no pages read"); return }
         let names = pages.map { page -> String in
             if case .couldNotFinish(let r) = page { return r.reason.rawValue }
             return "completed"

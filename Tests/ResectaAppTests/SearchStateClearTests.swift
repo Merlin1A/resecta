@@ -22,10 +22,7 @@ struct SearchStateClearTests {
         state.searchTerms = ["alpha", "beta"]
         state.appliedResultIDs = [UUID(), UUID()]
         state.appliedFilter = .applied
-        state.accumulateOverlapSuppression([.phone: 3])
-        state.recordRegexTimeout(page: 2)
-        state.recordRegexTimeout(page: 5)
-        state.recordOCRSkip(page: 3)
+        state.markScanCompleted()
 
         state.clear()
 
@@ -33,13 +30,9 @@ struct SearchStateClearTests {
         #expect(state.searchTerms.isEmpty)
         #expect(state.appliedResultIDs.isEmpty)
         #expect(state.appliedFilter == .all)
-        #expect(state.pendingOverlapSuppressed.isEmpty)
-        #expect(state.regexTimeoutPages.isEmpty)
-        #expect(state.ocrSkippedPages.isEmpty)
-        #expect(state.capUnscannedPageCount == 0)
         #expect(state.results.isEmpty)
         #expect(state.lastDoctypeExplanation == nil)
-        #expect(state.lastCoverageReport == nil)
+        #expect(state.scanCompletedSinceClear == false)
     }
 
     @Test("clearResults() resets every per-scan field including appliedResultIDs")
@@ -47,22 +40,15 @@ struct SearchStateClearTests {
         let state = SearchState()
         state.appliedResultIDs = [UUID(), UUID(), UUID()]
         state.appliedFilter = .unapplied
-        state.accumulateOverlapSuppression([.licensePlate: 2])
-        state.recordRegexTimeout(page: 1)
-        state.recordRegexTimeout(page: 4)
-        state.recordOCRSkip(page: 6)
+        state.markScanCompleted()
 
         state.clearResults()
 
         #expect(state.appliedResultIDs.isEmpty)
         #expect(state.appliedFilter == .all)
-        #expect(state.pendingOverlapSuppressed.isEmpty)
-        #expect(state.regexTimeoutPages.isEmpty)
-        #expect(state.ocrSkippedPages.isEmpty)
-        #expect(state.capUnscannedPageCount == 0)
         #expect(state.results.isEmpty)
         #expect(state.lastDoctypeExplanation == nil)
-        #expect(state.lastCoverageReport == nil)
+        #expect(state.scanCompletedSinceClear == false)
     }
 
     @Test("appliedResultIDs participates in _FilterCacheKey invalidation")

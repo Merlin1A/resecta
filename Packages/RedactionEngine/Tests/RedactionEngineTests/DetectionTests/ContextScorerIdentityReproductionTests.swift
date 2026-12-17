@@ -58,26 +58,21 @@ struct ContextScorerIdentityReproductionTests {
         let scorer = ContextScorerWeights.loadFromEngineBundle()
         let calibrated = CalibratedScorer()
         let raws = [0.05, 0.20, 0.50, 0.75, 0.90]
-        let priors = [0.16, 0.35, 0.50, 0.80]
         for raw in raws {
-            for prior in priors {
-                let bare = calibrated.posterior(raw: raw, priorMean: prior)
+            let bare = calibrated.posterior(raw: raw)
 
-                // A w=0 family (mrn) contributes 0 → seam == bare.
-                let zeroLogit = scorer.learnedContextLogit(
-                    family: "mrn", features: Self.arbitraryFeatures)
-                let zeroSeam = calibrated.posterior(
-                    raw: raw, priorMean: prior, contextLogit: zeroLogit)
-                #expect(zeroSeam == bare, "raw \(raw) prior \(prior): w=0 family must match bare posterior")
+            // A w=0 family (mrn) contributes 0 → seam == bare.
+            let zeroLogit = scorer.learnedContextLogit(
+                family: "mrn", features: Self.arbitraryFeatures)
+            let zeroSeam = calibrated.posterior(raw: raw, contextLogit: zeroLogit)
+            #expect(zeroSeam == bare, "raw \(raw): w=0 family must match bare posterior")
 
-                // A promoted family (account, w=1) contributes a non-zero term → seam shifts.
-                let trainedLogit = scorer.learnedContextLogit(
-                    family: "account", features: Self.arbitraryFeatures)
-                let trainedSeam = calibrated.posterior(
-                    raw: raw, priorMean: prior, contextLogit: trainedLogit)
-                #expect(trainedSeam != bare,
-                        "raw \(raw) prior \(prior): promoted family must shift the posterior")
-            }
+            // A promoted family (account, w=1) contributes a non-zero term → seam shifts.
+            let trainedLogit = scorer.learnedContextLogit(
+                family: "account", features: Self.arbitraryFeatures)
+            let trainedSeam = calibrated.posterior(raw: raw, contextLogit: trainedLogit)
+            #expect(trainedSeam != bare,
+                    "raw \(raw): promoted family must shift the posterior")
         }
     }
 }

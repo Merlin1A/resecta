@@ -45,7 +45,7 @@ struct ModeSwitchToastTests {
         )
 
         #expect(manager.activeToasts.count == 1)
-        #expect(manager.activeToasts.first?.severity == .info)
+        #expect(manager.activeToasts.first?.tone == .caution)
         #expect(manager.activeToasts.first?.message == "Mode switch cleared 2 unapplied matches.")
         #expect(manager.activeToasts.first?.actionLabel == "Undo")
         #expect(manager.activeToasts.first?.actionHandler != nil)
@@ -361,7 +361,7 @@ struct ModeSwitchToastTests {
 
         let item = ToastItem(
             message: "Re-run to regenerate the redacted output",
-            severity: .warning,
+            tone: .caution,
             actionLabel: "Re-run"
         )
         manager.enqueue(item)
@@ -453,7 +453,7 @@ struct ModeSwitchToastTests {
 
     /// Every phase other than editing, one row each.
     enum NotEditingPhase: String, CaseIterable, CustomTestStringConvertible {
-        case empty, importing, detecting, redacting, verifying, verified, exporting, failed
+        case empty, importing, redacting, verifying, verified, exporting, failed
         var testDescription: String { self == .verified ? "verified (the results screen)" : rawValue }
     }
 
@@ -461,7 +461,6 @@ struct ModeSwitchToastTests {
         switch row {
         case .empty: .empty
         case .importing: .importing
-        case .detecting: .detecting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "Starting"))
         case .redacting: .redacting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "Starting"))
         case .verifying:
             .verifying(progress: .init(currentLayer: 1, totalLayers: 5, layerName: "Layer 1", completedLayers: []))
@@ -471,15 +470,15 @@ struct ModeSwitchToastTests {
         }
     }
 
-    @Test("Eight phases other than editing, each named once")
+    @Test("Seven phases other than editing, each named once")
     func notEditingPhaseCount() {
         let kinds = NotEditingPhase.allCases.map { row -> DocumentState.PhaseKind in
             let doc = DocumentState()
             doc.phase = Self.phase(row)
             return doc.phaseKind
         }
-        #expect(NotEditingPhase.allCases.count == 8)
-        #expect(Set(kinds).count == 8)
+        #expect(NotEditingPhase.allCases.count == 7)
+        #expect(Set(kinds).count == 7)
         #expect(!kinds.contains(.editing))
     }
 

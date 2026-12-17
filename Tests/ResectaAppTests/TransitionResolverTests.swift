@@ -93,8 +93,10 @@ struct TransitionResolverTests {
         // Three since the paused notice moved into the editor's band: its
         // top-edge slide in DocumentEditorView+ResumeBanner.swift became the
         // band's one slide in DocumentEditorView+TopBanner.swift.
-        #expect(totalMoveEdgeSites == 3,
-                "expected 3 `.move(edge` sites under Sources/ResectaApp/Views, found \(totalMoveEdgeSites)")
+        // Two since the results row's card look went: its opened block's
+        // top-edge slide in LayerResultRow.swift was drawn only by a preview.
+        #expect(totalMoveEdgeSites == 2,
+                "expected 2 `.move(edge` sites under Sources/ResectaApp/Views, found \(totalMoveEdgeSites)")
     }
 
     /// For every occurrence of a REAL `.move(edge: .something)` call in

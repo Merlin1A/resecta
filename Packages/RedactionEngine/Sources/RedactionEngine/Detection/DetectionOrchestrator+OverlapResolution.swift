@@ -4,44 +4,31 @@ import Foundation
 //
 // When two detectors fire on the same (or overlapping) text range — e.g.
 // DEA `AB1234567` vs. Bates `AB1234567` — the resolver keeps one winner
-// and records the losers per-category for `CoverageReport`. Pure static
+// and counts the losers per-category. Pure static
 // function; safe to call from a `@concurrent` context.
 
 extension DetectionOrchestrator {
 
-    /// The result of a single resolver pass: the surviving matches, a
-    /// per-category tally of suppressed losers, and the individual loser
-    /// matches with `suppressedByOverlap(winnerCategory:)` appended to
-    /// their rationale. The exporter reads `suppressedMatches` to populate
-    /// the `suppressedByOverlap` audit column for each loser.
+    /// The result of a single resolver pass: the surviving matches and a
+    /// per-category tally of suppressed losers (the search's overlap sink
+    /// reads the tally).
     struct OverlapResolution: Sendable, Equatable {
         public let surviving: [PIIDetector.PIIMatch]
         let suppressedCountByCategory: [PIICategory: Int]
-        let suppressedMatches: [PIIDetector.PIIMatch]
 
         public init(
             surviving: [PIIDetector.PIIMatch],
-            suppressedCountByCategory: [PIICategory: Int],
-            suppressedMatches: [PIIDetector.PIIMatch] = []
+            suppressedCountByCategory: [PIICategory: Int]
         ) {
             self.surviving = surviving
             self.suppressedCountByCategory = suppressedCountByCategory
-            self.suppressedMatches = suppressedMatches
         }
 
         static func == (lhs: OverlapResolution, rhs: OverlapResolution) -> Bool {
             guard lhs.suppressedCountByCategory == rhs.suppressedCountByCategory,
-                  lhs.surviving.count == rhs.surviving.count,
-                  lhs.suppressedMatches.count == rhs.suppressedMatches.count
+                  lhs.surviving.count == rhs.surviving.count
             else { return false }
             for (l, r) in zip(lhs.surviving, rhs.surviving) {
-                guard l.text == r.text,
-                      NSEqualRanges(l.range, r.range),
-                      l.kind == r.kind,
-                      l.confidence == r.confidence
-                else { return false }
-            }
-            for (l, r) in zip(lhs.suppressedMatches, rhs.suppressedMatches) {
                 guard l.text == r.text,
                       NSEqualRanges(l.range, r.range),
                       l.kind == r.kind,
@@ -52,27 +39,11 @@ extension DetectionOrchestrator {
         }
     }
 
-    /// Gate-aware ranking key for overlap winner selection. Lets the
-    /// caller rank survivors by the post-posterior, preset-gate decision
-    /// (`meetsThreshold`) and the floored posterior, rather than by raw
-    /// detector confidence — so a sibling that will clear ITS own preset cutoff
-    /// is not suppressed by a raw-stronger sibling the preset-threshold gate would then
-    /// reject. A caller builds the key with the SAME posterior+cutoff
-    /// math its preset-threshold gate applies, so resolver
-    /// ranking and gating agree by construction.
-    struct SurvivabilityKey: Sendable, Equatable {
-        let meetsThreshold: Bool
-        let posterior: Double
-        public init(meetsThreshold: Bool, posterior: Double) {
-            self.meetsThreshold = meetsThreshold
-            self.posterior = posterior
-        }
-    }
-
     /// Resolve overlapping PII matches. Within each maximally-connected
-    /// group of overlapping ranges, the highest-confidence match wins;
-    /// ties break by the kind's `priorityRank`. Losers in a `PIICategory`
-    /// bucket increment `suppressedCountByCategory[category]`.
+    /// group of overlapping ranges, the highest raw-confidence match wins;
+    /// a near-tie (within 0.02) breaks by the kind's `priorityRank`. Losers
+    /// in a `PIICategory` bucket increment
+    /// `suppressedCountByCategory[category]`.
     ///
     /// `.other` matches have no `PIICategory` (see
     /// `PIICategory.init?(piiKind:)`); losing `.other` members are not counted.
@@ -81,16 +52,8 @@ extension DetectionOrchestrator {
     /// its overlap group, so a partially-overlapping loser's non-overlapping
     /// tail still maps to a redaction region (no-op when the group shares one
     /// range).
-    ///
-    /// - Parameter survivability: optional gate-aware ranking. When
-    ///   supplied, the winner within each group is the member with the best
-    ///   `SurvivabilityKey` (clears its preset cutoff → higher floored posterior
-    ///   → higher `priorityRank`), so a raw-weaker but better-surviving sibling
-    ///   is not discarded before the preset-threshold gate runs. `nil` → legacy
-    ///   raw-confidence ordering (with a near-tie dead-band).
     static func resolveOverlaps(
-        _ matches: [PIIDetector.PIIMatch],
-        survivability: (@Sendable (PIIDetector.PIIMatch) -> SurvivabilityKey)? = nil
+        _ matches: [PIIDetector.PIIMatch]
     ) -> OverlapResolution {
         guard matches.count > 1 else {
             return OverlapResolution(
@@ -106,7 +69,6 @@ extension DetectionOrchestrator {
         }
         var surviving: [PIIDetector.PIIMatch] = []
         var suppressed: [PIICategory: Int] = [:]
-        var suppressedMatches: [PIIDetector.PIIMatch] = []
         var i = 0
         while i < sorted.count {
             var group = [sorted[i]]
@@ -123,37 +85,19 @@ extension DetectionOrchestrator {
                 // Pick the winner, then widen its range to the coalesced group
                 // span. `max(by:)` retains the first element on a tie, and the
                 // sort above orders the high-`priorityRank` member first.
-                let winner: PIIDetector.PIIMatch
-                if let survivability {
-                    // Rank by the post-posterior, gate-aware key:
-                    // prefer the member that will clear its own preset cutoff;
-                    // then the higher floored posterior; then higher
-                    // `priorityRank`. Supersedes raw-confidence ranking (and the
-                    // near-tie dead-band below) on the production path, where the
-                    // orchestrator supplies the same posterior+cutoff math the
-                    // preset-threshold gate applies.
-                    winner = group.max { lhs, rhs in
-                        let l = survivability(lhs), r = survivability(rhs)
-                        if l.meetsThreshold != r.meetsThreshold { return !l.meetsThreshold }
-                        if l.posterior != r.posterior { return l.posterior < r.posterior }
-                        return priorityRank(for: lhs.kind) < priorityRank(for: rhs.kind)
-                    }!
-                } else {
-                    // Dead-band so structural `priorityRank` governs a
-                    // near-tie (within epsilon), not only an exact tie, in the
-                    // RAW-confidence fallback. resolveOverlaps arbitrates on RAW
-                    // confidence BEFORE the posterior/preset layers,
-                    // so a loosely-validated
-                    // generic kind (account, rank 1) must not edge out a
-                    // structurally-stronger overlapping kind on a hairline delta.
-                    let confidenceEpsilon = 0.02
-                    winner = group.max { lhs, rhs in
-                        if abs(lhs.confidence - rhs.confidence) > confidenceEpsilon {
-                            return lhs.confidence < rhs.confidence
-                        }
-                        return priorityRank(for: lhs.kind) < priorityRank(for: rhs.kind)
-                    }!
-                }
+                // Dead-band so structural `priorityRank` governs a
+                // near-tie (within epsilon), not only an exact tie.
+                // resolveOverlaps arbitrates on RAW confidence BEFORE the
+                // posterior/preset layers, so a loosely-validated
+                // generic kind (account, rank 1) must not edge out a
+                // structurally-stronger overlapping kind on a hairline delta.
+                let confidenceEpsilon = 0.02
+                let winner = group.max { lhs, rhs in
+                    if abs(lhs.confidence - rhs.confidence) > confidenceEpsilon {
+                        return lhs.confidence < rhs.confidence
+                    }
+                    return priorityRank(for: lhs.kind) < priorityRank(for: rhs.kind)
+                }!
                 // Size the survivor to the COALESCED group span so a
                 // partially-overlapping loser's non-overlapping tail still maps
                 // to a redaction region downstream (boundingRect unions every
@@ -172,7 +116,6 @@ extension DetectionOrchestrator {
                     ? winner
                     : winner.withRange(coalescedRange)
                 surviving.append(survivor)
-                let winnerCategory = PIICategory(piiKind: winner.kind)
                 for loser in group {
                     if NSEqualRanges(loser.range, winner.range),
                        loser.kind == winner.kind {
@@ -181,43 +124,14 @@ extension DetectionOrchestrator {
                     if let category = PIICategory(piiKind: loser.kind) {
                         suppressed[category, default: 0] += 1
                     }
-                    if let winnerCategory {
-                        suppressedMatches.append(
-                            annotatedLoser(loser, winnerCategory: winnerCategory)
-                        )
-                    }
                 }
             }
             i = j
         }
         return OverlapResolution(
             surviving: surviving,
-            suppressedCountByCategory: suppressed,
-            suppressedMatches: suppressedMatches
+            suppressedCountByCategory: suppressed
         )
-    }
-
-    /// Append `.suppressedByOverlap(winnerCategory:loserCategory:)` to the
-    /// loser's rationale (synthesizing a minimal rationale if it had none) so
-    /// the audit exporter and diagnostics UI can surface why the match was
-    /// dropped. The signal carries the loser's OWN
-    /// category alongside the winner's, so downstream labels read
-    /// "Account, suppressed via Phone overlap" instead of only the winner's
-    /// category.
-    private static func annotatedLoser(
-        _ loser: PIIDetector.PIIMatch,
-        winnerCategory: PIICategory
-    ) -> PIIDetector.PIIMatch {
-        let signal: MatchRationale.Signal = .suppressedByOverlap(
-            winnerCategory: winnerCategory,
-            loserCategory: PIICategory(piiKind: loser.kind)
-        )
-        // A loser with no rationale gets the minimal one (an empty rule id,
-        // its confidence as both scores) and then the signal.
-        let existing = loser.rationale
-            ?? MatchRationale.Builder(ruleID: "", preThresholdScore: loser.confidence)
-                .build(finalScore: loser.confidence)
-        return loser.withRationale(existing.appending(signal))
     }
 
     /// Priority rank used as a tie-breaker when two overlapping matches

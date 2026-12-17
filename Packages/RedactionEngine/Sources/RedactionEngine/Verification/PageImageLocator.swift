@@ -166,13 +166,6 @@ enum PageImageLocator {
         return true
     }
 
-    /// Every page's outcome together: for a caller that keeps them all.
-    static func read(fileData: Data, source: some PageImageSource, recordedHashes: [Data]?) throws(CancellationError) -> PageImageReport {
-        var pages: [PageImageOutcome] = []
-        let hadRecord = try readEach(fileData: fileData, source: source, recordedHashes: recordedHashes) { pages.append($1) }
-        return hadRecord ? .pages(pages) : .noRecord
-    }
-
     /// The page's one image, accepted by its recorded hash and placed in the
     /// checked file; its bytes, or the reason it was not accepted.
     private static func accept(_ index: Int, fileData: Data, source: some PageImageSource, recordedHashes: [Data],

@@ -9,7 +9,7 @@ import SwiftUI
 /// Hidden from VoiceOver — the disclosure's label and hint carry the state.
 struct DisclosureChevron: View {
     let isExpanded: Bool
-    var tint: Color = ResectaTokens.SemanticColor.supportText
+    let tint: Color
 
     var body: some View {
         Image(systemName: "chevron.right")

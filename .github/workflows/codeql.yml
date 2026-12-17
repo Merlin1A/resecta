@@ -14,10 +14,15 @@
 #   main (the baseline a pull request's results are compared with), weekly
 #   and by hand. Each takes about a minute on Linux.
 # - Swift: weekly and by hand only. Its traced build takes many times as
-#   long as a plain build and, on the hosted macOS runner, often does not
-#   finish: the job reaches its time limit or the runner stops answering.
-#   On every pull request and push it held one of the account's macOS
-#   runners for the whole limit, beside the two required checks.
+#   long as a plain build. It runs on the Intel macOS runner (4 cores,
+#   14 GB of memory). On the Apple silicon runner (3 cores, 7 GB) the
+#   build finished in 10 of 112 runs from 2026-11-21 to 11-30 and in 1 of
+#   34 from 12-01 to 12-07; the rest reached the time limit or the runner
+#   stopped answering. On every pull request and push it held one of the
+#   account's macOS runners for the whole limit, beside the two required
+#   checks. On the Intel runner the job took 39 and 46 minutes in two runs
+#   on 2026-12-17; its limit is the longer run plus 20 minutes, and a
+#   quarter more, rounded up to the next 5 minutes.
 #
 # An analysis from this workflow is rejected while the repository's CodeQL
 # default setup is enabled (Settings → Code security).
@@ -55,8 +60,9 @@ jobs:
     name: Analyze (swift)
     # Weekly and by hand only (see the header).
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-    runs-on: macos-26
-    timeout-minutes: 90
+    # The build still targets the arm64 simulator (ARCHS below).
+    runs-on: macos-26-intel
+    timeout-minutes: 85
     permissions:
       contents: read
       security-events: write

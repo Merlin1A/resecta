@@ -2,6 +2,7 @@ Property: The form content the walk reads is bounded: each drawing of a form is 
 Area: Search, the match boxes from the page's own drawing
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ContentGlyphWalkLimitTests
 Must go red: RedactionEngineTests/ContentGlyphWalkLimitTests formBytesChargedPerDrawing; RedactionEngineTests/ContentGlyphWalkLimitTests redrawnBareNumbersRefused
+Planted: no drawing is charged.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift

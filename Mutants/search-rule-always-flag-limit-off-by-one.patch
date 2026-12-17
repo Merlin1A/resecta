@@ -2,6 +2,7 @@ Property: A Scan lists at most maxResults rows: the always-flag hits of a page s
 Area: Search, the rules a search follows
 Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.SearchRuleCaseTests/'
 Must go red: RedactionEngineTests/SearchRuleCaseTests searchLimit
+Note: this mutant also stands in for one with no patch, EQUIVALENT: A search stops reading pages once the limit is reached (the `break` on the limit in the page and term loops of the typed, pattern, several-term and Scan searches). EQUIVALENT for the results: without the `break`, the pages after the limit are still read and the reports of the pages read after the limit still go out, but the per-page caps and the run's own cap list no further row, so no list of results changes. No test records which pages report after the limit, so the extra reading is not caught. Caught in its place, for the results: `search-rule-scan-limit-off-by-one.patch`, `search-rule-always-flag-limit-off-by-one.patch`, `search-rule-pattern-limit-off-by-one.patch`, `search-rule-result-limit-off-by-one.patch`.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift

@@ -174,22 +174,11 @@ struct NPIDetectorTests {
         let raw = confidence(of: "see record 1455395883 for the patient",
                              matching: "1455395883")
         #expect(raw != nil)
-        // NPI is an identity family (contextLogit = 0); at the default prior the
+        // NPI is an identity family (contextLogit = 0), so the
         // posterior is sigma(logit(raw)). The base confidence was raised to 0.65 so this clears
         // the 0.602 balanced/aggressive cutoff with margin (was 0.600 < 0.602).
-        let posterior = CalibratedScorer().posterior(raw: raw ?? 0, priorMean: 0.5)
+        let posterior = CalibratedScorer().posterior(raw: raw ?? 0)
         #expect(posterior >= 0.602 + 0.02)
-    }
-
-    @Test("Bare NPI under the absorbing-state floor (0.35) stays below cutoff - intended")
-    func absorbingFlooredNPIStaysSuppressed() {
-        let raw = confidence(of: "see record 1455395883 for the patient",
-                             matching: "1455395883")
-        // After 5 user rejections the prior floors at 0.35; sigma(logit(0.65)+logit(0.35))
-        // = sigma(0) = 0.50 < 0.602. Deliberate absorbing-state behavior - pinned so
-        // a later change that removes the floor trips this test.
-        let posterior = CalibratedScorer().posterior(raw: raw ?? 0, priorMean: 0.35)
-        #expect(posterior < 0.602)
     }
 
     @Test("Bare-NPI raw confidence exceeds the gating npi cutoff (0.602)")

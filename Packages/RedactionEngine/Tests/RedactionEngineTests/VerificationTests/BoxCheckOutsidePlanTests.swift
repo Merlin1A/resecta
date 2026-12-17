@@ -5,15 +5,16 @@ import Testing
 
 // A region the producer painted outside the page's plan has no rule that
 // places its paint. The box check reads the record's set of such regions and
-// lists each as its own unit it cannot judge, after the page's boxes, in the
-// order the regions were drawn.
+// carries each in its page's answer, beside the page's boxes, in the order
+// the regions were drawn; the row reads each as a box that could not be
+// checked.
 
-@Suite("The box check lists each region painted outside the plan")
+@Suite("The box check carries each region painted outside the plan")
 struct BoxCheckOutsidePlanTests {
     typealias F = BoxCheckFixtures
     typealias Lines = PixelPaintRule.Lines
 
-    @Test("Each region painted outside the plan is its own unit the check cannot judge, in drawn order")
+    @Test("Each region painted outside the plan is carried in its page's answer, in drawn order")
     func regionsOutsideThePlanAreUnits() async throws {
         let (b, p) = BoxCheckTests.boxAt(Lines(left: 100, top: 100, right: 220, bottom: 140), dpi: 300, width: 600, height: 600)
         let (_, jpeg) = F.walk(F.picture(width: 600, height: 600, print: true, marks: [F.Mark(lines: p)]))
@@ -34,10 +35,9 @@ struct BoxCheckOutsidePlanTests {
             produced: produced)
         let input = try #require(BoxCheckInput(record: record))
         let report = try ExactFillCheck.run(fileData: file, source: source, input: input)
-        let rule = ExactFillCheck.paintedOutsideThePlan
-        #expect(report.outcomes.map(\.unit) == [.page(0), .box(page: 0, planIndex: 0),
-                                                .region(page: 0, id: earlier), .region(page: 0, id: later)], "\(report.outcomes)")
-        #expect(report.outcomes.map(\.kind) == [.completed, .completed, .inconclusive(rule), .inconclusive(rule)], "\(report.outcomes)")
-        #expect(report.outcomes.suffix(2).allSatisfy { $0.kind.rowClass == .couldNotVerify })
+        let pages = F.pages(report)
+        #expect(pages.map(\.picture) == [.completed], "\(report)")
+        #expect(pages.map(\.boxes.count) == [1] && F.completed(pages.first?.boxes.first), "\(report)")
+        #expect(pages.map(\.outsidePlan) == [[earlier, later]], "\(report)")
     }
 }

@@ -11,26 +11,55 @@ extension VerificationRowModelTests {
         label: "\u{201C}Delia\u{201D}", foundCount: 1, foundHitCap: false,
         appliedCount: 1, remainingCount: 0, route: .textLayer)
 
-    @Test("The expanded block per outcome: the lead, the explainer unless the caption is it, the rule, the detail unless skipped")
-    func expandedBlockItemsPerOutcome() {
+    @Test("The grouped row per outcome: the lead, the glyph line, the rule, the detail unless skipped; pages on the collapsed row, the full set opened past five")
+    func groupedBlockItemsPerOutcome() {
         typealias Item = LayerResultRow.ExpandedItem
-        func items(_ layer: LayerResult, _ modes: [PipelineMode] = [], pages: Bool = true,
+        // As the results page builds the row: the model and the block read
+        // the same `pagesOnChips`.
+        func items(_ layer: LayerResult, _ modes: [PipelineMode] = [], chips: Bool = true,
                    shared: Bool = true) -> [Item] {
-            LayerResultRow.expandedItems(model: VerificationRowModel(layer: layer, perPageModes: modes),
-                                         layer: layer, opensPages: pages, passSharedWithReCheck: shared)
+            LayerResultRow.groupedExpandedItems(
+                model: VerificationRowModel(layer: layer, perPageModes: modes, pagesOnChips: chips),
+                layer: layer, pagesOnChips: chips, passSharedWithReCheck: shared)
+        }
+        // The collapsed row's chips and its "+n more", from the pages its
+        // meta line carries.
+        func shownChips(_ layer: LayerResult, chips: Bool = true) -> [Int] {
+            LayerResultRow.collapsedChipPages(LayerResultRow.metaLinePages(layer: layer, pagesOnChips: chips))
+        }
+        func moreText(_ layer: LayerResult, chips: Bool = true) -> String? {
+            LayerResultRow.moreChipsText(LayerResultRow.metaLinePages(layer: layer, pagesOnChips: chips))
         }
         let took = Item.timing("Took under 0.1 s")
         let ocr = Item.explainer("Reads page images against redactions.")
         let ocrRule = Item.rule(VerificationRowModel.rule(for: .ocrCheck))
-        // Passed: the caption already is the explainer — never shown twice.
-        #expect(items(Self.layer(.pass, identity: .ocrCheck)) == [ocrRule, .detail("Engine detail."), took])
-        // Every other outcome opens with the explainer, then the rule.
-        #expect(items(Self.layer(.warn("x"), identity: .ocrCheck, pages: [1]))
-                == [ocr, ocrRule, .detail("Engine detail."), .pageChips([1]), took])
+        // Passed: the glyph line shows (the grouped row's caption is not it), then the rule.
+        let passed = Self.layer(.pass, identity: .ocrCheck)
+        #expect(items(passed) == [ocr, ocrRule, .detail("Engine detail."), took])
+        #expect(shownChips(passed) == [])
+        #expect(moreText(passed) == nil)
+        // A page on a warning: its chip on the collapsed row, which stays on
+        // top while the row is open; the block does not repeat it.
+        let warned = Self.layer(.warn("x"), identity: .ocrCheck, pages: [1])
+        #expect(items(warned) == [ocr, ocrRule, .detail("Engine detail."), took])
+        #expect(shownChips(warned) == [1])
+        #expect(moreText(warned) == nil)
+        // Past five pages: four chips and "+n more" collapsed; the full set opened.
+        let many = Self.layer(.warn("x"), identity: .ocrCheck, pages: Array(0...6))
+        #expect(items(many) == [ocr, ocrRule, .detail("Engine detail."), .pageChips(Array(0...6)), took])
+        #expect(shownChips(many) == [0, 1, 2, 3])
+        #expect(moreText(many) == "+3\u{00A0}more")
+        // Without the redacted PDF: no chips anywhere.
+        #expect(items(many, chips: false) == [ocr, ocrRule, .detail("Engine detail."), took])
+        #expect(shownChips(many, chips: false) == [])
+        #expect(moreText(many, chips: false) == nil)
         #expect(items(Self.layer(.warn("x"), identity: .ocrCheck, cnv: true))
                 == [ocr, ocrRule, .detail("Engine detail."), took])
-        #expect(items(Self.layer(.attention("x"), identity: .ocrCheck, pages: [0], terms: ["t"]), pages: false)
+        let review = Self.layer(.attention("x"), identity: .ocrCheck, pages: [0], terms: ["t"])
+        #expect(items(review, chips: false)
                 == [.lead("It matches text you redacted. Use text\u{00A0}search to redact the rest."), ocr, ocrRule, .detail("Engine detail."), took])
+        #expect(shownChips(review, chips: false) == [])
+        #expect(moreText(review, chips: false) == nil)
         #expect(items(Self.layer(.fail("x"), identity: .ocrCheck)) == [ocr, ocrRule, .detail("Engine detail."), took])
         #expect(items(Self.layer(.info("x"), identity: .ocrCheck)) == [ocr, ocrRule, .detail("Engine detail."), took])
         #expect(items(Self.layer(.notApplicable("x"), identity: .characterCount), [.secureRasterization])
@@ -41,17 +70,19 @@ extension VerificationRowModelTests {
                 == [.lead("A full run saves the record it compares with."),
                     .explainer("Compares kept characters with the record."),
                     .rule(VerificationRowModel.rule(for: .characterLineage)), took])
-        // The sweep note: its lines and its pages; its time is the re-check's
-        // when the re-check carried the pass, else its own.
+        // The sweep note: its lines, its pages on the collapsed row; its time
+        // is the re-check's when the re-check carried the pass, else its own.
         #expect(items(Self.sweepNote)
                 == [.explainer("Runs the detectors on the redacted PDF."),
                     .rule(VerificationRowModel.rule(for: .detectionSweep)), .detail("Engine detail."),
-                    .queryLines, .pageChips([0, 2]), .timing("Timed with Search Re-check")])
+                    .queryLines, .timing("Timed with Search Re-check")])
         #expect(items(Self.sweepNote, shared: false)
                 == [.explainer("Runs the detectors on the redacted PDF."),
                     .rule(VerificationRowModel.rule(for: .detectionSweep)), .detail("Engine detail."),
-                    .queryLines, .pageChips([0, 2]), took])
-        // The page-count gate: no explainer; its rule; the caption is the engine's line.
+                    .queryLines, took])
+        #expect(shownChips(Self.sweepNote) == [0, 2])
+        #expect(moreText(Self.sweepNote) == nil)
+        // The page-count gate: no glyph line; its rule; the caption is the engine's line.
         #expect(items(Self.layer(.fail("x"), identity: nil, detail: ""))
                 == [.rule(VerificationRowModel.pageCountGateRule), took])
     }

@@ -12,7 +12,7 @@ index c682b155..143147b9 100644
  
      private func admit(_ item: ToastItem, layer: UUID?) {
          let at = now()
-+        if entries.contains(where: { $0.item.message == item.message && $0.item.severity == item.severity }) { return }
++        if entries.contains(where: { $0.item.message == item.message && $0.item.tone == item.tone }) { return }
          if var shown = current, shown.item.event == item.event {
              shown.item = shown.item.taking(item)
              shown.clock = ReceiptClock(life: displayDuration(for: shown.item))

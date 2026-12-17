@@ -87,4 +87,16 @@ enum BoxCheckFixtures {
         ExactFillCheck.judge(box: b, reported: report, walk: walk, dpi: dpi, widthSixtyFourths: sides.0,
                              heightSixtyFourths: sides.1, fill: fill)
     }
+
+    /// The pages of a check's report; none when the run has no record.
+    static func pages(_ report: BoxCheckReport) -> [BoxCheckPage] {
+        if case .pages(let pages) = report { return pages }
+        return []
+    }
+
+    /// Whether a box was judged and found exactly the fill.
+    static func completed(_ box: BoxOutcome?) -> Bool {
+        if case .completed? = box { return true }
+        return false
+    }
 }

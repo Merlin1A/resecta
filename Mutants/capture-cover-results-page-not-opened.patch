@@ -2,6 +2,7 @@ Property: The results screen opens What Boxes Can Show in the page sheet that ca
 Area: capture cover (results page)
 Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CaptureCoverPlacementTests
 Must go red: ResectaAppTests/CaptureCoverPlacementTests "Each covered presenter opens the view it lists, once, and hands it the monitor"
+Planted: the results screen opens the page itself.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/VerificationResultsView.swift b/Sources/ResectaApp/Views/VerificationResultsView.swift

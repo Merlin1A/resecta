@@ -101,7 +101,7 @@ public actor DocumentSearcher {
 
     // Site-B / Search parity. The five scored families
     // {account, phone, mrn, ein, itin} gate at Search on the composed
-    // posterior (prior floor, context term, calibrated scorer),
+    // posterior (context term, calibrated scorer),
     // rather than on raw match.confidence. Both are `Sendable` value types,
     // constructed once at actor init and shared across pages.
     // `contextScorer` is whole-scorer
@@ -110,12 +110,6 @@ public actor DocumentSearcher {
     // w_family 1 and mrn/ein/itin at w_family 0.
     private let calibratedScorer = CalibratedScorer()
     private let contextScorer = ContextScorerWeights.loadFromEngineBundle()
-    // Empty priors at Search (no triage history is threaded into a scan),
-    // so `PerCategoryPriors().mean(category)` is 0.5 for every category ⇒
-    // logit(prior) is 0 and priorMean floors to absorbingStateFloor only when the
-    // category has accrued enough rejections elsewhere (it has not, at scan time).
-    // Held as a stored value for parity with the orchestrator's `priors` local.
-    private let searchPriors = PerCategoryPriors()
 
     // Spatial address assembly on the Search legs. Without
     // `AddressSpatialAssembler` over per-line records,
@@ -149,15 +143,14 @@ public actor DocumentSearcher {
     var readsUncorrectedOCRLine = true
 
     // Optional sink for per-page cross-category overlap-suppressed
-    // counts. Installed before a scan to route resolver output into the
-    // app-layer CoverageReport aggregator. Runs after `piiDetector.detect`
+    // counts, for a caller that tallies the resolver's output (the app
+    // installs none). Runs after `piiDetector.detect`
     // and before threshold filtering, mirroring DetectionOrchestrator.
     var overlapSink: (@Sendable ([PIICategory: Int]) -> Void)?
 
     // Optional sink for the per-page count of matches dropped
     // for falling below their preset threshold (the raw-gate drops on `restText`
-    // / `restOCR`). Fired beside `overlapSink` so the app-layer CoverageReport's
-    // "below threshold" line is truthful instead of a hardcoded 0. Scored
+    // / `restOCR`). Fired beside `overlapSink`; the app installs none. Scored
     // families bypass the raw gate via `composedSurvivors`, so their posterior
     // drops are intentionally NOT counted here.
     var belowThresholdSink: (@Sendable (Int) -> Void)?
@@ -166,7 +159,7 @@ public actor DocumentSearcher {
     // Fires once per page where the regex enumerator bails on the
     // `perPageRegexTimeout` ceiling, in both the live-preview path
     // (`previewRegex`) and the full-scan path (`searchRegex`). The app
-    // layer accumulates page indices to render the regex-timeout banner.
+    // layer records each timed-out page in the run's search account.
     var regexTimeoutSink: (@Sendable (Int) -> Void)?
     /// Fired once, with the gate's reason, when a regex search starts on a
     /// pattern the safety gate refuses; the stream then finishes empty.
@@ -178,8 +171,8 @@ public actor DocumentSearcher {
     // (`maxOCRPixelDimension` / `maxOCRPixelCount`) and is therefore never
     // OCR'd, in all three OCR entry paths (manual OCR search, PII scan,
     // regex OCR fallback). Reporting-only: the skip behavior itself is
-    // unchanged. The app layer accumulates page indices to render the
-    // OCR-skip banner alongside the regex-timeout banner.
+    // unchanged. The app installs none: the run's search account takes a
+    // too-large page from that page's report (`pageCoverageSink`).
     var ocrSkipSink: (@Sendable (Int) -> Void)?
 
     // Optional sink for per-page custom-terms always-flag
@@ -253,7 +246,7 @@ public actor DocumentSearcher {
         self.textLayerStatusByPage = textLayerStatusByPage
     }
 
-    /// The instance-bound Site-B gate: the actor's vector, scorers and priors
+    /// The instance-bound Site-B gate: the actor's vector and scorers
     /// applied through the frozen composition in DocumentSearcher+SiteB.swift.
     func composedSurvivors(
         _ matches: [PIIDetector.PIIMatch],
@@ -264,8 +257,7 @@ public actor DocumentSearcher {
             pageText: pageText,
             thresholdVector: thresholdVector,
             calibratedScorer: calibratedScorer,
-            contextScorer: contextScorer,
-            priors: searchPriors
+            contextScorer: contextScorer
         )
     }
 }

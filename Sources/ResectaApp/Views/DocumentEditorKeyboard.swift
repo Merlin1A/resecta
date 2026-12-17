@@ -172,8 +172,8 @@ struct DocumentEditorKeyboard: ViewModifier {
         // phase gate. The `runChromePhaseKind == .editing` guard mirrors the
         // `canStartPipeline` / `canMutateRegions` discipline so a
         // mid-pipeline arrow / Escape / Cmd-A press cannot mutate
-        // `redactionState.regions` while `.detecting / .redacting /
-        // .verifying` owns it. Every key-handler delegate
+        // `redactionState.regions` while `.redacting / .verifying`
+        // owns it. Every key-handler delegate
         // (handleEscapeKey, handleSelectAllKey, nudgeSelection)
         // re-asserts the same guard for defense-in-depth. Spot-check
         // passed — no behavioral change needed.

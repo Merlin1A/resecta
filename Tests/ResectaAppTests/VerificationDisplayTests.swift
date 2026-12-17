@@ -49,7 +49,7 @@ struct VerificationDisplayTests {
 
     // `color` / `intermediateColor` above stay the GLYPH tier; `textColor`
     // is the SMALL-TEXT tier every non-glyph consumer routes through
-    // instead (ToastSeverity's mirrored mapping, etc.); the Preview's verdict
+    // instead; the Preview's verdict
     // capsule reads the text tokens through verdictCapsuleColor, pinned below.
     @Test("textColor routes each status through the measured text tier",
           arguments: [

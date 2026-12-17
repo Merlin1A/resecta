@@ -80,40 +80,26 @@ extension PipelineCoordinator {
     /// is CPU-bound on large outputs (same rationale as
     /// `loadOutputDocumentOffMainActor`).
     nonisolated static func loadParallelLayerDocuments(
-        _ url: URL, layers: [Int]
-    ) -> [Int: SendablePDFDocument]? {
-        loadParallelLayerDocuments(url, keys: layers)
-    }
-
-    /// Identity-keyed counterpart of the index form above.
-    nonisolated static func loadParallelLayerDocuments(
         _ url: URL, layers: [VerificationLayer]
     ) -> [VerificationLayer: SendablePDFDocument]? {
-        loadParallelLayerDocuments(url, keys: layers)
+        var docs: [VerificationLayer: SendablePDFDocument] = [:]
+        docs.reserveCapacity(layers.count)
+        for layer in layers {
+            guard let doc = PDFDocument(url: url) else { return nil }
+            docs[layer] = SendablePDFDocument(doc)
+        }
+        return docs
     }
 
-    /// The identity form run through `Task.detached`: the per-layer opens
-    /// are CPU-bound on large outputs and must not stall the MainActor
-    /// progress UI. The one provisioning call site the runner and the
-    /// parallel-batch seam share.
+    /// `loadParallelLayerDocuments` run through `Task.detached`: the
+    /// per-layer opens are CPU-bound on large outputs and must not stall the
+    /// MainActor progress UI. The runner's one provisioning call site.
     nonisolated static func provisionLayerDocumentsOffMainActor(
         _ url: URL, layers: [VerificationLayer]
     ) async -> [VerificationLayer: SendablePDFDocument]? {
         await Task.detached {
             loadParallelLayerDocuments(url, layers: layers)
         }.value
-    }
-
-    private nonisolated static func loadParallelLayerDocuments<Key: Hashable>(
-        _ url: URL, keys: [Key]
-    ) -> [Key: SendablePDFDocument]? {
-        var docs: [Key: SendablePDFDocument] = [:]
-        docs.reserveCapacity(keys.count)
-        for key in keys {
-            guard let doc = PDFDocument(url: url) else { return nil }
-            docs[key] = SendablePDFDocument(doc)
-        }
-        return docs
     }
 
     /// Remove every entry directly inside `directory` whose name carries

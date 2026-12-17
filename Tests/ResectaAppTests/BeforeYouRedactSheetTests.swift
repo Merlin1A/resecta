@@ -53,7 +53,7 @@ struct BeforeYouRedactSheetTests {
     @Test("The slot shows the stop only while editing")
     func onlyWhileEditing() {
         let phases: [DocumentState.PhaseKind] =
-            [.empty, .importing, .editing, .detecting, .redacting, .verifying, .verified, .exporting, .failed]
+            [.empty, .importing, .editing, .redacting, .verifying, .verified, .exporting, .failed]
         var shown: [(DocumentState.PhaseKind, Bool)] = []
         for phase in phases {
             for awaits in [true, false]
@@ -61,7 +61,7 @@ struct BeforeYouRedactSheetTests {
                 shown.append((phase, awaits))
             }
         }
-        #expect(phases.count * 2 == 18)
+        #expect(phases.count * 2 == 16)
         #expect(shown.count == 1)
         #expect(shown.first?.0 == .editing && shown.first?.1 == true)
     }

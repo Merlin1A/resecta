@@ -2,6 +2,7 @@ Property: Word spacing moves only after byte 32.
 Area: Search, the match boxes from the page's own drawing
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ContentGlyphWalkTests|ContentGlyphFontTests|ContentGlyphBoxTests|ContentGlyphMapTests|ContentGlyphExportTests|ContentGlyphRouteTests'
 Must go red: RedactionEngineTests/ContentGlyphWalkTests spacingAndScale
+Planted: word spacing moves after every byte.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift

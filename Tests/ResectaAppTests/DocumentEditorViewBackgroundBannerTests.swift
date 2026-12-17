@@ -175,7 +175,7 @@ struct DocumentEditorViewBackgroundBannerTests {
         let documentState = DocumentState()
         documentState.phase = .editing
         documentState.wasPausedByBackground = true
-        documentState.pausedFromPhase = .detecting
+        documentState.pausedFromPhase = .redacting
 
         DocumentEditorView.clearBackgroundPause(documentState)
 

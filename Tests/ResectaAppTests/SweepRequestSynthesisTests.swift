@@ -43,7 +43,6 @@ struct SweepRequestSynthesisTests {
                     alwaysFlag: terms.alwaysFlag, neverFlag: terms.neverFlag))
         #expect(request.record.foundCount == 0)
         #expect(request.record.foundHitCap == false)
-        #expect(request.record.ocrSkippedPages.isEmpty)
         #expect(request.appliedCount == 0)
         #expect(request.appliedPages.isEmpty)
         #expect(request.deselected == deselected)

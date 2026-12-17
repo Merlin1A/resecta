@@ -40,12 +40,12 @@ final class RunKeepAwake {
 }
 
 extension DocumentState.PhaseKind {
-    /// The run phases, in which the screen is kept awake: detecting (no
-    /// production path enters it today), redacting and checking. Importing
-    /// and exporting are short and leave the system's auto-lock alone.
+    /// The run phases, in which the screen is kept awake: redacting and
+    /// checking. Importing and exporting are short and leave the system's
+    /// auto-lock alone.
     var keepsScreenAwake: Bool {
         switch self {
-        case .detecting, .redacting, .verifying: true
+        case .redacting, .verifying: true
         default: false
         }
     }

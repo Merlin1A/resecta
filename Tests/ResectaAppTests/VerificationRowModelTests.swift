@@ -563,16 +563,14 @@ struct VerificationRowModelTests {
         }
         func opened(_ layer: LayerResult, _ modes: [PipelineMode] = []) -> [[Item]] {
             let model = VerificationRowModel(layer: layer, perPageModes: modes)
-            return [LayerResultRow.expandedItems(model: model, layer: layer, opensPages: true,
-                                                 passSharedWithReCheck: true),
-                    LayerResultRow.groupedExpandedItems(model: model, layer: layer, pagesOnChips: true,
+            return [LayerResultRow.groupedExpandedItems(model: model, layer: layer, pagesOnChips: true,
                                                         passSharedWithReCheck: true)]
         }
         func leads(_ items: [Item]) -> [Item] {
             items.filter { if case .lead = $0 { return true } else { return false } }
         }
 
-        // The picture-reading check, part of a word: no lead, in either form of the opened block.
+        // The picture-reading check, part of a word: no lead in the opened block.
         let fragments = [result(["Delia"], pages: [1], fragment: true),
                          result(["Delia", "Hartwell"], pages: [0, 2], fragment: true)]
         #expect(fragments.count == 2)

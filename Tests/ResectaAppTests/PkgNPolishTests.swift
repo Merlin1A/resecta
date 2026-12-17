@@ -19,19 +19,19 @@ struct ToastQueueCapTests {
         let manager = ToastQueueManager()
         // One that must be seen is shown (it carries an action), so every
         // later arrival waits behind it.
-        manager.enqueue(ToastItem(message: "Cleared 2 matches.", severity: .info,
+        manager.enqueue(ToastItem(message: "Cleared 2 matches.", tone: .note,
                                   actionLabel: "Undo", actionHandler: {}))
         // A burst of plain ones: each newer one drops the one waiting, so
         // one waits, the newest.
         for i in 0..<48 {
-            manager.enqueue(ToastItem(message: "toast-\(i)", severity: .info))
+            manager.enqueue(ToastItem(message: "toast-\(i)", tone: .note))
         }
         #expect(manager.activeToasts.count == 1)
         #expect(manager.waitingToasts.map(\.message) == ["toast-47"])
         // Must-be-seen ones are never dropped: all wait, oldest first, and
         // the plain one gives way to the first of them.
         for i in 0..<40 {
-            manager.enqueue(ToastItem(message: "undo-\(i)", severity: .info, actionLabel: "Undo", actionHandler: {}))
+            manager.enqueue(ToastItem(message: "undo-\(i)", tone: .note, actionLabel: "Undo", actionHandler: {}))
         }
         #expect(manager.waitingToasts.map(\.message) == (0..<40).map { "undo-\($0)" })
         manager.clearAll()
@@ -40,17 +40,17 @@ struct ToastQueueCapTests {
     @Test("clearAll() drops active toasts and both queues")
     func testClearAllDrops() {
         let manager = ToastQueueManager()
-        // Mix severities so the one waiting list holds several kinds.
-        manager.enqueue(ToastItem(message: "info-1", severity: .info))
-        manager.enqueue(ToastItem(message: "warn-1", severity: .warning))
-        manager.enqueue(ToastItem(message: "info-2", severity: .info))
-        manager.enqueue(ToastItem(message: "error-1", severity: .error))
+        // Mix tones so the one waiting list holds several kinds.
+        manager.enqueue(ToastItem(message: "info-1", tone: .note))
+        manager.enqueue(ToastItem(message: "warn-1", tone: .caution))
+        manager.enqueue(ToastItem(message: "info-2", tone: .note))
+        manager.enqueue(ToastItem(message: "error-1", tone: .stop))
         #expect(!manager.activeToasts.isEmpty)
         manager.clearAll()
         #expect(manager.activeToasts.isEmpty)
         // After clearAll, a fresh enqueue should display immediately
         // (neither queue still holds a pending item).
-        manager.enqueue(ToastItem(message: "info-fresh", severity: .info))
+        manager.enqueue(ToastItem(message: "info-fresh", tone: .note))
         #expect(manager.activeToasts.count == 1)
     }
 }

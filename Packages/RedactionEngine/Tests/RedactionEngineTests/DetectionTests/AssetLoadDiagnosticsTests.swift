@@ -2,10 +2,11 @@ import Testing
 import Foundation
 @testable import RedactionEngine
 
-// The three `Classifier/` quality assets (context-scorer.json,
-// doctype-temperature.json, preset-thresholds.json) degrade gracefully when
-// missing or invalid: identity scorer, identity T = 1.0, built-in threshold
-// defaults. These tests pin that each fallback REPORTS through
+// The `Classifier/` quality assets with a loader (context-scorer.json,
+// preset-thresholds.json) degrade gracefully when missing or invalid:
+// identity scorer, built-in threshold defaults. The doctype temperature has
+// no loader; a damaged copy reports through its signed digest. These tests
+// pin that each failure REPORTS through
 // `GazetteerLoadDiagnostics` — driving the same visible-degrade banner the
 // corpus loaders use — and that the fallback values are unchanged (the
 // diagnostics are reporting-only).
@@ -104,28 +105,6 @@ struct AssetLoadDiagnosticsTests {
         #expect(result.failureReason == "context-scorer.json not bundled")
     }
 
-    @Test("Doctype temperature: invalid payloads report and fall back to T=1.0")
-    func doctypeTemperatureInvalidPayloadReportsIdentityFallback() throws {
-        let nonPositive = Data(#"{"version": 1, "temperature": -1.0}"#.utf8)
-        let nonPositiveBundle = try Self.makeClassifierBundle(
-            files: ["doctype-temperature": nonPositive])
-        let nonPositiveResult = CalibratedScorer.loadTemperatureWithDiagnostics(from: nonPositiveBundle)
-        #expect(nonPositiveResult.temperature == 1.0)
-        #expect(nonPositiveResult.failureReason?.contains("non-positive") == true)
-
-        let corrupt = Data("not a temperature payload".utf8)
-        let corruptBundle = try Self.makeClassifierBundle(files: ["doctype-temperature": corrupt])
-        let corruptResult = CalibratedScorer.loadTemperatureWithDiagnostics(from: corruptBundle)
-        #expect(corruptResult.temperature == 1.0)
-        #expect(corruptResult.failureReason != nil)
-
-        let canonical = try Self.canonicalAssetData("doctype-temperature")
-        let canonicalBundle = try Self.makeClassifierBundle(files: ["doctype-temperature": canonical])
-        let canonicalResult = CalibratedScorer.loadTemperatureWithDiagnostics(from: canonicalBundle)
-        #expect(canonicalResult.failureReason == nil)
-        #expect(canonicalResult.temperature > 0)
-    }
-
     @Test("Preset thresholds: corrupt asset reports and falls back to built-in defaults")
     func presetThresholdsCorruptAssetReportsBuiltInDefaults() throws {
         let corrupt = Data("not a preset table".utf8)
@@ -145,18 +124,6 @@ struct AssetLoadDiagnosticsTests {
     // MARK: - Detector integration (the degraded-detection banner path)
 
     // MARK: - Wire-version fences (a table from a future or stale schema is refused by name)
-
-    @Test("Doctype temperature: an out-of-range wire version reports and falls back to T=1.0")
-    func doctypeTemperatureVersionFence() throws {
-        for version in [0, 99] {
-            let payload = Data(#"{"version": \#(version), "temperature": 1.23}"#.utf8)
-            let bundle = try Self.makeClassifierBundle(files: ["doctype-temperature": payload])
-            let result = CalibratedScorer.loadTemperatureWithDiagnostics(from: bundle)
-            #expect(result.temperature == 1.0, "version \(version) must fall back to identity")
-            #expect(result.failureReason?.contains("unsupportedVersion") == true,
-                    "version \(version) must be refused by the fence, not decoded")
-        }
-    }
 
     @Test("Preset thresholds: an out-of-range wire version reports and falls back to built-in defaults")
     func presetThresholdsVersionFence() throws {
@@ -207,7 +174,8 @@ struct AssetLoadDiagnosticsTests {
                 "faithful copy must load clean: \(healthyDiagnostics.failedGazetteers)")
 
         // Altered copy: one byte of context-scorer flipped (defeats the pinned
-        // hash), a non-positive temperature, corrupt preset bytes.
+        // hash), a non-positive temperature (its signed digest reports it),
+        // corrupt preset bytes.
         let altered = try Self.makeScratchEngineBundle()
         let classifierDir = altered.root.appending(path: "Classifier", directoryHint: .isDirectory)
         let scorerURL = classifierDir.appending(path: "context-scorer.json")

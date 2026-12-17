@@ -29,12 +29,9 @@ struct AppliedSearchDerivationTests {
     private func record(
         _ query: AppliedSearchQuery,
         foundCount: Int,
-        foundHitCap: Bool = false,
-        ocrSkippedPages: Set<Int> = []
+        foundHitCap: Bool = false
     ) -> AppliedSearchRecord {
-        AppliedSearchRecord(
-            query: query, foundCount: foundCount, foundHitCap: foundHitCap,
-            ocrSkippedPages: ocrSkippedPages)
+        AppliedSearchRecord(query: query, foundCount: foundCount, foundHitCap: foundHitCap)
     }
 
     /// One present region on `page` with a search-origin audit entry
@@ -122,7 +119,7 @@ struct AppliedSearchDerivationTests {
         var audit: [UUID: MatchAuditSnapshot] = [:]
         let q = query(.text("secret"))
         let earlier = record(q, foundCount: 2)
-        let later = record(q, foundCount: 7, ocrSkippedPages: [3])
+        let later = record(q, foundCount: 7)
         // Insert the LATER apply first on the lower page so the merge has
         // to pick by `appliedAt`, not by encounter order.
         searchRegion(page: 0, record: later, appliedAt: Self.baseDate.addingTimeInterval(60),
@@ -137,9 +134,9 @@ struct AppliedSearchDerivationTests {
         #expect(requests[0].appliedCount == 3)
         #expect(requests[0].appliedPages == [0, 1])
         #expect(requests[0].record == later,
-                "the latest apply's found count and coverage facts describe the query")
-        #expect(requests[0].record.ocrSkippedPages == [3],
-                "the later run's coverage facts ride the request")
+                "the latest apply's found count describes the query")
+        #expect(requests[0].record.foundCount == 7,
+                "the later run's found count rides the request")
     }
 
     @Test("A multi-term query is one request carrying the whole term set")

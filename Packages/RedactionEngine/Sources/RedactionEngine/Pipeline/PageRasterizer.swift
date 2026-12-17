@@ -12,9 +12,8 @@ import os
 // allocations due to mmap/copy-on-write backing, so it cannot drive DPI
 // budgeting. The dpiCap (lowered to 150 on
 // UIApplication.didReceiveMemoryWarningNotification by the app-layer
-// PipelineCoordinator) is the effective memory guard. The sentinel budget
-// (`runTierBudget`) is passed into `selectDPI` by `runQuality`, so the
-// ceiling is imposed via `userMaxDPI`.
+// PipelineCoordinator) is the effective memory guard: `runQuality` reads no
+// memory, and the ceiling is imposed via `selectDPI`'s `userMaxDPI`.
 //
 // `rasterize` runs the two pre-flight halves as its front gate —
 // `validatePageGeometry` rejects out-of-range dimensions / non-default
@@ -216,8 +215,7 @@ public final class PageRasterizer: @unchecked Sendable {
         // only, so such a page reaches this point). Then memory: on real
         // hardware, a raster that would not fit the three-bitmap estimate
         // is `.insufficientMemory`; the memory clause defers to the runtime
-        // DPI cap + selectDPI when os_proc_available_memory() is
-        // unreadable. The 10,000-pt dimension guard inside
+        // DPI cap when os_proc_available_memory() is unreadable. The 10,000-pt dimension guard inside
         // renderCGPageWithTimeout remains a defense-in-depth backstop behind
         // this. effectiveDPI mirrors the cap applied below so the estimate
         // matches what will actually be rendered.
@@ -255,21 +253,12 @@ public final class PageRasterizer: @unchecked Sendable {
 
         // 1. Select DPI: `runQuality`, the one function the editor's kept
         // plan reads too. The user's targetDPI is further capped by dpiCap
-        // (lowered under memory pressure); size-based tier selection still
-        // runs inside selectDPI but over a sentinel budget (see KI-5 note
-        // above).
+        // (lowered under memory pressure) and taken to its tier by
+        // selectDPI, which reads no memory (see KI-5 note above).
         // Pre-extracted geometry (serial), not a live `page.page` read.
         let rawBounds = page.cropBoxBounds
         let effectiveSize = effectiveBounds(rawBounds, rotation: page.rotation).size
-        guard let dpi = runQuality(
-            chosenDPI: page.targetDPI, dpiCap: dpiCap, cropBox: rawBounds.size, rotation: page.rotation
-        ) else {
-            // selectDPI returns nil only when no DPI tier fits under the
-            // cap — a memory/DPI-budget condition, never geometry (the
-            // geometry half above has already passed), so the memory case
-            // is the honest class here.
-            throw PipelineError.redactionError(.insufficientMemory(pageIndex: page.pageIndex))
-        }
+        let dpi = runQuality(chosenDPI: page.targetDPI, dpiCap: dpiCap)
         guard let pixels = Self.pagePixels(page, dpi: dpi) else {
             throw PipelineError.redactionError(.bitmapCreationFailed(pageIndex: page.pageIndex))
         }

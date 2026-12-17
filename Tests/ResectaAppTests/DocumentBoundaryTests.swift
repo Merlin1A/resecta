@@ -38,8 +38,8 @@ struct DocumentBoundaryTests {
         undo.endUndoGrouping()
         #expect(undo.canUndo)
         toasts.enqueue(ToastItem(
-            message: "Box deleted", severity: .info, actionLabel: "Undo", actionHandler: { undo.undo() }))
-        toasts.enqueue(ToastItem(message: "A notice about the first document", severity: .warning))
+            message: "Box deleted", tone: .note, actionLabel: "Undo", actionHandler: { undo.undo() }))
+        toasts.enqueue(ToastItem(message: "A notice about the first document", tone: .caution))
         #expect(!toasts.activeToasts.isEmpty)
         coord.documentState.documentOverride = .searchableRedaction
 

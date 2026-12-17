@@ -361,13 +361,13 @@ struct FailedStatePrimaryActionTests {
 
 // The run-facts strip and the non-visual review-limitation line.
 //
-// OCR pixel-cap skip pages snapshotted onto
-// `RedactionState.DetectionRunRecord`, rendered as a pinned singular/
+// OCR pixel-cap skip pages read at run entry into the run's inputs
+// (`RedactionState.LastRunInputs`), rendered as a pinned singular/
 // plural builder using `SearchResultsSection.formatPageList`.
 // No detection ran this session, yet a region was applied for
 // this output.
-// The degrade-failure list snapshotted onto the record at
-// record time, rendered by reusing `DetectionDegradeCopy.banner`
+// The degrade-failure list read into the run's inputs at run
+// entry, rendered by reusing `DetectionDegradeCopy.banner`
 // verbatim.
 // A pinned line above the honesty disclaimer, reused as the
 // `RedactedPreviewView` verdict capsule's accessibility label.
@@ -474,51 +474,6 @@ struct RunFactsStripTests {
         #expect(VerificationResultsView.RunFacts.derive(
             inputs: .fixture()
         ).degradeFailures == nil)
-    }
-
-    @Test("derive: a later scan record does not move the strip — only the run's inputs do")
-    func deriveIgnoresSessionScanRecord() {
-        let state = RedactionState()
-        state.recordLastRunInputs(.fixture(ocrSkippedPages: [1]))
-        // A scan after the run (not followed by another Redact) records
-        // different skips on the session; the on-screen report is still
-        // the run's.
-        state.recordDetectionRun(.staged, ocrSkippedPages: [5, 6])
-        let facts = VerificationResultsView.RunFacts.derive(inputs: state.lastRunInputs)
-        #expect(facts.ocrSkippedPages == [1])
-    }
-
-    // MARK: - DetectionRunRecord lifecycle
-
-    @Test("recordDetectionRun stores the passed ocrSkippedPages")
-    func recordDetectionRunStoresOCRSkips() {
-        let state = RedactionState()
-        state.recordDetectionRun(.staged, ocrSkippedPages: [2, 4, 6])
-        #expect(state.lastDetectionRun?.ocrSkippedPages == [2, 4, 6])
-    }
-
-    @Test("recordDetectionRun snapshots degradeFailures from self — nil when not degraded, carried when degraded")
-    func recordDetectionRunSnapshotsDegrade() {
-        let state = RedactionState()
-        state.recordDetectionRun(.staged)
-        #expect(state.lastDetectionRun?.degradeFailures == nil)
-
-        state.autoDetectionDegraded = true
-        state.autoDetectionDegradeFailures = ["NameGazetteer"]
-        state.recordDetectionRun(.staged)
-        #expect(state.lastDetectionRun?.degradeFailures == ["NameGazetteer"])
-    }
-
-    @Test("clearForNewDocument nils the record — the new fields ride along with it")
-    func clearForNewDocumentNilsRecord() {
-        let state = RedactionState()
-        state.autoDetectionDegraded = true
-        state.autoDetectionDegradeFailures = ["NameGazetteer"]
-        state.recordDetectionRun(.staged, ocrSkippedPages: [1])
-        #expect(state.lastDetectionRun != nil)
-
-        state.clearForNewDocument()
-        #expect(state.lastDetectionRun == nil)
     }
 
     // MARK: - Mechanism-only vocabulary, no percent sign

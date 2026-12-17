@@ -4,8 +4,6 @@ import Foundation
 
 // piiScan truth + role legibility.
 // Pre-scan idle state must not claim a completed scan.
-// coverageReport.* + doctypeDiagnostic.* keys must resolve from the
-//   "Legal" table (raw-key leakage regression pin).
 // Role copy wording constraints.
 // Explicit selection-default labels (labels only).
 
@@ -50,39 +48,6 @@ struct PIIScanIdleHonestyTests {
         let headline = SearchEmptyStateCopy.headline(for: .piiScanPreScan)
         #expect(headline == "Not scanned yet")
         #expect(!headline.lowercased().contains("complete"))
-    }
-}
-
-@Suite("Legal-table resolution")
-struct CoverageReportLocalizationTests {
-
-    /// All 8 coverageReport.* + 3 doctypeDiagnostic.* keys the two
-    /// diagnostics views render. A defaulted-table lookup resolves
-    /// against Localizable and leaks the raw key to the UI.
-    nonisolated static let legalTableKeys: [String] = [
-        "coverageReport.title",
-        "coverageReport.scannedPages",
-        "coverageReport.enabledCategories",
-        "coverageReport.candidates",
-        "coverageReport.applied",
-        "coverageReport.deselected",
-        "coverageReport.belowThreshold",
-        "coverageReport.overlapSuppressed",
-        "doctypeDiagnostic.title",
-        "doctypeDiagnostic.topKeywordsHeader",
-        "doctypeDiagnostic.subtitle",
-    ]
-
-    @Test("every coverage-report and doctype-diagnostic key resolves from the Legal table (no raw-key leakage)", arguments: legalTableKeys)
-    func keyResolvesFromLegalTable(key: String) {
-        let resolved = String(
-            localized: String.LocalizationValue(key),
-            table: "Legal",
-            bundle: Bundle(for: SearchState.self)
-        )
-        #expect(resolved != key, "\(key) fell through to the raw key")
-        #expect(!resolved.hasPrefix("coverageReport."))
-        #expect(!resolved.hasPrefix("doctypeDiagnostic."))
     }
 }
 

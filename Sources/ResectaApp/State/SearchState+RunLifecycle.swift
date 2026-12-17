@@ -76,7 +76,7 @@ extension SearchState {
     /// result limit, where the engine ends the stream: it is stopped as
     /// the cap's cancel stops one (`cancelSearchWithoutAwait`: what it
     /// holds is flushed, the run is no longer searching), so the completed
-    /// flag stays down and no Scan report or run record is written (the
+    /// flag stays down and no completed-Scan mark is made (the
     /// return rule's "a run that stopped at the result cap is listed").
     /// A superseded run's end (another token) never takes the cap branch,
     /// so it cannot stop a successor's run.

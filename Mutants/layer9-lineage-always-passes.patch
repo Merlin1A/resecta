@@ -2,6 +2,7 @@ Property: Layer 9 fails a page whose text layer reads back other units than the 
 Area: Layer 9, the character lineage check
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/SearchableMergeProbeTests (or on the host: cd Packages/RedactionEngine && swift test --filter SearchableMergeProbeTests)
 Must go red: RedactionEngineTests/SearchableMergeProbeTests layer9LineageFailOnRecomposedLetter
+Note: a limit that is not this patch's: a zero-width combining mark that begins a line never reaches the text layer, before or after the joined-glyph fix, so neither side of Layer 9 holds it.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SandwichVerification.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SandwichVerification.swift

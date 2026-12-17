@@ -93,7 +93,7 @@ struct BottomSlotTests {
 
     @Test("Outside editing the slot is empty, whoever asks")
     func emptyOutsideEditing() {
-        let phases: [DocumentState.PhaseKind] = [.empty, .importing, .detecting, .redacting,
+        let phases: [DocumentState.PhaseKind] = [.empty, .importing, .redacting,
                                                  .verifying, .verified, .exporting, .failed]
         for phase in phases {
             #expect(Self.occupant(Asker.allCases, phase: phase) == nil, "\(phase)")

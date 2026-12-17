@@ -7,7 +7,7 @@ import Testing
 // Drives the real `DocumentSearcher.composedSurvivors` static seam (callable
 // without an actor instance) with synthetic keyword-confirmed account matches
 // across a SPAN of digit lengths, the SHIPPED scorers, the SHIPPED `28921a52`
-// preset, and empty priors. Post-floor, every keyword-confirmed account survives
+// preset. Post-floor, every keyword-confirmed account survives
 // the gate at every preset — the short (6–9 digit) accounts the learned
 // `digit_run_length` term collapsed are re-admitted by ContextPosteriorFloor.
 //
@@ -58,8 +58,7 @@ struct ComposedSurvivorsAccountLengthTests {
                 pageText: pageText,
                 thresholdVector: vector,
                 calibratedScorer: calibrated,
-                contextScorer: contextScorer,
-                priors: PerCategoryPriors()
+                contextScorer: contextScorer
             )
             #expect(survivors.contains { $0.text == match.text },
                     "a \(n)-digit keyword-confirmed account must survive conservative (0.7) at Site-B")
@@ -79,15 +78,14 @@ struct ComposedSurvivorsAccountLengthTests {
         let features = contextFeatures(match: match,
             effectiveDoctype: .generic, pageText: pageText)
         let contextLogit = contextScorer.learnedContextLogit(family: "account", features: features)
-        let priorMean = max(PerCategoryPriors().mean(.account), DetectionOrchestrator.absorbingStateFloor)
         let bare = calibrated.posterior(raw: Self.accountKeywordConfirmedRaw,
-            priorMean: priorMean, contextLogit: contextLogit)
+            contextLogit: contextLogit)
         #expect(bare < cutoff, "without the floor the 6-digit account is dropped: bare \(bare) < \(cutoff)")
 
         // WITH the floor (the real seam) it survives.
         let survivors = DocumentSearcher.composedSurvivors(
             [match], pageText: pageText, thresholdVector: vector,
-            calibratedScorer: calibrated, contextScorer: contextScorer, priors: PerCategoryPriors())
+            calibratedScorer: calibrated, contextScorer: contextScorer)
         #expect(survivors.contains { $0.text == match.text },
                 "the floor re-admits the 6-digit account at Site-B")
     }
@@ -103,7 +101,7 @@ struct ComposedSurvivorsAccountLengthTests {
             let vector = try #require(bundle.presets[preset], "the bundled thresholds carry the \(preset) preset")
             let survivors = DocumentSearcher.composedSurvivors(
                 [match], pageText: pageText, thresholdVector: vector,
-                calibratedScorer: calibrated, contextScorer: contextScorer, priors: PerCategoryPriors())
+                calibratedScorer: calibrated, contextScorer: contextScorer)
             #expect(survivors.contains { $0.text == match.text },
                     "8-digit keyword-confirmed account must survive the \(preset) preset")
         }

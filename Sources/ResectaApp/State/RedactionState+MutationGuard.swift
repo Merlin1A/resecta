@@ -3,8 +3,8 @@ import Foundation
 // Whether a registered region step, an undo or a redo, may run now. The
 // steps are registered by `registerUndo` and run when the system's undo
 // machinery asks: the toolbar's Undo, ⌘Z, the three-finger gesture. While
-// a run owns the regions (pending from the Redact tap, then detecting,
-// redacting or verifying) a step that ran would change the regions under
+// a run owns the regions (pending from the Redact tap, then redacting or
+// verifying) a step that ran would change the regions under
 // the run and delete its registered output.
 
 extension RedactionState {

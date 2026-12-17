@@ -190,7 +190,7 @@ extension SearchAndRedactSheet {
     /// result). The message names the unapplied count when unapplied
     /// matches were lost; an all-applied clear (the former silent
     /// carve-out) says so instead of staying quiet. The two sentences and
-    /// their severity are the message table's (`MessageCatalog`).
+    /// their tone are the message table's (`MessageCatalog`).
     ///
     /// The Undo handler restores the previous mode FIRST — flagging the
     /// transition programmatic so the `.onChange` handler in the hub
@@ -201,7 +201,7 @@ extension SearchAndRedactSheet {
     /// open mints a fresh `SearchState`, so the former
     /// `[weak searchState]` capture died with its session and the
     /// surviving Undo button silently no-oped over a fresh sheet.
-    /// Coverage report / doctype explanation are NOT restored — they
+    /// The completed-Scan mark / doctype explanation are NOT restored — they
     /// belong to a completed scan, not to the visible list.
     ///
     /// The handler holds the document state weakly, as it does the

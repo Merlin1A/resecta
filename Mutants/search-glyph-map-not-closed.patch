@@ -2,6 +2,7 @@ Property: A page whose text and drawn glyphs differ anywhere is not mapped.
 Area: Search, the match boxes from the page's own drawing
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ContentGlyphWalkTests|ContentGlyphFontTests|ContentGlyphBoxTests|ContentGlyphMapTests|ContentGlyphExportTests|ContentGlyphRouteTests'
 Must go red: RedactionEngineTests/ContentGlyphMapTests unmapped
+Planted: a unit that differs is skipped, not fatal.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphMap.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphMap.swift

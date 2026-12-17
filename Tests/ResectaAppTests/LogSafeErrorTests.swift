@@ -73,7 +73,6 @@ struct LogSafeErrorTests {
     func blobLogLinesKeepTheDescriptionPrivate() throws {
         for path in [
             "Sources/ResectaApp/State/FileJSONBlob.swift",
-            "Sources/ResectaApp/State/UserDefaultsJSONBlob.swift",
         ] {
             let text = try String(
                 contentsOf: repoRoot().appendingPathComponent(path),

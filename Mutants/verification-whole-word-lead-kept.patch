@@ -1,7 +1,7 @@
 Property: A whole-word result still opens with the search remedy.
 Area: the verification results row, opened
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/VerificationRowModelTests -only-testing:ResectaAppTests/VerificationResultsActionsTests
-Must go red: ResectaAppTests/VerificationRowModelTests fragmentResultHasNoSearchLead; ResectaAppTests/VerificationRowModelTests needsReviewCaptionIsPrivacySensitive; ResectaAppTests/VerificationRowModelTests expandedBlockItemsPerOutcome; ResectaAppTests/VerificationRowModelTests contentStreamStopLine; ResectaAppTests/VerificationResultsActionsTests pagesOnChipsCaptions
+Must go red: ResectaAppTests/VerificationRowModelTests fragmentResultHasNoSearchLead; ResectaAppTests/VerificationRowModelTests needsReviewCaptionIsPrivacySensitive; ResectaAppTests/VerificationRowModelTests groupedBlockItemsPerOutcome; ResectaAppTests/VerificationRowModelTests contentStreamStopLine; ResectaAppTests/VerificationResultsActionsTests pagesOnChipsCaptions
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/VerificationRowModel.swift b/Sources/ResectaApp/Views/VerificationRowModel.swift

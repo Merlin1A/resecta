@@ -4,8 +4,7 @@ import Foundation
 // test owns, removed again when the test is done. A test that goes through
 // here never reads or writes the app's own defaults domain on the
 // simulator; the product type takes the suite through its
-// `defaults:` seam (`SettingsState(defaults:)`, `SearchState(defaults:)`,
-// `UserDefaultsJSONBlob(defaults:)`, …).
+// `defaults:` seam (`SettingsState(defaults:)`, `SearchState(defaults:)`, …).
 
 /// A fresh scratch suite and its name, for `removePersistentDomain(forName:)`
 /// in a `defer` when the test body is `async` or long.

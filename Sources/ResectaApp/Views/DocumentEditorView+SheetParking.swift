@@ -28,7 +28,7 @@ extension DocumentEditorView {
         switch phase {
         case .editing, .importing, .failed:
             return true
-        case .empty, .detecting, .redacting, .verifying, .verified, .exporting:
+        case .empty, .redacting, .verifying, .verified, .exporting:
             return false
         }
     }

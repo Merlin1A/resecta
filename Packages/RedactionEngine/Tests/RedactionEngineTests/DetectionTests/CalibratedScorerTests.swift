@@ -6,70 +6,25 @@ import Testing
 @Suite("CalibratedScorer")
 struct CalibratedScorerTests {
 
-    @Test("posterior(0.5, 0.5) == 0.5")
+    @Test("posterior(0.5) == 0.5")
     func neutralPosterior() {
         let scorer = CalibratedScorer()
-        let p = scorer.posterior(raw: 0.5, priorMean: 0.5)
+        let p = scorer.posterior(raw: 0.5)
         #expect(abs(p - 0.5) < 1e-6)
     }
 
-    @Test("High raw + high prior → higher posterior")
-    func monotonicComposition() {
-        let scorer = CalibratedScorer()
-        let weak = scorer.posterior(raw: 0.7, priorMean: 0.5)
-        let strong = scorer.posterior(raw: 0.7, priorMean: 0.9)
-        #expect(strong > weak)
-    }
-
-    // MARK: - Absorbing-state floor
-
-    @Test("Floored prior rescues account raw max at balanced (design math pin)")
-    func absorbingStateFloorRescuesAccountAtBalanced() {
-        // The account raw sits on the posterior floor's keyword-confirmed bar,
-        // so the prior floor alone no longer carries it over balanced; the
-        // production seam composes the posterior with ContextPosteriorFloor,
-        // which does. The unfloored worst case (mixture mean after 5
-        // rejections ≈ 0.161) stays below the threshold, which is exactly the
-        // absorbing state the prior floor removes.
+    @Test("Keyword-confirmed account raw max clears balanced after the posterior floor")
+    func keywordConfirmedAccountClearsBalanced() {
+        // The account raw sits on the posterior floor's keyword-confirmed bar;
+        // the production seam composes the posterior with ContextPosteriorFloor,
+        // which carries it over the balanced cutoff.
         let scorer = CalibratedScorer()
 
         let raw = AccountDetector.keywordConfirmedConfidence
-        let bare = scorer.posterior(raw: raw, priorMean: DetectionOrchestrator.absorbingStateFloor)
+        let bare = scorer.posterior(raw: raw)
         let floored = ContextPosteriorFloor.apply(bare, family: "account", raw: raw,
             conservativeCutoff: ContextPosteriorFloor.conservativeCutoff(forWire: "account"))
         #expect(floored >= 0.60, "the composed account raw-max must clear balanced: \(floored)")
-
-        let unfloored = scorer.posterior(raw: raw, priorMean: 0.161)
-        #expect(unfloored < 0.60, "unfloored worst case stays absorbed: \(unfloored)")
-
-        #expect(DetectionOrchestrator.absorbingStateFloor == 0.35,
-                "shipped floor value is 0.35")
-    }
-
-    @Test("Five consecutive rejections then floor: posterior clears balanced")
-    func fiveRejectionStreakWithFloorClearsBalanced() {
-        // End-to-end over the live PerCategoryPriors type: 5 rejections from
-        // Beta(1,1) drive the mixture mean to ≈ 0.161; the orchestrator call
-        // site composes max(mean, floor) before posterior.
-        var priors = PerCategoryPriors()
-        for _ in 0..<5 {
-            priors = priors.updated(category: .account, decision: .rejected)
-        }
-        let mean = priors.mean(.account)
-        #expect(abs(mean - 0.161) < 0.005, "post-streak mixture mean: got \(mean)")
-
-        // Streak limit: a 6th rejection is dropped (no further drift).
-        let sixth = priors.updated(category: .account, decision: .rejected)
-        #expect(sixth == priors, "6th same-direction update must be dropped")
-
-        let scorer = CalibratedScorer()
-        let effectivePrior = max(mean, DetectionOrchestrator.absorbingStateFloor)
-        let raw = AccountDetector.keywordConfirmedConfidence
-        let posterior = scorer.posterior(raw: raw, priorMean: effectivePrior)
-        let composed = ContextPosteriorFloor.apply(posterior, family: "account", raw: raw,
-            conservativeCutoff: ContextPosteriorFloor.conservativeCutoff(forWire: "account"))
-        #expect(composed >= 0.60,
-                "account raw max must resurface at balanced after the floors: \(composed)")
     }
 
     // MARK: - Under-redaction raw-bar floor
@@ -89,7 +44,7 @@ struct CalibratedScorerTests {
         // has_separator term (≈ −7.43) dominates. Drives a valid raw 0.60 phone to
         // the measured ≈ 0.0006 (the under-redaction bug this floor mitigates).
         let barePhoneContextLogit = -7.829
-        let unfloored = scorer.posterior(raw: 0.60, priorMean: 0.5, contextLogit: barePhoneContextLogit)
+        let unfloored = scorer.posterior(raw: 0.60, contextLogit: barePhoneContextLogit)
         #expect(abs(unfloored - 0.0006) < 0.0002, "measured collapse: \(unfloored)")
     }
 

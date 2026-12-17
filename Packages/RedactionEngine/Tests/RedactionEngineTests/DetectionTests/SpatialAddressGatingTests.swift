@@ -37,12 +37,11 @@ struct SpatialAddressGatingTests {
     @Test("ADVERSARIAL: spatial address at 0.55 under conservative threshold 0.75 is suppressed")
     func testConservativePresetLowConfidenceSpatialSuppressed() throws {
         // Mechanism: the posterior threshold gate drops matches where finalConfidence < cutoff.
-        // At fresh priorMean = 0.5, posterior(0.55) ≈ 0.55.
+        // posterior(0.55) ≈ 0.55.
         // Conservative threshold for address (if wired) or design-stated 0.75.
         let scorer = CalibratedScorer()
-        let priorMean = PerCategoryPriors().mean(.address)
         let rawConfidence: Double = 0.55
-        let posterior = scorer.posterior(raw: rawConfidence, priorMean: priorMean)
+        let posterior = scorer.posterior(raw: rawConfidence)
 
         let bundle = PresetThresholdBundle.loadFromEngineBundle()
         let vector = try #require(bundle.presets[.conservative])
@@ -76,19 +75,18 @@ struct SpatialAddressGatingTests {
         #expect(resolved2.surviving.first?.confidence == 0.80)
     }
 
-    // Posterior is applied: at fresh priorMean = 0.5, posterior(0.65) should
-    // equal CalibratedScorer.posterior(raw: 0.65, priorMean: 0.5).
+    // Posterior is applied: posterior(0.65) should equal
+    // CalibratedScorer.posterior(raw: 0.65).
     // Verifies the scorer is deterministic (pins the mechanism, not a specific value).
     @Test("Spatial address posterior applied: CalibratedScorer.posterior is deterministic")
     func testSpatialAddressPosteriorApplied() {
         let scorer = CalibratedScorer()
-        let priorMean = PerCategoryPriors().mean(.address) // fresh prior = 0.5
         let rawConfidence: Double = 0.65
-        let posterior = scorer.posterior(raw: rawConfidence, priorMean: priorMean)
+        let posterior = scorer.posterior(raw: rawConfidence)
         #expect(posterior > 0.0)
         #expect(posterior <= 1.0)
         // Determinism: calling posterior twice with the same inputs gives the same result.
-        let posterior2 = scorer.posterior(raw: rawConfidence, priorMean: priorMean)
+        let posterior2 = scorer.posterior(raw: rawConfidence)
         #expect(posterior == posterior2)
     }
 

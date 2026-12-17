@@ -8,7 +8,7 @@ import Testing
 // killed by a pipeline sweep or threshold edit. This parametric sibling
 // covers every wireName'd category: for each preset, a candidate matching
 // at its detector's maximum achievable confidence must pass the posterior
-// threshold gate (posterior at fresh prior > cutoff), or the category can
+// threshold gate (posterior > cutoff), or the category can
 // never surface.
 //
 // Pipeline twin: DataPipeline/tests/test_reachability_envelope.py pins the
@@ -29,9 +29,8 @@ import Testing
 struct EnvelopeReachabilityTests {
 
     /// Each entry: (wireName, maxAchievable, citation).
-    /// maxAchievable = highest confidence any match can produce at fresh
-    /// priorMean = 0.5. Every shipped threshold must stay strictly
-    /// below these values.
+    /// maxAchievable = highest confidence any match can produce. Every
+    /// shipped threshold must stay strictly below these values.
     ///
     /// Eight previously-ungated categories now have wire names; ceilings
     /// verified against the cited detector source files below.
@@ -80,17 +79,9 @@ struct EnvelopeReachabilityTests {
     ]
 
     /// Posterior threshold gate reproduction: posterior of the category's max achievable raw
-    /// score at the fresh prior, compared against the preset cutoff.
-    private static func maxPosterior(
-        forWireName wireName: String, maxAchievable: Double
-    ) -> Double {
-        let priorMean: Double
-        if let category = Self.wireNameToCategoryTable[wireName] {
-            priorMean = PerCategoryPriors().mean(category)
-        } else {
-            priorMean = 0.5 // fresh prior for categories not yet in the table
-        }
-        return CalibratedScorer().posterior(raw: maxAchievable, priorMean: priorMean)
+    /// score, compared against the preset cutoff.
+    private static func maxPosterior(maxAchievable: Double) -> Double {
+        CalibratedScorer().posterior(raw: maxAchievable)
     }
 
     @Test(
@@ -105,9 +96,7 @@ struct EnvelopeReachabilityTests {
 
         for entry in Self.envelopeTable {
             let cutoff = vector.threshold(forWireName: entry.wireName) ?? 0.0
-            let posterior = Self.maxPosterior(
-                forWireName: entry.wireName, maxAchievable: entry.maxAchievable
-            )
+            let posterior = Self.maxPosterior(maxAchievable: entry.maxAchievable)
             // A floored family's peak equals the conservative cutoff by design
             // (its raw sits on the posterior floor's bar); the production gate
             // admits equality, so the check is >= there and strict elsewhere.

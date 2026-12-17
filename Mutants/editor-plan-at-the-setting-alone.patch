@@ -6,7 +6,7 @@ On screen the run is refused (the plan comparison), so CanvasSeenIsStoredUITests
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
-index 00676ba9f..8189dc0ba 100644
+index 0077eace8..01f174653 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 @@ -544,7 +544,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
@@ -30,9 +30,9 @@ index 00676ba9f..8189dc0ba 100644
          }
          let drawn = made
              .stamped(pageVersion: state.pageVersion(pageIndex),
-@@ -568,7 +569,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
-     /// uses (`runQuality` under `qualityCap`). Where the run refuses the page
-     /// for its size, no run fills it, and the chosen quality under the cap.
+@@ -567,7 +568,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
+     /// The quality a page's plan is made at: the quality a run started now
+     /// uses (`runQuality` under `qualityCap`).
      private func keptQuality(of page: PDFPage, settings: SettingsState) -> Int {
 -        PlanShown.quality(chosenDPI: settings.exportDPI, qualityCap: qualityCap, of: page)
 +        settings.exportDPI

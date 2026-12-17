@@ -3,6 +3,7 @@ import CoreGraphics
 import PDFKit
 import Testing
 import CryptoKit
+@testable import RedactionCore
 @testable import RedactionEngine
 
 // H2.2 support (2/2): evidence-record types, JSON/hash helpers, and
@@ -178,6 +179,32 @@ extension VerificationCorpusRunnerTests {
         let first = Data(String(decoding: data[location.first], as: UTF8.self).lowercased().utf8)
         let second = Data(String(decoding: data[location.second], as: UTF8.self).lowercased().utf8)
         return (String(decoding: first, as: UTF8.self), first == expected && second == expected)
+    }
+
+    /// A run's record as lines of text, so two runs compare box by box: each
+    /// page's plan (a box's inner and painted rectangles in sixty-fourths of a
+    /// point) beside the pixels the producer says it painted, then the
+    /// producer's counts.
+    static func recordText(_ record: RunRecord?) -> String {
+        guard let record else { return "no record (verify-only)\n" }
+        func text(_ r: PageRect64) -> String { "\(r.minX),\(r.minY),\(r.maxX),\(r.maxY)" }
+        var lines: [String] = []
+        for page in record.confirmed.pages {
+            let plan = page.plan.map { "\($0.boxes.count) boxes" } ?? "none"
+            lines.append("page \(page.pageIndex) regions=\(page.regions.count) plan=\(plan) refused=\(page.refusedRegions.count)")
+            for (index, box) in (page.plan?.boxes ?? []).enumerated() {
+                let position = RunRecord.BoxPosition(pageIndex: page.pageIndex, box: index)
+                let painted = record.produced.paintedRectangles[position].map {
+                    "\($0.firstColumn),\($0.firstRowFromBottom),\($0.columns)x\($0.rows)"
+                } ?? "none"
+                lines.append("  box \(index) regions=\(box.regionIDs.count) inner=\(text(box.inner)) paint=\(text(box.paint)) painted=\(painted)")
+            }
+        }
+        let outside = record.produced.regionsPaintedOutsideThePlan.values.reduce(0) { $0 + $1.count }
+        lines.append("produced pageImageDigests=\(record.produced.pageImageDigests.count) "
+                     + "paintedRectangles=\(record.produced.paintedRectangles.count) outsidePlan=\(outside) "
+                     + "inkVerdicts=\(record.produced.inkVerdicts.count)")
+        return lines.joined(separator: "\n") + "\n"
     }
 
     /// Duration-free identity tuple for the cross-sweep determinism check.

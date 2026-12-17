@@ -39,7 +39,7 @@ struct ToastQueueManagerTests {
     @Test("First enqueue shows the toast")
     func firstEnqueueShows() {
         let mgr = ToastQueueManager()
-        mgr.enqueue(ToastItem(message: "Welcome", severity: .info))
+        mgr.enqueue(ToastItem(message: "Welcome", tone: .note))
         #expect(mgr.activeToasts.count == 1)
         #expect(mgr.activeToasts.first?.message == "Welcome")
     }
@@ -67,8 +67,8 @@ struct ToastQueueManagerTests {
     func differentTonesOneAfterTheOther() {
         let clock = QueueTestClock()
         let mgr = queue(clock)
-        mgr.enqueue(ToastItem(message: "Heads up", severity: .warning))
-        mgr.enqueue(ToastItem(message: "All good", severity: .success))
+        mgr.enqueue(ToastItem(message: "Heads up", tone: .caution))
+        mgr.enqueue(ToastItem(message: "All good", tone: .done))
         #expect(mgr.activeToasts.map(\.message) == ["Heads up"], "never two at once")
         #expect(mgr.waitingToasts.map(\.message) == ["All good"])
         clock.advance(1)
@@ -82,9 +82,9 @@ struct ToastQueueManagerTests {
     @Test("Same position queues subsequent toasts")
     func samePositionQueues() {
         let mgr = ToastQueueManager()
-        mgr.enqueue(ToastItem(message: "First", severity: .info))
-        mgr.enqueue(ToastItem(message: "Second", severity: .info))
-        mgr.enqueue(ToastItem(message: "Third", severity: .info))
+        mgr.enqueue(ToastItem(message: "First", tone: .note))
+        mgr.enqueue(ToastItem(message: "Second", tone: .note))
+        mgr.enqueue(ToastItem(message: "Third", tone: .note))
         // All three distinct; only first is active.
         #expect(mgr.activeToasts.count == 1)
         #expect(mgr.activeToasts.first?.message == "First")
@@ -173,10 +173,10 @@ struct ToastQueueManagerTests {
     func dropActionToastsKeepsOtherToasts() async throws {
         let mgr = ToastQueueManager()
         mgr.enqueue(ToastItem(
-            message: "Mode switch cleared 2 unapplied matches.", severity: .info, actionLabel: "Undo", actionHandler: {}))
+            message: "Mode switch cleared 2 unapplied matches.", tone: .note, actionLabel: "Undo", actionHandler: {}))
         mgr.enqueue(ToastItem(
-            message: "1 match nearby. Mark it too?", severity: .info, actionLabel: "Mark", actionHandler: {}))
-        mgr.enqueue(ToastItem(message: "Saved", severity: .info))
+            message: "1 match nearby. Mark it too?", tone: .note, actionLabel: "Mark", actionHandler: {}))
+        mgr.enqueue(ToastItem(message: "Saved", tone: .note))
         #expect(mgr.activeToasts.count == 1)
         #expect(mgr.activeToasts.first?.actionHandler != nil)
 
@@ -198,7 +198,7 @@ struct ToastQueueManagerTests {
     @Test("A run start's drop leaves a toast without an action on screen")
     func dropActionToastsLeavesAPlainToast() {
         let mgr = ToastQueueManager()
-        mgr.enqueue(ToastItem(message: "Saved", severity: .info))
+        mgr.enqueue(ToastItem(message: "Saved", tone: .note))
         let shown = mgr.activeToasts.map(\.id)
         #expect(shown.count == 1)
 
@@ -210,8 +210,8 @@ struct ToastQueueManagerTests {
     @Test("Manual dismiss removes the active toast and drains the queue after 0.3 s gap")
     func dismissDrainsQueue() async throws {
         let mgr = ToastQueueManager()
-        mgr.enqueue(ToastItem(message: "First", severity: .info))
-        mgr.enqueue(ToastItem(message: "Second", severity: .info))
+        mgr.enqueue(ToastItem(message: "First", tone: .note))
+        mgr.enqueue(ToastItem(message: "Second", tone: .note))
         let first = mgr.activeToasts.first!
         mgr.dismiss(first)
         // Immediate removal from activeToasts (animation target state).
@@ -231,9 +231,9 @@ struct ToastQueueManagerTests {
     @Test("clearAll empties active + queued + cancels pending drain")
     func clearAllIsIdempotent() async throws {
         let mgr = ToastQueueManager()
-        mgr.enqueue(ToastItem(message: "First", severity: .warning))
-        mgr.enqueue(ToastItem(message: "Second", severity: .warning))
-        mgr.enqueue(ToastItem(message: "Third", severity: .info))
+        mgr.enqueue(ToastItem(message: "First", tone: .caution))
+        mgr.enqueue(ToastItem(message: "Second", tone: .caution))
+        mgr.enqueue(ToastItem(message: "Third", tone: .note))
         mgr.clearAll()
         #expect(mgr.activeToasts.isEmpty)
         // Second clearAll is a no-op.
@@ -248,7 +248,7 @@ struct ToastQueueManagerTests {
     func toastVersionMoves() {
         let mgr = ToastQueueManager()
         let v0 = mgr.toastVersion
-        mgr.enqueue(ToastItem(message: "Hello", severity: .info))
+        mgr.enqueue(ToastItem(message: "Hello", tone: .note))
         #expect(mgr.toastVersion > v0)
         let v1 = mgr.toastVersion
         mgr.dismiss(mgr.activeToasts.first!)
@@ -260,10 +260,10 @@ struct ToastQueueManagerTests {
     @Test("An action keeps a receipt at least 8 seconds")
     func actionKeepsEightSeconds() {
         let mgr = queue(QueueTestClock())
-        let short = ToastItem(message: "Cleared 1 match.", severity: .info,
+        let short = ToastItem(message: "Cleared 1 match.", tone: .note,
                               actionLabel: "Undo", actionHandler: {})
         #expect(mgr.displayDuration(for: short) == 8.0)
-        let noAction = ToastItem(message: "Cleared 1 match.", severity: .info)
+        let noAction = ToastItem(message: "Cleared 1 match.", tone: .note)
         #expect(mgr.displayDuration(for: noAction) == 2.5)
     }
 
@@ -272,12 +272,12 @@ struct ToastQueueManagerTests {
         let clock = QueueTestClock()
         let mgr = queue(clock)
         let owner = ToastItem(
-            message: RedactWorkspaceView.encryptedSourceMessage(hadRestrictions: true), severity: .warning)
+            message: RedactWorkspaceView.encryptedSourceMessage(hadRestrictions: true), tone: .caution)
         #expect(mgr.displayDuration(for: owner) == 12.0)
         let long = ToastItem(message: Array(repeating: "word", count: 200).joined(separator: " "),
-                             severity: .error)
+                             tone: .stop)
         #expect(mgr.displayDuration(for: long) == 101.0)
-        #expect(mgr.displayDuration(for: ToastItem(message: "Ok", severity: .info)) == 2.5)
+        #expect(mgr.displayDuration(for: ToastItem(message: "Ok", tone: .note)) == 2.5)
         // On screen it stays its whole 12 seconds.
         mgr.enqueue(owner)
         let shown = try #require(mgr.activeToasts.first)
@@ -548,9 +548,9 @@ struct ToastQueueManagerTests {
         let mgr = queue(clock)
         mgr.documentPhaseDidChange(to: .editing)
         // Built directly: true in every phase, so only the action withdraws them.
-        mgr.enqueue(ToastItem(message: "Cleared 2 matches.", severity: .info, actionLabel: "Undo", actionHandler: {}))
-        mgr.enqueue(ToastItem(message: "1 match nearby.", severity: .info, actionLabel: "Mark", actionHandler: {}))
-        mgr.enqueue(ToastItem(message: "Saved", severity: .info))
+        mgr.enqueue(ToastItem(message: "Cleared 2 matches.", tone: .note, actionLabel: "Undo", actionHandler: {}))
+        mgr.enqueue(ToastItem(message: "1 match nearby.", tone: .note, actionLabel: "Mark", actionHandler: {}))
+        mgr.enqueue(ToastItem(message: "Saved", tone: .note))
         mgr.documentPhaseDidChange(to: .verifying)
         #expect(mgr.activeToasts.isEmpty, "the shown action is withdrawn")
         #expect(mgr.waitingToasts.map(\.message) == ["Saved"], "the waiting action is withdrawn; the rest stays")
@@ -638,7 +638,7 @@ struct ToastQueueManagerTests {
             mgr.post(.deletedBoxes(count: 2), action: {})
             let undo = try #require(mgr.activeToasts.first)
             mgr.holdClock(undo.id, .touch, true)
-            mgr.enqueue(ToastItem(message: "All good", severity: .success))
+            mgr.enqueue(ToastItem(message: "All good", tone: .done))
             clock.advance(heldFor)
             mgr.settleClocks()
             mgr.holdClock(undo.id, .touch, false)

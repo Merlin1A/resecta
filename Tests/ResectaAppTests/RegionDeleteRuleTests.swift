@@ -59,7 +59,7 @@ struct RegionDeleteRuleTests {
         #expect(toasts.activeToasts.count == 1)
         #expect(toast.message == "Deleted 3 boxes.")
         #expect(toast.actionLabel == "Undo")
-        #expect(toast.severity == .info)
+        #expect(toast.tone == .done)
         #expect(toast.actionHandler != nil, "a run start withdraws the notice: it carries an action")
         toast.actionHandler?()
         #expect(state.regions[0]?.count == 3, "the notice's Undo restores the three in one step")

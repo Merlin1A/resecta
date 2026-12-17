@@ -4,9 +4,9 @@ import RedactionEngine
 // A call site names its message by one case of `MessageID`; the table
 // (`MessageCatalog.row(for:)`) holds the message's words and how it is
 // shown today. `ToastQueueManager.post(_:event:action:stillValid:)` reads
-// the row's text, today's severity (so today's edge and tint), its action
-// label, tone, phases, must-be-seen, whether a repeat is the same message,
-// and the layer it belongs to. The kind is recorded here and read by
+// the row's text, whether it is posted, its action label, tone, phases,
+// must-be-seen, whether a repeat is the same message, and the layer it
+// belongs to. The kind is recorded here and read by
 // nothing in the app yet.
 
 /// Every message the toast queue shows, one case each.
@@ -271,12 +271,12 @@ enum MessageTone: Equatable, CaseIterable {
     case done, note, caution, stop
 }
 
-/// One message's row. `todaySeverity` is the severity its site posted it
-/// with before the table, so it appears where, how long and how it did; nil
-/// for a notice drawn in its own place, which is never posted.
+/// One message's row.
 struct MessageRow: Equatable {
     let text: String
-    let todaySeverity: ToastSeverity?
+    /// Whether its sites post it to the queue; false for a notice drawn in
+    /// its own place, which is never posted.
+    let posted: Bool
     let kind: MessageKind
     let tone: MessageTone
     /// The toast's button title; nil for a message without one.
@@ -298,7 +298,7 @@ struct MessageRow: Equatable {
 
     init(
         text: String,
-        todaySeverity: ToastSeverity?,
+        posted: Bool,
         kind: MessageKind,
         tone: MessageTone,
         actionLabel: String? = nil,
@@ -309,7 +309,7 @@ struct MessageRow: Equatable {
         showsInRemainingLayer: Bool = false
     ) {
         self.text = text
-        self.todaySeverity = todaySeverity
+        self.posted = posted
         self.kind = kind
         self.tone = tone
         self.actionLabel = actionLabel
@@ -324,7 +324,7 @@ struct MessageRow: Equatable {
 enum MessageCatalog {
 
     static let allPhases: Set<DocumentState.PhaseKind> = [
-        .empty, .importing, .editing, .detecting, .redacting,
+        .empty, .importing, .editing, .redacting,
         .verifying, .verified, .exporting, .failed,
     ]
 
@@ -337,173 +337,168 @@ enum MessageCatalog {
         case .imagePagesNote:
             return MessageRow(
                 text: RedactWorkspaceView.imageSourceMessage,
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true, showsInRemainingLayer: false)
         case .encryptedSource(let hadRestrictions):
             return MessageRow(
                 text: RedactWorkspaceView.encryptedSourceMessage(hadRestrictions: hadRestrictions),
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true, showsInRemainingLayer: false)
         case .droppedFilesFirstOpened(let count):
             return MessageRow(
                 text: ImportService.dropOpenedFirstMessage(droppedCount: count),
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true)
         case .unsupportedFormatDropped:
             // A receipt longer than a receipt's 75 characters: it answers
             // the person's own drop, in every phase.
             return MessageRow(
                 text: DocumentState.importRefusedNotPDFMessage,
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: allPhases, mustBeSeen: false, coalescesRepeats: true)
         case .importBlockedDuringRun:
             return MessageRow(
                 text: DocumentState.importBlockedDuringPipelineMessage,
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
-                phases: [.editing, .importing, .detecting, .redacting, .verifying, .exporting],
+                posted: true, kind: .receipt, tone: .caution,
+                phases: [.editing, .importing, .redacting, .verifying, .exporting],
                 mustBeSeen: false, coalescesRepeats: true)
         case .importBlockedOnThisScreen(let wayBack):
             return MessageRow(
                 text: DocumentState.importBlockedOnThisScreenMessage(wayBack: wayBack),
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing, .verified, .failed], mustBeSeen: false, coalescesRepeats: true)
         case .outputReclaimed:
             // The one other receipt over 75 characters.
             return MessageRow(
                 text: DocumentEditorView.purgeRerunToastMessage,
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 actionLabel: "Re-run", actionChangesState: true,
                 phases: [.verified], mustBeSeen: true, coalescesRepeats: true)
         case .shared:
             return MessageRow(
                 text: DocumentEditorView.sharedAcknowledgmentToast,
-                todaySeverity: .success, kind: .receipt, tone: .done,
+                posted: true, kind: .receipt, tone: .done,
                 phases: [.verified], mustBeSeen: false)
         case .shareSheetUnavailable:
             return MessageRow(
                 text: DocumentEditorView.shareSheetUnavailableMessage,
-                todaySeverity: .warning, kind: .receipt, tone: .stop,
+                posted: true, kind: .receipt, tone: .stop,
                 phases: [.verified], mustBeSeen: true, coalescesRepeats: true)
         case .applyOrClearSelectedMatchesBeforeRedact:
             return MessageRow(
                 text: DocumentState.RedactRefusal.selectedMatches.hint,
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
         case .applyOrClearSelectedMatchesBeforeVerify:
             return MessageRow(
                 text: DocumentState.RedactRefusal.selectedMatches.hint,
-                todaySeverity: .info, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.verified], mustBeSeen: false, coalescesRepeats: true)
         case .drawOrApplyFirst:
             return MessageRow(
                 text: DocumentState.RedactRefusal.noRegions.hint,
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
         case .boxTooSmall:
             return MessageRow(
                 text: RedactionOverlayView.subThresholdRejectionAnnouncement,
-                todaySeverity: .info, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
         case .boxTooSmallForPage:
             return MessageRow(
                 text: RedactionOverlayView.pageFloorRejectionAnnouncement,
-                todaySeverity: .info, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
         case .regionsCannotBePainted(let count, let pages, let reason):
             return MessageRow(
                 text: DocumentState.RedactRefusal.regionsCannotBePainted(count: count, pages: pages, reason: reason).hint,
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: false, coalescesRepeats: true)
         case .deletedBoxes(let count):
             return MessageRow(
                 text: RegionDeleteRule.deletedMessage(count: count),
-                todaySeverity: .info, kind: .receipt, tone: .done,
+                posted: true, kind: .receipt, tone: .done,
                 actionLabel: SearchAndRedactSheet.discardUndoActionLabel, actionChangesState: true,
                 phases: [.editing], mustBeSeen: true)
         case .selectionLimit:
             return MessageRow(
                 text: RedactionState.lassoSelectionCapToastMessage,
-                todaySeverity: .warning, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .nearbyMatch:
             return MessageRow(
                 text: EditorAnnouncementObservers.nudgeToastMessage,
-                todaySeverity: .info, kind: .receipt, tone: .note,
+                posted: true, kind: .receipt, tone: .note,
                 actionLabel: EditorAnnouncementObservers.nudgeToastActionLabel, actionChangesState: true,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .marked(let applied, let alreadyCovered):
             return MessageRow(
                 text: CommitFeedback.markedMessage(applied: applied, alreadyCovered: alreadyCovered) ?? "",
-                todaySeverity: .success, kind: .receipt, tone: .done,
+                posted: true, kind: .receipt, tone: .done,
                 phases: [.editing], mustBeSeen: false)
         case .searchClosedCleared(let count, let interface):
             return MessageRow(
                 text: SearchAndRedactSheet.dismissClearedMessage(unappliedCount: count, interface: interface) ?? "",
-                todaySeverity: .info, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: true, showsInRemainingLayer: true)
         case .searchRerunCleared(let count, let interface):
             return MessageRow(
                 text: SearchAndRedactSheet.rerunClearedMessage(selectedCount: count, interface: interface) ?? "",
-                todaySeverity: .info, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: true)
         case .modeSwitchCleared(let unappliedCount):
-            // Today's severity is info, the bottom edge: a warning goes to
-            // the top edge, which while the Search sheet is presented is the
-            // editor's dimming scrim, so tapping its Undo dismissed the whole
-            // sheet (observed on the simulator).
             return MessageRow(
                 text: modeSwitchClearedText(unappliedCount: unappliedCount, count: 0),
-                todaySeverity: .info, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 actionLabel: SearchAndRedactSheet.discardUndoActionLabel, actionChangesState: true,
                 phases: [.editing], mustBeSeen: true)
         case .modeSwitchClearedAllApplied(let count):
-            // Info for the same reason as the unapplied form above.
             return MessageRow(
                 text: modeSwitchClearedText(unappliedCount: 0, count: count),
-                todaySeverity: .info, kind: .receipt, tone: .note,
+                posted: true, kind: .receipt, tone: .note,
                 actionLabel: SearchAndRedactSheet.discardUndoActionLabel, actionChangesState: true,
                 phases: [.editing], mustBeSeen: true)
         case .recallCleared(let count):
             return MessageRow(
                 text: SearchAndRedactSheet.recallClearedMessage(unappliedCount: count) ?? "",
-                todaySeverity: .info, kind: .receipt, tone: .caution,
+                posted: true, kind: .receipt, tone: .caution,
                 phases: [.editing], mustBeSeen: true, showsInRemainingLayer: true)
         case .searchResultsTruncated:
             return MessageRow(
                 text: "Search results truncated. Refine your query for more specific matches.",
-                todaySeverity: .warning, kind: .notice, tone: .caution,
+                posted: true, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .savedRegexSaved:
             return MessageRow(
                 text: SearchAndRedactSheet.savedRegexSavedToast,
-                todaySeverity: .success, kind: .receipt, tone: .done,
+                posted: true, kind: .receipt, tone: .done,
                 phases: [.editing], mustBeSeen: false)
         case .detectionDegraded(let failedGazetteers):
             return MessageRow(
                 text: DetectionDegradeCopy.toast(failedGazetteers: failedGazetteers),
-                todaySeverity: .warning, kind: .notice, tone: .caution,
+                posted: true, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .customTermTimeout:
             return MessageRow(
                 text: SearchAndRedactSheet.customTermTimeoutMessage,
-                todaySeverity: .warning, kind: .notice, tone: .caution,
+                posted: true, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .scannedRegionsNotAnalyzed:
             return MessageRow(
                 text: "Some pages hold scanned regions that weren't text-analyzed because OCR is off. Turn on Include OCR Pages to search scanned content.",
-                todaySeverity: .warning, kind: .notice, tone: .caution,
+                posted: true, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .searchPreparationFailed:
             return MessageRow(
                 text: "Could not prepare the document for search. Try again.",
-                todaySeverity: .warning, kind: .receipt, tone: .stop,
+                posted: true, kind: .receipt, tone: .stop,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         // The five below are drawn in their place (the editor's band and
         // Settings' form) while their condition holds, and never posted.
         case .pausedRun:
             return MessageRow(
                 text: DocumentEditorView.pausedMessage,
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 actionLabel: DocumentEditorView.pausedRestartLabel, actionChangesState: true,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .importAnnotations(let annotationCount, let filledFormFieldCount, let carries):
@@ -511,29 +506,29 @@ enum MessageCatalog {
                 text: ImportAnnotationNoticeBanner.noticeMessage(
                     annotationCount: annotationCount, filledFormFieldCount: filledFormFieldCount,
                     carriesFormDataOrAttachments: carries),
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .fitNotice:
             return MessageRow(
                 text: DocumentEditorView.fitNoticeText,
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .fitNoticeShort:
             return MessageRow(
                 text: DocumentEditorView.fitNoticeShortText,
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .redrawLine:
             return MessageRow(
                 text: "The preview was not up to date, so it has been drawn again. "
                     + "Check the boxes, then start the redaction again.",
-                todaySeverity: nil, kind: .notice, tone: .caution,
+                posted: false, kind: .notice, tone: .caution,
                 phases: [.editing], mustBeSeen: true, coalescesRepeats: true)
         case .runInProgressSettings:
             return MessageRow(
                 text: SettingsView.runInProgressTitle,
-                todaySeverity: nil, kind: .notice, tone: .note,
-                phases: [.detecting, .redacting, .verifying], mustBeSeen: false, coalescesRepeats: true)
+                posted: false, kind: .notice, tone: .note,
+                phases: [.redacting, .verifying], mustBeSeen: false, coalescesRepeats: true)
         }
     }
 

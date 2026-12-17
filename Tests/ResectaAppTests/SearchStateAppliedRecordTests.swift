@@ -9,7 +9,7 @@ import RedactionEngine
 // records the categories it ran (the effective set — an empty selection
 // means every category), the session's options, the configuration the run
 // compiled at kickoff (the preset thresholds and the user terms) and the
-// same coverage facts as a typed search. The Detection Sweep re-runs the
+// same result facts as a typed search. The Detection Sweep re-runs the
 // scan on the output from this record.
 
 @Suite("Applied-search record for a Scan session", .tags(.search))
@@ -32,7 +32,7 @@ struct SearchStateAppliedRecordTests {
             neverFlag: [UserTerm(pattern: "Sample", isRegex: false)])
     }
 
-    @Test("A Scan session records its effective categories, options, kickoff configuration and coverage facts")
+    @Test("A Scan session records its effective categories, options, kickoff configuration and result facts")
     func scanSessionRecords() {
         let state = SearchState()
         state.searchModeType = .piiScan
@@ -49,9 +49,6 @@ struct SearchStateAppliedRecordTests {
         #expect(record?.scanConfiguration == configuration)
         #expect(record?.foundCount == 3, "every result, selected or not")
         #expect(record?.foundHitCap == true)
-        #expect(record?.ocrSkippedPages == state.ocrSkippedPages)
-        #expect(record?.regexTimeoutPages == state.regexTimeoutPages)
-        #expect(record?.unscannedPageCount == state.capUnscannedPageCount)
     }
 
     @Test("An empty category selection records every category — the run that happened")

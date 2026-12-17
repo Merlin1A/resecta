@@ -6,7 +6,7 @@ import Foundation
 //
 // `SettingsView` renders a non-blocking banner ("A pipeline run is in
 // progress. Changes apply to the next run.") while
-// `documentState.phaseKind` is `.detecting / .redacting / .verifying`.
+// `documentState.phaseKind` is `.redacting / .verifying`.
 // The four pipeline-affecting controls remain functional; the run-entry
 // snapshot in `PipelineCoordinator` already pins the active
 // run's behavior, so the banner is purely informational.
@@ -21,11 +21,6 @@ import Foundation
 struct SettingsViewMidRunBannerTests {
 
     // MARK: - Banner-active phases
-
-    @Test("Banner renders during .detecting")
-    func testBannerRendersDuringDetecting() {
-        #expect(SettingsView.isPipelineActive(phaseKind: .detecting) == true)
-    }
 
     @Test("Banner renders during .redacting")
     func testBannerRendersDuringRedacting() {
@@ -77,12 +72,12 @@ struct SettingsViewMidRunBannerTests {
         // If a new phase is added to PhaseKind, this loop forces
         // a revisit of the banner-visibility contract.
         let allCases: [DocumentState.PhaseKind] = [
-            .empty, .importing, .editing, .detecting,
+            .empty, .importing, .editing,
             .redacting, .verifying, .verified, .exporting, .failed
         ]
         let active = allCases.filter { SettingsView.isPipelineActive(phaseKind: $0) }
-        #expect(active.count == 3,
-                "Banner is intended to render only during the three pipeline-active phases.")
-        #expect(Set(active) == [.detecting, .redacting, .verifying])
+        #expect(active.count == 2,
+                "Banner is intended to render only during the two pipeline-active phases.")
+        #expect(Set(active) == [.redacting, .verifying])
     }
 }
