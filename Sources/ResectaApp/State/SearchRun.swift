@@ -70,7 +70,6 @@ import RedactionEngine
                 // so the engine routes `.sparse`/`.none` pages to OCR.
                 await searcher.setTextLayerStatus(prepared.textLayerStatus)
                 await installEngineSinks(run: prepared.run)
-                await classifyDoctypeIfNeeded(prepared)
 
                 let stream = searcher.search(
                     prepared.searchDoc,
@@ -192,13 +191,12 @@ import RedactionEngine
             return nil
         }
 
-        // Build a private copy off-main so the background search and
-        // the first-page classifier never read the on-screen PDFDocument
-        // the PDFView renders on the main thread. The cheap
-        // `SendablePDFDocument` wrap happens on MainActor; the costly
-        // dataRepresentation + reconstruct runs in the detached task
-        // (mirrors `firstPageText`). A nil copy ⇒ no shared-instance
-        // fallback — surface a mechanism toast and stop.
+        // Build a private copy off-main so the background search never
+        // reads the on-screen PDFDocument the PDFView renders on the main
+        // thread. The cheap `SendablePDFDocument` wrap happens on
+        // MainActor; the costly dataRepresentation + reconstruct runs in
+        // the detached task. A nil copy ⇒ no shared-instance fallback —
+        // surface a mechanism toast and stop.
         let liveDocBox = SendablePDFDocument(liveDoc)
         guard let searchDoc = await Task.detached(priority: .utility, operation: { [holder = documentState.documentPassword] in
             SearchCopy.make(of: liveDocBox, unlockingWith: holder)
@@ -377,21 +375,6 @@ import RedactionEngine
                 searchState?.recordCoverage(coverage, run: run)
             }
         })
-    }
-
-    /// The first-page doctype classification for a Scan run: cheap
-    /// (<5 ms) and gives the footer its top-3 probabilities. The page
-    /// text comes off a detached task (`firstPageText`).
-    private func classifyDoctypeIfNeeded(_ prepared: PreparedRun) async {
-        if prepared.isPIIScan,
-           let firstPageText = await SearchAndRedactSheet.firstPageText(of: prepared.searchDoc) {
-            let classifier = DocumentTypeClassifier()
-            let explanation = await classifier.explain(pageText: firstPageText)
-            await MainActor.run {
-                searchState.setDoctypeExplanation(explanation)
-            }
-        }
-
     }
 
     /// The run's cleanup tail: the state half (`endRunState`: the last

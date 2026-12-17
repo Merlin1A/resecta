@@ -186,11 +186,6 @@ final class SearchState: Identifiable {
 
     // MARK: - Diagnostics
 
-    /// Last classifier explanation for the first scanned page text.
-    /// Session-scoped; cleared on mode switch and sheet dismiss. Populated
-    /// at scan kickoff by `SearchAndRedactSheet.triggerSearch`.
-    var lastDoctypeExplanation: DoctypeExplanation?
-
     /// True once a Scan run has completed (not cancelled) since the
     /// results were last cleared. Raised at the run's end
     /// (`SearchAndRedactSheet.endRunState`); lowered in both `clear()` and
@@ -508,7 +503,6 @@ final class SearchState: Identifiable {
         appliedFilter = .all
         resultsAtCap = false
         currentResultIndex = nil
-        lastDoctypeExplanation = nil
         scanCompletedSinceClear = false
         notices = SearchNoticeState()
         reminderEvent = nil

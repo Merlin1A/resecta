@@ -15,10 +15,11 @@ extension DocumentSearcher {
     /// For each match whose category resolves to a vector cutoff:
     ///   finalConfidence = posterior(raw, contextLogit)
     ///   contextLogit    = contextScorer.learnedContextLogit(family:, features:)
-    /// and the match survives iff finalConfidence >= cutoff. Survivors get the
-    /// identical rationale annotation `ThresholdFilter.applying` writes (the
-    /// `.presetThresholdPass(raw:cutoff:)` signal keyed on the RAW confidence,
-    /// plus `appliedThreshold`).
+    /// and the match survives iff finalConfidence >= cutoff. A survivor's
+    /// rationale stores finalConfidence as its final score, the score the
+    /// cutoff was compared with, beside `appliedThreshold` and the
+    /// `.presetThresholdPass(raw:cutoff:)` signal keyed on the RAW confidence
+    /// that `ThresholdFilter.applying` also writes.
     ///
     /// A match with no vector cutoff (nil vector, or no entry for the category's
     /// wire name) passes through unchanged — the same fall-through
@@ -85,13 +86,15 @@ extension DocumentSearcher {
             guard finalConfidence >= cutoff else { return nil }
 
             // The survival decision above is on the POSTERIOR (finalConfidence),
-            // but the annotation records `.presetThresholdPass(raw:cutoff:)` keyed
-            // on the RAW confidence (the same signal shape ThresholdFilter.applying
-            // writes). For a scored family the posterior can carry a raw below the
-            // cutoff over it, so this recorded `raw` may be < `cutoff` by design —
-            // the audit trail's raw is pre-posterior, not the value that survived.
+            // and the rationale stores it as its final score, so the match's
+            // details and "Why this match?" show the score Scan compared with
+            // the cutoff. The `.presetThresholdPass(raw:cutoff:)` signal keeps
+            // the RAW confidence (the signal shape ThresholdFilter.applying
+            // writes): the posterior can carry a raw below the cutoff over it,
+            // so this recorded `raw` may be < `cutoff` by design.
             guard let rationale = match.rationale else { return match }
             let annotated = rationale.with(
+                finalScore: finalConfidence,
                 appliedThreshold: cutoff,
                 addingSignal: .presetThresholdPass(
                     raw: match.confidence, cutoff: cutoff

@@ -5,11 +5,11 @@ Must go red: ResectaAppTests/CompactCardSaysItOnceTests flagResets(); ResectaApp
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/SearchState.swift b/Sources/ResectaApp/State/SearchState.swift
-index 3aae6321e..e9adeaa50 100644
+index a7738ad10..5f20c5951 100644
 --- a/Sources/ResectaApp/State/SearchState.swift
 +++ b/Sources/ResectaApp/State/SearchState.swift
-@@ -559,8 +559,6 @@ final class SearchState: Identifiable {
-         lastDoctypeExplanation = nil
+@@ -505,8 +505,6 @@ final class SearchState: Identifiable {
+         currentResultIndex = nil
          scanCompletedSinceClear = false
          notices = SearchNoticeState()
 -        reminderEvent = nil
