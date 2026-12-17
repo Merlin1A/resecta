@@ -447,8 +447,7 @@ struct RobustnessRunnerTests {
                 // Redact + verify leg.
                 if fixture.expected.redact == "open" || fixture.expected.redact == "reject" {
                     phase = "redact"
-                    let anyRich = status.values.contains(.rich)
-                    let mode: PipelineMode = anyRich ? .searchableRedaction : .secureRasterization
+                    let mode: PipelineMode = .secureRasterization
                     let regions = [0: [RedactionRegion(
                         id: UUID(),
                         normalizedRect: CGRect(x: 0.1, y: 0.45, width: 0.8, height: 0.1),

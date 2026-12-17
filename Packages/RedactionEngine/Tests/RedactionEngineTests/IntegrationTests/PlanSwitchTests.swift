@@ -95,8 +95,8 @@ struct PlanSwitchTests {
     /// boxes, each box as placed, and the check's inputs for `inputsFor`.
     /// Each Search box is marked checkable, as the plan marks one placed from
     /// typed text, except those in `uncheckable` (as for a box placed from
-    /// the page's picture).
-    static func run(source: PlanSource, inputsFor: Set<Int>, uncheckable: Set<Int> = [],
+    /// the page's picture). The page runs in `mode`.
+    static func run(mode: PipelineMode = .searchableRedaction, source: PlanSource, inputsFor: Set<Int>, uncheckable: Set<Int> = [],
                     bars: [CGRect] = bars, boxes: [Box] = boxes,
                     dpi: Int = PlanSwitchTests.dpi, shownDPI: Int? = nil,
                     limitAbove: CGFloat? = nil) async throws -> Run {
@@ -127,7 +127,7 @@ struct PlanSwitchTests {
                              boxes: planBoxes)
         var data = PDFPageData(
             page: page, pageIndex: 0, regions: regions, fillColor: .black, targetDPI: dpi,
-            pipelineMode: .searchableRedaction, rotation: page.rotation,
+            pipelineMode: mode, rotation: page.rotation,
             cropBoxBounds: page.bounds(for: .cropBox), cgPage: page.pageRef,
             hasText: page.string?.isEmpty == false,
             confirmedPage: RunRecord.Page(pageIndex: 0, regions: drawn, plan: plan, shownDPI: shownDPI))
@@ -289,8 +289,8 @@ struct PlanSwitchTests {
     func judgedBoxKeepsTheAsPlacedPaint(verdict: InkCheck.Verdict) async throws {
         let ink = try #require(Self.judgedPages.first { $0.verdict == verdict }).ink
         let box: Box = (CGRect(x: 36, y: 38, width: 22, height: 12), [CGRect(x: 36, y: 38, width: 22, height: 12)], true)
-        let judged = try await Self.run(source: .switchPolicy, inputsFor: [0], bars: ink, boxes: [box])
-        let placed = try await Self.run(source: .asPlaced, inputsFor: [], bars: ink, boxes: [box])
+        let judged = try await Self.run(mode: .secureRasterization, source: .switchPolicy, inputsFor: [0], bars: ink, boxes: [box])
+        let placed = try await Self.run(mode: .secureRasterization, source: .asPlaced, inputsFor: [], bars: ink, boxes: [box])
         #expect(judged.result.inkVerdicts[0] == verdict)
         let j = try judged.reported(0), a = try placed.reported(0)
         #expect(j.minX <= a.minX && j.minY <= a.minY && j.maxX >= a.maxX && j.maxY >= a.maxY,
@@ -306,7 +306,7 @@ struct PlanSwitchTests {
           arguments: zip([300, 150], [150, 300]))
     func judgedBoxHoldsWhatWasShown(shown: Int, ran: Int) async throws {
         let box = Self.boxes[1]
-        let judged = try await Self.run(source: .switchPolicy, inputsFor: [0], boxes: [box], dpi: ran, shownDPI: shown)
+        let judged = try await Self.run(mode: .secureRasterization, source: .switchPolicy, inputsFor: [0], boxes: [box], dpi: ran, shownDPI: shown)
         let verdict = try #require(judged.result.inkVerdicts[0], "the box is judged")
         #expect(verdict != .indeterminate)
         let carried = try #require(PageRasterizer.shownFill(box: judged.plan.boxes[0], regions: judged.regions,
@@ -314,7 +314,7 @@ struct PlanSwitchTests {
         let painted = try judged.reported(0)
         #expect(painted.joined(with: carried) == painted, "judged \(painted) does not hold the shown \(carried)")
         #expect(judged.bitmap.misses(carried, level: 0) == 0)
-        let plain = try await Self.run(source: .switchPolicy, inputsFor: [0], boxes: [box], dpi: ran)
+        let plain = try await Self.run(mode: .secureRasterization, source: .switchPolicy, inputsFor: [0], boxes: [box], dpi: ran)
         let alone = try plain.reported(0)
         if shown < ran {
             // Shown at the lower quality, the same box run with nothing shown
@@ -341,9 +341,9 @@ struct PlanSwitchTests {
           arguments: [true, false])
     func limitedSideKeepsTheAsPlacedGrowth(judged: Bool) async throws {
         let box: Box = (CGRect(x: 36, y: 38, width: 22, height: 12), [CGRect(x: 36, y: 38, width: 22, height: 12)], true)
-        let held = try await Self.run(source: .switchPolicy, inputsFor: judged ? [0] : [], bars: Self.markAbove,
-                                      boxes: [box], limitAbove: 50)
-        let placed = try await Self.run(source: .asPlaced, inputsFor: [], bars: Self.markAbove, boxes: [box])
+        let held = try await Self.run(mode: .secureRasterization, source: .switchPolicy, inputsFor: judged ? [0] : [], bars: Self.markAbove,
+                                                                  boxes: [box], limitAbove: 50)
+        let placed = try await Self.run(mode: .secureRasterization, source: .asPlaced, inputsFor: [], bars: Self.markAbove, boxes: [box])
         #expect((held.result.inkVerdicts[0] != .indeterminate) == judged, "\(held.result.inkVerdicts)")
         let a = try placed.reported(0)
         #expect(a.maxY > (try placed.projection(0)).maxY, "growth at \"as placed\" reaches the mark: \(a)")
@@ -368,9 +368,9 @@ struct PlanSwitchTests {
         let region = CGRect(x: 36, y: 20, width: 22, height: Self.roundedTop - 20)
         let held64: CGFloat = 1951 / 64
         let box: Box = (CGRect(x: 36, y: 20, width: 22, height: held64 - 20), [region], true)
-        let held = try await Self.run(source: .switchPolicy, inputsFor: judged ? [0] : [], bars: Self.barInTheRow,
-                                      boxes: [box], limitAbove: held64)
-        let placed = try await Self.run(source: .asPlaced, inputsFor: [], bars: Self.barInTheRow, boxes: [box])
+        let held = try await Self.run(mode: .secureRasterization, source: .switchPolicy, inputsFor: judged ? [0] : [], bars: Self.barInTheRow,
+                                                                  boxes: [box], limitAbove: held64)
+        let placed = try await Self.run(mode: .secureRasterization, source: .asPlaced, inputsFor: [], bars: Self.barInTheRow, boxes: [box])
         #expect((held.result.inkVerdicts[0] != .indeterminate) == judged, "\(held.result.inkVerdicts)")
         let a = try placed.reported(0)
         #expect(a.maxY == 129, "today's paint reaches row 129: \(a)")
@@ -393,7 +393,7 @@ struct PlanSwitchTests {
     func recordCarriesTheVerdicts(verdict: InkCheck.Verdict) async throws {
         let ink = try #require(Self.judgedPages.first { $0.verdict == verdict }).ink
         let box: Box = (CGRect(x: 36, y: 38, width: 22, height: 12), [CGRect(x: 36, y: 38, width: 22, height: 12)], true)
-        let judged = try await Self.run(source: .switchPolicy, inputsFor: [0], bars: ink, boxes: [box])
+        let judged = try await Self.run(mode: .secureRasterization, source: .switchPolicy, inputsFor: [0], bars: ink, boxes: [box])
         var produced = RunRecord.Produced()
         produced.record(judged.result, pageIndex: 3)
         let position = RunRecord.BoxPosition(pageIndex: 3, box: 0)
@@ -404,7 +404,7 @@ struct PlanSwitchTests {
 
     @Test("At \"as placed\" the record carries no verdict and both lists are empty")
     func recordCarriesNoVerdictAsPlaced() async throws {
-        let placed = try await Self.run(source: .asPlaced, inputsFor: [0, 1, 2])
+        let placed = try await Self.run(mode: .secureRasterization, source: .asPlaced, inputsFor: [0, 1, 2])
         var produced = RunRecord.Produced()
         produced.record(placed.result, pageIndex: 0)
         #expect(produced.inkVerdicts.isEmpty)

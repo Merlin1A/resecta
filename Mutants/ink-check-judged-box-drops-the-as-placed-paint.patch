@@ -1,7 +1,7 @@
 Property: At the switch policy a box the ink check judges paints at least its "as placed" paint, its regions' own fills and its growth over the ink that crosses its edge included, so no verdict paints less than "as placed".
 Area: the producer, at the switch policy
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter PlanSwitchTests
-Must go red: RedactionEngineTests/PlanSwitchTests judgedBoxKeepsTheAsPlacedPaint [residual]; RedactionEngineTests/PlanSwitchTests judgedBoxKeepsTheAsPlacedPaint [absent]
+Must go red: RedactionEngineTests/PlanSwitchTests judgedBoxKeepsTheAsPlacedPaint [residual]; RedactionEngineTests/PlanSwitchTests judgedBoxKeepsTheAsPlacedPaint [absent]; RedactionEngineTests/PlanSwitchTests limitedSideKeepsTheAsPlacedGrowth [true]; RedactionEngineTests/PlanSwitchTests limitedSideKeepsTodaysPaintedRow [true]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift

@@ -177,6 +177,32 @@ struct InvisibleTextPageTests {
         }
     }
 
+    // The same cases in a Secure run: every page is a picture with no
+    // fallback reason, whatever the case's listed Searchable-run mode, and
+    // its file holds no text operator. `exported` above keeps the Searchable
+    // run's decision until that decision is removed.
+    @Test("Each page of a Secure run is written as a picture with no reason; its file holds no text operator",
+          .timeLimit(.minutes(2)), arguments: cases)
+    func exportedInSecure(_ c: Case) async throws {
+        let doc = try #require(PDFDocument(data: c.make()))
+        let pages = Runner.buildPages(
+            doc: doc, effectiveMode: .secureRasterization, regionsByPage: [:],
+            textLayerStatus: [0: .rich], hasHiddenOCG: false)
+        let page = try #require(pages.first)
+        #expect(page.pipelineMode == .secureRasterization, "\(c.name): mode")
+        #expect(page.fallbackReason == nil, "\(c.name): reason")
+
+        let out = FileManager.default.temporaryDirectory
+            .appendingPathComponent("invisible-text-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: out) }
+        let outcome = try await ProductionPageLoop.runRedaction(pages: pages, outputURL: out)
+        #expect(outcome.perPageModes == [.secureRasterization], "\(c.name): written mode")
+        #expect(outcome.perPageFallbackReasons == [nil], "\(c.name): recorded reason")
+        let written = try #require(PDFDocument(url: out)?.page(at: 0)?.pageRef)
+        let shown = Self.textOperators(written)
+        #expect(shown == 0, "\(c.name): the picture page's file shows text \(shown) times")
+    }
+
     @Test("The hidden-word check's leaking page (its case V1), through the app's own decision, is a picture with no text",
           .timeLimit(.minutes(2)))
     func hiddenWordCasePageIsAPicture() async throws {
