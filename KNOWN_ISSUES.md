@@ -522,6 +522,23 @@ On a tested page, a Multi-term search for a first name and a surname was run wit
 
 ---
 
+### KI-67: Scan Can Miss an Address Written in Capitals, or One With a State's Name in Its City or Street (Medium)
+**Affects:** Scan (United States addresses, on typed and scanned pages)
+
+Scan builds an address from the lines around a ZIP code. It reads the state from the ZIP's line and drops the address when that state does not fit the ZIP. On some lines it reads the wrong state:
+
+- **In capitals, a two-letter word that is also a state's code.** In "LA MESA CA 91942" it reads LA, in "MT VERNON NY 10550" MT, in "12 ELM CT PEORIA IL 61602" CT. The address is left off Scan's list.
+- **A state's name inside a city or street name on the ZIP's line.** "Washington, DC 20001" (or "D.C."), "Kansas City, MO 64108", or "233 S Michigan Ave, Chicago, IL 60604" written on one line. The address is left off Scan's list when it is written in capitals, when its state is written "D.C.", or when no word such as "St" or "Ave" follows its street name.
+- **A state spelled out beside another state's name.** "Kansas City, Missouri 64108", "Charleston, West Virginia 25301". Scan lists the address on some launches of the app and not on others.
+
+Scan can also miss an address whose state is written as an older abbreviation such as "Ill.": it is listed at most at the Sensitive setting. For a military address it lists only the part that reads "APO AE 09096" (or FPO or DPO) and can leave the unit and box number without a box. Where another five-digit number stands before the ZIP code on the same line, Scan reads that number as the ZIP: it lists only "PO Box 30417" of "PO Box 30417, Tucson, AZ 85751", and it can leave off an address with a five-digit house number that is written on one line in capitals or with its state spelled out.
+
+No box is placed on an address Scan does not list, so it stays readable in the export. Verification does not report it: the Detection Sweep does not look for addresses.
+
+**Workaround:** Do not rely on Scan alone for addresses. Before you tap Redact, check that every address on each page has a box. Where one has none, search for its street or ZIP code, or draw a box with Rectangle over it. Check each such page in the preview before sharing.
+
+---
+
 ## Files made with Searchable Redaction in 1.3.1 or earlier
 
 Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
