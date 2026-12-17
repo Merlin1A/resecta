@@ -354,10 +354,12 @@ concurrent entry points. The working rules, checkable by grep:
   (which the compiler cannot elide) before returning to the context pool;
   temp export files are hardened, kept in a folder marked for exclusion
   from backups, and cleaned per session — each property pinned by its own
-  test (`PixelBufferZeroizeTests`, `BackupExclusionTests`, `FileProtectionTests`;
+  test (`PixelBufferZeroizeTests`, `BackupExclusionTests`, `ProtectionRequestTests`;
   the zeroize timing budget sits in its own suite,
   `PixelBufferZeroizeTimingTests`, which the batched runner runs alone and
-  report-only).
+  report-only). For file protection, the test checks that the app requests
+  the class for the redacted PDF, the copy you share and your saved lists;
+  only an iPhone shows the class a file gets.
 
 ## 8. The detection data ships under contract
 
