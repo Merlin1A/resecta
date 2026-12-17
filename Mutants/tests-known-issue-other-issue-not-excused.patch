@@ -86,4 +86,4 @@ index a6e20032..82a2bd58 100644
 +        } when: { HostRun.isMac } matching: { issue in issue.comments.contains { $0.rawValue.hasPrefix("every fitted paint is as tall as its word's ink: ") } }
      }
  
-     /// A Searchable export of the statement turned by `rotation` (the export
+     /// The statement turned by `rotation` as pictures under a hidden text layer (the
