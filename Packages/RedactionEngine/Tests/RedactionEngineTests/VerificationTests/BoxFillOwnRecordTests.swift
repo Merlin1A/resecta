@@ -10,7 +10,8 @@ import PDFKit
 // check locates each page's picture by that digest. Through the production page
 // loop, with the record's confirmed part built as the run entry builds it, a
 // run whose boxes are painted reads Box Fill Passed; the same record without
-// the digests reads Could not verify on every page.
+// the digests reads Could not verify on every page. The checks, run as the
+// app runs them, hand Box Fill that record.
 
 @Suite("Box Fill on a run's own record", .serialized)
 struct BoxFillOwnRecordTests {
@@ -92,6 +93,23 @@ struct BoxFillOwnRecordTests {
         #expect(unread.status == .warn(""))
         #expect(unread.couldNotVerify)
         #expect(unread.shortDescription == "3 pages could not be read for this check: 1, 2, 3")
+    }
+
+    @Test("The checks, run as the app runs them, hand Box Fill the run's record: the run's own record reads Passed")
+    func checksHandTheRecord() async throws {
+        let run = try await Self.run(Self.sources)
+        let count = Self.sources.count
+        let report = try await VerificationOrchestrator().run(
+            outputDocument: SendablePDFDocument(run.document), sourcePageCount: count, regions: [:],
+            sensitiveTerms: [], pipelineMode: .secureRasterization,
+            filterDigests: Array(repeating: nil, count: count),
+            perPageModes: Array(repeating: .secureRasterization, count: count),
+            perPageFallbackReasons: Array(repeating: nil, count: count),
+            appliedSearches: [], record: run.record,
+            provisionLayerDocuments: { _ in nil }, events: { _ in })
+        let boxFill = try #require(report.layers.first { $0.layer == .boxFill })
+        #expect(boxFill.status == .pass, "\(boxFill.status): \(boxFill.shortDescription)")
+        #expect(boxFill.couldNotVerify == false)
     }
 
     @Test("A record whose digest for one page is not that page's picture reads Could not verify on that page alone")

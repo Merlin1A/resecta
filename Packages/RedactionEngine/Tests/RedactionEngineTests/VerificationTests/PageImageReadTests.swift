@@ -281,14 +281,4 @@ struct PageImageReadTests {
         #expect(located == 200)
         #expect(elapsed < .seconds(5))
     }
-
-    @Test("The checks hand this reader the run's record", .disabled("waits on the position check's package, which adds the checks' parameter for the run's record"))
-    func readerTakesTheRecordFromTheChecks() {
-        Issue.record("Nothing hands the reader the run's record yet: the checks have no parameter for it.")
-    }
-
-    @Test("Each page's picture is hashed as it is encoded and kept in the run's record", .disabled("waits on the run's record type merging; the hash is kept nowhere else meanwhile"))
-    func hashKeptInTheRecordAtTheSource() {
-        Issue.record("The writer does not yet keep each page's SHA-256 in the run's record.")
-    }
 }
