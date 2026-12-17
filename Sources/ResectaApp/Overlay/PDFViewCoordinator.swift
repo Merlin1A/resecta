@@ -103,7 +103,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     var isMultiSelectActive: Bool = false
 
     /// Active overlays keyed by page index, for targeted refresh.
-    private var activeOverlays: [Int: RedactionOverlayView] = [:]
+    var activeOverlays: [Int: RedactionOverlayView] = [:]
     /// The page reads a kept plan waits on (`noteDrawn`), by document and page.
     private(set) var pageReadAsks = PageReadAsks()
 

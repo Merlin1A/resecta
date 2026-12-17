@@ -9,7 +9,7 @@ index 3957a1ec9..8a51fa919 100644
 --- a/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 +++ b/Sources/ResectaApp/Overlay/PDFViewCoordinator.swift
 @@ -85,6 +85,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
-     private var activeOverlays: [Int: RedactionOverlayView] = [:]
+     var activeOverlays: [Int: RedactionOverlayView] = [:]
      /// The page reads a kept plan waits on (`noteDrawn`), by document and page.
      private(set) var pageReadAsks = PageReadAsks()
 +    private var pageReadsAsked: Set<Int> = []

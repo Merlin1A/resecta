@@ -1,0 +1,21 @@
+Property: Closing a document takes it out of the canvas on the next main-actor turn, never inside updateUIView (Home froze when PDFKit's inner view resigned first responder inside SwiftUI's update).
+Area: canvas (document close)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild build-for-testing -scheme ResectaApp -destination id=<simulator>, then DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test-without-building -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/CanvasCloseReleaseTests
+Must go red: ResectaAppTests/CanvasCloseReleaseTests closeReleasesOutsideTheUpdate() (on an iOS 26 simulator)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/PDFDocumentView.swift b/Sources/ResectaApp/Views/PDFDocumentView.swift
+index 8ec0b1f85..3986503ba 100644
+--- a/Sources/ResectaApp/Views/PDFDocumentView.swift
++++ b/Sources/ResectaApp/Views/PDFDocumentView.swift
+@@ -143,10 +143,6 @@ struct PDFDocumentView: UIViewRepresentable {
+         // The document closed (Home, Close, Start Over): it leaves this view
+         // on the next main-actor turn, never inside this update (see
+         // `releaseAfterUpdate(from:)`). Nothing below has a document to sync.
+-        if documentState.sourceDocument == nil, pdfView.document != nil {
+-            coordinator.releaseAfterUpdate(from: pdfView)
+-            return
+-        }
+ 
+         // Update document if changed (new import). Through the
+         // coordinator so the new document's data detectors are off.

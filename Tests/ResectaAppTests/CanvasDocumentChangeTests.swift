@@ -103,4 +103,24 @@ struct CanvasCloseReleaseTests {
         #expect(!stack.contains { appFrame($0, "PDFDocumentView") },
                 "the document was released inside SwiftUI's update")
     }
+
+    @Test("A document opened before the turn runs is not taken out")
+    func aDocumentOpenedAtOnceStays() async {
+        let first = makeTestPDFDocument()
+        let next = makeTestPDFDocument()
+        let documentState = DocumentState()
+        documentState.sourceDocument = first
+        let coordinator = PDFViewCoordinator()
+        coordinator.documentState = documentState
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 300, height: 420))
+        coordinator.assign(first, to: view)
+
+        documentState.sourceDocument = nil
+        coordinator.releaseAfterUpdate(from: view)
+        #expect(view.document === first, "nothing is released inside the caller's turn")
+        documentState.sourceDocument = next
+        coordinator.assign(next, to: view)
+        await Self.settle()
+        #expect(view.document === next)
+    }
 }
