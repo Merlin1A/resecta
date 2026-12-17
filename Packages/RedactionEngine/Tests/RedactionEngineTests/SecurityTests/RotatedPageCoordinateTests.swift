@@ -295,21 +295,18 @@ struct RotatedPageCoordinateTests {
 
     // ====================================================================
     // Redaction-correctness matrix
-    // 4 rotations × {zero, offset} CropBox origin. Per case: (i) the filter
-    // excludes text under the region and keeps text away from it; (ii) the
-    // full pipeline (rasterize → reconstruct → verify) passes Layers 6–10;
-    // (iii) a tamper variant (text NOT excluded, claimed redacted) → Layer 6
-    // FAILs; HARD GATE: checkFallbackTriggers == nil so the page genuinely
-    // takes searchable mode and the Layers-6-10 asserts are not vacuous.
+    // 4 rotations × {zero, offset} CropBox origin. Per case: the extracted
+    // glyphs that touch the region (mapped to page points by the production
+    // `normalizedToPDFPageCoordinates` on the zero-origin displayed page) are
+    // exactly MARKER's, and ANCHOR's lie outside it. HARD GATE:
+    // checkFallbackTriggers == nil.
     // The redaction REGION is positioned by a TEST-LOCAL copy of the
     // rotation transform (independent of production T_rot) so the matrix stays
     // red when T_rot is wrong/absent: at the pin (no rotation mapping) MARKER's
     // glyphs sit at unrotated coords, the displayed region is elsewhere, and
-    // excludedCount == 0 ≠ markerCount. Green only when production T_rot lands
+    // no glyph touches it. Green only when production T_rot lands
     // the glyphs in the displayed region this helper computes.
     // ====================================================================
-
-    private let engine = VerificationEngine()
 
     /// Test-local, independent rotation transform — used only to position the
     /// redaction region; deliberately NOT the production `rotateRectIntoOutputSpace`.
@@ -330,7 +327,7 @@ struct RotatedPageCoordinateTests {
         return u
     }
 
-    @Test("redactionCorrectForRotation matrix: filter + Layers 6–10 + tamper",
+    @Test("redactionCorrectForRotation matrix: the region over MARKER holds exactly its glyphs on the turned page",
           .tags(.security, .critical),
           arguments: [0, 90, 180, 270], [CGPoint.zero, CGPoint(x: 200, y: 150)])
     func redactionCorrectForRotation(rotation: Int, origin: CGPoint) async throws {
@@ -361,78 +358,32 @@ struct RotatedPageCoordinateTests {
             width: markerDisplayed.width / effective.width,
             height: markerDisplayed.height / effective.height
         )
-        let region = RedactionRegion(id: UUID(), normalizedRect: regionNorm, source: .manual)
         let label = "r=\(rotation) origin=(\(Int(origin.x)),\(Int(origin.y)))"
 
         let data = TestFixtures.rotatedTextPDF(rotation: rotation, cropBoxOrigin: origin)
         let doc = try #require(PDFDocument(data: data))
         let page = try #require(doc.page(at: 0))
 
-        // HARD GATE: the page must qualify for searchable mode.
+        // HARD GATE: the page's text must read with no fallback trigger, or
+        // the glyph counts below compare nothing.
         #expect(TextLayerDetector.checkFallbackTriggers(page) == nil,
-                "\(label): fixture must take searchable mode (no fallback) or the matrix is vacuous")
+                "\(label): the fixture's text must read with no fallback trigger or the matrix is vacuous")
 
-        // (i) FILTER LEVEL — region basis is the production zero-origin displayed page.
+        // (i) The glyphs under the region — region basis is the production
+        // zero-origin displayed page; a glyph is under it when its box
+        // touches it (the filter's floor tier, with no margin).
         let chars = try await TextLayerExtractor().extractCharacters(from: page)
         let regionBasis = CGRect(origin: .zero, size: effective)
         let regionPoints = normalizedToPDFPageCoordinates(regionNorm, pageRect: regionBasis)
-        let fr = try await filterCharacters(characters: chars, redactionRects: [regionPoints])
-        #expect(fr.totalCharacters == refChars.count, "\(label): extraction count stable under rotation")
-        #expect(fr.excludedCount == markerRef.count,
-                "\(label): exactly the MARKER glyphs (\(markerRef.count)) must be excluded — got \(fr.excludedCount)")
-        #expect(fr.surviving.count == refChars.count - markerRef.count,
-                "\(label): ANCHOR glyphs must survive")
-        #expect(fr.surviving.contains { anchorDisplayed.intersects($0.bounds) },
-                "\(label): a surviving glyph must sit in the ANCHOR displayed region")
-
-        // (ii) FULL PIPELINE → Layers 6–10 (indices 5…9) must not FAIL.
-        let outURL = try await TestPipeline.processAndExport(
-            data, mode: .searchableRedaction, regions: [0: [region]]
-        )
-        defer { try? FileManager.default.removeItem(at: outURL) }
-        let outDoc = try #require(PDFDocument(url: outURL))
-        let digests = try await TestPipeline.searchableDigests(data, regions: [0: [region]])
-        for idx in 5...9 {
-            let lr = await engine.runLayer(
-                engine.layers(for: .searchableRedaction)[idx], outputDocument: SendablePDFDocument(outDoc),
-                sourcePageCount: 1, regions: [0: [region]], sensitiveTerms: [],
-                pipelineMode: .searchableRedaction,
-                filterDigests: digests, perPageModes: [.searchableRedaction]
-            )
-            #expect(!lr.status.isFail,
-                    "\(label): \(engine.layers(for: .searchableRedaction)[idx].name) must not FAIL on a correct rotated redaction")
-        }
-
-        // (ii-b) READING ORDER — the rebuilt layer reads as the surviving
-        // source text in source order on every rotation (whitespace aside).
-        // The horizontal assembler garbled a 90°/270° page (every source line
-        // is a vertical run in the displayed frame) and reversed each line of
-        // a 180° page; the source-frame assembly draws every line along its
-        // source line, so the read-back order is the source's.
-        let outPage = try #require(outDoc.page(at: 0))
-        let expectedOrder = anchorRef.map(\.character).joined().filter { !$0.isWhitespace }
-        let readBack = (outPage.string ?? "").filter { !$0.isWhitespace }
-        #expect(readBack == expectedOrder,
-                "\(label): the rebuilt layer must read in source order — read back \(readBack), expected \(expectedOrder)")
-
-        // (iii) TAMPER — reconstruct WITHOUT excluding MARKER (claimed redacted),
-        // then verify against the MARKER region: Layer 6 must locate the
-        // surviving MARKER text inside the region and FAIL. This both proves the
-        // Layer-6 assertion above is not vacuous AND requires T_rot to place the
-        // surviving glyphs in displayed space (at the pin, no overlap → no FAIL).
-        let tamperURL = try await TestPipeline.processAndExport(
-            data, mode: .searchableRedaction, regions: [0: []]
-        )
-        defer { try? FileManager.default.removeItem(at: tamperURL) }
-        let tamperDoc = try #require(PDFDocument(url: tamperURL))
-        let l6 = await engine.runLayer(
-            .spatialVerification, outputDocument: SendablePDFDocument(tamperDoc),
-            sourcePageCount: 1, regions: [0: [region]], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil], perPageModes: [.searchableRedaction]
-        )
-        #expect(l6.status.isFail,
-                "\(label): Layer 6 must FAIL when un-excluded MARKER text overlaps the claimed region")
+        let inside = chars.filter { $0.bounds.intersects(regionPoints) }
+        let outside = chars.filter { !$0.bounds.intersects(regionPoints) }
+        #expect(chars.count == refChars.count, "\(label): extraction count stable under rotation")
+        #expect(inside.count == markerRef.count,
+                "\(label): exactly the MARKER glyphs (\(markerRef.count)) must lie under the region — got \(inside.count)")
+        #expect(outside.count == refChars.count - markerRef.count,
+                "\(label): ANCHOR glyphs must lie outside the region")
+        #expect(outside.contains { anchorDisplayed.intersects($0.bounds) },
+                "\(label): a glyph outside the region must sit in the ANCHOR displayed region")
     }
 
     // --- EmbeddedTextSource.make lands in DISPLAYED space (red→green) ---

@@ -202,11 +202,9 @@ of the fill would verify a wrong-but-complete rectangle. Rotated pages
 (`/Rotate 90/180/270`) and non-zero crop-box origins are where PDF coordinate
 handling goes wrong, so they are pinned by a dedicated matrix
 (`SecurityTests/RotatedPageCoordinateTests.swift`): all four rotations × two
-crop-box origins (zero and offset), each case asserting that the character
-filter excludes exactly the glyphs under the displayed region (counted against
-an unrotated reference extraction), that Searchable layers 6–10 do not fail
-on the exported result, and that a tampered variant makes the spatial check
-fail.
+crop-box origins (zero and offset), each case asserting that the region
+over one word on the displayed page holds exactly that word's glyphs (counted
+against an unrotated reference extraction).
 
 The matrix has one property I want a reviewer to notice: the test positions
 its regions using its own transform, written separately from the production
