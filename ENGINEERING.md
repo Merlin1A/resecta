@@ -320,7 +320,7 @@ concurrent entry points. The working rules, checkable by grep:
   convention is a written rationale at the declaration site saying why the
   access is safe.
 - Logging goes through `os.Logger`, and what a log line may carry is
-  counted: 64 log interpolations are marked `privacy: .public` across the
+  counted: 58 log interpolations are marked `privacy: .public` across the
   app and engine source, each one a mechanism value — an asset, file or
   preference-key name, a metadata key name, a pipeline phase, a page index,
   a count or a pixel size, a detector or table name, an issuer or state code
@@ -415,10 +415,12 @@ assets. The contract between the two repos is enforced, not eyeballed:
 - One asset additionally carries a load-time content check: the context-scorer
   weights file is SHA-256-hashed at load against a compiled-in constant, with
   an identity-scorer fallback on mismatch. That fallback — and the equivalent
-  fallbacks for the doctype-temperature and preset-thresholds assets (identity
-  temperature, built-in defaults) — reports through the same visible-degrade
-  diagnostics as the corpus loaders, so a quality asset that fails to load
-  surfaces in the banner rather than only in the log.
+  fallback for the preset-thresholds asset (built-in defaults) — reports
+  through the same visible-degrade diagnostics as the corpus loaders, so a
+  quality asset that fails to load surfaces in the banner rather than only in
+  the log. The doctype-temperature asset stays bundled and signed but nothing
+  reads its value, so it has no loader; a damaged copy reports through its
+  signed digest.
 - On the test side, cross-repo fixtures and ground truth are pinned by
   SHA-256 constants that move as single, reviewed changes — drift between
   what the pipeline builds and what the app's tests expect shows up as a red

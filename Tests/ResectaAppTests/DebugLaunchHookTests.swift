@@ -106,7 +106,7 @@ struct DebugLaunchHookTests {
     // MARK: - Every read inside #if DEBUG
 
     nonisolated static let hookNames = [
-        "--showToast", "--seedFailure", "--forceDetectionDegrade", "--uitestOCRSkipPage",
+        "--showToast", "--seedFailure", "--forceDetectionDegrade",
         "--forceSnapshotOverlay", "--lockedDoc", "--annotatedFormDoc", "--turnedDoc", "--annotatedDoc",
         "--lineCoverDoc", "--clearPageDoc", "--clearPageTurnedDoc", "--clearPageTurned270Doc", "--clearPagesMixedDoc",
         "--canvasReadOut", "--canvasReadOutProbe=",

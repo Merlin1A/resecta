@@ -108,7 +108,7 @@ struct SortTieCensusTests {
         let gated = rest.applyingCountingDrops(thresholdVector: vector)
         let composed = DocumentSearcher.composedSurvivors(
             scored, pageText: text, thresholdVector: vector,
-            calibratedScorer: calibrated, contextScorer: scorer, priors: PerCategoryPriors())
+            calibratedScorer: calibrated, contextScorer: scorer)
         return (surviving, gated.survivors + composed, sentinels)
     }
 

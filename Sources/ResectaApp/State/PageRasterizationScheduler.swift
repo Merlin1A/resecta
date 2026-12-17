@@ -189,8 +189,8 @@ struct PageRasterizationScheduler {
     /// next page about to be submitted, multiplied by 3 to cover the pagefuls
     /// `PageRasterizer.rasterize` can hold concurrently — the render context,
     /// the pooled fill context, and the JPEG-encode buffer (corrected
-    /// from 2× to a conservative 3×; intentionally tighter than `selectDPI`'s
-    /// 2× factor, which counts only render + fill). `parallelismOverride`
+    /// from 2× to a conservative 3×, the three bitmaps the engine's
+    /// pre-flight `validatePageMemory` budgets too). `parallelismOverride`
     /// (set to 1 on `didReceiveMemoryWarningNotification`) clamps the result
     /// to 1 until workspace teardown.
     nonisolated static func parallelismBound(
@@ -237,11 +237,12 @@ struct PageRasterizationScheduler {
         let pixelH = Int(ceil(effectiveSize.height * scale))
         // 4 bytes/pixel × 3: render context + pooled fill context + JPEG
         // encode buffer can be held concurrently inside rasterize()/append
-        // (corrected from 2× to a conservative 3×; tighter than
-        // selectDPI's 2× factor, which counts only render + fill).
+        // (corrected from 2× to a conservative 3×, as the engine's
+        // pre-flight budgets).
         let perPageBytes = max(1, pixelW * pixelH * 4 * 3)
         let available = Int(os_proc_available_memory())
-        // 150 MB headroom — same constant the engine's selectDPI reserves.
+        // 150 MB headroom — the floor below which the engine's
+        // `validatePageMemory` treats the reading as unusable.
         let budget = max(0, available - 150_000_000)
         return max(1, budget / perPageBytes)
     }

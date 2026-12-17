@@ -6,8 +6,8 @@ import OSLog
 // no keyword-stuffing leverage), structural regex bonuses as fixed increments.
 // <5 ms/page target on A17 Pro.
 //
-// Phase 1 ships raw softmax as rank only. Temperature (doctype-temperature.json)
-// lands in Phase 3; Stage 6 consumes calibrated softmax via CalibratedScorer.
+// Ships raw softmax as rank only. The bundled doctype-temperature.json is
+// not read: no score uses a calibrated softmax.
 // Missing JSON → classifier returns `.generic` for every page (graceful
 // degradation per the pipeline's zero-telemetry invariant).
 

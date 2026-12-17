@@ -58,14 +58,22 @@ struct PageImageReadTests {
         #expect(r?.reason == reason, "\(label): \(String(describing: r))")
     }
 
-    static func readExport(_ file: Data, hashes: [Data]?) throws -> PageImageReport {
-        let source = try #require(SystemPageImageSource(fileData: file))
-        return try PageImageLocator.read(fileData: file, source: source, recordedHashes: hashes)
+    /// Every page's outcome, read one page at a time; nil when the run has no
+    /// record.
+    static func readAll(_ file: Data, source: some PageImageSource, hashes: [Data]?) throws -> [PageImageOutcome]? {
+        var pages: [PageImageOutcome] = []
+        let hadRecord = try PageImageLocator.readEach(fileData: file, source: source, recordedHashes: hashes) { pages.append($1) }
+        return hadRecord ? pages : nil
     }
 
-    static func pages(_ report: PageImageReport) throws -> [PageImageOutcome] {
-        guard case .pages(let pages) = report else { throw TestFailure("no record") }
-        return pages
+    static func readExport(_ file: Data, hashes: [Data]?) throws -> [PageImageOutcome]? {
+        let source = try #require(SystemPageImageSource(fileData: file))
+        return try readAll(file, source: source, hashes: hashes)
+    }
+
+    static func pages(_ read: [PageImageOutcome]?) throws -> [PageImageOutcome] {
+        guard let read else { throw TestFailure("no record") }
+        return read
     }
 
     static func walk(_ outcome: PageImageOutcome) -> PageImageWalk? {
@@ -172,17 +180,13 @@ struct PageImageReadTests {
             #expect(outcomes[0].kind == .fault(.unreadableInput))
             let file = try await F.export([a], size: pageSize)
             let elsewhere = GivenPageImageSource(pages: [[PageImageStream(bytes: b, isJPEG: true)]])
-            let report = try PageImageLocator.read(fileData: file, source: elsewhere, recordedHashes: [F.sha256(b)])
-            let missing = try pages(report)[0]
+            let missing = try pages(readAll(file, source: elsewhere, hashes: [F.sha256(b)]))[0]
             #expect(reason(missing) == .bytesNotInFile)
             #expect(missing.kind == .fault(.wrongSubject))
         }),
-        Case(number: 26, name: "no record of the run: one answer for the document", body: {
-            let report = try readExport(try await F.export([page(mark: 27)], size: pageSize), hashes: nil)
-            guard case .noRecord = report else { throw TestFailure("pages read without a record") }
-            #expect(report.outcomes.count == 1)
-            #expect(report.outcomes[0].unit == .document && report.outcomes[0].kind == .fault(.noRecord))
-            #expect(report.outcomes[0].kind.rowClass != .passed)
+        Case(number: 26, name: "no record of the run: no page is read", body: {
+            let read = try readExport(try await F.export([page(mark: 27)], size: pageSize), hashes: nil)
+            if let read { throw TestFailure("\(read.count) pages read without a record") }
         }),
         Case(number: 28, name: "restart markers swapped; the restart definition removed while the markers stay", body: {
             let jpeg = try stored()
@@ -229,17 +233,13 @@ struct PageImageReadTests {
         #expect(PageImageLimits.blocks == 4_000_000)
     }
 
-    @Test("The four lines of the page check's table, as data, against the result")
+    @Test("Each refusal reads as its fault: the four about the record as the wrong file, every other as unreadable input")
     func outcomesReadAsTheTable() {
         let wrongSubject: Set<Reason> = [.noRecordedHash, .hashDiffers, .bytesNotInFile, .pageNotInFile]
         for reason in Reason.allCases {
             let kind = PageImageOutcome.couldNotFinish(PageImageRefusal(reason: reason, offset: 0)).kind
             #expect(kind == .fault(wrongSubject.contains(reason) ? .wrongSubject : .unreadableInput), "\(reason)")
-            #expect(kind.rowClass == .couldNotVerify)
         }
-        #expect(PageImageReport.noRecord.outcomes.map(\.unit) == [.document])
-        #expect(PageImageReport.noRecord.outcomes.map(\.kind) == [.fault(.noRecord)])
-        #expect(PageImageReport.noRecord.outcomes[0].kind.rowClass == .skipped)
     }
 
     @Test("Only the walker's file can make the seal a walk needs")

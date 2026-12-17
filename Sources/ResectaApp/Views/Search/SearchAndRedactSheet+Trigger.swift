@@ -3,12 +3,11 @@ import UIKit
 import PDFKit
 import RedactionEngine
 
-// Search trigger + debounce + coverage helpers lifted from
+// Search trigger + debounce helpers lifted from
 // `SearchAndRedactSheet.swift` (split target
 // "<500 LOC sheet"). Pure structural lift; no behavior change. The
-// run itself is `SearchRun` (State/SearchRun.swift); the static helpers
-// (`firstPageText`, `makeCoverageReport`) stay here on the sheet, and
-// the run names them on it.
+// run itself is `SearchRun` (State/SearchRun.swift); the static helper
+// `firstPageText` stays here on the sheet, and the run names it on it.
 
 extension SearchAndRedactSheet {
 
@@ -196,34 +195,6 @@ extension SearchAndRedactSheet {
         }.value
     }
 
-    // `internal` (not `private`) so `SearchStateTests` can pin the
-    // below-threshold tally → `belowThresholdSuppressedCount` wiring directly.
-    static func makeCoverageReport(
-        scannedPages: Int,
-        enabled: Set<PIICategory>,
-        results: [SearchResult],
-        overlapSuppressed: [PIICategory: Int],
-        belowThresholdSuppressed: Int,
-        startedAt: Date,
-        completedAt: Date
-    ) -> CoverageReport {
-        var counts: [PIICategory: Int] = [:]
-        for result in results {
-            guard let cat = result.piiCategory else { continue }
-            counts[cat, default: 0] += 1
-        }
-        return CoverageReport(
-            scannedPageCount: scannedPages,
-            enabledCategories: enabled,
-            candidateCountByCategory: counts,
-            appliedCount: 0,
-            deselectedCount: 0,
-            belowThresholdSuppressedCount: belowThresholdSuppressed,
-            overlapSuppressedCountByCategory: overlapSuppressed,
-            startedAt: startedAt,
-            completedAt: completedAt
-        )
-    }
 
     // MARK: - Apply (search origin)
 

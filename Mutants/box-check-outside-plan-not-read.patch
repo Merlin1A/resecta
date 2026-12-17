@@ -1,7 +1,7 @@
-Property: The box check lists each region the record says was painted outside the plan as its own unit it cannot judge.
+Property: The box check carries each region the record says was painted outside the plan in its page's answer, in drawn order.
 Area: box check (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/BoxCheckOutsidePlanTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter BoxCheckOutsidePlanTests)
-Must go red: RedactionEngineTests/BoxCheckOutsidePlanTests "Each region painted outside the plan is its own unit the check cannot judge, in drawn order"
+Must go red: RedactionEngineTests/BoxCheckOutsidePlanTests "Each region painted outside the plan is carried in its page's answer, in drawn order"
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/ExactFillCheck.swift

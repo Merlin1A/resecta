@@ -2,6 +2,7 @@ Property: Q restores the font and size that q saved.
 Area: Search, the match boxes from the page's own drawing
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ContentGlyphWalkTests|ContentGlyphFontTests|ContentGlyphBoxTests|ContentGlyphMapTests|ContentGlyphExportTests|ContentGlyphRouteTests'
 Must go red: RedactionEngineTests/ContentGlyphWalkTests graphicsState
+Planted: Q keeps the font and size set inside q.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift

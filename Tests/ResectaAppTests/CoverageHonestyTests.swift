@@ -4,9 +4,8 @@ import CoreGraphics
 import RedactionEngine
 @testable import ResectaApp
 
-// Results/coverage honesty. Pins the cap-remainder banner, the
-// OCR-skip surfacing on both legs (search banner + triage banner), and
-// the mode-switch preview-counter clear.
+// Results/coverage honesty. Pins the result-cap mark, the
+// OCR-skip banner headline, and the mode-switch preview-counter clear.
 
 // MARK: - Cap remainder
 
@@ -14,43 +13,15 @@ import RedactionEngine
 @MainActor
 struct SearchFooterCapBannerTests {
 
-    @Test("Cap banner carries the unscanned-page remainder")
-    func capBannerCarriesRemainder() {
-        let text = SearchFooterSection.capBannerText(
-            resultCount: 1000, unscannedPageCount: 12
-        )
-        #expect(text.contains("Showing first 1000 results."))
-        #expect(text.contains("12 pages were never scanned."))
-    }
-
-    @Test("Cap banner singularizes a one-page remainder")
-    func capBannerSingularRemainder() {
-        let text = SearchFooterSection.capBannerText(
-            resultCount: 1000, unscannedPageCount: 1
-        )
-        #expect(text.contains("1 page was never scanned."))
-        #expect(!text.contains("pages were"))
-    }
-
-    @Test("Cap banner omits the remainder sentence at zero")
-    func capBannerZeroRemainder() {
-        let text = SearchFooterSection.capBannerText(
-            resultCount: 1000, unscannedPageCount: 0
-        )
-        #expect(!text.contains("never scanned"))
-        #expect(text.contains("Showing first 1000 results."))
-        #expect(text.contains("Refine your search"))
-    }
-
-    @Test("appendResult snapshots the unscanned remainder when the cap fires")
-    func capSnapshotsUnscannedPages() {
+    @Test("appendResult marks the cap when it fires")
+    func capMarksTheCap() {
         let state = SearchState()
         state.totalPages = 40
         state.currentSearchPage = 12
 
         // Fill to the engine cap, then deliver one more result: the cap
-        // branch must fire and snapshot 40 - 12 = 28 unscanned pages.
-        // Each filler is its own match (the cap counts matches).
+        // branch must fire. Each filler is its own match (the cap counts
+        // matches).
         func filler() -> SearchResult {
             SearchResult(
                 pageIndex: 0,
@@ -65,10 +36,9 @@ struct SearchFooterCapBannerTests {
         state.appendResult(filler())
 
         #expect(state.resultsAtCap)
-        #expect(state.capUnscannedPageCount == 28)
     }
 
-    @Test("A stream of exactly the cap reads as capped, with the unscanned remainder")
+    @Test("A stream of exactly the cap reads as capped")
     func streamReachingTheCapReadsAsCapped() {
         withScratchDefaults { defaults in
             let state = SearchState(defaults: defaults)
@@ -93,7 +63,6 @@ struct SearchFooterCapBannerTests {
 
             #expect(state.results.count == DocumentSearcher.maxResults, "every result of the stream is kept")
             #expect(state.resultsAtCap, "the append that reaches the cap is the one that caps")
-            #expect(state.capUnscannedPageCount == 28)
         }
     }
 }
@@ -118,34 +87,6 @@ struct SearchFooterHiddenSelectionTests {
 @Suite("OCR skip banner (search leg)", .tags(.search))
 @MainActor
 struct OCRSkipBannerTests {
-
-    @Test("Banner appears on first skip — set non-empty after recordOCRSkip")
-    func bannerAppearsOnFirstSkip() {
-        let state = SearchState()
-        #expect(state.ocrSkippedPages.isEmpty)
-        state.recordOCRSkip(page: 0)
-        #expect(state.ocrSkippedPages == [0])
-    }
-
-    @Test("Banner accumulates distinct pages; Set semantics dedupe")
-    func bannerAccumulatesPages() {
-        let state = SearchState()
-        state.recordOCRSkip(page: 2)
-        state.recordOCRSkip(page: 5)
-        state.recordOCRSkip(page: 2)
-        #expect(state.ocrSkippedPages == [2, 5])
-    }
-
-    @Test("resetOCRSkippedPages clears the set without touching other state")
-    func resetClearsOnly() {
-        let state = SearchState()
-        state.recordOCRSkip(page: 1)
-        state.recordRegexTimeout(page: 3)
-        state.resetOCRSkippedPages()
-        #expect(state.ocrSkippedPages.isEmpty)
-        // The sibling regex-timeout set is independent.
-        #expect(state.regexTimeoutPages == [3])
-    }
 
     @Test("Headline pluralizes and renders 1-based page numbers")
     func headlinePluralizationAndNumbering() {

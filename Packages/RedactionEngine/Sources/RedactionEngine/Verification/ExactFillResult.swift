@@ -180,18 +180,3 @@ enum PageImageOutcome: Sendable {
         }
     }
 }
-
-/// The reader's answer for a document: every page's outcome, or, when the
-/// run has no record, one answer for the whole document.
-enum PageImageReport: Sendable {
-    case pages([PageImageOutcome])
-    case noRecord
-
-    /// What each answer is about, and how the reader ended on it.
-    var outcomes: [(unit: CheckUnit, kind: OutcomeKind)] {
-        switch self {
-        case .noRecord: [(.document, .fault(.noRecord))]
-        case .pages(let pages): pages.enumerated().map { (.page($0.offset), $0.element.kind) }
-        }
-    }
-}

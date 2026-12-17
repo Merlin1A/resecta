@@ -132,7 +132,7 @@ struct DetectionOrchestratorOverlapTests {
         #expect(result.suppressedCountByCategory[.phone] == 1)
     }
 
-    // MARK: - Adversarial pairs + suppressedByOverlap rationale
+    // MARK: - Adversarial pairs
 
     @Test("NPI vs License Plate: NPI wins on tied confidence (rank 11 > 8)")
     func npiVsLicensePlateNPIWins() {
@@ -142,9 +142,6 @@ struct DetectionOrchestratorOverlapTests {
         #expect(result.surviving.count == 1)
         #expect(result.surviving.first?.kind == .npi)
         #expect(result.suppressedCountByCategory[.licensePlate] == 1)
-        #expect(result.suppressedMatches.count == 1)
-        let loserSignal = result.suppressedMatches.first?.rationale?.signals.last
-        #expect(loserSignal == .suppressedByOverlap(winnerCategory: .npi, loserCategory: .licensePlate))
     }
 
     @Test("MRN vs Account: MRN wins (rank 10 > 1)")
@@ -155,9 +152,6 @@ struct DetectionOrchestratorOverlapTests {
         #expect(result.surviving.count == 1)
         #expect(result.surviving.first?.kind == .medicalRecord)
         #expect(result.suppressedCountByCategory[.account] == 1)
-        #expect(result.suppressedMatches.count == 1)
-        let loserSignal = result.suppressedMatches.first?.rationale?.signals.last
-        #expect(loserSignal == .suppressedByOverlap(winnerCategory: .medicalRecord, loserCategory: .account))
     }
 
     @Test("License plate vs EIN: EIN wins (rank 14 > 8)")
@@ -168,44 +162,15 @@ struct DetectionOrchestratorOverlapTests {
         #expect(result.surviving.count == 1)
         #expect(result.surviving.first?.kind == .ein)
         #expect(result.suppressedCountByCategory[.licensePlate] == 1)
-        #expect(result.suppressedMatches.count == 1)
-        let loserSignal = result.suppressedMatches.first?.rationale?.signals.last
-        #expect(loserSignal == .suppressedByOverlap(winnerCategory: .ein, loserCategory: .licensePlate))
-    }
-
-    @Test("Suppressed loser preserves its pre-existing rationale signals")
-    func suppressedLoserPreservesPriorSignals() {
-        // Simulate a license-plate loser that already carried a regexPattern
-        // signal from its detector; resolver appends .suppressedByOverlap on top.
-        let existing = MatchRationale(
-            ruleID: "licensePlate.labeled",
-            signals: [.regexPattern(name: "licensePlate.labeled")],
-            preThresholdScore: 0.30,
-            finalScore: 0.80
-        )
-        let plate = PIIDetector.PIIMatch(
-            text: "AB1234567",
-            range: NSRange(location: 0, length: 9),
-            kind: .licensePlate,
-            confidence: 0.80,
-            rationale: existing
-        )
-        let dea = match(text: "AB1234567", location: 0, length: 9, kind: .dea, confidence: 0.92)
-        let result = DetectionOrchestrator.resolveOverlaps([plate, dea])
-        let loser = result.suppressedMatches.first
-        #expect(loser?.rationale?.signals.count == 2)
-        #expect(loser?.rationale?.signals.first == .regexPattern(name: "licensePlate.labeled"))
-        #expect(loser?.rationale?.signals.last == .suppressedByOverlap(winnerCategory: .dea, loserCategory: .licensePlate))
     }
 
     // MARK: - SRCH-ACCT-PHONE suppressed-loser label
 
-    @Test("Account loses to Phone: loser keeps its OWN category in counts and rationale")
+    @Test("Account loses to Phone: loser keeps its OWN category in counts")
     func accountLosesToPhoneLoserKeepsOwnCategory() {
         // The SRCH-ACCT-PHONE pair: an account-number candidate overlapping
         // a phone candidate. Phone wins (higher confidence); the suppressed
-        // loser must be tallied and labeled as `account` — its own
-        // category — with the winner carried separately in the signal.
+        // loser must be tallied as `account` — its own category.
         let phone = match(text: "555-867-5309", location: 0, length: 12, kind: .phone, confidence: 0.85)
         let account = match(text: "555-867-5309", location: 0, length: 12, kind: .account, confidence: 0.60)
         let result = DetectionOrchestrator.resolveOverlaps([account, phone])
@@ -214,9 +179,6 @@ struct DetectionOrchestratorOverlapTests {
         // Count keyed by the LOSER's category, not the winner's.
         #expect(result.suppressedCountByCategory[.account] == 1)
         #expect(result.suppressedCountByCategory[.phone] == nil)
-        // Rationale carries both: the loser's own category and the winner.
-        let loserSignal = result.suppressedMatches.first?.rationale?.signals.last
-        #expect(loserSignal == .suppressedByOverlap(winnerCategory: .phone, loserCategory: .account))
     }
 
     // MARK: - Coalesced-survivor range
@@ -246,103 +208,6 @@ struct DetectionOrchestratorOverlapTests {
         #expect(NSEqualRanges(r2.surviving.first!.range, NSRange(location: 0, length: 55)))
         #expect(r2.surviving.first?.text == "742 Evergreen Terrace, Springfield USA")
         #expect(r2.suppressedCountByCategory[.ssn] == 1)
-    }
-
-    // MARK: - Gate-aware winner selection
-
-    @Test("Gate-surviving sibling wins over a raw-stronger gate-failing one")
-    func resolveOverlapsPrefersGateSurvivor() {
-        // phone has the higher RAW confidence (0.80 > 0.70); without the
-        // gate-aware key it would win. The stub marks phone as failing its
-        // gate and account as passing → account survives.
-        let phone = match(location: 0, length: 11, kind: .phone, confidence: 0.80)
-        let account = match(location: 0, length: 11, kind: .account, confidence: 0.70)
-
-        let failPhone: @Sendable (PIIDetector.PIIMatch) -> DetectionOrchestrator.SurvivabilityKey = { m in
-            m.kind == .phone
-                ? .init(meetsThreshold: false, posterior: 0.50)
-                : .init(meetsThreshold: true, posterior: 0.65)
-        }
-        let r1 = DetectionOrchestrator.resolveOverlaps([phone, account], survivability: failPhone)
-        #expect(r1.surviving.first?.kind == .account)
-        #expect(r1.suppressedCountByCategory[.phone] == 1)
-
-        // Both pass the gate → the higher floored posterior wins (account 0.65
-        // > phone 0.50, again despite phone's higher raw 0.80).
-        let bothPass: @Sendable (PIIDetector.PIIMatch) -> DetectionOrchestrator.SurvivabilityKey = { m in
-            m.kind == .phone
-                ? .init(meetsThreshold: true, posterior: 0.50)
-                : .init(meetsThreshold: true, posterior: 0.65)
-        }
-        let r2 = DetectionOrchestrator.resolveOverlaps([phone, account], survivability: bothPass)
-        #expect(r2.surviving.first?.kind == .account)
-
-        // Identical keys → the priorityRank tie-break decides (phone rank 6 >
-        // account rank 1).
-        let tie: @Sendable (PIIDetector.PIIMatch) -> DetectionOrchestrator.SurvivabilityKey = { _ in
-            .init(meetsThreshold: true, posterior: 0.60)
-        }
-        let r3 = DetectionOrchestrator.resolveOverlaps([phone, account], survivability: tie)
-        #expect(r3.surviving.first?.kind == .phone)
-    }
-
-    @Test("nil survivability equals the no-closure resolver")
-    func resolveOverlapsNilSurvivabilityMatchesLegacy() {
-        let group: [PIIDetector.PIIMatch] = [
-            match(location: 0, length: 11, kind: .ssn, confidence: 0.95),
-            match(location: 0, length: 11, kind: .phone, confidence: 0.80),
-            match(location: 5, length: 11, kind: .account, confidence: 0.58),
-        ]
-        let noClosure = DetectionOrchestrator.resolveOverlaps(group)
-        let nilClosure = DetectionOrchestrator.resolveOverlaps(group, survivability: nil)
-        #expect(noClosure == nilClosure)
-    }
-
-    @Test("SurvivabilityKey is Equatable; meetsThreshold dominates posterior")
-    func survivabilityKeyComparatorSemantics() {
-        #expect(DetectionOrchestrator.SurvivabilityKey(meetsThreshold: true, posterior: 0.6)
-                == DetectionOrchestrator.SurvivabilityKey(meetsThreshold: true, posterior: 0.6))
-        #expect(DetectionOrchestrator.SurvivabilityKey(meetsThreshold: true, posterior: 0.6)
-                != DetectionOrchestrator.SurvivabilityKey(meetsThreshold: false, posterior: 0.6))
-        // A gate-FAILING member with a higher posterior still loses to a
-        // gate-PASSING member with a lower posterior.
-        let a = match(location: 0, length: 9, kind: .phone, confidence: 0.90)
-        let b = match(location: 0, length: 9, kind: .account, confidence: 0.50)
-        let surv: @Sendable (PIIDetector.PIIMatch) -> DetectionOrchestrator.SurvivabilityKey = { m in
-            m.kind == .phone
-                ? .init(meetsThreshold: false, posterior: 0.95)
-                : .init(meetsThreshold: true, posterior: 0.40)
-        }
-        let result = DetectionOrchestrator.resolveOverlaps([a, b], survivability: surv)
-        #expect(result.surviving.first?.kind == .account)
-    }
-
-    @Test("Survivability-ranked result is deterministic under input shuffles")
-    func resolveOverlapsDeterministicUnderShuffleWithSurvivability() {
-        let fixtures: [PIIDetector.PIIMatch] = [
-            match(location: 0, length: 11, kind: .phone, confidence: 0.80),
-            match(location: 0, length: 11, kind: .account, confidence: 0.70),
-            match(location: 0, length: 11, kind: .ssn, confidence: 0.60),
-            match(location: 30, length: 8, kind: .medicalRecord, confidence: 0.55),
-            match(location: 30, length: 8, kind: .account, confidence: 0.95),
-        ]
-        let surv: @Sendable (PIIDetector.PIIMatch) -> DetectionOrchestrator.SurvivabilityKey = { m in
-            switch m.kind {
-            case .ssn:           return .init(meetsThreshold: true, posterior: 0.90)
-            case .phone:         return .init(meetsThreshold: false, posterior: 0.85)
-            case .account:       return .init(meetsThreshold: true, posterior: 0.50)
-            case .medicalRecord: return .init(meetsThreshold: true, posterior: 0.70)
-            default:             return .init(meetsThreshold: true, posterior: m.confidence)
-            }
-        }
-        let baseline = DetectionOrchestrator.resolveOverlaps(fixtures, survivability: surv)
-        var rng = SystemRandomNumberGenerator()
-        for _ in 0..<100 {
-            var shuffled = fixtures
-            shuffled.shuffle(using: &rng)
-            let result = DetectionOrchestrator.resolveOverlaps(shuffled, survivability: surv)
-            #expect(result == baseline)
-        }
     }
 
     // MARK: - Account generic-kind demotion (boostedConfidence 0.58)

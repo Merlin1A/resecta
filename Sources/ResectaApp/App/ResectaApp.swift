@@ -364,19 +364,6 @@ struct ResectaApp: App {
         }
     }
 
-    /// `--uitestOCRSkipPage=N`: the 0-based page that goes back into the
-    /// OCR skip set after every reset, so the skipped-pages banner shows
-    /// after any search. Nil when the flag is absent; a value that is not
-    /// a page index stops the app.
-    static func uitestOCRSkipPage(for arguments: [String]) -> Int? {
-        let prefix = "--uitestOCRSkipPage="
-        guard let argument = arguments.first(where: { $0.hasPrefix(prefix) }) else { return nil }
-        guard let page = Int(argument.dropFirst(prefix.count)), page >= 0 else {
-            preconditionFailure("--uitestOCRSkipPage: not a page index in \"\(argument)\"")
-        }
-        return page
-    }
-
     /// `--simulateCaptureAfter=<seconds>`: the whole number of seconds after
     /// launch at which the timed capture hook raises the screen-capture
     /// cover. Nil when the argument is absent, empty, not a whole number,

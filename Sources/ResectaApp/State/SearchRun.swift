@@ -26,8 +26,8 @@ import RedactionEngine
     /// What `prepareSearchRun()` hands the run task: the run token, the
     /// private document copy, the engine mode, the kickoff snapshots
     /// (the preset's threshold vector, the per-page text-layer
-    /// classification, the compiled user terms) and the Scan facts the
-    /// coverage report reads at the tail.
+    /// classification, the compiled user terms) and whether the run is a
+    /// Scan, which its tail reads.
     private struct PreparedRun {
         let run: Int
         let searchDoc: SendablePDFDocument
@@ -36,8 +36,6 @@ import RedactionEngine
         let textLayerStatus: [Int: TextLayerStatus]
         let userTermsIndex: UserTermsIndex?
         let isPIIScan: Bool
-        let enabledCategories: Set<PIICategory>
-        let scanStartedAt: Date
     }
 
     func trigger() {
@@ -47,7 +45,7 @@ import RedactionEngine
         // multi-term Returns, double-tapped run affordances — coalesce
         // into one deferred re-trigger instead of racing a second
         // orchestration past the nil task handle, which orphaned the
-        // loser's scan and double-wrote the run record.
+        // loser's scan.
         guard searchState.beginTriggerSetup() else { return }
         // Orchestration runs inside a Task so the prior task's cleanup
         // tail completes (via `await searchState.cancelSearch()`, the
@@ -113,28 +111,24 @@ import RedactionEngine
     /// document to copy; the private copy did not build): the in-flight
     /// flag drops, a mechanism toast names the failure — a silent exit
     /// reads as "never ran" once the sheet re-renders — and a Scan-
-    /// interface run leaves a durable failed record, since a notice that
-    /// only ever lived in a transient toast is no record at all (the
-    /// banner persists it).
+    /// interface run marks its failed start (`scanStartFailed`), since a
+    /// notice that only ever lived in a transient toast is no record at all.
     private func failSearchPreparation() {
         searchState.isSearching = false
         toastManager.post(.searchPreparationFailed, runLayer: messageLayerID)
         if searchState.searchModeType == .piiScan {
             searchState.scanStartFailed = true
-            redactionState.recordDetectionRun(
-                .failed,
-                scanSummary: .init(foundCount: 0, pageCount: 0))
         }
     }
 
     /// The run's setup — everything between the prior task's
     /// cancel-await and the run task: the fingerprint snapshot and the
     /// clear, the run token, the regex pre-validation, the multi-term
-    /// recall, the private document copy, the kickoff snapshots, the
-    /// Scan degrade surface and the four tally resets. Nil when the run
+    /// recall, the private document copy, the kickoff snapshots and the
+    /// Scan degrade surface. Nil when the run
     /// cannot start (an invalid pattern, or no document to copy) — each
     /// such exit has already surfaced its notice and, for a Scan, its
-    /// failed run record.
+    /// failed start.
     private func prepareSearchRun() async -> PreparedRun? {
         // Read before the cancel, which sets it false: a run cut short has
         // recorded only part of its facts, so the place keeps what it held.
@@ -264,15 +258,11 @@ import RedactionEngine
             return compiled.isEmpty ? nil : compiled
         }()
 
-        // Capture PII scan configuration for the coverage report +
-        // doctype explanation. Classifier runs on the first page only;
-        // cheap (<5ms) and gives the footer its top-3 probabilities.
-        // The EFFECTIVE set (empty selection = everything) is what
-        // the engine query requests, so the report describes the
-        // run that actually happened.
+        // The EFFECTIVE category set (empty selection = everything) is
+        // what the engine query requests, so the detector count describes
+        // the run that actually happened.
         let isPIIScan = searchState.searchModeType == .piiScan
         let enabledCategories = searchState.effectiveScanCategories
-        let scanStartedAt = Date()
 
         // Freeze the executed detector count for the
         // zero-state completion copy, beside the engine query's own
@@ -310,20 +300,6 @@ import RedactionEngine
             }
         }
 
-        // Reset the overlap-suppressed tally before kickoff so the
-        // CoverageReport only reflects this scan's counts.
-        searchState.resetOverlapSuppression()
-        // Reset the below-threshold tally for the same reason.
-        searchState.resetBelowThresholdSuppression()
-        // Reset the regex-timeout page set before kickoff so
-        // the banner only reflects pages affected by THIS scan.
-        searchState.resetRegexTimeoutPages()
-        // Reset the OCR-skip page set for the same reason.
-        searchState.resetOCRSkippedPages()
-        #if DEBUG
-        if let page = ResectaApp.uitestOCRSkipPage(for: CommandLine.arguments) { searchState.recordOCRSkip(page: page) }
-        #endif
-
         return PreparedRun(
             run: run,
             searchDoc: searchDoc,
@@ -331,39 +307,20 @@ import RedactionEngine
             thresholdVector: thresholdVector,
             textLayerStatus: textLayerStatus,
             userTermsIndex: userTermsIndex,
-            isPIIScan: isPIIScan,
-            enabledCategories: enabledCategories,
-            scanStartedAt: scanStartedAt)
+            isPIIScan: isPIIScan)
     }
 
-    /// The seven engine sinks, installed on the run task before the
-    /// stream opens. `tearDownEngineSinks()` nils six of them at the
-    /// tail (the OCR-skip sink has never been nilled there).
+    /// The five engine sinks, installed on the run task before the
+    /// stream opens. `tearDownEngineSinks()` nils each of them at the
+    /// tail.
     private func installEngineSinks(run: Int) async {
         // The pattern a regex timeout is for: the run's own query, as it was typed.
         let pattern = searchState.queryText
-        // Install the overlap sink. `DocumentSearcher` calls this
-        // once per page where the resolver dropped at least one loser.
-        await searcher.setOverlapSink({ [weak searchState] counts in
-            Task { @MainActor in
-                searchState?.accumulateOverlapSuppression(counts)
-            }
-        })
-        // Install the below-threshold sink. `DocumentSearcher`
-        // calls this once per page where the raw threshold gate dropped at
-        // least one match, mirroring the overlap sink above.
-        await searcher.setBelowThresholdSink({ [weak searchState] count in
-            Task { @MainActor in
-                searchState?.accumulateBelowThresholdSuppression(count)
-            }
-        })
-        // Install the regex-timeout sink mirroring the overlap
-        // sink. `DocumentSearcher` calls this once per page where the
-        // regex enumerator bails on the per-page timeout, in both
-        // the preview path and the search path.
+        // Install the regex-timeout sink. `DocumentSearcher` calls this
+        // once per page where the regex enumerator bails on the per-page
+        // timeout, in both the preview path and the search path.
         await searcher.setRegexTimeoutSink({ [weak searchState] page in
             Task { @MainActor in
-                searchState?.recordRegexTimeout(page: page)
                 searchState?.recordPatternTimedOut(page: page, text: pattern, run: run)
             }
         })
@@ -378,16 +335,6 @@ import RedactionEngine
                 guard let searchState else { return }
                 searchState.recordRegexRejection(SearchAndRedactSheet.regexErrorDisplayMessage(
                     pattern: searchState.queryText, engineDescription: reason))
-            }
-        })
-        // Install the oversized-OCR-skip sink mirroring
-        // the regex-timeout sink. `DocumentSearcher` calls this
-        // once per OCR attempt on a page whose render exceeds the
-        // OCR pixel caps; the banner tells the user those pages'
-        // image content was never text-scanned.
-        await searcher.setOCRSkipSink({ [weak searchState] page in
-            Task { @MainActor in
-                searchState?.recordOCRSkip(page: page)
             }
         })
         // Install the custom-terms always-flag timeout
@@ -456,16 +403,14 @@ import RedactionEngine
     }
 
     /// The run's cleanup tail: the state half (`endRunState`: the last
-    /// flush, the run-state flips, the Scan coverage report and run
-    /// record), the sink teardown and the VoiceOver completion line.
+    /// flush, the run-state flips, the completed-Scan mark), the sink
+    /// teardown and the VoiceOver completion line.
     /// Skipped when the run ends as a cancelled one — a successor task
     /// may have already installed sinks and set `isSearching`.
     private func finishSearchRun(_ prepared: PreparedRun, cancelled: Bool) async {
-        let scan = prepared.isPIIScan
-            ? SearchAndRedactSheet.ScanRunFacts(enabled: prepared.enabledCategories, startedAt: prepared.scanStartedAt) : nil
         guard SearchAndRedactSheet.endRunState(
-            run: prepared.run, taskCancelled: cancelled, scan: scan,
-            searchState: searchState, redactionState: redactionState
+            run: prepared.run, taskCancelled: cancelled, isScan: prepared.isPIIScan,
+            searchState: searchState
         ) else { return }
 
         await tearDownEngineSinks()
@@ -479,10 +424,8 @@ import RedactionEngine
         }
     }
 
-    /// The six sink nils of the cleanup tail.
+    /// The sink nils of the cleanup tail.
     private func tearDownEngineSinks() async {
-        await searcher.setOverlapSink(nil)
-        await searcher.setBelowThresholdSink(nil)
         await searcher.setRegexTimeoutSink(nil)
         await searcher.setRegexRejectionSink(nil)
         await searcher.setUserTermsTimeoutSink(nil)

@@ -26,22 +26,13 @@ struct DeselectionItemsTests {
             piiCategory: category, piiConfidence: 0.9)
     }
 
-    /// A `.piiScan` session with a stored scan report — the state the
-    /// coverage panel mounts under — over `results`.
+    /// A `.piiScan` session with a completed Scan marked — the state the
+    /// deselection facts are taken under — over `results`.
     private func scanSession(_ results: [SearchResult]) -> SearchState {
         let state = SearchState()
         state.searchModeType = .piiScan
         state.results = results
-        state.setCoverageReport(CoverageReport(
-            scannedPageCount: 2,
-            enabledCategories: [.ssn, .name],
-            candidateCountByCategory: [.name: results.count],
-            appliedCount: 0,
-            deselectedCount: 0,
-            belowThresholdSuppressedCount: 0,
-            overlapSuppressedCountByCategory: [:],
-            startedAt: Date(timeIntervalSince1970: 0),
-            completedAt: Date(timeIntervalSince1970: 1)))
+        state.markScanCompleted()
         return state
     }
 

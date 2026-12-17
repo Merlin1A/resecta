@@ -47,12 +47,15 @@ public struct GazetteerLoadDiagnostics: Sendable, Equatable {
         // Excluded from the signature-fail loop for the same reason as
         // documentTypeClassifier (it is not signature-covered).
         case nerNameModel = "NERNameModel"
-        // The three detection-quality assets under `Classifier/` that fall back
-        // (identity scorer / T=1.0 / built-in thresholds) when missing or
-        // invalid. Tracked so those fallbacks surface through the same
-        // degraded-detection banner the corpus loaders use — reporting only; the fallback values
-        // themselves are unchanged. Not covered by the gazetteer-manifest
-        // signature, so all three are excluded from the signature-fail loop.
+        // The three detection-quality assets under `Classifier/`. The context
+        // scorer and the preset thresholds fall back (identity scorer /
+        // built-in thresholds) when missing or invalid; the doctype
+        // temperature has no loader (no code reads its value), so it reports
+        // only a signed-digest failure. Tracked so those failures surface
+        // through the same degraded-detection banner the corpus loaders use —
+        // reporting only; the fallback values themselves are unchanged. Not
+        // covered by the gazetteer-manifest signature, so all three are
+        // excluded from the signature-fail loop.
         case contextScorerWeights = "ContextScorerWeights"
         case doctypeTemperature = "DoctypeTemperature"
         case presetThresholds = "PresetThresholds"

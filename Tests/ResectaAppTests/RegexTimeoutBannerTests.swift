@@ -2,42 +2,12 @@ import Testing
 import Foundation
 @testable import ResectaApp
 
-// Banner copy + accumulation + the "pattern
-// not echoed" invariant. The banner consumes the `regexTimeoutPages`
-// set on `SearchState`, populated by `DocumentSearcher`'s timeout sink.
+// Banner copy + the "pattern not echoed" invariant. The banner's pages come
+// from the run's search account, which `DocumentSearcher`'s timeout sink fills.
 
 @Suite("Regex timeout banner", .tags(.search))
 @MainActor
 struct RegexTimeoutBannerTests {
-
-    @Test("Banner appears on first timeout — set non-empty after recordRegexTimeout")
-    func bannerAppearsOnFirstTimeout() {
-        let state = SearchState()
-        #expect(state.regexTimeoutPages.isEmpty)
-        state.recordRegexTimeout(page: 0)
-        #expect(state.regexTimeoutPages == [0])
-    }
-
-    @Test("Banner accumulates distinct page numbers across timeout calls")
-    func bannerAccumulatesPages() {
-        let state = SearchState()
-        state.recordRegexTimeout(page: 2)
-        state.recordRegexTimeout(page: 5)
-        state.recordRegexTimeout(page: 2)  // dedupe — Set semantics
-        #expect(state.regexTimeoutPages == [2, 5])
-    }
-
-    @Test("resetRegexTimeoutPages clears the set without touching other state")
-    func resetClearsOnly() {
-        let state = SearchState()
-        state.recordRegexTimeout(page: 1)
-        state.accumulateOverlapSuppression([.phone: 1])
-        state.resetRegexTimeoutPages()
-        #expect(state.regexTimeoutPages.isEmpty)
-        // Overlap state is independent — must not be cleared by the
-        // regex-timeout-reset path.
-        #expect(state.pendingOverlapSuppressed == [.phone: 1])
-    }
 
     @Test("Banner headline pluralizes 'page' vs 'pages' correctly")
     func headlinePluralization() {
@@ -64,20 +34,12 @@ struct RegexTimeoutBannerTests {
 
     @Test("Banner copy NEVER echoes pattern text — privacy floor")
     func bannerCopyNeverEchoesPattern() {
-        // Feed a known-distinctive pattern through the only public path
-        // SearchState exposes for timeout-banner population. The
-        // `recordRegexTimeout(page:)` API takes only a page index — the
-        // banner copy is built from `regexTimeoutPages` alone. If a
-        // future refactor adds a pattern-carrying signature, this test
-        // will fail to compile (intentional — pattern must NOT cross
-        // the sink boundary).
-        let state = SearchState()
-        state.recordRegexTimeout(page: 7)
-
+        // The headline takes only page indices — the banner copy is built
+        // from the timed-out pages alone. If a future refactor adds a
+        // pattern-carrying signature, this test will fail to compile
+        // (intentional — pattern must NOT reach the banner copy).
         let distinctiveSentinel = "ZZ-UNLIKELY-IN-COPY-9b87a1d2-ZZ"
-        let banner = SearchResultsSection.regexTimeoutBannerHeadline(
-            pages: state.regexTimeoutPages.sorted()
-        )
+        let banner = SearchResultsSection.regexTimeoutBannerHeadline(pages: [7])
 
         // Even if the SearchResultsSection static were to add pattern
         // echoing in the future, the sentinel was never plumbed through

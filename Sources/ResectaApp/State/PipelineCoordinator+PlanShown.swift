@@ -27,12 +27,10 @@ enum PlanShown {
     }
 
     /// The quality a page's plan is made at: the quality a run started now
-    /// rasterises it at (`runQuality` under the cap). Where the run refuses
-    /// the page for its size, no run fills it, and the chosen quality under
-    /// the cap. The canvas's kept plans and the run's comparison read it.
+    /// rasterises it at (`runQuality` under the cap). The canvas's kept plans
+    /// and the run's comparison read it.
     static func quality(chosenDPI: Int, qualityCap: Int, of page: PDFPage) -> Int {
-        runQuality(chosenDPI: chosenDPI, dpiCap: qualityCap, cropBox: page.bounds(for: .cropBox).size,
-                   rotation: page.rotation) ?? min(chosenDPI, qualityCap)
+        runQuality(chosenDPI: chosenDPI, dpiCap: qualityCap)
     }
 
     static func quality(of page: PDFPage, settings: Settings) -> Int {

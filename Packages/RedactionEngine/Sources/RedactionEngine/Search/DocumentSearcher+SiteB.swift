@@ -9,12 +9,11 @@ extension DocumentSearcher {
     // MARK: - Site-B posterior composition
 
     /// Site-B gate for the five scored families, composing the
-    /// floored-prior posterior + learned-context term, then the posterior
+    /// posterior with the learned-context term, then the posterior
     /// threshold gate.
     ///
     /// For each match whose category resolves to a vector cutoff:
-    ///   finalConfidence = posterior(raw, priorMean, contextLogit)
-    ///   priorMean       = max(searchPriors.mean(category), absorbingStateFloor)
+    ///   finalConfidence = posterior(raw, contextLogit)
     ///   contextLogit    = contextScorer.learnedContextLogit(family:, features:)
     /// and the match survives iff finalConfidence >= cutoff. Survivors get the
     /// identical rationale annotation `ThresholdFilter.applying` writes (the
@@ -48,15 +47,13 @@ extension DocumentSearcher {
         pageText: String,
         thresholdVector: PresetThresholdVector?,
         calibratedScorer: CalibratedScorer,
-        contextScorer: ContextScorerWeights,
-        priors: PerCategoryPriors
+        contextScorer: ContextScorerWeights
     ) -> [PIIDetector.PIIMatch] {
         matches.compactMap { match in
             guard let category = match.category,
                   let cutoff = thresholdVector?.threshold(for: category)
             else { return match }
 
-            let priorMean = max(priors.mean(category), DetectionOrchestrator.absorbingStateFloor)
             let wire = PresetThresholdVector.wireName(for: category) ?? ""
             let contextLogit = contextScorer.learnedContextLogit(
                 family: wire,
@@ -77,7 +74,6 @@ extension DocumentSearcher {
             // lookup. Pure code, no blob change. See ContextPosteriorFloor.
             let scored = calibratedScorer.posterior(
                 raw: match.confidence,
-                priorMean: priorMean,
                 contextLogit: contextLogit
             )
             let finalConfidence = ContextPosteriorFloor.apply(

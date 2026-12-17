@@ -211,22 +211,18 @@ struct PixelDestructionTests {
 
     // MARK: - DPI Selection
 
-    @Test("selectDPI respects user max and memory budget")
+    @Test("selectDPI takes the user's maximum to its tier")
     func dpiSelection() {
-        // Plenty of memory, user wants 300
-        #expect(selectDPI(availableMemory: 500_000_000, userMaxDPI: 300) == 300)
+        // A maximum on a tier is that tier.
+        #expect(selectDPI(userMaxDPI: 300) == 300)
+        #expect(selectDPI(userMaxDPI: 200) == 200)
+        #expect(selectDPI(userMaxDPI: 150) == 150)
 
-        // Plenty of memory, user capped at 200
-        #expect(selectDPI(availableMemory: 500_000_000, userMaxDPI: 200) == 200)
+        // A maximum between tiers is the tier below it.
+        #expect(selectDPI(userMaxDPI: 250) == 200)
 
-        // Limited memory, user wants 300 but only 200 fits
-        #expect(selectDPI(availableMemory: 200_000_000, userMaxDPI: 300) == 200)
-
-        // Very limited memory, only 150 fits
-        #expect(selectDPI(availableMemory: 175_000_000, userMaxDPI: 300) == 150)
-
-        // Not enough memory for even 150
-        #expect(selectDPI(availableMemory: 160_000_000, userMaxDPI: 300) == nil)
+        // A maximum below every tier is the lowest tier.
+        #expect(selectDPI(userMaxDPI: 100) == 150)
     }
 
     // MARK: - Coordinate Conversion

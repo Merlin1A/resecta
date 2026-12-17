@@ -73,8 +73,8 @@ extension DocumentSearcher {
             guard thumbnailSize.width <= Self.maxOCRPixelDimension,
                   thumbnailSize.height <= Self.maxOCRPixelDimension,
                   pixelCount <= Self.maxOCRPixelCount else {
-                // Report the skip so the app layer can tell the
-                // user this page's image content was never text-scanned.
+                // Report the skip to an installed sink (the app installs
+                // none: its account takes the page from the page's report).
                 ocrSkipSink?(pageIndex)
                 Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .ocrSkippedOversize))
                 return []

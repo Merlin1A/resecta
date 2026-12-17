@@ -207,8 +207,8 @@ struct G8SearchParityHarnessTests {
     /// `_testComposeSiteB` seam) over the same 1,100-doc G8 corpus:
     ///
     ///   1. w=0 IDENTITY CONTROL — compose the scored families with
-    ///      `ContextScorerWeights.identity`. At identity, empty priors give
-    ///      priorMean 0.5 (logit 0) and contextLogit 0, so the posterior == raw
+    ///      `ContextScorerWeights.identity`. At identity the context term is
+    ///      contextLogit 0, so the posterior == raw
     ///      and the composed Site-B gate MUST reproduce today's raw-gated Site-B
     ///      cells BYTE-FOR-BYTE. This is the literal Site-B BEFORE and the
     ///      non-destructive proof the rewiring is correct.
@@ -335,7 +335,7 @@ struct G8SearchParityHarnessTests {
     //     `detect(in:doctype:)`;
     //   - the five scored families surface through the PRODUCTION composition
     //     (`DocumentSearcher.composedSurvivors` via the observation-only
-    //     `_testComposeSiteB` seam: installed calibrated scorer, empty priors,
+    //     `_testComposeSiteB` seam: installed calibrated scorer,
     //     `.generic` doctype features, posterior floor);
     //   - every other family surfaces through the raw W4 gate
     //     (`applyingCountingDrops(thresholdVector:)`), exactly as
@@ -538,7 +538,7 @@ struct G8SearchParityHarnessTests {
             schema_version: 1,
             site: "siteB",
             balanced_cutoffs: cutoffMap,
-            absorbing_state_floor: DetectionOrchestrator.absorbingStateFloor,
+            absorbing_state_floor: G8BaselineHarnessTests.reportedAbsorbingStateFloor,
             rows: rawRows
         )
         try G8BaselineHarnessTests.writeJSON(rawReport, to: "\(base)_siteb_raw_scores.json")

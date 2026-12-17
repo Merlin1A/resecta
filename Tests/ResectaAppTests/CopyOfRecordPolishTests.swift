@@ -54,14 +54,6 @@ struct CopyOfRecordPolishTests {
         }
     }
 
-    @Test("A Scan's cap banner drops the refine clause (a scan has no query); a search's keeps it")
-    func capBannerPerInterface() {
-        let scan = SearchFooterSection.capBannerText(resultCount: 1000, unscannedPageCount: 2, interface: .scan)
-        #expect(scan == "Showing first 1000 results. 2 pages were never scanned.")
-        let search = SearchFooterSection.capBannerText(resultCount: 1000, unscannedPageCount: 0, interface: .search)
-        #expect(search.hasSuffix(" Refine your search for more specific matches."))
-    }
-
     @Test("The parked strip reads the live count while a Scan runs, the interface name otherwise")
     func compactStripTitle() {
         #expect(SearchAndRedactSheet.compactStripTitleText(interface: .scan, isSearching: true, found: 7) == "Scanning… 7 found")

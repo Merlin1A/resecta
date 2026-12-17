@@ -113,7 +113,7 @@ struct ContextPosteriorFloorTests {
         let features = contextFeatures(match: match,
             effectiveDoctype: .generic, pageText: pageText)
         let contextLogit = scorer.learnedContextLogit(family: "account", features: features)
-        let bare = calibrated.posterior(raw: raw, priorMean: 0.5, contextLogit: contextLogit)
+        let bare = calibrated.posterior(raw: raw, contextLogit: contextLogit)
         // The standardized digit_run_length term collapses the bare posterior below
         // every account preset cutoff (worst case ≈ 0.06 at the closest keyword).
         #expect(bare < 0.7, "bare posterior should be collapsed by the learned term: \(bare)")
@@ -136,7 +136,7 @@ struct ContextPosteriorFloorTests {
         let features = contextFeatures(match: match,
             effectiveDoctype: .generic, pageText: pageText)
         let contextLogit = scorer.learnedContextLogit(family: "phone", features: features)
-        let bare = calibrated.posterior(raw: 0.80, priorMean: 0.5, contextLogit: contextLogit)
+        let bare = calibrated.posterior(raw: 0.80, contextLogit: contextLogit)
         // The has_separator penalty collapses the bare posterior below conservative.
         #expect(bare < 0.75, "bare phone posterior should be collapsed: \(bare)")
         let floored = ContextPosteriorFloor.apply(bare, family: "phone", raw: 0.80,

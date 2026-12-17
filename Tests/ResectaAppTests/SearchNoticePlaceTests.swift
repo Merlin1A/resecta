@@ -177,7 +177,10 @@ struct SearchNoticePlaceTests {
     @Test("At a session's first Scan nothing outranks the degraded-detection notice")
     func degradedFirstAtScan() {
         let state = SearchState()
-        state.recordOCRSkip(page: 6)
+        // A prior run whose account holds a page too large to scan.
+        state.beginAccount(run: 1, pageCount: 7)
+        state.recordCoverage(PageSearchCoverage(pageIndex: 6, route: .ocrSkippedOversize), run: 1)
+        state.closeAccount(.completed, run: 1)
         state.hasCompletedRunSinceClear = true
         // The interface change clears the run's facts, as the mode switch does.
         state.searchModeType = .piiScan

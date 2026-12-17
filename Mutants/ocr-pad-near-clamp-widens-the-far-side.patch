@@ -2,6 +2,7 @@ Property: A line at the left or bottom edge, whose near side the clamp holds, ha
 Area: the OCR line pad (Search)
 Test command: cd Packages/RedactionEngine && swift test --skip-build --no-parallel --filter OCRPadEdgeTests (after swift build --build-tests)
 Must go red: RedactionEngineTests/OCRPadEdgeTests "A line at the left edge: held at 0, its right side padded 2 pt"; RedactionEngineTests/OCRPadEdgeTests "A line at the bottom edge: held at 0, its top padded 2 pt"
+Planted: the far side is the clamped origin plus the padded width.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift

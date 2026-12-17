@@ -98,7 +98,7 @@ public struct AppliedSearchQuery: Sendable, Hashable {
 }
 
 /// One applied search as the app recorded it at apply time: the query plus
-/// the original run's result count and coverage facts, and for a Scan the
+/// the original run's result count and its account, and for a Scan the
 /// configuration it ran with.
 public struct AppliedSearchRecord: Sendable, Hashable {
     public let query: AppliedSearchQuery
@@ -107,12 +107,6 @@ public struct AppliedSearchRecord: Sendable, Hashable {
     public let foundCount: Int
     /// The original run stopped at `DocumentSearcher.maxResults`.
     public let foundHitCap: Bool
-    /// Pages the original run skipped for OCR (pixel caps), 0-based.
-    public let ocrSkippedPages: Set<Int>
-    /// Pages where the original run's regex hit the per-page timeout, 0-based.
-    public let regexTimeoutPages: Set<Int>
-    /// Pages the original run never reached after hitting the cap.
-    public let unscannedPageCount: Int
     /// What a Scan ran with (the preset thresholds and the user terms); nil
     /// for a typed search.
     public let scanConfiguration: ScanRunConfiguration?
@@ -128,9 +122,6 @@ public struct AppliedSearchRecord: Sendable, Hashable {
         query: AppliedSearchQuery,
         foundCount: Int,
         foundHitCap: Bool = false,
-        ocrSkippedPages: Set<Int> = [],
-        regexTimeoutPages: Set<Int> = [],
-        unscannedPageCount: Int = 0,
         scanConfiguration: ScanRunConfiguration? = nil,
         accountToken: UUID? = nil,
         account: SearchAccount? = nil
@@ -138,9 +129,6 @@ public struct AppliedSearchRecord: Sendable, Hashable {
         self.query = query
         self.foundCount = foundCount
         self.foundHitCap = foundHitCap
-        self.ocrSkippedPages = ocrSkippedPages
-        self.regexTimeoutPages = regexTimeoutPages
-        self.unscannedPageCount = unscannedPageCount
         self.scanConfiguration = scanConfiguration
         self.accountToken = accountToken
         self.account = account

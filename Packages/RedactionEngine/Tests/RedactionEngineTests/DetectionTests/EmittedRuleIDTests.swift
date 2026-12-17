@@ -86,11 +86,10 @@ struct EmittedRuleIDTests {
                 "written in the sources but not in emittedRuleIDs: \(sites.filter { notInSet.contains($0.id) })")
         let notWritten = PIIDetector.emittedRuleIDs.subtracting(written)
         #expect(notWritten.isEmpty, "in emittedRuleIDs but written nowhere in the sources: \(notWritten.sorted())")
-        // One site gives an overlap loser with no rationale the empty id; it is
-        // in neither set, and a second such site would be new.
+        // No detection source writes the empty id: it is in neither set, so a
+        // site that writes it would be new.
         let empty = sites.filter { $0.id.isEmpty }
-        #expect(empty.count == 1, "empty rule ids: \(empty)")
-        #expect(empty.first?.file == "DetectionOrchestrator+OverlapResolution.swift", "empty rule ids: \(empty)")
+        #expect(empty.isEmpty, "empty rule ids: \(empty)")
     }
 
     @Test("No detection source writes a reserved id, and no id is both reserved and emitted")

@@ -79,8 +79,7 @@ extension DocumentSearcher {
             pageText: pageText,
             thresholdVector: thresholdVector,
             calibratedScorer: CalibratedScorer(),
-            contextScorer: scorer,
-            priors: PerCategoryPriors()
+            contextScorer: scorer
         )
     }
     #endif

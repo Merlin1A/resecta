@@ -275,14 +275,7 @@ public struct PIIDetector: Sendable {
             diagnostics = diagnostics.appending(.contextScorerWeights, reason: reason)
         }
 
-        // 12. Doctype softmax temperature (visibility only — CalibratedScorer
-        //     owns the live value). Fallback to identity T=1.0 reports here.
-        let (_, temperatureReason) = CalibratedScorer.loadTemperatureWithDiagnostics(from: bundle)
-        if let reason = temperatureReason {
-            diagnostics = diagnostics.appending(.doctypeTemperature, reason: reason)
-        }
-
-        // 13. Preset threshold vectors (visibility only — consumers load via
+        // 12. Preset threshold vectors (visibility only — consumers load via
         //     `PresetThresholdBundle.loadFromEngineBundle()`). Fallback to
         //     `.builtInDefaults` reports here.
         let (_, presetsReason) = PresetThresholdBundle.loadWithDiagnostics(from: bundle)

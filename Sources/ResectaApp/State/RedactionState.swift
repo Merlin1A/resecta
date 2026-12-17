@@ -102,8 +102,7 @@ class RedactionState {
     /// Deselection facts for a run: the scan results the user left
     /// un-checked — as values (page · category · rect · text), so the
     /// output re-run can subtract them — and the session's total. Built by
-    /// `SearchState.deselectionSnapshotForRun()` (the same derivation the
-    /// scan coverage panel renders); captured at the apply commit
+    /// `SearchState.deselectionSnapshotForRun()`; captured at the apply commit
     /// (`pendingRunDeselection`) and read at run entry
     /// (`runEntryDeselectionSnapshot()`). `deselectedCount` counts matches
     /// by occurrence; `items` keep one per line. In-memory only.
@@ -158,40 +157,6 @@ class RedactionState {
     /// Text extraction buffer for Searchable Redaction mode.
     /// Populated during the extraction phase; nil for Secure Rasterization.
     var textExtractionBuffer: [Int: [CharacterInfo]]? = nil
-
-    /// Record of how the most recent Scan-interface run ended (results
-    /// listed in-sheet). Written on every run exit path (staged, nothing
-    /// found, failed). The run reads its `ocrSkippedPages`
-    /// (`PipelineRunner`). Session-scoped; cleared on new-document import.
-    struct DetectionRunRecord: Equatable {
-        enum Outcome: Equatable {
-            /// Findings listed in-sheet for review. Nothing is applied
-            /// until the user selects and applies.
-            case staged
-            /// The run completed and flagged nothing.
-            case nothingFound(pageCount: Int)
-            /// The run ended early on a render/detection error.
-            case failed
-        }
-        /// Present for Scan-interface (in-sheet) runs.
-        struct ScanRunSummary: Equatable {
-            let foundCount: Int
-            let pageCount: Int
-        }
-        let run: Int
-        let outcome: Outcome
-        let scanSummary: ScanRunSummary?
-        /// Pages whose raster exceeded the OCR pixel caps
-        /// during the run this record describes
-        /// (`SearchState.ocrSkippedPages`), snapshotted at record time so
-        /// the verification screen reads a stable value instead of a
-        /// live session set the sheet later clears.
-        var ocrSkippedPages: Set<Int> = []
-        /// The degrade-failure list active when this run was
-        /// recorded; nil when the run was not degraded.
-        var degradeFailures: [String]? = nil
-    }
-    var lastDetectionRun: DetectionRunRecord? = nil
 
     /// Every closed search account of this document, by the token minted
     /// when its run started. An applied search's record names its token.
@@ -263,19 +228,6 @@ class RedactionState {
             pages.formUnion(account.pages(for: .picturesNotRead(.tooLarge)))
         }
         return pages
-    }
-
-    /// Writer for `lastDetectionRun` — bumps the run counter.
-    /// `scanSummary` is passed by the Scan-interface run path.
-    func recordDetectionRun(
-        _ outcome: DetectionRunRecord.Outcome,
-        scanSummary: DetectionRunRecord.ScanRunSummary? = nil,
-        ocrSkippedPages: Set<Int> = []
-    ) {
-        lastDetectionRun = DetectionRunRecord(
-            run: (lastDetectionRun?.run ?? 0) + 1, outcome: outcome,
-            scanSummary: scanSummary, ocrSkippedPages: ocrSkippedPages,
-            degradeFailures: autoDetectionDegraded ? autoDetectionDegradeFailures : nil)
     }
 
     /// Canvas-side "View rationale" request. Set
@@ -487,9 +439,6 @@ class RedactionState {
         selectedRegionIDs = []
         walkSelection = nil
         dismissSearchAndWalk(walkEnds: .reset)
-        // The detection-run record would describe a run
-        // that never happened on the next document.
-        lastDetectionRun = nil
         searchAccounts = [:]
         latestSearchAccountToken = nil
         searchRunLog = []
@@ -648,8 +597,8 @@ class RedactionState {
         // parts at the moment of commit, before the caller dismisses the
         // sheet and nils `activeSearch` out from under a later
         // pipeline-entry read. Derivation is unchanged — the same
-        // `deselectionSnapshotForRun()` the coverage panel and the
-        // live-session pipeline-entry path use.
+        // `deselectionSnapshotForRun()` the live-session pipeline-entry
+        // path uses.
         commitApply(
             createdRegions: prepared.createdRegions,
             createdMetadata: prepared.createdMetadata,

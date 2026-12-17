@@ -5,9 +5,9 @@ import Testing
 //
 // The shipped Balanced preset's `name` posterior cutoff had been 0.98, but the
 // NLTagger name detector emits raw confidences in [0.65, 0.85] (PIIDetector
-// .runNLTagger: 0.70 base + ≤0.15 gazetteer boost; legal-prefix path 0.65). On
-// a fresh document the per-category prior mean is 0.5, so the calibrated
-// posterior equals the raw score (sigmoid(logit(raw) + logit(0.5)) == raw). A
+// .runNLTagger: 0.70 base + ≤0.15 gazetteer boost; legal-prefix path 0.65). The
+// name family carries no context term, so the calibrated posterior equals the
+// raw score (sigmoid(logit(raw)) == raw). A
 // 0.98 cutoff therefore dropped every name in DetectionOrchestrator's posterior threshold gate
 // (`finalConfidence < cutoff` → drop), so no name reached the triage surface.
 //
@@ -47,11 +47,8 @@ struct NameThresholdSurfacingTests {
         let cutoff = try #require(bundle.presets[.balanced]?.threshold(forWireName: "name"))
 
         // Reproduce the posterior threshold gate exactly: compose
-        // the raw score against the fresh-document prior, then compare to cutoff.
-        let priorMean = PerCategoryPriors().mean(.name) // 0.5 on a fresh document
-        let posterior = CalibratedScorer().posterior(
-            raw: Self.unboostedNameConfidence, priorMean: priorMean
-        )
+        // the raw score, then compare to cutoff.
+        let posterior = CalibratedScorer().posterior(raw: Self.unboostedNameConfidence)
         // The gate drops when `finalConfidence < cutoff`; the name must survive.
         #expect(
             posterior >= cutoff,
@@ -69,10 +66,7 @@ struct NameThresholdSurfacingTests {
         // higher than maxNameConfidence (0.70 base + the full 0.15 exact
         // surname+given gazetteer boost), so this posterior is the upper
         // bound of what the posterior threshold gate ever sees for the `name` category.
-        let priorMean = PerCategoryPriors().mean(.name) // 0.5 on a fresh document
-        let posterior = CalibratedScorer().posterior(
-            raw: Self.maxNameConfidence, priorMean: priorMean
-        )
+        let posterior = CalibratedScorer().posterior(raw: Self.maxNameConfidence)
         #expect(
             posterior >= cutoff,
             "Fully gazetteer-boosted NLTagger name (posterior \(posterior)) is dropped by Balanced name cutoff \(cutoff)"

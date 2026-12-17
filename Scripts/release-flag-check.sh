@@ -197,8 +197,8 @@ echo "#if DEBUG sites in Sources/: $N_DEBUG"
 # run's account take page N as too large to scan, so the page reads as not
 # searched. Its branch in PageSearchCoverage.takenUnderUITestHook sits under
 # `#if DEBUG` on the live path of every report (the search run's coverage
-# sink), and the app's own reader of the argument is Debug-only too: a
-# Release image holding the argument could change what a run says it read.
+# sink): a Release image holding the argument could change what a run says
+# it read.
 # 0 in Release, >=1 in Debug. HOOK_ARG is set at the top.
 echo "== skipped-page hook =="
 for CONFIG in Release Debug; do

@@ -317,11 +317,13 @@ struct BoxCheckDrawingTests {
         }
         let plain = page.file()
         let admitted = try ExactFillCheck.run(fileData: plain, source: try #require(SystemPageImageSource(fileData: plain)), input: input(page))
-        #expect(admitted.outcomes.map(\.kind).first == .completed, "the writer's form: its picture is read (\(admitted.outcomes))")
+        #expect(BoxCheckFixtures.pages(admitted).first?.picture == .completed, "the writer's form: its picture is read (\(admitted))")
         page.page = "/Annots [<< /Type /Annot /Subtype /Square /Rect [0 0 10 10] >>]"
         let drawn = page.file()
         let refused = try ExactFillCheck.run(fileData: drawn, source: try #require(SystemPageImageSource(fileData: drawn)), input: input(page))
-        #expect(refused.outcomes.map(\.kind) == [.fault(.unreadableInput), .fault(.unreadableInput)], "\(refused.outcomes)")
+        let pages = BoxCheckFixtures.pages(refused)
+        #expect(pages.map(\.picture) == [.fault(.unreadableInput)], "\(refused)")
+        #expect(pages.map(\.boxes) == [[.couldNotFinish(.unreadableInput, nil)]], "\(refused)")
     }
 
     @Test("Every page the app's pipeline exports is admitted: its one picture, at its sides", arguments: [

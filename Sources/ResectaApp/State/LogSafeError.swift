@@ -7,7 +7,7 @@ import Foundation
 // marked `.public`.
 
 // nonisolated: called from the nonisolated blob methods on detached
-// hydrate paths (mirrors FileJSONBlob / UserDefaultsJSONBlob).
+// hydrate paths (mirrors FileJSONBlob).
 nonisolated enum LogSafeError {
     /// The error's type, its case for a Codable error, and its domain and
     /// code, for example `Swift.DecodingError.typeMismatch (NSCocoaErrorDomain 4864)`.

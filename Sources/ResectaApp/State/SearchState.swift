@@ -64,8 +64,7 @@ final class SearchState: Identifiable {
     /// real suspension points (the prior task's cancel-await, the
     /// detached document copy), so without a gate two overlapping
     /// callers both observe a nil task handle and the loser's scan runs
-    /// orphaned — appending into shared results and double-writing the
-    /// run record. Not observed by any view.
+    /// orphaned, appending into shared results. Not observed by any view.
     @ObservationIgnored var triggerSetupInFlight = false
 
     /// Set when a trigger arrived while another held the setup window.
@@ -192,77 +191,16 @@ final class SearchState: Identifiable {
     /// at scan kickoff by `SearchAndRedactSheet.triggerSearch`.
     var lastDoctypeExplanation: DoctypeExplanation?
 
-    /// Last scan coverage report. Populated when a PII scan completes.
-    /// Session-scoped; cleared on mode switch and sheet dismiss.
-    private(set) var lastCoverageReport: CoverageReport?
+    /// True once a Scan run has completed (not cancelled) since the
+    /// results were last cleared. Raised at the run's end
+    /// (`SearchAndRedactSheet.endRunState`); lowered in both `clear()` and
+    /// `clearResults()`. The deselection facts a run reads at entry are
+    /// gated on it (`deselectionSnapshotForRun`).
+    private(set) var scanCompletedSinceClear = false
 
-    /// Running tally of cross-category overlap-suppressed detector
-    /// matches across pages, keyed by the losing category. Populated by
-    /// DocumentSearcher's per-page sink during a PII scan. Drained into
-    /// `CoverageReport.overlapSuppressedCountByCategory` when the scan
-    /// completes; reset on scan kickoff and on the two existing
-    /// `lastCoverageReport = nil` sites.
-    var pendingOverlapSuppressed: [PIICategory: Int] = [:]
-
-    /// Running total of matches dropped for falling below their
-    /// per-category preset threshold during a PII scan. Populated by
-    /// `DocumentSearcher`'s per-page below-threshold sink; drained into
-    /// `CoverageReport.belowThresholdSuppressedCount` when the scan completes.
-    /// Reset on scan kickoff and on the two `lastCoverageReport = nil` sites,
-    /// mirroring `pendingOverlapSuppressed`.
-    var pendingBelowThresholdSuppressed: Int = 0
-
-    /// Setter used by the scan orchestration in `SearchAndRedactSheet`.
-    func setCoverageReport(_ report: CoverageReport?) {
-        lastCoverageReport = report
-    }
-
-    /// Page indices where a regex enumeration bailed on
-    /// the per-page timeout. Populated by `DocumentSearcher`'s
-    /// timeout sink via `SearchAndRedactSheet+Trigger.triggerSearch`.
-    /// Read by the notice place above the results (`noticeFacts`).
-    /// Cleared in both `clear()` and `clearResults()`.
-    /// Field is document-derived (page indices reveal document
-    /// structure) and is on the forbidden-key list
-    /// for `SavedSearch` decoding.
-    private(set) var regexTimeoutPages: Set<Int> = []
-
-    /// Append a page index where regex timed out. Invoked from
-    /// `DocumentSearcher.regexTimeoutSink` during scanning. Set semantics
-    /// dedupe duplicate calls (preview + search both fire for the same
-    /// page when scopes overlap).
-    func recordRegexTimeout(page: Int) {
-        regexTimeoutPages.insert(page)
-    }
-
-    /// Reset the running timeout-pages set. Called before each
-    /// scan kickoff by `SearchAndRedactSheet.triggerSearch`.
-    func resetRegexTimeoutPages() {
-        regexTimeoutPages = []
-    }
-
-    /// Page indices whose raster exceeded the OCR pixel caps, so
-    /// OCR never ran on them during this scan. Populated by
-    /// `DocumentSearcher`'s OCR-skip sink via
-    /// `SearchAndRedactSheet+Trigger.triggerSearch`. Read by the notice
-    /// place (`noticeFacts`), as `regexTimeoutPages` is. Cleared in both `clear()` and
-    /// `clearResults()`. Field is document-derived (page indices reveal
-    /// document structure) and is on the forbidden-key list for
-    /// `SavedSearch` decoding.
-    private(set) var ocrSkippedPages: Set<Int> = []
-
-    /// Append a page index whose OCR pass was skipped on the pixel caps.
-    /// Invoked from `DocumentSearcher.ocrSkipSink` during scanning. Set
-    /// semantics dedupe duplicate calls (the manual-search, PII-scan, and
-    /// regex-fallback OCR paths can each fire for the same page).
-    func recordOCRSkip(page: Int) {
-        ocrSkippedPages.insert(page)
-    }
-
-    /// Reset the running OCR-skip page set. Called before each scan
-    /// kickoff by `SearchAndRedactSheet.triggerSearch`.
-    func resetOCRSkippedPages() {
-        ocrSkippedPages = []
+    /// Raise `scanCompletedSinceClear`. Called by a Scan run's end.
+    func markScanCompleted() {
+        scanCompletedSinceClear = true
     }
 
     // MARK: - Intra-Session Diff
@@ -350,12 +288,6 @@ final class SearchState: Identifiable {
     /// which the result cap does not count. Reset with the results.
     var additionsHeld = 0
 
-    /// Pages the cap-cancelled scan never reached. Snapshotted in
-    /// `appendResult` at the moment the cap fires (`totalPages` minus the
-    /// engine's last-reported `currentSearchPage`; the current page itself
-    /// may be partially scanned and is not counted). Read by the applied
-    /// record (`SearchState+AppliedRecord`). Reset wherever `resultsAtCap` resets.
-    private(set) var capUnscannedPageCount: Int = 0
     /// What the notice place remembers (`SearchNoticeState`).
     var notices = SearchNoticeState()
 
@@ -580,23 +512,19 @@ final class SearchState: Identifiable {
     /// The document state's per-import token the session was parked over: restored only over that document.
     var parkedDocument: UUID?
 
-    /// The run reached the engine's result cap: mark it, snapshot how many
-    /// pages the cancelled scan will never reach (so the footer reports
-    /// the remainder rather than presenting the first N results as full
-    /// coverage), publish what is buffered and stop the scan.
+    /// The run reached the engine's result cap: mark it, publish what is
+    /// buffered and stop the scan.
     func markCapReached() {
         noteCapReached()
         flushPendingResults()
         cancelSearchWithoutAwait()
     }
 
-    /// The run's matches reached the cap: mark it and snapshot the
-    /// unscanned remainder, once per run, without stopping the scan (the
-    /// last match's later lines are still to arrive).
+    /// The run's matches reached the cap: mark it, once per run, without
+    /// stopping the scan (the last match's later lines are still to arrive).
     func noteCapReached() {
         guard !resultsAtCap else { return }
         resultsAtCap = true
-        capUnscannedPageCount = max(0, totalPages - currentSearchPage)
     }
 
     /// Clear results and increment version for overlay refresh. The
@@ -629,12 +557,7 @@ final class SearchState: Identifiable {
         resultsAtCap = false
         currentResultIndex = nil
         lastDoctypeExplanation = nil
-        lastCoverageReport = nil
-        pendingOverlapSuppressed = [:]
-        pendingBelowThresholdSuppressed = 0
-        regexTimeoutPages = []
-        ocrSkippedPages = []
-        capUnscannedPageCount = 0
+        scanCompletedSinceClear = false
         notices = SearchNoticeState()
         reminderEvent = nil
         reminderShownForResultSet = false

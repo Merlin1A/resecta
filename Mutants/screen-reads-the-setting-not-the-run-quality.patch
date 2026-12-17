@@ -5,15 +5,14 @@ Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase15TheCapIsTheRu
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
-index 9336c8e49..6a9678efa 100644
+index c4c507f30..34137c605 100644
 --- a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
 +++ b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
-@@ -31,8 +31,7 @@ enum PlanShown {
-     /// the page for its size, no run fills it, and the chosen quality under
-     /// the cap. The canvas's kept plans and the run's comparison read it.
+@@ -30,7 +30,7 @@ enum PlanShown {
+     /// rasterises it at (`runQuality` under the cap). The canvas's kept plans
+     /// and the run's comparison read it.
      static func quality(chosenDPI: Int, qualityCap: Int, of page: PDFPage) -> Int {
--        runQuality(chosenDPI: chosenDPI, dpiCap: qualityCap, cropBox: page.bounds(for: .cropBox).size,
--                   rotation: page.rotation) ?? min(chosenDPI, qualityCap)
+-        runQuality(chosenDPI: chosenDPI, dpiCap: qualityCap)
 +        chosenDPI
      }
  
