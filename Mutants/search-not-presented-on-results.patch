@@ -11,7 +11,7 @@ index c45b5b0b..581b0d76 100644
 @@ -29,7 +29,7 @@ extension DocumentEditorView {
          case .editing, .importing, .failed:
              return true
-         case .empty, .detecting, .redacting, .verifying, .verified, .exporting:
+         case .empty, .redacting, .verifying, .verified, .exporting:
 -            return false
 +            return true
          }

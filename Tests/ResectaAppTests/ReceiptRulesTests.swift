@@ -38,14 +38,14 @@ struct ReceiptRulesTests {
         #expect(Self.lifeRows.count == 6)
         for row in Self.lifeRows {
             // Words are counted as the queue counts them.
-            let words = ToastItem(message: row.message, severity: .info).wordCount
+            let words = ToastItem(message: row.message, tone: .note).wordCount
             let life = ReceiptRules.life(
                 words: words, hasAction: row.hasAction, voiceOverRunning: row.voiceOverRunning)
             #expect(life == row.expected, "\(row.message)")
         }
         // The owner-password line is the shipped sentence of 22 words.
         #expect(RedactWorkspaceView.encryptedSourceMessage(hadRestrictions: true) == Self.lifeRows[2].message)
-        #expect(ToastItem(message: Self.lifeRows[2].message, severity: .warning).wordCount == 22)
+        #expect(ToastItem(message: Self.lifeRows[2].message, tone: .caution).wordCount == 22)
         #expect(RedactionState.lassoSelectionCapToastMessage == Self.lifeRows[3].message)
     }
 

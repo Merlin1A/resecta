@@ -25,7 +25,7 @@ struct DocumentEditorView: View {
     // on `.background → .active`. See `onScenePhaseChange(old:new:)`.
     // Capture/mirroring privacy shield. When `isShielded` is true
     // the phase-router body is replaced with `PrivacyShieldView` so the
-    // canvas (.editing/.detecting/.redacting/.exporting) and verification
+    // canvas (.editing/.redacting/.exporting) and verification
     // results (.verified) never reach a screen recorder or external display.
     @Environment(ScreenCaptureMonitor.self) private var captureMonitor
     /// Read by the band's speech: a notice is spoken only while the scene
@@ -239,7 +239,7 @@ struct DocumentEditorView: View {
                     cornerRadius: ResectaTokens.CornerRadius.sheet, style: .continuous))
                 .transition(.opacity)
 
-            case .editing, .detecting, .redacting, .exporting:
+            case .editing, .redacting, .exporting:
                 // Shared PDFDocumentView mount — PipelineProgressCard overlay
                 PDFDocumentView(
                     isDrawingMode: activeTool != nil,

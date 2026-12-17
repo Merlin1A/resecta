@@ -32,7 +32,7 @@ struct RunKeepAwakeTests {
     private static let verifying = DocumentState.Phase.verifying(
         progress: .init(currentLayer: 1, totalLayers: 5, layerName: "Layer 1", completedLayers: []))
 
-    /// The run phases production enters (`.detecting` has no writer).
+    /// The run phases.
     enum RunPhase: String, CaseIterable, CustomTestStringConvertible {
         case redacting, verifying
         var testDescription: String { rawValue }

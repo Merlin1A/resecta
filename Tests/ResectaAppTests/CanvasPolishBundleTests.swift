@@ -54,11 +54,11 @@ struct CanvasPolishBundleTests {
 
     @Test("Caption hides outside the editing phase even with the tool on")
     func captionHidesOutsideEditingPhase() {
-        // The detecting / redacting / verifying phases blur the canvas
+        // The redacting / verifying phases blur the canvas
         // underneath their own progress card, so the caption underneath
         // would be stale — gate it on the editing phase.
         let nonEditingPhases: [DocumentState.PhaseKind] = [
-            .empty, .importing, .detecting,
+            .empty, .importing,
             .redacting, .verifying, .exporting, .failed,
         ]
         for phase in nonEditingPhases {

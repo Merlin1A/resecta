@@ -190,7 +190,7 @@ extension SearchAndRedactSheet {
     /// result). The message names the unapplied count when unapplied
     /// matches were lost; an all-applied clear (the former silent
     /// carve-out) says so instead of staying quiet. The two sentences and
-    /// their severity are the message table's (`MessageCatalog`).
+    /// their tone are the message table's (`MessageCatalog`).
     ///
     /// The Undo handler restores the previous mode FIRST — flagging the
     /// transition programmatic so the `.onChange` handler in the hub

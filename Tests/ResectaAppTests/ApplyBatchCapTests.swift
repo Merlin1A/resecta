@@ -73,10 +73,10 @@ struct ApplyBatchCapTests {
         #expect(outcome.truncated == true)
         #expect(state.selectedRegionIDs.count == 500)
 
-        // The warning, once, at .warning severity with the shipped words.
+        // The warning, once, in its row's caution tone with the shipped words.
         #expect(toastManager.activeToasts.count == 1)
         let toast = try #require(toastManager.activeToasts.first)
-        #expect(toast.severity == .warning)
+        #expect(toast.tone == .caution)
         #expect(toast.message == RedactionState.lassoSelectionCapToastMessage)
         // No line for the bar as well: one notice.
         #expect(state.lassoCut == nil)

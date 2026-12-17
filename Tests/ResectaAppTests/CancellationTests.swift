@@ -9,16 +9,6 @@ import Foundation
 @MainActor
 struct CancellationTests {
 
-    @Test("Cancel from detecting returns to editing")
-    func cancelFromDetecting() {
-        let doc = DocumentState()
-        let redaction = RedactionState()
-        doc.phase = .detecting(progress:
-            .init(currentPage: 1, totalPages: 5, currentStep: "OCR…"))
-        doc.cancelActivePipeline(redactionState: redaction)
-        #expect(doc.phaseKind == .editing)
-    }
-
     @Test("Cancel from redacting clears outputURL")
     func cancelFromRedactingClearsOutput() {
         let doc = DocumentState()
@@ -80,7 +70,7 @@ struct CancellationTests {
         let doc = DocumentState()
         let redaction = RedactionState()
         doc.activePipelineTask = Task { }
-        doc.phase = .detecting(progress:
+        doc.phase = .redacting(progress:
             .init(currentPage: 1, totalPages: 1, currentStep: ""))
         doc.cancelActivePipeline(redactionState: redaction)
         #expect(doc.activePipelineTask == nil)
@@ -108,7 +98,7 @@ struct CancellationTests {
             defer { if doc.activeRunId == runId { doc.activeRunId = nil } }
             try? await Task.sleep(for: .milliseconds(500))
         }
-        doc.phase = .detecting(progress:
+        doc.phase = .redacting(progress:
             .init(currentPage: 1, totalPages: 1, currentStep: ""))
 
         doc.cancelActivePipeline(redactionState: redaction)
@@ -124,7 +114,7 @@ struct CancellationTests {
         #expect(doc.activeRunId == nil,
                 "The awaiter must settle activeRunId to nil once the cancelled run's UUID-guarded defer unwinds")
         #expect(doc.phaseKind == .editing,
-                "cancel-from-detecting must still land on .editing")
+                "cancel-from-redacting must still land on .editing")
     }
 
     @Test("Cancel from exporting is no-op (not cancellable)")
@@ -140,7 +130,7 @@ struct CancellationTests {
     func doubleCancelNoOp() {
         let doc = DocumentState()
         let redaction = RedactionState()
-        doc.phase = .detecting(progress:
+        doc.phase = .redacting(progress:
             .init(currentPage: 1, totalPages: 1, currentStep: ""))
         doc.cancelActivePipeline(redactionState: redaction)
         #expect(doc.phaseKind == .editing)
@@ -181,9 +171,8 @@ struct CancellationTests {
     // the hop itself. What this test pins is narrower — (1) the canary is a
     // no-op in the MainActor context the hop provides (the same call, made
     // here from a @MainActor suite), and (2) the recovery TRANSITION each
-    // handler performs is legal from the phase it recovers from (detecting →
-    // editing, redacting → editing, verifying → verified with the skipped
-    // report), so a change to the transition table or to a recovery target
+    // handler performs is legal from the phase it recovers from (redacting →
+    // editing, verifying → verified with the skipped report), so a change to the transition table or to a recovery target
     // shows up here.
     @Test("CancellationError recovery transitions are legal from each cancellable phase; the MainActor canary is a no-op on the MainActor")
     func detectionCancellationHopsToMainActor() {
@@ -191,13 +180,6 @@ struct CancellationTests {
         // entry: a no-op on the MainActor (this suite is @MainActor), a trap
         // off it.
         MainActor.assertIsolated()
-
-        // The detecting → editing recovery transition.
-        let detect = DocumentState()
-        detect.phase = .detecting(progress:
-            .init(currentPage: 1, totalPages: 3, currentStep: "Scanning…"))
-        if detect.phaseKind != .editing { detect.transition(to: .editing) }
-        #expect(detect.phaseKind == .editing)
 
         // runFullPipeline's CancellationError recovery: redacting → editing.
         let full = DocumentState()

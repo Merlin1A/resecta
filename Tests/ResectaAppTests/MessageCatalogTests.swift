@@ -16,8 +16,8 @@ struct MessageCatalogTests {
     // MARK: - The frozen table
 
     struct Frozen {
-        /// Nil for a notice drawn in its place, which is never posted.
-        let severity: ToastSeverity?
+        /// False for a notice drawn in its place, which is never posted.
+        let posted: Bool
         let kind: MessageKind
         let tone: MessageTone
         let phases: Set<DocumentState.PhaseKind>
@@ -27,119 +27,119 @@ struct MessageCatalogTests {
     }
 
     static let everyPhase: Set<DocumentState.PhaseKind> = [
-        .empty, .importing, .editing, .detecting, .redacting, .verifying, .verified, .exporting, .failed,
+        .empty, .importing, .editing, .redacting, .verifying, .verified, .exporting, .failed,
     ]
 
     static let frozen: [MessageID.Name: Frozen] = [
         .imagePagesNote: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .encryptedSource: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .droppedFilesFirstOpened: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .unsupportedFormatDropped: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution, phases: everyPhase, mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution, phases: everyPhase, mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .importBlockedDuringRun: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution,
-            phases: [.editing, .importing, .detecting, .redacting, .verifying, .exporting], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution,
+            phases: [.editing, .importing, .redacting, .verifying, .exporting], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .importBlockedOnThisScreen: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution, phases: [.editing, .verified, .failed],
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing, .verified, .failed],
             mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .outputReclaimed: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution, phases: [.verified], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .caution, phases: [.verified], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .shared: Frozen(
-            severity: .success, kind: .receipt, tone: .done, phases: [.verified], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .done, phases: [.verified], mustBeSeen: false,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .shareSheetUnavailable: Frozen(
-            severity: .warning, kind: .receipt, tone: .stop, phases: [.verified], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .stop, phases: [.verified], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .applyOrClearSelectedMatchesBeforeRedact: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .applyOrClearSelectedMatchesBeforeVerify: Frozen(
-            severity: .info, kind: .receipt, tone: .caution, phases: [.verified], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution, phases: [.verified], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .drawOrApplyFirst: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .boxTooSmall: Frozen(
-            severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .boxTooSmallForPage: Frozen(
-            severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .regionsCannotBePainted: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .deletedBoxes: Frozen(
-            severity: .info, kind: .receipt, tone: .done, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .done, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .selectionLimit: Frozen(
-            severity: .warning, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .nearbyMatch: Frozen(
-            severity: .info, kind: .receipt, tone: .note, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .note, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .marked: Frozen(
-            severity: .success, kind: .receipt, tone: .done, phases: [.editing], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .done, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .searchClosedCleared: Frozen(
-            severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: true),
         .searchRerunCleared: Frozen(
-            severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .modeSwitchCleared: Frozen(
-            severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .modeSwitchClearedAllApplied: Frozen(
-            severity: .info, kind: .receipt, tone: .note, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .note, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .recallCleared: Frozen(
-            severity: .info, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: false, showsInRemainingLayer: true),
         .searchResultsTruncated: Frozen(
-            severity: .warning, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .savedRegexSaved: Frozen(
-            severity: .success, kind: .receipt, tone: .done, phases: [.editing], mustBeSeen: false,
+            posted: true, kind: .receipt, tone: .done, phases: [.editing], mustBeSeen: false,
             coalescesRepeats: false, showsInRemainingLayer: false),
         .detectionDegraded: Frozen(
-            severity: .warning, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .customTermTimeout: Frozen(
-            severity: .warning, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .scannedRegionsNotAnalyzed: Frozen(
-            severity: .warning, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .searchPreparationFailed: Frozen(
-            severity: .warning, kind: .receipt, tone: .stop, phases: [.editing], mustBeSeen: true,
+            posted: true, kind: .receipt, tone: .stop, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .pausedRun: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .importAnnotations: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .fitNotice: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .fitNoticeShort: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .redrawLine: Frozen(
-            severity: nil, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
+            posted: false, kind: .notice, tone: .caution, phases: [.editing], mustBeSeen: true,
             coalescesRepeats: true, showsInRemainingLayer: false),
         .runInProgressSettings: Frozen(
-            severity: nil, kind: .notice, tone: .note, phases: [.detecting, .redacting, .verifying], mustBeSeen: false,
+            posted: false, kind: .notice, tone: .note, phases: [.redacting, .verifying], mustBeSeen: false,
             coalescesRepeats: true, showsInRemainingLayer: false),
     ]
 
@@ -254,7 +254,7 @@ struct MessageCatalogTests {
         }
     }
 
-    @Test("Each row has the kind, tone, today's severity, phases and must-be-seen of the frozen table")
+    @Test("Each row has the kind, tone, whether it is posted, phases and must-be-seen of the frozen table")
     func rowsMatchTheFrozenTable() {
         #expect(Self.frozen.count == 36)
         for id in MessageID.examples {
@@ -263,7 +263,7 @@ struct MessageCatalogTests {
                 continue
             }
             let row = MessageCatalog.row(for: id)
-            #expect(row.todaySeverity == want.severity, "\(id)")
+            #expect(row.posted == want.posted, "\(id)")
             #expect(row.kind == want.kind, "\(id)")
             #expect(row.tone == want.tone, "\(id)")
             #expect(row.phases == want.phases, "\(id)")
@@ -272,10 +272,8 @@ struct MessageCatalogTests {
             #expect(row.showsInRemainingLayer == want.showsInRemainingLayer, "\(id)")
         }
         let rows = MessageID.Name.allCases.map { MessageCatalog.row(for: .example(named: $0)) }
-        #expect(rows.filter { $0.todaySeverity == .info }.count == 10)
-        #expect(rows.filter { $0.todaySeverity == .warning }.count == 14)
-        #expect(rows.filter { $0.todaySeverity == .success }.count == 3)
-        #expect(rows.filter { $0.todaySeverity == nil }.count == 9)
+        #expect(rows.filter(\.posted).count == 27)
+        #expect(rows.filter { !$0.posted }.count == 9)
         #expect(rows.filter { $0.kind == .receipt }.count == 23)
         #expect(rows.filter { $0.kind == .notice }.count == 13)
         #expect(rows.filter { $0.tone == .caution }.count == 27)
@@ -302,15 +300,6 @@ struct MessageCatalogTests {
         for id in MessageID.examples {
             #expect(MessageCatalog.row(for: id).coalescesRepeats == oneWhileUp.contains(id.name), "\(id)")
         }
-    }
-
-    @Test("Only the three shipped confirmations use the success severity")
-    func onlyThreeConfirmationsAreSuccess() {
-        let success = Set(MessageID.examples
-            .filter { MessageCatalog.row(for: $0).todaySeverity == .success }
-            .map(\.name))
-        #expect(success == [.shared, .marked, .savedRegexSaved])
-        #expect(!MessageID.examples.contains { MessageCatalog.row(for: $0).todaySeverity == .error })
     }
 
     @Test("Every row with an action says its action changes state")
@@ -412,8 +401,8 @@ struct MessageCatalogTests {
 
     @Test("Posting a row shows today's toast")
     func postingShowsTodaysToast() {
-        // A notice drawn in its place has no severity and is never posted.
-        for id in MessageID.examples where MessageCatalog.row(for: id).todaySeverity != nil {
+        // A notice drawn in its place is never posted.
+        for id in MessageID.examples where MessageCatalog.row(for: id).posted {
             let row = MessageCatalog.row(for: id)
             let queue = ToastQueueManager()
             var action: (@MainActor () -> Void)?
@@ -422,7 +411,7 @@ struct MessageCatalogTests {
             #expect(queue.activeToasts.count == 1, "\(id)")
             guard let toast = queue.activeToasts.first else { continue }
             #expect(toast.message == row.text, "\(id)")
-            #expect(toast.severity == row.todaySeverity, "\(id)")
+            #expect(toast.tone == row.tone, "\(id)")
             #expect(queue.activeToasts.map(\.id) == [toast.id], "\(id)")
             #expect(toast.actionLabel == row.actionLabel, "\(id)")
             #expect((toast.actionHandler != nil) == (row.actionLabel != nil), "\(id)")
@@ -437,7 +426,7 @@ struct MessageCatalogTests {
         let toast = try #require(queue.activeToasts.first)
         #expect(queue.activeToasts.count == 1)
         #expect(toast.message == DocumentEditorView.purgeRerunToastMessage)
-        #expect(toast.severity == .warning)
+        #expect(toast.tone == .caution)
         #expect(toast.actionLabel == nil)
         #expect(toast.actionHandler == nil)
         queue.clearAll()
@@ -493,7 +482,7 @@ struct MessageCatalogTests {
             .filter { $0.hasSuffix(".swift") }
         #expect(files.count > 100, "the source tree was not found")
         let drawnInPlace = MessageID.Name.allCases
-            .filter { MessageCatalog.row(for: .example(named: $0)).todaySeverity == nil }
+            .filter { !MessageCatalog.row(for: .example(named: $0)).posted }
         #expect(Set(drawnInPlace) == [.imagePagesNote, .encryptedSource, .droppedFilesFirstOpened,
                                       .pausedRun, .importAnnotations, .fitNotice, .fitNoticeShort, .redrawLine,
                                       .runInProgressSettings])

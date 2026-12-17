@@ -55,12 +55,12 @@ struct SettingsView: View {
 
     /// Phase-kind predicate exposed as a static so unit tests
     /// can pin the banner's visibility contract without hosting the view.
-    /// The banner renders in `.detecting / .redacting / .verifying`; the
+    /// The banner renders in `.redacting / .verifying`; the
     /// run-entry settings snapshot already covers behavior locking, so
     /// the banner is purely informational (not a gate).
     static func isPipelineActive(phaseKind: DocumentState.PhaseKind) -> Bool {
         switch phaseKind {
-        case .detecting, .redacting, .verifying:
+        case .redacting, .verifying:
             return true
         default:
             return false
@@ -146,8 +146,8 @@ struct SettingsView: View {
 
     // MARK: - Pipeline-active banner
 
-    /// Non-blocking banner shown while the pipeline is `.detecting`,
-    /// `.redacting`, or `.verifying`. The pipeline-affecting
+    /// Non-blocking banner shown while the pipeline is `.redacting` or
+    /// `.verifying`. The pipeline-affecting
     /// controls below (`autoVerify`, `fillColor`, `exportDPI`)
     /// remain functional;
     /// the banner describes the mechanism (the settings snapshot

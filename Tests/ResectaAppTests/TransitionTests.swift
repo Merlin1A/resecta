@@ -34,14 +34,6 @@ struct TransitionTests {
             error: .importError(.corrupt), returnPhase: .empty)))
     }
 
-    @Test("editing → detecting succeeds")
-    func editingToDetecting() {
-        let state = DocumentState()
-        state.phase = .editing
-        #expect(state.transition(to: .detecting(progress:
-            .init(currentPage: 1, totalPages: 5, currentStep: "Running OCR…"))))
-    }
-
     @Test("editing → redacting succeeds")
     func editingToRedacting() {
         let state = DocumentState()
@@ -155,15 +147,6 @@ struct TransitionTests {
 
     // MARK: - Self-Transitions
 
-    @Test("detecting → detecting succeeds (progress update)")
-    func detectingSelfTransition() {
-        let state = DocumentState()
-        state.phase = .detecting(progress:
-            .init(currentPage: 1, totalPages: 5, currentStep: "Page 1"))
-        #expect(state.transition(to: .detecting(progress:
-            .init(currentPage: 2, totalPages: 5, currentStep: "Page 2"))))
-    }
-
     @Test("redacting → redacting succeeds (progress update)")
     func redactingSelfTransition() {
         let state = DocumentState()
@@ -210,7 +193,7 @@ struct TransitionTests {
     @Test("isPipelineActive reports correctly for all phases")
     func pipelineActiveFlag() {
         let activeKinds: [DocumentState.PhaseKind] = [
-            .detecting, .redacting, .verifying, .importing, .exporting
+            .redacting, .verifying, .importing, .exporting
         ]
         let inactiveKinds: [DocumentState.PhaseKind] = [
             .empty, .editing, .verified, .failed
@@ -229,7 +212,7 @@ struct TransitionTests {
         // scene-phase observer and the in-card Cancel button can reach
         // the detached per-page validation loops.
         let cancellable: [DocumentState.PhaseKind] = [
-            .detecting, .redacting, .verifying, .importing
+            .redacting, .verifying, .importing
         ]
         let notCancellable: [DocumentState.PhaseKind] = [
             .empty, .editing, .verified, .exporting, .failed

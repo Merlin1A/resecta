@@ -473,7 +473,6 @@ struct ManualDrawNudgeTests {
         // The toast outlives the run start: its Add can be tapped while
         // the pipeline is burning or verifying the pages.
         let phases: [(String, DocumentState.Phase)] = [
-            ("detecting", .detecting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "Starting"))),
             ("redacting", .redacting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "Starting"))),
             ("verifying", .verifying(progress: .init(currentLayer: 1, totalLayers: 5,
                                                      layerName: "Layer 1", completedLayers: []))),

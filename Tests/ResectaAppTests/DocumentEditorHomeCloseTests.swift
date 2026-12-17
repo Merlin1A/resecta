@@ -76,7 +76,7 @@ struct DocumentEditorHomeCloseTests {
         let expected = "The document and drawn boxes will be cleared."
         #expect(FailedStateView.startOverMessage == expected)
         let others: [DocumentState.PhaseKind] = [
-            .empty, .importing, .editing, .detecting,
+            .empty, .importing, .editing,
             .redacting, .verifying, .exporting, .failed,
         ]
         for phase in others {
@@ -184,7 +184,7 @@ struct DocumentEditorHomeCloseTests {
         #expect(!DocumentEditorView.homeCloseShouldRestoreSearch(sheetPresented: false, phaseKind: .editing, sameDocument: false),
                 "the document was replaced behind the dialog: the parked results name the old one's pages")
         let notEditing: [DocumentState.PhaseKind] = [
-            .empty, .importing, .detecting, .redacting,
+            .empty, .importing, .redacting,
             .verifying, .verified, .exporting, .failed,
         ]
         for phase in notEditing {
@@ -229,12 +229,11 @@ struct DocumentEditorHomeCloseTests {
     // MARK: - The sheet slot presents Search only in its phases
 
     /// Every phase kind, with whether the slot presents Search in it.
-    /// Written out, not computed: a tenth phase has to be added here.
+    /// Written out, not computed: a ninth phase has to be added here.
     private static let searchPhaseRows: [(phase: DocumentState.PhaseKind, presents: Bool)] = [
         (.empty, false),
         (.importing, true),
         (.editing, true),
-        (.detecting, false),
         (.redacting, false),
         (.verifying, false),
         (.verified, false),
@@ -244,7 +243,7 @@ struct DocumentEditorHomeCloseTests {
 
     @Test("The sheet slot presents a Search session only while editing, importing or failed")
     func sheetSlotPresentsSearchOnlyInItsPhases() {
-        #expect(Self.searchPhaseRows.count == 9)
+        #expect(Self.searchPhaseRows.count == 8)
         #expect(Self.searchPhaseRows.filter(\.presents).count == 3)
         for row in Self.searchPhaseRows {
             #expect(DocumentEditorView.sheetSlotMayPresentSearch(in: row.phase) == row.presents,
