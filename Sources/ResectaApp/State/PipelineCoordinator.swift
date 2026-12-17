@@ -333,11 +333,7 @@ final class PipelineCoordinator: @unchecked Sendable {
     /// previously-redacted document is still valid (i.e., no region
     /// modifications since the interrupted verify). Per-page rasterize
     /// artifacts (`filterDigests`) cannot be reconstructed from the output
-    /// PDF alone, so the layers that consume them (Layers 7 and 9 — the
-    /// character-count and character-lineage cross-checks; Layer 8 is font
-    /// verification and needs no digest) report `.skipped` rather than a
-    /// silent `.pass`, and the overall verdict degrades to WARN
-    /// rather than re-running the rasterize pipeline.
+    /// PDF alone.
     func runVerifyOnly() {
         guard documentState.activePipelineTask == nil else { return }
         guard let outputURL = redactionState.outputURL else { return }

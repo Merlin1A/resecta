@@ -8,13 +8,9 @@ import CryptoKit
 // covering the Red-Team Findings and Adversarial Test Suite. Each test cites
 // its RT-N row.
 //
-// M1: Layer 3/6/8 tightenings + Layer 9 lineage — covering octal/literal
-// stream variants and the oracle-resistance guard.
-// M2: per-character monospace grid — covering kerning injection (Layer 6)
-// and width-fingerprint collapse.
-// M3: Layer 10 operator-semantic re-extraction — covering surrogate-pair,
-// octal-encoded, and Name-object substitution attacks; flips a documented
-// gap to an active FAIL.
+// M1: Layer 3 tightenings — covering octal/literal stream variants and the
+// oracle-resistance guard.
+// M2: per-character monospace grid — its snap-direction residual.
 
 @Suite("Adversarial Searchable Verification", .tags(.security, .sandwich))
 struct AdversarialSearchableVerificationTests {
