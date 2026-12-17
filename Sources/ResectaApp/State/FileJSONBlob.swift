@@ -2,7 +2,7 @@ import Foundation
 import OSLog
 import RedactionEngine
 
-// Sibling of `UserDefaultsJSONBlob` for values whose contents warrant
+// For values whose contents warrant
 // file-level protection: one JSON file per blob under Application
 // Support, written atomically, protected `.complete` via the engine's
 // `TempFileHardening` helper (the same `setAttributes` path the export
@@ -15,9 +15,8 @@ import RedactionEngine
 
 // nonisolated: a stateless file persistence envelope, usable off-MainActor
 // on detached hydrate paths. Keep it out of the SE-0466 MainActor-default
-// pinned project-wide (mirrors UserDefaultsJSONBlob).
-// Plain Sendable (not @unchecked): every stored property is Sendable —
-// unlike the UserDefaults sibling, which holds a class reference.
+// pinned project-wide.
+// Plain Sendable (not @unchecked): every stored property is Sendable.
 nonisolated struct FileJSONBlob<T: Codable & Sendable>: Sendable {
     let fileURL: URL
     let schemaVersion: UInt8

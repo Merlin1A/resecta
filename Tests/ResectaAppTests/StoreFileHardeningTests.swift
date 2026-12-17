@@ -16,7 +16,7 @@ import UIKit
 // exactly once, then the key is removed) and the destructive clear
 // methods behind the two delete-all rows.
 
-@Suite("Store file hardening + legacy migration")
+@Suite("Store file hardening + the old settings copy removed")
 @MainActor
 struct StoreFileHardeningTests {
 
@@ -96,91 +96,34 @@ struct StoreFileHardeningTests {
 
     // MARK: - One-shot legacy migration
 
-    @Test("UserTermsStore migrates the legacy UserDefaults blob into the file once")
-    func userTermsLegacyMigration() throws {
+    @Test("Custom Terms and Saved Regexes: a copy kept in the settings by a build before 1.0.0 is removed at open, and nothing is read from it")
+    func oldSettingsCopyRemoved() {
+        let termsURL = Self.makeScratchFileURL("user-terms.v1.json")
+        let regexURL = Self.makeScratchFileURL("saved-regexes.v1.json")
+        defer { Self.removeScratch(termsURL); Self.removeScratch(regexURL) }
         let defaults = Self.makeSuite()
-        let fileURL = Self.makeScratchFileURL("user-terms.v1.json")
-        defer { Self.removeScratch(fileURL) }
+        defaults.set(Self.oldTermsCopy, forKey: UserTermsStore.storageKey)
+        defaults.set(Self.oldRegexCopy, forKey: SavedRegexStore.storageKey)
 
-        // Seed the pre-file location through the legacy envelope type so
-        // the bytes match what an upgraded install would hold.
-        let legacy = UserDefaultsJSONBlob<UserTermsBlob>(
-            key: UserTermsStore.storageKey,
-            schemaVersion: UserTermsStore.schemaVersion,
-            defaults: defaults,
-            fallback: .empty
-        )
-        legacy.save(UserTermsBlob(
-            alwaysFlag: [UserTerm(pattern: "carried-term", isRegex: false)],
-            neverFlag: [UserTerm(pattern: "carried-never", isRegex: false)]
-        ))
+        let terms = UserTermsStore(fileURL: termsURL, legacyDefaults: defaults)
+        let regexes = SavedRegexStore(fileURL: regexURL, legacyDefaults: defaults)
 
-        let store = UserTermsStore(fileURL: fileURL, legacyDefaults: defaults)
-        #expect(store.blob.alwaysFlag.map(\.pattern) == ["carried-term"],
-                "the legacy blob must hydrate through the file on first init")
-        #expect(store.blob.neverFlag.map(\.pattern) == ["carried-never"])
-        #expect(defaults.data(forKey: UserTermsStore.storageKey) == nil,
-                "the legacy key is removed once the file is on disk")
-        try Self.assertHardened(fileURL)
-
-        // Second init reads the file — content stable, still no key.
-        let reloaded = UserTermsStore(fileURL: fileURL, legacyDefaults: defaults)
-        #expect(reloaded.blob.alwaysFlag.map(\.pattern) == ["carried-term"])
-        #expect(defaults.data(forKey: UserTermsStore.storageKey) == nil)
+        #expect(defaults.data(forKey: UserTermsStore.storageKey) == nil, "the old Custom Terms copy is gone")
+        #expect(defaults.data(forKey: SavedRegexStore.storageKey) == nil, "the old Saved Regexes copy is gone")
+        #expect(terms.blob.alwaysFlag.isEmpty && terms.blob.neverFlag.isEmpty)
+        #expect(regexes.userSavedRegexes.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: termsURL.path), "nothing is written for it")
+        #expect(!FileManager.default.fileExists(atPath: regexURL.path))
     }
 
-    @Test("UserTermsStore publishes the migrated blob from its first moment")
-    func userTermsLegacyMigrationVisibleFromInit() {
-        let defaults = Self.makeSuite()
-        let fileURL = Self.makeScratchFileURL("user-terms.v1.json")
-        defer { Self.removeScratch(fileURL) }
-
-        let legacy = UserDefaultsJSONBlob<UserTermsBlob>(
-            key: UserTermsStore.storageKey,
-            schemaVersion: UserTermsStore.schemaVersion,
-            defaults: defaults,
-            fallback: .empty
-        )
-        legacy.save(UserTermsBlob(
-            alwaysFlag: [UserTerm(pattern: "async-carried", isRegex: false)],
-            neverFlag: []
-        ))
-
-        // The migration runs inside init, before the file is read.
-        let store = UserTermsStore(fileURL: fileURL, legacyDefaults: defaults)
-        #expect(defaults.data(forKey: UserTermsStore.storageKey) == nil,
-                "migration completes before init returns")
-        #expect(store.blob.alwaysFlag.map(\.pattern) == ["async-carried"],
-                "the migrated blob is in the store from its first moment")
-    }
-
-    @Test("SavedRegexStore migrates the legacy UserDefaults envelope into the file once")
-    func savedRegexLegacyMigration() throws {
-        let defaults = Self.makeSuite()
-        let fileURL = Self.makeScratchFileURL("saved-regexes.v1.json")
-        defer { Self.removeScratch(fileURL) }
-
-        let legacy = UserDefaultsJSONBlob<SavedRegexEnvelope>(
-            key: SavedRegexStore.storageKey,
-            schemaVersion: SavedRegexStore.schemaVersion,
-            defaults: defaults,
-            fallback: SavedRegexEnvelope(schemaVersion: 1, userSavedRegexes: [])
-        )
-        legacy.save(SavedRegexEnvelope(
-            schemaVersion: 1,
-            userSavedRegexes: [SavedRegex(label: "Carried", pattern: "\\d{3}")]
-        ))
-
-        let store = SavedRegexStore(fileURL: fileURL, legacyDefaults: defaults)
-        #expect(store.userSavedRegexes.map(\.label) == ["Carried"],
-                "the legacy envelope must hydrate through the file on first init")
-        #expect(defaults.data(forKey: SavedRegexStore.storageKey) == nil,
-                "the legacy key is removed once the file is on disk")
-        try Self.assertHardened(fileURL)
-
-        let reloaded = SavedRegexStore(fileURL: fileURL, legacyDefaults: defaults)
-        #expect(reloaded.userSavedRegexes.map(\.label) == ["Carried"])
-    }
+    // The bytes a build before 1.0.0 kept under each key: a schema envelope
+    // around the list. Their content is never read.
+    private static let oldTermsCopy = Data(
+        #"{"payload":{"alwaysFlag":[{"isRegex":false,"pattern":"old-term"}],"neverFlag":[]},"schemaVersion":1}"#.utf8
+    )
+    private static let oldRegexCopy = Data(
+        #"{"payload":{"schemaVersion":1,"userSavedRegexes":[{"label":"Old","pattern":"[0-9]{2}"}]},"schemaVersion":1}"#.utf8
+    )
 
     // MARK: - Destructive clear
 
@@ -304,7 +247,7 @@ struct StoreFileHardeningTests {
         #expect(try Data(contentsOf: fileURL) == seeded)
     }
 
-    @Test("Custom Terms and Saved Regexes: an old settings record does not move over a file that cannot be read")
+    @Test("Custom Terms and Saved Regexes: a file that cannot be read is left as it is, and the old settings copy is still removed")
     func legacyRecordHeld() throws {
         let termsURL = Self.makeScratchFileURL("user-terms.v1.json")
         let regexURL = Self.makeScratchFileURL("saved-regexes.v1.json")
@@ -313,14 +256,8 @@ struct StoreFileHardeningTests {
         let regexSeed = try Self.seedRegexes(regexURL)
         let termsDefaults = Self.makeSuite()
         let regexDefaults = Self.makeSuite()
-        UserDefaultsJSONBlob<UserTermsBlob>(
-            key: UserTermsStore.storageKey, schemaVersion: UserTermsStore.schemaVersion,
-            defaults: termsDefaults, fallback: .empty
-        ).save(UserTermsBlob(alwaysFlag: [UserTerm(pattern: "old-term", isRegex: false)], neverFlag: []))
-        UserDefaultsJSONBlob<SavedRegexEnvelope>(
-            key: SavedRegexStore.storageKey, schemaVersion: SavedRegexStore.schemaVersion,
-            defaults: regexDefaults, fallback: SavedRegexEnvelope(schemaVersion: 1, userSavedRegexes: [])
-        ).save(SavedRegexEnvelope(schemaVersion: 1, userSavedRegexes: [SavedRegex(label: "Old", pattern: "[0-9]{2}")]))
+        termsDefaults.set(Self.oldTermsCopy, forKey: UserTermsStore.storageKey)
+        regexDefaults.set(Self.oldRegexCopy, forKey: SavedRegexStore.storageKey)
         try UnreadableFile.take(termsURL)
         try UnreadableFile.take(regexURL)
         defer { UnreadableFile.restore(termsURL); UnreadableFile.restore(regexURL) }
@@ -334,8 +271,8 @@ struct StoreFileHardeningTests {
         UnreadableFile.restore(regexURL)
         #expect(try Data(contentsOf: termsURL) == termsSeed)
         #expect(try Data(contentsOf: regexURL) == regexSeed)
-        #expect(termsDefaults.data(forKey: UserTermsStore.storageKey) != nil)
-        #expect(regexDefaults.data(forKey: SavedRegexStore.storageKey) != nil)
+        #expect(termsDefaults.data(forKey: UserTermsStore.storageKey) == nil)
+        #expect(regexDefaults.data(forKey: SavedRegexStore.storageKey) == nil)
     }
 
     @Test("Custom Terms and Saved Regexes: once the file can be read, the stored entries load before the change is applied")

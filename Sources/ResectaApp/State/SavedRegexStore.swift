@@ -11,8 +11,8 @@ import RedactionEngine
 // referenced a built-in by id keeps resolving correctly.
 
 /// Persistence envelope. `schemaVersion = 1` in V1.x. Stored at
-/// `Application Support/SavedRegexes/saved-regexes.v1.json` (pre-file
-/// installs migrate off the `savedRegexes.v1` `UserDefaults` key once).
+/// `Application Support/SavedRegexes/saved-regexes.v1.json` (a copy under
+/// the `savedRegexes.v1` `UserDefaults` key, from before 1.0.0, is removed).
 // nonisolated: persisted via `FileJSONBlob<T: Codable & Sendable>` and
 // read off-MainActor; keep its Codable conformance nonisolated under
 // the SE-0466 MainActor-default flip (mirrors UserTermsBlob).
@@ -68,8 +68,8 @@ final class SavedRegexStore {
 
     // `nonisolated` constants for the detached-task
     // hydrate path. Compile-time constants, never mutated.
-    // `storageKey` is the pre-file `UserDefaults` location, retained as
-    // the one-shot migration source (see `migrateLegacyDefaultsIfNeeded`).
+    // `storageKey` is the `UserDefaults` key builds before 1.0.0 kept the
+    // library under; init removes any copy still there.
     nonisolated static let storageKey = "savedRegexes.v1"
     nonisolated static let schemaVersion: UInt8 = 1
     nonisolated static let userSavedCap = 100
@@ -122,17 +122,14 @@ final class SavedRegexStore {
     // published `[]` until a later tick, and the `isHydrated` barrier
     // only stopped the LATE write-back — a mutation landing first still
     // persisted a one-entry envelope over the real library on disk).
-    // One small file read is not worth that window. The one-shot legacy
-    // migration runs first for the same reason — it must complete
-    // before the hydrate read, and it is a no-op on every launch after
-    // the first (the legacy key is removed once migrated).
+    // One small file read is not worth that window.
     init(fileURL: URL, legacyDefaults: UserDefaults = .standard) {
         self.blob = FileJSONBlob(
             fileURL: fileURL,
             schemaVersion: Self.schemaVersion,
             fallback: SavedRegexEnvelope(schemaVersion: 1, userSavedRegexes: [])
         )
-        blob.migrateLegacyDefaultsIfNeeded(from: legacyDefaults, key: Self.storageKey)
+        legacyDefaults.removeObject(forKey: Self.storageKey)
         // A file that is there and cannot be read holds the store; it reads
         // again when the app comes to the front, when protected files become
         // available, and at the start of every change.

@@ -4,7 +4,7 @@ import RedactionEngine
 @testable import ResectaApp
 
 // Round-trip + schema-version + corrupt-payload coverage for the
-// file-backed persistence helper (sibling of `UserDefaultsJSONBlobTests`),
+// file-backed persistence helper,
 // plus the two properties that motivated the file move: complete file
 // protection and backup exclusion, asserted on the written file.
 //
@@ -20,8 +20,7 @@ struct FileJSONBlobTests {
 
     // nonisolated: passed as the `T` of `FileJSONBlob<T: Codable & Sendable>`,
     // so its Codable conformance must be usable from a nonisolated (Sendable)
-    // context under the SE-0466 MainActor-default flip (mirrors the
-    // UserDefaultsJSONBlobTests payload).
+    // context under the SE-0466 MainActor-default flip.
     nonisolated private struct Payload: Codable, Sendable, Equatable {
         var items: [String: Double]
     }

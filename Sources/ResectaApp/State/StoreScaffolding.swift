@@ -2,8 +2,7 @@ import Foundation
 import UIKit
 
 // Persistence scaffolding the file-backed stores share: the lenient row
-// wrapper their envelopes decode through, and the one-shot move of a
-// pre-file UserDefaults envelope into the protected file.
+// wrapper their envelopes decode through.
 
 /// What one change to a saved list came to. A screen shows its success
 /// only for `saved` and its refusal words only for `refused`.
@@ -86,29 +85,6 @@ nonisolated struct FailableRow<Value: Decodable>: Decodable {
         } else {
             self.value = nil
             self.raw = try? RetainedJSONValue(from: decoder)
-        }
-    }
-}
-
-extension FileJSONBlob {
-    /// One-shot move of a pre-file `UserDefaults` envelope under `key` into
-    /// this protected file. The key is removed only when the write reports
-    /// that the file holds the list, so a failed write retries next launch. Envelope
-    /// shape and schema version are unchanged on both sides; a later launch
-    /// sees no key and does nothing.
-    nonisolated func migrateLegacyDefaultsIfNeeded(from defaults: UserDefaults, key: String) {
-        guard defaults.data(forKey: key) != nil else { return }
-        // A file that is there and cannot be read is left as it is; the old
-        // key stays for the next start.
-        if case .notReadable = read() { return }
-        let legacy = UserDefaultsJSONBlob<T>(
-            key: key,
-            schemaVersion: schemaVersion,
-            defaults: defaults,
-            fallback: fallback
-        )
-        if save(legacy.load()) {
-            defaults.removeObject(forKey: key)
         }
     }
 }

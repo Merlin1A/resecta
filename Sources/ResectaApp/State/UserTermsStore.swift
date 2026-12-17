@@ -27,8 +27,8 @@ final class UserTermsStore {
     // constants without the main actor. They are compile-time
     // constants and never mutated, so opting out of @MainActor isolation
     // here is sound.
-    // `storageKey` is the pre-file `UserDefaults` location, retained as
-    // the one-shot migration source (see `migrateLegacyDefaultsIfNeeded`).
+    // `storageKey` is the `UserDefaults` key builds before 1.0.0 kept the
+    // lists under; init removes any copy still there.
     nonisolated static let storageKey = "userTerms.v1"
     nonisolated static let schemaVersion: UInt8 = 1
     nonisolated static let perListCap = 100
@@ -75,7 +75,7 @@ final class UserTermsStore {
             schemaVersion: Self.schemaVersion,
             fallback: .empty
         )
-        storage.migrateLegacyDefaultsIfNeeded(from: legacyDefaults, key: Self.storageKey)
+        legacyDefaults.removeObject(forKey: Self.storageKey)
         let opened = storage.storeValue(storage.readAtOpen())
         self.blob = Self.sanitize(opened ?? .empty)
         self.isHeld = opened == nil
