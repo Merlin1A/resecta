@@ -350,6 +350,15 @@ extension VerificationCorpusRunnerTests {
         try await ProductionPageLoop.runRedaction(pages: pages, outputURL: outputURL)
     }
 
+    /// The run's record as the app's run joins it: each page's plan as
+    /// confirmed, and what the producer says it did.
+    static func record(pages: [PDFPageData], outcome: RedactionOutcome) -> RunRecord {
+        RunRecord(
+            confirmed: RunRecord.Confirmed(
+                fillColor: .black, exportDPI: 300, pages: pages.compactMap(\.confirmedPage)),
+            produced: outcome.produced)
+    }
+
     // MARK: - The scan requests (the Detection Sweep's input)
 
     /// The balanced preset the app scans with by default; nil when the
@@ -427,7 +436,9 @@ extension VerificationCorpusRunnerTests {
     /// output pass, the canonical assembly, `aggregateStatus`). The harness
     /// applies no typed search, so the Search Re-check reports INFO on every
     /// cell; every cell carries the run's sweep request (and the full-apply
-    /// set its applied scan), so the Detection Sweep reads every output.
+    /// set its applied scan), so the Detection Sweep reads every output. With
+    /// the run's `record` Box Fill compares the output with it, as in the app;
+    /// with none that check is skipped.
     static func runVerificationSweep(
         outputURL: URL,
         sourcePageCount: Int,
@@ -439,7 +450,8 @@ extension VerificationCorpusRunnerTests {
         perPageFallbackReasons: [TextLayerDetector.FallbackReason?],
         appliedSearches: [SearchRecheckRequest] = [sweepRequest()],
         manualRegionsWithoutText: Int = 0,
-        sourceDocument: SendablePDFDocument? = nil
+        sourceDocument: SendablePDFDocument? = nil,
+        record: RunRecord? = nil
     ) async throws -> VerificationReport {
         guard let sharedDoc = PDFDocument(url: outputURL) else {
             throw PipelineError.verificationError(.engineCrash(check: nil))
@@ -460,6 +472,7 @@ extension VerificationCorpusRunnerTests {
             // cell's own (unlocked) document, so the Search Re-check's
             // coverage half runs on an applied scan here as it does there.
             sourceDocument: sourceDocument,
+            record: record,
             provisionLayerDocuments: { layers in
                 // One independent PDFDocument per parallel layer (the app's
                 // loadParallelLayerDocuments contract); nil ⇒ the batch runs
