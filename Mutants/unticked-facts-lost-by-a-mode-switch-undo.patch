@@ -1,7 +1,7 @@
 Property: Undo of a mode switch brings back whether its Scan had ended, so the run is told what was left unticked, and no later Scan's end is taken for it. Planted: the Undo leaves the mark as the switch made it.
 Area: the run's deselection facts (the app)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedRecordOfTheRunTests -only-testing:ResectaAppTests/ModeSwitchUndoneRunTests
-Must go red: ResectaAppTests/AppliedRecordOfTheRunTests modeSwitchUndone, ResectaAppTests/AppliedRecordOfTheRunTests modeSwitchUndoneAfterAStoppedScan, ResectaAppTests/ModeSwitchUndoneRunTests everyRoute
+Must go red: ResectaAppTests/AppliedRecordOfTheRunTests modeSwitchUndone; ResectaAppTests/AppliedRecordOfTheRunTests modeSwitchUndoneAfterAStoppedScan; ResectaAppTests/ModeSwitchUndoneRunTests everyRoute
 Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ModeSwitch.swift

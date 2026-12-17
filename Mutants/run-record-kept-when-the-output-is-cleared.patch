@@ -1,7 +1,7 @@
 Property: The run's record is cleared with the output, by every way the output is cleared.
 Area: run record
 Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunRecordTests
-Must go red: ResectaAppTests/RunRecordTests "Each case" (clearedWithTheOutput)
+Must go red: ResectaAppTests/RunRecordTests each (the case clearedWithTheOutput)
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionState.swift b/Sources/ResectaApp/State/RedactionState.swift
