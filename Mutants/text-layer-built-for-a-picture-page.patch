@@ -1,0 +1,20 @@
+Property: A page written as a picture holds no text: the text layer is built for a Searchable page alone, so the file of a Secure Rasterization run has no text on any page. Planted: the builder's gate reads the mode the other way round, so each picture page keeps the source's words outside its boxes as hidden text. Debug builds alone keep the builder; a Release build has no text-layer path to plant this in.
+Area: the producer, the text layer's gate (PageRasterizer.prepareTextLayer)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpgradeRunTests
+Must go red: ResectaAppTests/UpgradeRunTests storedParanoidOn; ResectaAppTests/UpgradeRunTests storedParanoidOff; ResectaAppTests/UpgradeRunTests storedMode; ResectaAppTests/UpgradeRunTests documentThatChoseSearchable
+Note: each goes red on the line "page N of the file has text": every page of the made document has a line no box touches.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+index 7002c4be4..78ca462ab 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+@@ -300,7 +300,7 @@ public final class PageRasterizer: @unchecked Sendable {
+         // `PipelineMode.effective`), so a Release build leaves the text-layer
+         // builder out; Debug builds keep it for its tests.
+         #if DEBUG
+-        if page.pipelineMode == .searchableRedaction {
++        if page.pipelineMode != .searchableRedaction {
+             do {
+                 let characters = try await PageTextPath.extract(page)
+ 
