@@ -93,4 +93,22 @@ struct BoxFillOwnRecordTests {
         #expect(unread.couldNotVerify)
         #expect(unread.shortDescription == "3 pages could not be read for this check: 1, 2, 3")
     }
+
+    @Test("A record whose digest for one page is not that page's picture reads Could not verify on that page alone")
+    func wrongDigestIsUnread() async throws {
+        let run = try await Self.run(Self.sources)
+        var produced = run.record.produced
+        let second = try #require(produced.pageImageDigests[1])
+        produced.pageImageDigests[1] = Data(SHA256.hash(data: second))
+        let result = await VerificationEngine().runLayer(
+            .boxFill, outputDocument: SendablePDFDocument(run.document),
+            sourcePageCount: Self.sources.count, regions: [:], sensitiveTerms: [],
+            pipelineMode: .secureRasterization,
+            filterDigests: Array(repeating: nil, count: Self.sources.count),
+            perPageModes: Array(repeating: .secureRasterization, count: Self.sources.count),
+            record: RunRecord(confirmed: run.record.confirmed, produced: produced))
+        #expect(result.status == .warn(""), "\(result.status): \(result.shortDescription)")
+        #expect(result.couldNotVerify)
+        #expect(result.shortDescription == "Page 2 could not be read for this check")
+    }
 }
