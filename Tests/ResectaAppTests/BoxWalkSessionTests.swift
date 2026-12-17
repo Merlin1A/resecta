@@ -566,7 +566,7 @@ struct BoxWalkSessionTests {
 
     @Test("A walk may start only while editing, with no Search session, no walk live, and a box")
     func mayStartTruthTable() {
-        for phase in [DocumentState.PhaseKind.editing, .detecting, .verified] {
+        for phase in [DocumentState.PhaseKind.editing, .redacting, .verified] {
             for search in [false, true] {
                 for live in [false, true] {
                     for boxes in [0, 1] {

@@ -54,7 +54,7 @@ private func makeSearchResult(
 private func pipelineOwnedDocumentState() -> DocumentState {
     let doc = DocumentState()
     doc.phase = .editing
-    doc.transition(to: .detecting(
+    doc.transition(to: .redacting(
         progress: .init(currentPage: 0, totalPages: 1, currentStep: "Starting")))
     precondition(!doc.canMutateRegions)
     return doc
@@ -540,10 +540,10 @@ struct ApplySeamSingleResultOriginTests {
 @MainActor
 struct ApplySeamRunPhaseTests {
 
-    /// The four phases in which a run owns the boxes (`canMutateRegions`
+    /// The three phases in which a run owns the boxes (`canMutateRegions`
     /// is false), one row each.
     enum RunOwnedPhase: String, CaseIterable, CustomTestStringConvertible {
-        case detecting, redacting, verifying, exporting
+        case redacting, verifying, exporting
         var testDescription: String { rawValue }
     }
 
@@ -556,7 +556,6 @@ struct ApplySeamRunPhaseTests {
 
     private static func phase(_ row: RunOwnedPhase) -> DocumentState.Phase {
         switch row {
-        case .detecting: .detecting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "Starting"))
         case .redacting: .redacting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "Starting"))
         case .verifying:
             .verifying(progress: .init(currentLayer: 1, totalLayers: 5, layerName: "Layer 1", completedLayers: []))
@@ -564,16 +563,16 @@ struct ApplySeamRunPhaseTests {
         }
     }
 
-    @Test("Four run phases by two origins, each pair named once")
+    @Test("Three run phases by two origins, each pair named once")
     func rowCount() {
-        #expect(RunOwnedPhase.allCases.count == 4)
+        #expect(RunOwnedPhase.allCases.count == 3)
         #expect(Origin.allCases.count == 2)
         let blocked = RunOwnedPhase.allCases.map { row -> Bool in
             let doc = DocumentState()
             doc.phase = Self.phase(row)
             return doc.canMutateRegions
         }
-        #expect(blocked == [false, false, false, false])
+        #expect(blocked == [false, false, false])
     }
 
     @Test("Every apply origin refuses in every phase where a run owns the boxes, with zero mutations",

@@ -1,21 +1,10 @@
 import SwiftUI
 import RedactionEngine
 
-// Per-layer result row with expand/collapse.
-// Shared between VerificationProgressView and VerificationResultsView.
+// Per-layer result row with expand/collapse: a row of the results page's
+// inset-grouped sections, which own the hairlines between rows.
 
 struct LayerResultRow: View {
-    /// The row's chrome. `.card` — the row paints its own material (the
-    /// progress view's rows); `.grouped` — a row of the results page's
-    /// inset-grouped sections, which own the hairlines between rows.
-    // nonisolated: a plain value read from `@Test(arguments:)` arrays,
-    // which Swift Testing hoists into a nonisolated peer (the SE-0466
-    // rationale on `ResectaTokens.SemanticColor`).
-    nonisolated enum Chrome: Equatable {
-        case card
-        case grouped
-    }
-
     /// Where a grouped row starts: `.lead` — the outcome mark in the lead
     /// column, the title at 56 (the check sections, a riding note); `.member`
     /// — the title at 56, no mark (a passing check inside the cluster).
@@ -28,8 +17,8 @@ struct LayerResultRow: View {
     nonisolated enum ExpandedItem: Equatable {
         /// What to do about this row, first.
         case lead(String)
-        /// What the check reads — on every row whose caption is not
-        /// already that line.
+        /// The glyph line: what the check reads, on every row with an
+        /// identity.
         case explainer(String)
         /// What must be true for the check to pass, and what it does not see.
         case rule(String)
@@ -37,23 +26,18 @@ struct LayerResultRow: View {
         case detail(String)
         /// The query lines and their per-term sub-lines.
         case queryLines
-        /// "Go to page" and one chip per page.
+        /// The full chip set, when the collapsed row capped it.
         case pageChips([Int])
         case timing(String)
     }
 
-    // Routes the detail-expansion `.move(edge:)` transition through
+    // Routes the opened block's transition through
     // `Anim.resolvedTransition`.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // At accessibility sizes the status word drops under the title.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // The opened grouped row's wash is per appearance.
     @Environment(\.colorScheme) private var colorScheme
-
-    /// The glyph column and the mark column, each scaling with the title.
-    /// The text column, the expanded block and the section's hairlines
-    /// start past both and their gaps (`textInset`).
-    @ScaledMetric(relativeTo: .subheadline) private var column: CGFloat = 20
 
     let layer: LayerResult
     let layerIndex: Int
@@ -64,9 +48,6 @@ struct LayerResultRow: View {
     /// which row tells the pass's seconds. No default, so every builder
     /// passes it.
     let passSharedWithReCheck: Bool
-    /// Use neutral gray for PASS during .verifying phase.
-    var useIntermediateColors: Bool = false
-
     /// Called when a page reference number is tapped. Nil during .verifying phase
     /// (page navigation from in-progress verification is not supported).
     var onPageTap: ((Int) -> Void)? = nil
@@ -74,12 +55,6 @@ struct LayerResultRow: View {
     /// remaining (`offersReviewInScan`); nil where it is not offered.
     var onReviewInScan: (() -> Void)? = nil
 
-    /// False in VerificationProgressView, where rows are display-only
-    /// (`isExpanded: false, onTap: {}`) — a "Tap to expand details" hint
-    /// there advertises a no-op.
-    var isExpandable: Bool = true
-
-    var chrome: Chrome = .card
     /// The run's per-page modes (the report's) — empty while the run is in
     /// progress, which reads every vacuous pass as passed.
     var perPageModes: [PipelineMode] = []
@@ -96,131 +71,17 @@ struct LayerResultRow: View {
 
     private var model: VerificationRowModel {
         VerificationRowModel(layer: layer, perPageModes: perPageModes,
-                             pagesOnChips: chrome == .grouped && pagesOnChips)
-    }
-
-    /// The row's own horizontal inset: 8 pt inside its card chrome; none
-    /// when flat, where the section's content column carries the inset.
-    private var horizontalInset: CGFloat {
-        chrome == .card ? ResectaTokens.Spacing.sm : 0
-    }
-
-    /// Where the title starts: past the glyph, the mark and their gaps.
-    private var textInset: CGFloat { 2 * (column + ResectaTokens.Spacing.sm) }
-
-    /// The mark's and the word's colour: a pass reads neutral while the run
-    /// is still in progress (no premature confidence); every other outcome
-    /// in its text tier.
-    private var statusColor: Color {
-        useIntermediateColors && model.outcome == .passed
-            ? ResectaTokens.SemanticColor.supportText
-            : model.outcome.textColor
+                             pagesOnChips: pagesOnChips)
     }
 
     var body: some View {
-        Group {
-            if chrome == .grouped {
-                groupedBody
-            } else {
-                cardBody
-            }
-        }
-        .accessibilityIdentifier("layerResult_\(layerIndex - 1)") // zero-indexed
+        groupedBody
+            .accessibilityIdentifier("layerResult_\(layerIndex - 1)") // zero-indexed
     }
 
-    private var cardBody: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header — always visible. A Button when the row opens (every
-            // row of a finished run); the progress view's rows render the
-            // header directly, with no chevron and no hint.
-            if isExpandable {
-                Button(action: onTap) {
-                    header
-                }
-                .buttonStyle(.plain)
-                // Explicit label so what the check reported is spoken.
-                // Collapsed, the outer `.combine` merges this into the
-                // single row element; expanded (`.contain`), the header
-                // stays one focusable element with the same label while the
-                // block's lines and page chips become real, reachable elements.
-                .accessibilityLabel(Self.accessibilityLabel(model: model, layer: layer))
-                .accessibilityHint(Self.accessibilityHint(isExpandable: true, isExpanded: isExpanded))
-            } else {
-                header
-                    .accessibilityLabel(Self.accessibilityLabel(model: model, layer: layer))
-            }
-
-            // Expanded detail
-            if isExpanded {
-                expandedBlock
-            }
-        }
-        // `.card` paints the row's own material (the progress view).
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: ResectaTokens.CornerRadius.toast))
-        // Collapsed: one combined element (header label above). Expanded:
-        // a container, so VoiceOver can reach the detail text and the
-        // "Go to page N" chips instead of having them flattened away.
-        .accessibilityElement(children: isExpanded ? .contain : .combine)
-        // A collapsed row with pages: each page is a named action, so a
-        // VoiceOver user need not open the row to go there.
-        .accessibilityActions {
-            if !isExpanded, let onPageTap {
-                ForEach(layer.pageReferences ?? [], id: \.self) { page in
-                    Button("Go to page \(page + 1)") { onPageTap(page) }
-                }
-            }
-        }
-    }
-
-    // MARK: - Header
-
-    /// [glyph] [mark] [title · word / caption] [chevron] — one anatomy for
-    /// every row. The glyph names the check (identity only, in the support
-    /// tier); the mark and the word carry the outcome.
-    private var header: some View {
-        HStack(alignment: .top, spacing: ResectaTokens.Spacing.sm) {
-            VerificationSymbol.icon(for: layer)
-                .font(.system(size: column))
-                .foregroundStyle(ResectaTokens.SemanticColor.supportText)
-                .frame(width: column, height: column)
-                .accessibilityHidden(true)
-
-            Image(systemName: model.outcome.markSymbolName)
-                .font(.system(size: column, weight: .semibold))
-                .foregroundStyle(statusColor)
-                .frame(width: column, height: column)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: ResectaTokens.Spacing.xxs) {
-                if dynamicTypeSize.isAccessibilitySize {
-                    title
-                    word
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: ResectaTokens.Spacing.sm) {
-                        title
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        word
-                    }
-                }
-                captionText(font: .caption)
-                gateLine(font: .caption)
-            }
-
-            if isExpandable {
-                DisclosureChevron(isExpanded: isExpanded)
-                    .frame(width: 16, height: column)
-            }
-        }
-        .padding(.vertical, ResectaTokens.Spacing.sm + ResectaTokens.Spacing.xxs)
-        .padding(.horizontal, horizontalInset)
-        .frame(minHeight: ResectaTokens.TouchTarget.minimum)
-        .contentShape(Rectangle())
-    }
-
-    /// The caption under the title — one view for both chromes. A
-    /// needs-review caption quotes the user's terms or searches; every other
-    /// caption is the check's own copy. A trailing page number keeps its
-    /// noun.
+    /// The caption under the title. A needs-review caption quotes the
+    /// user's terms or searches; every other caption is the check's own
+    /// copy. A trailing page number keeps its noun.
     @ViewBuilder
     private func captionText(font: Font) -> some View {
         if let caption = model.caption {
@@ -242,54 +103,7 @@ struct LayerResultRow: View {
         }
     }
 
-    private var title: some View {
-        Text(model.title)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(.primary)
-    }
-
-    private var word: some View {
-        Text(model.outcome.word)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(statusColor)
-            .lineLimit(1)
-            .fixedSize()
-    }
-
     // MARK: - Expanded block
-
-    private var expandedBlock: some View {
-        VStack(alignment: .leading, spacing: ResectaTokens.Spacing.sm) {
-            ForEach(Array(Self.expandedItems(model: model, layer: layer, opensPages: onPageTap != nil,
-                                              passSharedWithReCheck: passSharedWithReCheck)
-                .enumerated()), id: \.offset) { _, item in
-                switch item {
-                case .lead(let line), .explainer(let line), .rule(let line), .detail(let line):
-                    Text(line)
-                        .font(.caption)
-                        .foregroundStyle(ResectaTokens.SemanticColor.supportText)
-                case .timing(let line):
-                    Text(line)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(ResectaTokens.SemanticColor.supportText)
-                case .queryLines:
-                    queryLines
-                case .pageChips(let pages):
-                    pageChips(pages)
-                }
-            }
-        }
-        .padding(.horizontal, horizontalInset)
-        .padding(.bottom, ResectaTokens.Spacing.sm)
-        // Past the glyph and mark columns: the block starts at the title's
-        // left edge at every Dynamic Type size.
-        .padding(.leading, textInset)
-        // Routed through the resolver so Reduce Motion swaps
-        // the slide for an opacity-only crossfade.
-        .transition(ResectaTokens.Anim.resolvedTransition(
-            standard: .opacity.combined(with: .move(edge: .top)),
-            reduceMotion: reduceMotion))
-    }
 
     // Search Re-check per-query lines (display-only, like
     // `reviewTermTexts`): one line per applied query with
@@ -316,52 +130,6 @@ struct LayerResultRow: View {
                 }
             }
         }
-    }
-
-    private func pageChips(_ pages: [Int]) -> some View {
-        FlowLayout(spacing: ResectaTokens.Spacing.xs) {
-            // The label matches the chips' 46 pt hit frame in
-            // height so it sits centred beside them, not above.
-            Text("Go to page")
-                .font(.caption)
-                .foregroundStyle(ResectaTokens.SemanticColor.supportText)
-                .frame(minHeight: ResectaTokens.TouchTarget.minimum)
-
-            ForEach(pages, id: \.self) { pageRef in
-                PageChip(pageIndex: pageRef) {
-                    onPageTap?(pageRef)
-                }
-            }
-        }
-    }
-
-    /// The expanded block's items, in order: the lead lines, the explainer
-    /// (unless the caption already is it — a passing row), the rule, the
-    /// engine detail (never on a skipped check, whose engine detail names a
-    /// reason that does not apply), the query lines, the page chips (when
-    /// the host navigates), the timing. The engine's short line is never
-    /// repeated here.
-    static func expandedItems(model: VerificationRowModel, layer: LayerResult,
-                              opensPages: Bool, passSharedWithReCheck: Bool) -> [ExpandedItem] {
-        var items: [ExpandedItem] = model.lead.map(ExpandedItem.lead)
-        if let explainer = model.explainer, model.caption != explainer {
-            items.append(.explainer(explainer))
-        }
-        if let rule = model.rule {
-            items.append(.rule(rule))
-        }
-        if model.showsEngineDetail, layer.hasDetail {
-            items.append(.detail(layer.detailDescription))
-        }
-        if !(layer.queryLines ?? []).isEmpty {
-            items.append(.queryLines)
-        }
-        if opensPages, let pages = layer.pageReferences, !pages.isEmpty {
-            items.append(.pageChips(pages))
-        }
-        items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,
-                                                passSharedWithReCheck: passSharedWithReCheck)))
-        return items
     }
 
     /// The Detection Sweep's gate, as a fixed line of the collapsed row and
@@ -621,7 +389,7 @@ struct LayerResultRow: View {
     /// mark) and the page chips — at most five, else four and `+n more`,
     /// shown only while the redacted PDF exists. Nil when neither shows.
     private var metaLine: AnyView? {
-        let pages = pagesOnChips ? (layer.pageReferences ?? []) : []
+        let pages = Self.metaLinePages(layer: layer, pagesOnChips: pagesOnChips)
         guard showsStatusWord || !pages.isEmpty else { return nil }
         let shown = Self.collapsedChipPages(pages)
         return AnyView(FlowLayout(spacing: ResectaTokens.Spacing.sm) {
@@ -730,6 +498,12 @@ struct LayerResultRow: View {
         items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,
                                                 passSharedWithReCheck: passSharedWithReCheck)))
         return items
+    }
+
+    /// The pages the collapsed row's meta line carries: every page while the
+    /// redacted PDF exists; none otherwise, when the caption names them.
+    static func metaLinePages(layer: LayerResult, pagesOnChips: Bool) -> [Int] {
+        pagesOnChips ? (layer.pageReferences ?? []) : []
     }
 
     /// The pages a collapsed row shows as chips: all of up to five, else

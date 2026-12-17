@@ -6,15 +6,6 @@ import UIKit
 // via .environment(toastManager) at the ContentView level. Its rules are
 // pure decisions in `ReceiptRules`; this type holds the state and the timer.
 
-// MARK: - Severity Enum
-
-enum ToastSeverity: Equatable {
-    case info
-    case success
-    case warning
-    case error
-}
-
 /// The event a brief message reports. Two posts are the same message only
 /// when they carry the same event.
 struct MessageEvent: Hashable {
@@ -38,7 +29,6 @@ enum ClockStop: Hashable {
 struct ToastItem: Identifiable, Equatable {
     let id: UUID
     let message: String
-    let severity: ToastSeverity
     let wordCount: Int
     /// Optional action button on the toast — used
     /// for undo affordances. `actionLabel` is the user-visible button
@@ -47,8 +37,8 @@ struct ToastItem: Identifiable, Equatable {
     /// snapshot state at enqueue time; it expires when the toast dismisses.
     let actionLabel: String?
     let actionHandler: (@MainActor () -> Void)?
-    /// The message's voice: its row's, or for an item built directly its
-    /// severity's.
+    /// The message's voice: its row's, or for an item built directly the
+    /// one it is given.
     let tone: MessageTone
     /// The event the message reports; equality is by it.
     let event: MessageEvent
@@ -66,27 +56,26 @@ struct ToastItem: Identifiable, Equatable {
     /// Called once, with the message's event, when the queue first draws
     /// it; outside equality.
     let onFirstShown: (@MainActor (MessageEvent) -> Void)?
-    // Icon is derived from severity — no optional icon field
 
-    /// An item built directly, with no row: a new event, its tone from its
-    /// severity, true in every phase, and to be seen exactly when it has an
+    /// An item built directly, with no row: a new event, the tone it is
+    /// given, true in every phase, and to be seen exactly when it has an
     /// action.
     init(
         message: String,
-        severity: ToastSeverity,
+        tone: MessageTone,
         actionLabel: String? = nil,
         actionHandler: (@MainActor () -> Void)? = nil
     ) {
         self.init(
-            id: UUID(), message: message, severity: severity,
+            id: UUID(), message: message,
             actionLabel: actionLabel, actionHandler: actionHandler,
-            tone: Self.tone(for: severity), event: MessageEvent(), messageID: nil,
+            tone: tone, event: MessageEvent(), messageID: nil,
             mustBeSeen: actionHandler != nil, stillValid: nil,
             phases: MessageCatalog.allPhases, actionChangesState: actionHandler != nil)
     }
 
     fileprivate init(
-        id: UUID, message: String, severity: ToastSeverity,
+        id: UUID, message: String,
         actionLabel: String?, actionHandler: (@MainActor () -> Void)?,
         tone: MessageTone, event: MessageEvent, messageID: MessageID?,
         mustBeSeen: Bool, stillValid: (@MainActor () -> Bool)?,
@@ -95,7 +84,6 @@ struct ToastItem: Identifiable, Equatable {
     ) {
         self.id = id
         self.message = message
-        self.severity = severity
         self.wordCount = message.split(separator: " ").count
         self.actionLabel = actionLabel
         self.actionHandler = actionHandler
@@ -109,21 +97,11 @@ struct ToastItem: Identifiable, Equatable {
         self.onFirstShown = onFirstShown
     }
 
-    /// The tone of an item built directly.
-    static func tone(for severity: ToastSeverity) -> MessageTone {
-        switch severity {
-        case .success: .done
-        case .info: .note
-        case .warning: .caution
-        case .error: .stop
-        }
-    }
-
     /// This item with another's content and its own id, so a view and a
     /// hold that name it keep naming it.
     fileprivate func taking(_ other: ToastItem) -> ToastItem {
         ToastItem(
-            id: id, message: other.message, severity: other.severity,
+            id: id, message: other.message,
             actionLabel: other.actionLabel, actionHandler: other.actionHandler,
             tone: other.tone, event: other.event, messageID: other.messageID,
             mustBeSeen: other.mustBeSeen, stillValid: other.stillValid,
@@ -248,8 +226,8 @@ final class ToastQueueManager {
         admit(item, layer: nil)
     }
 
-    /// Post a message by its row: the row's text, today's severity, and the
-    /// row's action label with `action`. A row without a label takes no
+    /// Post a message by its row: the row's text and tone, and the row's
+    /// action label with `action`. A row without a label takes no
     /// action. `action` runs from MainActor when the user taps the button;
     /// the toast is dismissed after it runs. With `stillValid`, a tap runs
     /// the action only while it holds, and `revalidate()` ends the message
@@ -266,9 +244,9 @@ final class ToastQueueManager {
               stillValid: (@MainActor () -> Bool)? = nil,
               onFirstShown: (@MainActor (MessageEvent) -> Void)? = nil) -> MessageEvent {
         let row = MessageCatalog.row(for: id)
-        // A notice drawn in its own place has no severity and is never
-        // posted: a post of one shows nothing (and stops a debug build).
-        guard let severity = row.todaySeverity else {
+        // A notice drawn in its own place is never posted: a post of one
+        // shows nothing (and stops a debug build).
+        guard row.posted else {
             assertionFailure("\(id.name.rawValue) is drawn in its place and is never posted")
             return event ?? MessageEvent()
         }
@@ -281,7 +259,7 @@ final class ToastQueueManager {
             handler = { if stillValid() { given() } }
         }
         let item = ToastItem(
-            id: UUID(), message: row.text, severity: severity,
+            id: UUID(), message: row.text,
             actionLabel: handler == nil ? nil : row.actionLabel, actionHandler: handler,
             tone: row.tone, event: event ?? MessageEvent(), messageID: id,
             mustBeSeen: row.mustBeSeen, stillValid: stillValid,

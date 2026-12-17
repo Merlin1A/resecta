@@ -3,11 +3,9 @@ import Foundation
 @testable import ResectaApp
 @testable import RedactionEngine
 
-// `LayerResultRow`'s chrome default and its custom-glyph predicate. The
-// default is the progress view's look, so `VerificationProgressView`
-// passes nothing new.
+// `LayerResultRow`'s custom-glyph predicate.
 
-@Suite("LayerResultRow chrome and glyph", .tags(.display))
+@Suite("LayerResultRow glyph", .tags(.display))
 @MainActor
 struct LayerResultRowStyleTests {
 
@@ -15,13 +13,6 @@ struct LayerResultRowStyleTests {
         LayerResult(name: "L", symbolName: "shield", status: status,
                     shortDescription: "", detailDescription: "",
                     pageReferences: nil, durationSeconds: 0)
-    }
-
-    @Test("The default is the card chrome (the progress view's look)")
-    func defaultIsCardChrome() {
-        let row = LayerResultRow(layer: layer(status: .pass), layerIndex: 1,
-                                 isExpanded: false, onTap: {}, passSharedWithReCheck: false)
-        #expect(row.chrome == .card)
     }
 
     // MARK: - Custom glyph predicate

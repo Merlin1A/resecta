@@ -142,7 +142,7 @@ struct TopBannerSlotTests {
 
     @Test("The image, source and dropped-files notes are present only while editing and until closed")
     func documentNotesTable() {
-        let phases: [DocumentState.PhaseKind] = [.empty, .importing, .editing, .detecting, .redacting,
+        let phases: [DocumentState.PhaseKind] = [.empty, .importing, .editing, .redacting,
                                                  .verifying, .verified, .exporting, .failed]
         let origins: [ImportFacts.Origin] = [.pdf, .images(count: 2)]
         var rows = 0
@@ -166,7 +166,7 @@ struct TopBannerSlotTests {
                 rows += 1
             } } }
         } } }
-        #expect(rows == 288)
+        #expect(rows == 256)
 
         // Through the editor's read: an image document while editing shows its
         // note; closed, nothing; dropped files then outrank it.
@@ -267,7 +267,7 @@ struct TopBannerSlotTests {
     @Test("The band shows only while editing with no sheet above the parked height")
     func bandIsShownTable() {
         let phases: [DocumentState.PhaseKind] = [
-            .empty, .importing, .editing, .detecting, .redacting, .verifying, .verified, .exporting, .failed,
+            .empty, .importing, .editing, .redacting, .verifying, .verified, .exporting, .failed,
         ]
         // Each slot state, its inputs, and the phases in which the band shows.
         let slotStates: [SlotState] = [
@@ -292,8 +292,8 @@ struct TopBannerSlotTests {
                 rows += 1
             }
         }
-        #expect(phases.count == 9)
-        #expect(rows == 45)
+        #expect(phases.count == 8)
+        #expect(rows == 40)
     }
 
     @Test("Hiding the band leaves every notice in place")
@@ -477,7 +477,6 @@ struct TopBannerSlotTests {
     func redrawLineOnlyWhileEditingAndOwed() {
         let phases: [DocumentState.Phase] = [
             .empty, .importing, .editing,
-            .detecting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "s")),
             .redacting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "s")),
             .verifying(progress: .init(currentLayer: 1, totalLayers: 5, layerName: "Layer 1", completedLayers: [])),
             .verified(report: .skipped),
@@ -496,8 +495,8 @@ struct TopBannerSlotTests {
                 rows += 1
             }
         }
-        #expect(kinds.count == 9)
-        #expect(rows == 18)
+        #expect(kinds.count == 8)
+        #expect(rows == 16)
     }
 
     @Test("Closing the redraw line ends what made it owed")

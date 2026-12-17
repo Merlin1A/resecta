@@ -174,7 +174,7 @@ extension SearchAndRedactSheet {
                 // Also disabled while the pipeline owns
                 // `redactionState.regions` so the mark write-back
                 // transaction cannot interleave with
-                // `.detecting / .redacting / .verifying`.
+                // `.redacting / .verifying`.
                 applyDisabled: searchState.selectedCount == 0
                     || isApplying
                     || !documentState.canMutateRegions

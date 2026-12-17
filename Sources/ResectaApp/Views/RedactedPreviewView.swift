@@ -118,9 +118,8 @@ struct RedactedPreviewView: View {
 
     @ViewBuilder
     private func verdictCapsule(text: String) -> some View {
-        // Small `.caption` text on a wash of its own colour, mirroring
-        // ToastSeverity's text/fill pairing: routed through the text tier
-        // rather than `.color`'s system hues.
+        // Small `.caption` text on a wash of its own colour, routed
+        // through the text tier rather than `.color`'s system hues.
         let tint = Self.verdictCapsuleColor(verdict: verdict) ?? ResectaTokens.SemanticColor.supportText
         Text(text)
             .font(.caption.weight(.medium))

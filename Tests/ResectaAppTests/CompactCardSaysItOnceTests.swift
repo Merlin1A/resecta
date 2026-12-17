@@ -162,7 +162,7 @@ struct CompactCardSaysItOnceTests {
         let search = SearchState()
         mgr.post(.searchResultsTruncated)
         apply(card: true, 1, 0, search, mgr, record)
-        mgr.enqueue(ToastItem(message: "Heads up", severity: .info))
+        mgr.enqueue(ToastItem(message: "Heads up", tone: .note))
         #expect(!waitingMarked(mgr), "a newer message drops the waiting receipt")
         settle(clock, mgr, for: 12)
         #expect(!search.reminderShownForResultSet)

@@ -18,7 +18,6 @@ struct RunPendingDoorsTests {
     private static let otherPhases: [DocumentState.Phase] = [
         .empty,
         .importing,
-        .detecting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "s")),
         .redacting(progress: .init(currentPage: 0, totalPages: 1, currentStep: "s")),
         .verifying(progress: .init(currentLayer: 1, totalLayers: 1, layerName: "l", completedLayers: [])),
         .verified(report: .skipped),

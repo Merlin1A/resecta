@@ -51,7 +51,7 @@ struct FirstDocumentHintTests {
         ShowCase(done: false, phase: .editing, covered: true, message: true, shows: false),
         ShowCase(done: true, phase: .editing, covered: false, message: false, shows: false),
         ShowCase(done: true, phase: .editing, covered: false, message: true, shows: false),
-        ShowCase(done: false, phase: .detecting, covered: false, message: false, shows: false),
+        ShowCase(done: false, phase: .redacting, covered: false, message: false, shows: false),
         ShowCase(done: false, phase: .empty, covered: false, message: false, shows: false),
     ]
 
@@ -108,12 +108,12 @@ struct FirstDocumentHintTests {
     static func isEditing(_ phase: DocumentState.PhaseKind) -> Bool {
         switch phase {
         case .editing: true
-        case .empty, .importing, .detecting, .redacting, .verifying, .verified, .exporting, .failed: false
+        case .empty, .importing, .redacting, .verifying, .verified, .exporting, .failed: false
         }
     }
 
     static let otherPhases: [DocumentState.PhaseKind] = [
-        .empty, .importing, .detecting, .redacting, .verifying, .verified, .exporting, .failed,
+        .empty, .importing, .redacting, .verifying, .verified, .exporting, .failed,
     ]
 
     @Test("Never during a run, nor in any phase but editing")
@@ -126,8 +126,8 @@ struct FirstDocumentHintTests {
 
     @Test("Every phase but editing is listed")
     func otherPhasesCounted() {
-        #expect(Self.otherPhases.count == 8)
-        #expect(Set(Self.otherPhases).count == 8)
+        #expect(Self.otherPhases.count == 7)
+        #expect(Set(Self.otherPhases).count == 7)
     }
 
     // MARK: - never with a sheet or dialog up

@@ -18,18 +18,11 @@ class DocumentState {
         case empty
         case importing
         case editing
-        case detecting(progress: DetectionProgress)
         case redacting(progress: RedactionProgress)
         case verifying(progress: VerificationProgress)
         case verified(report: VerificationReport)
         case exporting
         case failed(error: PipelineError, returnPhase: ReturnPhase)
-    }
-
-    struct DetectionProgress: Sendable {
-        var currentPage: Int
-        var totalPages: Int
-        var currentStep: String
     }
 
     struct RedactionProgress: Sendable {
@@ -43,7 +36,6 @@ class DocumentState {
         var totalLayers: Int        // Mode-dependent: the mode's `layers(for:)` count (never hardcoded)
         var layerName: String
         var completedLayers: [LayerResult]
-        var subPhase: SubPhase = .verifying
         /// The check announced last and not yet finished; nil once a
         /// result is published after it.
         var running: Running? = nil
@@ -61,15 +53,6 @@ class DocumentState {
             var opensGroup: Bool
             var since: Date
         }
-
-        // The OCR post-processing path was scaffolded
-        // but never wired to a production writer; `ocrReturnReport` +
-        // `SubPhase.ocrProcessing` are removed. SubPhase now discriminates a
-        // single verification sub-phase; the property is retained so existing
-        // call sites need no signature change.
-        enum SubPhase: Sendable {
-            case verifying
-        }
     }
 
     /// Where to return after a failure.
@@ -81,7 +64,7 @@ class DocumentState {
 
     /// Discriminator enum — strips associated values for transition validation.
     enum PhaseKind: Hashable, CustomStringConvertible {
-        case empty, importing, editing, detecting, redacting,
+        case empty, importing, editing, redacting,
              verifying, verified, exporting, failed
 
         var description: String {
@@ -89,7 +72,6 @@ class DocumentState {
             case .empty: "empty"
             case .importing: "importing"
             case .editing: "editing"
-            case .detecting: "detecting"
             case .redacting: "redacting"
             case .verifying: "verifying"
             case .verified: "verified"
@@ -106,11 +88,10 @@ class DocumentState {
     /// (progress ticks) only invalidate progress-displaying views, not the entire
     /// DocumentEditorView body which routes on `phase`.
     struct PipelineProgress: Sendable {
-        var current: Int               // Page index (detecting/redacting) or layer index (verifying), 1-based
+        var current: Int               // Page index (redacting) or layer index (verifying), 1-based
         var total: Int                 // Total pages or total layers
         var stepDescription: String    // "Processing page 3…" or layer name
         var completedLayers: [LayerResult] = []
-        var verificationSubPhase: VerificationProgress.SubPhase = .verifying
         var running: VerificationProgress.Running? = nil
         var typedSearchApplied: Bool = false
         var checksBegan: Date? = nil
@@ -427,10 +408,9 @@ class DocumentState {
     /// True when a new document import (drop / file picker / photos) is a
     /// permitted transition from the current phase and no run is pending.
     /// False during phases that own in-flight mutation of `sourceDocument`
-    /// or `redactionState` (`.importing`, `.detecting`, `.redacting`,
-    /// `.verifying`), on the results and error screens (`.verified`,
-    /// `.failed`), which the table gives no import, and while
-    /// `activePipelineTask` is set: a full run
+    /// or `redactionState` (`.importing`, `.redacting`, `.verifying`), on
+    /// the results and error screens (`.verified`, `.failed`), which the
+    /// table gives no import, and while `activePipelineTask` is set: a full run
     /// holds the task from the Redact tap — through its run-entry capture,
     /// which suspends while the phase is still `.editing` — to its end, and
     /// a replacement document admitted under it would be rasterized and
@@ -443,7 +423,7 @@ class DocumentState {
         switch phaseKind {
         case .empty, .editing:
             return true
-        case .importing, .detecting, .redacting, .verifying, .verified, .exporting, .failed:
+        case .importing, .redacting, .verifying, .verified, .exporting, .failed:
             return false
         }
     }
@@ -456,14 +436,14 @@ class DocumentState {
 
     /// True when caller mutations of `redactionState.regions` /
     /// `redactionState.regionMetadata` are a safe transition. False during
-    /// phases that the pipeline owns (`.detecting`, `.redacting`,
-    /// `.verifying`); the `applyFindings` write-back transaction
-    /// must not interleave with those (the Apply write-back during a pipeline run).
+    /// phases that the pipeline owns (`.redacting`, `.verifying`); the
+    /// `applyFindings` write-back transaction must not interleave with those
+    /// (the Apply write-back during a pipeline run).
     var canMutateRegions: Bool {
         switch phaseKind {
         case .empty, .editing, .importing, .verified, .failed:
             return true
-        case .detecting, .redacting, .verifying, .exporting:
+        case .redacting, .verifying, .exporting:
             return false
         }
     }
@@ -512,13 +492,9 @@ class DocumentState {
         .init(.importing, .editing),
         .init(.importing, .failed),
         .init(.importing, .empty),          // User-initiated cancel
-        .init(.editing, .detecting),
         .init(.editing, .redacting),
         .init(.editing, .importing),
         .init(.editing, .empty),
-        .init(.detecting, .editing),
-        .init(.detecting, .detecting),      // Self-transition: progress updates
-        .init(.detecting, .failed),
         .init(.redacting, .verifying),
         .init(.redacting, .verified),       // autoVerify disabled path
         .init(.redacting, .redacting),      // Self-transition: progress updates
@@ -599,10 +575,6 @@ class DocumentState {
     /// Sync pipelineProgress from a Phase value. Called on every transition.
     private func syncProgress(from newPhase: Phase) {
         switch newPhase {
-        case .detecting(let p):
-            pipelineProgress = PipelineProgress(
-                current: p.currentPage, total: p.totalPages,
-                stepDescription: p.currentStep)
         case .redacting(let p):
             pipelineProgress = PipelineProgress(
                 current: p.currentPage, total: p.totalPages,
@@ -619,7 +591,6 @@ class DocumentState {
         case .empty: .empty
         case .importing: .importing
         case .editing: .editing
-        case .detecting: .detecting
         case .redacting: .redacting
         case .verifying: .verifying
         case .verified: .verified
@@ -721,8 +692,6 @@ class DocumentState {
             // any prior document untouched. Cancel returns to that open
             // document, else to the empty state.
             transition(to: sourceDocument != nil ? .editing : .empty)
-        case .detecting:
-            transition(to: .editing)
         case .redacting:
             redactionState.clearOutput()
             transition(to: .editing)
@@ -772,7 +741,7 @@ extension DocumentState.PhaseKind {
     /// True when a pipeline is actively running.
     var isPipelineActive: Bool {
         switch self {
-        case .detecting, .redacting, .verifying, .importing, .exporting: true
+        case .redacting, .verifying, .importing, .exporting: true
         default: false
         }
     }
@@ -783,7 +752,7 @@ extension DocumentState.PhaseKind {
     /// button in `DocumentEditorView` route through the same predicate.
     var isCancellable: Bool {
         switch self {
-        case .detecting, .redacting, .verifying, .importing: true
+        case .redacting, .verifying, .importing: true
         default: false
         }
     }
@@ -795,7 +764,7 @@ extension DocumentState.PhaseKind {
     /// the banner too instead of landing on the results as skipped.
     var raisesResumeBanner: Bool {
         switch self {
-        case .detecting, .redacting, .verifying: true
+        case .redacting, .verifying: true
         default: false
         }
     }
@@ -805,7 +774,7 @@ extension DocumentState.PipelineProgress {
     /// The checks' progress as the screens read it.
     init(verifying p: DocumentState.VerificationProgress) {
         self.init(current: p.currentLayer, total: p.totalLayers, stepDescription: p.layerName,
-                  completedLayers: p.completedLayers, verificationSubPhase: p.subPhase,
+                  completedLayers: p.completedLayers,
                   running: p.running, typedSearchApplied: p.typedSearchApplied,
                   checksBegan: p.checksBegan, lastChange: p.lastChange)
     }

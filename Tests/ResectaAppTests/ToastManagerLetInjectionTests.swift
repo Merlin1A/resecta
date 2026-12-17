@@ -27,7 +27,7 @@ struct ToastManagerLetInjectionTests {
     @Test("ReceiptView receives ToastQueueManager as a let property, not via @Environment")
     func testReceiptViewReceivesManagerAsLetProperty() {
         let manager = ToastQueueManager()
-        let item = ToastItem(message: "Structural guard probe", severity: .info)
+        let item = ToastItem(message: "Structural guard probe", tone: .note)
         let view = ReceiptView(item: item, toastManager: manager)
 
         let mirror = Mirror(reflecting: view)

@@ -44,7 +44,6 @@ struct DocumentStatePredicateTests {
     func canStartImportAgreesWithTheTable() {
         let phases: [DocumentState.Phase] = [
             .empty, .importing, .editing,
-            .detecting(progress: Self.detectingProgress()),
             .redacting(progress: Self.redactingProgress()),
             .verifying(progress: Self.verifyingProgress()),
             .verified(report: Self.makePassingReport()),
@@ -61,11 +60,10 @@ struct DocumentStatePredicateTests {
         }
     }
 
-    @Test("canStartImport is false for importing, detecting, redacting, verifying, exporting")
+    @Test("canStartImport is false for importing, redacting, verifying, exporting")
     func canStartImportBlockedPhases() {
         let blocked: [(String, () -> DocumentState.Phase)] = [
             ("importing", { .importing }),
-            ("detecting", { .detecting(progress: Self.detectingProgress()) }),
             ("redacting", { .redacting(progress: Self.redactingProgress()) }),
             ("verifying", { .verifying(progress: Self.verifyingProgress()) }),
             ("exporting", { .exporting }),
@@ -91,7 +89,7 @@ struct DocumentStatePredicateTests {
         doc.phase = .verified(report: Self.makePassingReport())
         #expect(!doc.canStartPipeline)
 
-        doc.phase = .detecting(progress: Self.detectingProgress())
+        doc.phase = .redacting(progress: Self.redactingProgress())
         #expect(!doc.canStartPipeline)
     }
 
@@ -127,10 +125,9 @@ struct DocumentStatePredicateTests {
         }
     }
 
-    @Test("canMutateRegions is false for detecting, redacting, verifying, exporting")
+    @Test("canMutateRegions is false for redacting, verifying, exporting")
     func canMutateRegionsBlockedPhases() {
         let blocked: [(String, () -> DocumentState.Phase)] = [
-            ("detecting", { .detecting(progress: Self.detectingProgress()) }),
             ("redacting", { .redacting(progress: Self.redactingProgress()) }),
             ("verifying", { .verifying(progress: Self.verifyingProgress()) }),
             ("exporting", { .exporting }),
@@ -158,9 +155,9 @@ struct DocumentStatePredicateTests {
     func importServiceRespectsCanStartImport() async {
         let doc = DocumentState()
         let red = RedactionState()
-        // Force phase into .detecting so canStartImport is false.
+        // Force phase into .redacting so canStartImport is false.
         doc.phase = .editing
-        doc.transition(to: .detecting(progress: Self.detectingProgress()))
+        doc.transition(to: .redacting(progress: Self.redactingProgress()))
         #expect(!doc.canStartImport)
         let phaseBefore = doc.phaseKind
 
@@ -181,7 +178,7 @@ struct DocumentStatePredicateTests {
         let doc = DocumentState()
         let red = RedactionState()
         doc.phase = .editing
-        doc.transition(to: .detecting(progress: Self.detectingProgress()))
+        doc.transition(to: .redacting(progress: Self.redactingProgress()))
         #expect(!doc.canMutateRegions)
 
         // Activate a synthetic search session with one selected result.
@@ -208,10 +205,6 @@ struct DocumentStatePredicateTests {
     }
 
     // MARK: - Helpers
-
-    private static func detectingProgress() -> DocumentState.DetectionProgress {
-        .init(currentPage: 0, totalPages: 1, currentStep: "Starting")
-    }
 
     private static func redactingProgress() -> DocumentState.RedactionProgress {
         .init(currentPage: 0, totalPages: 1, currentStep: "Starting")

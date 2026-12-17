@@ -228,7 +228,7 @@ struct DocumentEditorToolbar {
 
             settingsButton
 
-        case .detecting, .redacting, .verifying:
+        case .redacting, .verifying:
             // ONE Stop for the whole run: its title follows the phase, the
             // button keeps its place at the processing to verifying hand-off,
             // so a tap in flight lands on it.
@@ -495,7 +495,7 @@ struct DocumentEditorToolbar {
     /// checked; nil where no run can be stopped.
     static func stopLabel(for kind: DocumentState.PhaseKind) -> String? {
         switch kind {
-        case .detecting, .redacting: "Stop Processing"
+        case .redacting: "Stop Processing"
         case .verifying: "Stop Verification"
         case .empty, .importing, .editing, .verified, .exporting, .failed: nil
         }
