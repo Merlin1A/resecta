@@ -201,7 +201,7 @@ extension SearchAndRedactSheet {
     /// open mints a fresh `SearchState`, so the former
     /// `[weak searchState]` capture died with its session and the
     /// surviving Undo button silently no-oped over a fresh sheet.
-    /// Coverage report / doctype explanation are NOT restored — they
+    /// The completed-Scan mark / doctype explanation are NOT restored — they
     /// belong to a completed scan, not to the visible list.
     ///
     /// The handler holds the document state weakly, as it does the

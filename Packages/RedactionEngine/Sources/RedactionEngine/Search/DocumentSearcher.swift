@@ -149,15 +149,14 @@ public actor DocumentSearcher {
     var readsUncorrectedOCRLine = true
 
     // Optional sink for per-page cross-category overlap-suppressed
-    // counts. Installed before a scan to route resolver output into the
-    // app-layer CoverageReport aggregator. Runs after `piiDetector.detect`
+    // counts, for a caller that tallies the resolver's output (the app
+    // installs none). Runs after `piiDetector.detect`
     // and before threshold filtering, mirroring DetectionOrchestrator.
     var overlapSink: (@Sendable ([PIICategory: Int]) -> Void)?
 
     // Optional sink for the per-page count of matches dropped
     // for falling below their preset threshold (the raw-gate drops on `restText`
-    // / `restOCR`). Fired beside `overlapSink` so the app-layer CoverageReport's
-    // "below threshold" line is truthful instead of a hardcoded 0. Scored
+    // / `restOCR`). Fired beside `overlapSink`; the app installs none. Scored
     // families bypass the raw gate via `composedSurvivors`, so their posterior
     // drops are intentionally NOT counted here.
     var belowThresholdSink: (@Sendable (Int) -> Void)?
@@ -166,7 +165,7 @@ public actor DocumentSearcher {
     // Fires once per page where the regex enumerator bails on the
     // `perPageRegexTimeout` ceiling, in both the live-preview path
     // (`previewRegex`) and the full-scan path (`searchRegex`). The app
-    // layer accumulates page indices to render the regex-timeout banner.
+    // layer records each timed-out page in the run's search account.
     var regexTimeoutSink: (@Sendable (Int) -> Void)?
     /// Fired once, with the gate's reason, when a regex search starts on a
     /// pattern the safety gate refuses; the stream then finishes empty.
@@ -178,8 +177,8 @@ public actor DocumentSearcher {
     // (`maxOCRPixelDimension` / `maxOCRPixelCount`) and is therefore never
     // OCR'd, in all three OCR entry paths (manual OCR search, PII scan,
     // regex OCR fallback). Reporting-only: the skip behavior itself is
-    // unchanged. The app layer accumulates page indices to render the
-    // OCR-skip banner alongside the regex-timeout banner.
+    // unchanged. The app installs none: the run's search account takes a
+    // too-large page from that page's report (`pageCoverageSink`).
     var ocrSkipSink: (@Sendable (Int) -> Void)?
 
     // Optional sink for per-page custom-terms always-flag

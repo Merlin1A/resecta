@@ -4,7 +4,7 @@ import Foundation
 //
 // When two detectors fire on the same (or overlapping) text range — e.g.
 // DEA `AB1234567` vs. Bates `AB1234567` — the resolver keeps one winner
-// and records the losers per-category for `CoverageReport`. Pure static
+// and records the losers per-category. Pure static
 // function; safe to call from a `@concurrent` context.
 
 extension DetectionOrchestrator {

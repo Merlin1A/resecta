@@ -251,9 +251,7 @@ extension SearchState {
     }
 
     /// Count of matches the user left un-checked in triage, by occurrence
-    /// (the complement of `selectedCount`). Folded into
-    /// `CoverageReport.deselectedCount` at the panel + audit-export boundary
-    /// by `coverageReportForDisplay()`. Derived from live `isSelected` state,
+    /// (the complement of `selectedCount`). Derived from live `isSelected` state,
     /// so it returns to 0 with `results` on `clear()` / `clearResults()`.
     var deselectedCount: Int {
         Self.occurrenceCount(results.filter { !$0.isSelected && $0.hasBox })

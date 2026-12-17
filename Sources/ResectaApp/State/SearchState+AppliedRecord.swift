@@ -4,8 +4,8 @@ import RedactionEngine
 // The applied-search record the apply seam stamps on every search-origin
 // match-audit entry — a typed search or a Scan — moved out of the class
 // body: the session fields it reads (`searchModeType`, the query text and
-// terms, `options`, `results`, the kickoff configuration and the coverage
-// facts) stay where they are.
+// terms, `options`, `results`, the kickoff configuration and the run's
+// account) stay where they are.
 
 extension SearchState {
 
@@ -13,7 +13,7 @@ extension SearchState {
     /// `MatchAuditSnapshot` (`prepareApply(searchRecord:)`): the query
     /// as the user ran it — kind + query text(s) + the full `options`,
     /// the same fields `SearchAndRedactSheet.buildSearchMode()` reads —
-    /// plus this run's result count and coverage facts. A Scan records the
+    /// plus this run's result count and its account. A Scan records the
     /// categories it ran (the effective set — an empty selection is every
     /// category) and the configuration the kickoff compiled, so the
     /// Detection Sweep re-runs the scan as the user ran it. Nil for an
@@ -44,9 +44,6 @@ extension SearchState {
             query: AppliedSearchQuery(kind: kind, options: lastRunOptions ?? options),
             foundCount: results.count,
             foundHitCap: resultsAtCap,
-            ocrSkippedPages: ocrSkippedPages,
-            regexTimeoutPages: regexTimeoutPages,
-            unscannedPageCount: capUnscannedPageCount,
             scanConfiguration: scanConfiguration,
             // An open account has no ending yet: the record carries only its
             // token, and the account is read from the store once the run ends.

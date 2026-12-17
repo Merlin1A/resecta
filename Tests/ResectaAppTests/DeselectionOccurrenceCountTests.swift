@@ -38,21 +38,12 @@ struct DeselectionOccurrenceCountTests {
             piiCategory: .ssn, piiConfidence: 0.9)
     }
 
-    /// A `.piiScan` session with a stored scan report over `results`.
+    /// A `.piiScan` session with a completed Scan marked, over `results`.
     private func scanSession(_ results: [SearchResult]) -> SearchState {
         let state = SearchState()
         state.searchModeType = .piiScan
         state.results = results
-        state.setCoverageReport(CoverageReport(
-            scannedPageCount: 1,
-            enabledCategories: [.ssn, .name],
-            candidateCountByCategory: [.name: 1, .ssn: 1],
-            appliedCount: 0,
-            deselectedCount: 0,
-            belowThresholdSuppressedCount: 0,
-            overlapSuppressedCountByCategory: [:],
-            startedAt: Date(timeIntervalSince1970: 0),
-            completedAt: Date(timeIntervalSince1970: 1)))
+        state.markScanCompleted()
         return state
     }
 

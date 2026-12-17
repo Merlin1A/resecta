@@ -41,22 +41,13 @@ struct PrepareApplyWithinRunTests {
         )
     }
 
-    /// A `.piiScan` session with a stored scan report — the state the
+    /// A `.piiScan` session with a completed Scan marked — the state the
     /// deselection facts are captured under — over `results`.
     private func scanSession(_ results: [SearchResult], defaults: UserDefaults) -> SearchState {
         let session = SearchState(defaults: defaults)
         session.searchModeType = .piiScan
         session.results = results
-        session.setCoverageReport(CoverageReport(
-            scannedPageCount: 1,
-            enabledCategories: [.ssn],
-            candidateCountByCategory: [.ssn: results.count],
-            appliedCount: 0,
-            deselectedCount: 0,
-            belowThresholdSuppressedCount: 0,
-            overlapSuppressedCountByCategory: [:],
-            startedAt: Date(timeIntervalSince1970: 0),
-            completedAt: Date(timeIntervalSince1970: 1)))
+        session.markScanCompleted()
         return session
     }
 

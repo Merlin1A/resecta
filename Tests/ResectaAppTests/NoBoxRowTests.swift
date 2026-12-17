@@ -110,11 +110,7 @@ struct NoBoxRowTests {
                                  contextSnippet: "…487-63-2211…", source: .textLayer, term: "SSN", isSelected: false,
                                  piiCategory: .ssn, piiConfidence: 0.9, hasBox: false)
         state.results = [left, noBox]
-        state.setCoverageReport(CoverageReport(
-            scannedPageCount: 1, enabledCategories: [.ssn], candidateCountByCategory: [.ssn: 2],
-            appliedCount: 0, deselectedCount: 0, belowThresholdSuppressedCount: 0,
-            overlapSuppressedCountByCategory: [:],
-            startedAt: Date(timeIntervalSince1970: 0), completedAt: Date(timeIntervalSince1970: 1)))
+        state.markScanCompleted()
         let snapshot = try #require(state.deselectionSnapshotForRun())
         #expect(snapshot.items.map(\.id) == [left.id], "only the boxed match a person left un-ticked")
     }

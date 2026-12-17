@@ -26,24 +26,14 @@ struct SearchStateDiagnosticsTests {
         #expect(state.lastDoctypeExplanation == nil)
     }
 
-    @Test("setCoverageReport stores and clearResults() resets")
-    func setAndClearCoverageReport() {
+    @Test("markScanCompleted raises the completed-Scan mark and clearResults() lowers it")
+    func markAndClearCompletedScan() {
         let state = SearchState()
-        let report = CoverageReport(
-            scannedPageCount: 3,
-            enabledCategories: [.ssn, .name],
-            candidateCountByCategory: [.ssn: 1],
-            appliedCount: 0,
-            deselectedCount: 0,
-            belowThresholdSuppressedCount: 0,
-            overlapSuppressedCountByCategory: [:],
-            startedAt: Date(),
-            completedAt: Date()
-        )
-        state.setCoverageReport(report)
-        #expect(state.lastCoverageReport?.scannedPageCount == 3)
+        #expect(state.scanCompletedSinceClear == false)
+        state.markScanCompleted()
+        #expect(state.scanCompletedSinceClear == true)
 
         state.clearResults()
-        #expect(state.lastCoverageReport == nil)
+        #expect(state.scanCompletedSinceClear == false)
     }
 }

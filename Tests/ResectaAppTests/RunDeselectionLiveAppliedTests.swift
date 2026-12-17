@@ -114,8 +114,8 @@ struct RunDeselectionLiveAppliedTests {
 
 // MARK: - Fixtures
 
-/// A `.piiScan` session with `total` results, ALL un-checked, and a stored
-/// scan report — `DeselectionVisibilityTests.makeScanSession(total:deselected:)`
+/// A `.piiScan` session with `total` results, ALL un-checked, and a completed
+/// Scan marked — `DeselectionVisibilityTests.makeScanSession(total:deselected:)`
 /// with `deselected == total` (that helper is file-private; promote it to
 /// `Fixtures/` instead of keeping this copy if the lane prefers).
 @MainActor
@@ -134,16 +134,6 @@ private func makeUntickedScanSession(total: Int) -> SearchState {
             isSelected: false
         )
     }
-    state.setCoverageReport(CoverageReport(
-        scannedPageCount: 1,
-        enabledCategories: [.ssn],
-        candidateCountByCategory: [.ssn: total],
-        appliedCount: 0,
-        deselectedCount: 0,
-        belowThresholdSuppressedCount: 0,
-        overlapSuppressedCountByCategory: [:],
-        startedAt: Date(timeIntervalSince1970: 0),
-        completedAt: Date(timeIntervalSince1970: 1)
-    ))
+    state.markScanCompleted()
     return state
 }

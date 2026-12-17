@@ -44,9 +44,10 @@ struct ScanKickoffDegradeTests {
         #expect(state.autoDetectionDegraded, "a silent tagger must raise the degrade")
         #expect(state.autoDetectionDegradeFailures.contains(Self.ner))
         #expect(toast == DetectionDegradeCopy.toast(failedGazetteers: state.autoDetectionDegradeFailures))
-        // The verification degrade line reads the same flags.
-        state.recordDetectionRun(.staged)
-        #expect(state.lastDetectionRun?.degradeFailures?.contains(Self.ner) == true)
+        // The verification degrade line reads the same flags, as the run
+        // entry takes them into the run's inputs.
+        let atRunEntry: [String]? = state.autoDetectionDegraded ? state.autoDetectionDegradeFailures : nil
+        #expect(atRunEntry?.contains(Self.ner) == true)
         if shared.didDegrade {
             TestGate.skip("[load diagnostics] this runtime already fails \(shared.failedGazetteers) at load; the names-only copy needs a clean load.")
             return

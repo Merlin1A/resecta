@@ -8,8 +8,8 @@ extension SearchState {
     /// selection means scan EVERYTHING: the one-tap contract needs no
     /// configuration, so no selection maps to the full category set
     /// rather than a no-op scan. Consumed by `buildSearchMode()`, the
-    /// coverage report, and the empty-state detector count so all
-    /// three surfaces describe the same run.
+    /// applied record, and the empty-state detector count so all
+    /// three describe the same run.
     var effectiveScanCategories: Set<PIICategory> {
         enabledPIICategories.isEmpty ? Set(PIICategory.allCases) : enabledPIICategories
     }

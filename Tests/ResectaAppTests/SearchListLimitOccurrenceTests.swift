@@ -87,7 +87,6 @@ struct SearchListLimitOccurrenceTests {
         #expect(state.resultsAtCap == row.atLimit, "the limit marked")
         #expect(state.isSearching == row.stillRunning, "the run still going")
         #expect(SearchState.occurrenceCount(state.results) <= Self.limit, "never more matches than the limit")
-        if row.atLimit { #expect(state.capUnscannedPageCount == 28, "the unscanned remainder, snapshot once") }
     }
 
     // MARK: a run that stopped at the limit ends as a cancelled run
@@ -97,8 +96,8 @@ struct SearchListLimitOccurrenceTests {
     /// cancelled run all the same (`SearchState.runEndsCancelled`, run
     /// through the view's own end, `SearchAndRedactSheet.endRunState`):
     /// flushed and stopped, the completed flag down, and for a Scan no
-    /// coverage report and no run record, so neither the deselection facts
-    /// behind "You left N of M" nor a staged outcome can follow it.
+    /// completed-Scan mark, so the deselection facts behind "You left N of
+    /// M" cannot follow it.
     struct EndRow: Sendable, CustomTestStringConvertible {
         let name: String
         let scan: Bool
@@ -115,11 +114,11 @@ struct SearchListLimitOccurrenceTests {
     nonisolated static let endRows: [EndRow] = [
         EndRow(name: "Search, stopped at the limit: it ends as a cancelled run, the completed flag down",
                scan: false, matches: limit, successorStarted: false, completes: false, staged: false),
-        EndRow(name: "Scan, stopped at the limit: it ends as a cancelled run, with no report, no run record and no left-unredacted line",
+        EndRow(name: "Scan, stopped at the limit: it ends as a cancelled run, with no completed-Scan mark and no left-unredacted line",
                scan: true, matches: limit, successorStarted: false, completes: false, staged: false),
         EndRow(name: "Search, under the limit: it completes",
                scan: false, matches: 3, successorStarted: false, completes: true, staged: false),
-        EndRow(name: "Scan, under the limit: it completes, with its report and a staged run record",
+        EndRow(name: "Scan, under the limit: it completes, marked a completed Scan",
                scan: true, matches: 3, successorStarted: false, completes: true, staged: true),
         EndRow(name: "Scan, stopped at the limit, its task cancelled by a successor: the successor's run is left as it stands",
                scan: true, matches: limit, successorStarted: true, completes: false, staged: false),
@@ -155,10 +154,8 @@ struct SearchListLimitOccurrenceTests {
             state.isSearching = true
             state.activeSearchTask = Task {}
         }
-        let scan = row.scan ? SearchAndRedactSheet.ScanRunFacts(enabled: [], startedAt: Date()) : nil
         let completed = SearchAndRedactSheet.endRunState(
-            run: run, taskCancelled: row.successorStarted, scan: scan,
-            searchState: state, redactionState: redaction)
+            run: run, taskCancelled: row.successorStarted, isScan: row.scan, searchState: state)
         #expect(completed == row.completes, "the cleanup tail ran")
         #expect(state.hasCompletedRunSinceClear == row.completes, "the completed flag")
         #expect(state.pendingResults.isEmpty, "what the run holds is flushed")
@@ -166,9 +163,7 @@ struct SearchListLimitOccurrenceTests {
         #expect(state.isSearching == row.successorStarted, "still searching: only a successor's run")
         #expect((state.activeSearchTask == nil) == (!row.completes && !row.successorStarted),
                 "the run's task let go at the limit; a successor's kept")
-        #expect((state.lastCoverageReport != nil) == row.staged, "the Scan coverage report")
-        #expect((redaction.lastDetectionRun?.outcome == .staged) == row.staged, "a staged run record")
-        #expect((redaction.lastDetectionRun == nil) == !row.staged, "any run record")
+        #expect(state.scanCompletedSinceClear == row.staged, "the completed-Scan mark")
         #expect(VerificationResultsView.shouldShowDeselectionRow(snapshot: redaction.runEntryDeselectionSnapshot()) == row.staged,
                 "what the left-unredacted line reads")
     }
