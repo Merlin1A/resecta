@@ -7,9 +7,9 @@ import CoreText
 // A text-layer box on a page whose text lies over a page-scale image covers the
 // ink it names. The fixture is the sample statement with "Sample" redacted,
 // made by `TestFixtures.pictureUnderHiddenLayer`: every page becomes a picture
-// under a fixed-pitch text layer, the shape an earlier export left on a user's
-// device, whose selection boxes sit low and to one side of the printed words.
-// A search on that file must box every word's ink, whichever leg ran.
+// under a fixed-pitch text layer whose selection boxes sit low and to one side
+// of the printed words, the shape a Searchable export has (one is kept, in
+// PageImageInkFitRealExportTests). A search must box every word's ink, on both legs.
 //
 // Privacy rule (audit-lint M-1): locate/read/report vocabulary.
 
