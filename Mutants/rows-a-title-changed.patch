@@ -6,9 +6,9 @@ Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/Views/VerificationRowModel.swift
 +++ b/Sources/ResectaApp/Views/VerificationRowModel.swift
-@@ -237,7 +237,7 @@
-         case .operatorReExtraction: return "Boxed Text in Drawing Commands"
-         case .hiddenWordInk:        return "Hidden Words Under Boxes"
+@@ -226,7 +226,7 @@ nonisolated struct VerificationRowModel: Equatable {
+         case .structureCheck:       return "Scripts & Attachments"
+         case .metadataCheck:        return "Author & File Details"
          case .searchRecheck:        return "Search Re-check"
 -        case .detectionSweep:       return "Detection Sweep"
 +        case .detectionSweep:       return "Final Scan"
