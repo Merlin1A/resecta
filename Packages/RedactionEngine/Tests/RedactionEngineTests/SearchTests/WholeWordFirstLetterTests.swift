@@ -6,12 +6,12 @@ import Testing
 /// searched text, where that letter is made of more than one scalar. The match
 /// is rounded out to the whole letter before the whole-word check reads the
 /// text around it, so the check starts at the text's start and the search
-/// returns. The live preview compares scalars, so a term from a later scalar of
-/// the first letter matches there; typed Search's comparison starts a match
-/// inside a letter where the page puts a Korean leading consonant before a
-/// syllable, or inside joined emoji. On macOS each case runs in its own
-/// process, so a case that stops the process fails alone: a stop reads as a
-/// signal, a wrong count as exit code 1.
+/// returns. Typed Search and the live preview use one comparison: it starts a
+/// match inside a letter where the page puts a Korean leading consonant before
+/// a syllable, or inside joined emoji, and lists none for a term from a later
+/// scalar of a conjunct or of a pointed Hebrew letter. On macOS each case runs
+/// in its own process, so a case that stops the process fails alone: a stop
+/// reads as a signal, a wrong count as exit code 1.
 @Suite("Whole word: a match starting inside the text's first letter")
 struct WholeWordFirstLetterTests {
     struct Case: Sendable {
@@ -25,6 +25,7 @@ struct WholeWordFirstLetterTests {
 
     enum Row: Sendable {
         case previewHebrewFirst, previewConjunctFirst, previewLetterInsideFirst, previewConjunctAfterAWord, previewConjunctWholeWordOff
+        case previewKoreanFirst, previewEmojiFirst
         case typedKoreanFirst, typedEmojiFirst, typedKoreanAfterAWord, typedConjunctFirst
     }
 
@@ -42,13 +43,17 @@ struct WholeWordFirstLetterTests {
         case .previewHebrewFirst:
             Case(page: hebrew, term: "\u{05B8}", wholeWord: true, preview: true, count: 0)
         case .previewConjunctFirst:
-            Case(page: conjunct, term: conjunctTerm, wholeWord: true, preview: true, count: 1)
+            Case(page: conjunct, term: conjunctTerm, wholeWord: true, preview: true, count: 0)
         case .previewLetterInsideFirst:
             Case(page: nameLine, term: "\u{0930}", wholeWord: true, preview: true, count: 0)
         case .previewConjunctAfterAWord:
-            Case(page: "Patient " + conjunct, term: conjunctTerm, wholeWord: true, preview: true, count: 1)
+            Case(page: "Patient " + conjunct, term: conjunctTerm, wholeWord: true, preview: true, count: 0)
         case .previewConjunctWholeWordOff:
-            Case(page: conjunct, term: conjunctTerm, wholeWord: false, preview: true, count: 1)
+            Case(page: conjunct, term: conjunctTerm, wholeWord: false, preview: true, count: 0)
+        case .previewKoreanFirst:
+            Case(page: korean, term: "\u{CE74}", wholeWord: true, preview: true, count: 1)
+        case .previewEmojiFirst:
+            Case(page: family, term: "\u{1F469}", wholeWord: true, preview: true, count: 1)
         case .typedKoreanFirst:
             Case(page: korean, term: "\u{CE74}", wholeWord: true, preview: false, count: 1)
         case .typedEmojiFirst:
@@ -91,7 +96,7 @@ struct WholeWordFirstLetterTests {
         #endif
     }
 
-    @Test("Live preview, Whole word on: a term from the second letter of the page's first conjunct counts 1")
+    @Test("Live preview, Whole word on: a term from the second letter of the page's first conjunct counts 0")
     func previewConjunctFirst() async {
         #if os(macOS)
         await #expect(processExitsWith: .success) { await WholeWordFirstLetterTests.exitUnlessCounted(.previewConjunctFirst) }
@@ -109,7 +114,7 @@ struct WholeWordFirstLetterTests {
         #endif
     }
 
-    @Test("Live preview, Whole word on: the same term with the conjunct after a word counts 1")
+    @Test("Live preview, Whole word on: the same term with the conjunct after a word counts 0")
     func previewConjunctAfterAWord() async {
         #if os(macOS)
         await #expect(processExitsWith: .success) { await WholeWordFirstLetterTests.exitUnlessCounted(.previewConjunctAfterAWord) }
@@ -118,12 +123,30 @@ struct WholeWordFirstLetterTests {
         #endif
     }
 
-    @Test("Live preview, Whole word off: a term from the second letter of the page's first conjunct counts 1")
+    @Test("Live preview, Whole word off: a term from the second letter of the page's first conjunct counts 0")
     func previewConjunctWholeWordOff() async {
         #if os(macOS)
         await #expect(processExitsWith: .success) { await WholeWordFirstLetterTests.exitUnlessCounted(.previewConjunctWholeWordOff) }
         #else
         #expect(await Self.count(.previewConjunctWholeWordOff) == Self.row(.previewConjunctWholeWordOff).count)
+        #endif
+    }
+
+    @Test("Live preview, Whole word on: a syllable after a leading consonant at the page's start counts 1")
+    func previewKoreanFirstLetter() async {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordFirstLetterTests.exitUnlessCounted(.previewKoreanFirst) }
+        #else
+        #expect(await Self.count(.previewKoreanFirst) == Self.row(.previewKoreanFirst).count)
+        #endif
+    }
+
+    @Test("Live preview, Whole word on: one person of a family emoji at the page's start counts 1")
+    func previewFamilyEmojiFirst() async {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordFirstLetterTests.exitUnlessCounted(.previewEmojiFirst) }
+        #else
+        #expect(await Self.count(.previewEmojiFirst) == Self.row(.previewEmojiFirst).count)
         #endif
     }
 
