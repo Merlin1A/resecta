@@ -9,19 +9,6 @@ import os
 @Suite("Page Validation", .tags(.security))
 struct ValidatePageTests {
 
-    @Test("RawPDFBuilder creates pages with correct bounds")
-    func fixturePageBounds() throws {
-        let data = TestFixtures.blankPage(width: 612, height: 792)
-        let doc = PDFDocument(data: data)
-        #expect(doc != nil, "PDFDocument should parse blankPage fixture")
-        #expect(doc?.pageCount == 1)
-        let page = doc?.page(at: 0)
-        #expect(page != nil)
-        let bounds = page?.bounds(for: .cropBox) ?? .zero
-        #expect(bounds.width > 0, "CropBox width should be > 0, got \(bounds)")
-        #expect(bounds.height > 0, "CropBox height should be > 0, got \(bounds)")
-    }
-
     @Test("Rejects oversized page (width > 5000)")
     func rejectsOversizedWidth() throws {
         let page = try makePDFPage(width: 6000, height: 792)

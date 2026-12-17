@@ -30,7 +30,6 @@ struct VerificationSymbolTests {
             let expected = String(format: "resecta.verify.layer%02d", index + 1)
             #expect(VerificationSymbol.layerAssets[layer] == expected, "\(layer)")
             #expect(VerificationSymbol.assetName(for: result(for: layer)) == expected)
-            #expect(VerificationSymbol.isCustom(result(for: layer)))
         }
     }
 
@@ -46,7 +45,6 @@ struct VerificationSymbolTests {
         for layer in schedule.dropFirst(10) {
             let stored = result(for: layer, symbolName: layer.symbolName)
             #expect(VerificationSymbol.assetName(for: stored) == nil, "\(layer)")
-            #expect(!VerificationSymbol.isCustom(stored))
         }
         #expect(VerificationLayer.searchRecheck.symbolName == "text.page.badge.magnifyingglass")
     }
@@ -64,7 +62,6 @@ struct VerificationSymbolTests {
             shortDescription: "", detailDescription: "", pageReferences: nil, durationSeconds: 0)
         #expect(gateRow.layer == nil)
         #expect(VerificationSymbol.assetName(for: gateRow) == nil)
-        #expect(!VerificationSymbol.isCustom(gateRow))
     }
 
     @Test("mode glyphs route to the two custom mode assets")

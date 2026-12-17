@@ -348,13 +348,6 @@ struct SearchResultRowTests {
         #expect(SearchResultRow.ConfidenceTier.low.descriptor == "low confidence")
     }
 
-    @Test("ConfidenceTier.descriptorLabel is the exact capitalized sentence-position form")
-    func confidenceTierDescriptorLabelExactText() {
-        #expect(SearchResultRow.ConfidenceTier.high.descriptorLabel == "High confidence")
-        #expect(SearchResultRow.ConfidenceTier.medium.descriptorLabel == "Medium confidence")
-        #expect(SearchResultRow.ConfidenceTier.low.descriptorLabel == "Low confidence")
-    }
-
     @Test("piiBadgeAccessibilityLabel routes through the descriptor, text source and OCR source")
     func piiBadgeAccessibilityLabelUsesDescriptor() {
         let textResult = makeResult(
@@ -398,9 +391,6 @@ struct SearchResultRowTests {
             SearchResultRow.ConfidenceTier.high.descriptor,
             SearchResultRow.ConfidenceTier.medium.descriptor,
             SearchResultRow.ConfidenceTier.low.descriptor,
-            SearchResultRow.ConfidenceTier.high.descriptorLabel,
-            SearchResultRow.ConfidenceTier.medium.descriptorLabel,
-            SearchResultRow.ConfidenceTier.low.descriptorLabel,
             piiSample,
             SearchResultRow.ocrCapsuleAccessibilityLabel(tier: .high),
             SearchResultRow.ocrCapsuleAccessibilityLabel(tier: .medium),

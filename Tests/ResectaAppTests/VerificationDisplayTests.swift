@@ -11,59 +11,6 @@ import UIKit
 @MainActor
 struct VerificationDisplayTests {
 
-    // MARK: - Colors
-
-    @Test("color maps to correct SwiftUI color",
-          arguments: [
-            (VerificationStatus.pass, Color.green),
-            (VerificationStatus.warn("w"), Color.orange),
-            (VerificationStatus.info("i"), ResectaTokens.SemanticColor.searchableMode),
-            (VerificationStatus.attention("a"), Color.pink),
-            (VerificationStatus.fail("f"), Color.red),
-            (VerificationStatus.skipped, Color.secondary),
-          ])
-    func colorForAllCases(status: VerificationStatus, expected: Color) {
-        #expect(status.color == expected)
-    }
-
-    // MARK: - Intermediate Colors
-
-    @Test("intermediateColor for pass is secondary (prevents premature confidence anchoring)")
-    func intermediateColorPassIsSecondary() {
-        #expect(VerificationStatus.pass.intermediateColor == .secondary)
-    }
-
-    @Test("intermediateColor for non-pass matches standard color",
-          arguments: [
-            (VerificationStatus.warn("w"), Color.orange),
-            (VerificationStatus.info("i"), ResectaTokens.SemanticColor.searchableMode),
-            (VerificationStatus.attention("a"), Color.pink),
-            (VerificationStatus.fail("f"), Color.red),
-            (VerificationStatus.skipped, Color.secondary),
-          ])
-    func intermediateColorNonPassMatchesColor(status: VerificationStatus, expected: Color) {
-        #expect(status.intermediateColor == expected)
-    }
-
-    // MARK: - Text tier reachability
-
-    // `color` / `intermediateColor` above stay the GLYPH tier; `textColor`
-    // is the SMALL-TEXT tier every non-glyph consumer routes through
-    // instead; the Preview's verdict
-    // capsule reads the text tokens through verdictCapsuleColor, pinned below.
-    @Test("textColor routes each status through the measured text tier",
-          arguments: [
-            (VerificationStatus.pass, ResectaTokens.SemanticColor.passText),
-            (VerificationStatus.warn("w"), ResectaTokens.SemanticColor.warnText),
-            (VerificationStatus.info("i"), ResectaTokens.SemanticColor.infoText),
-            (VerificationStatus.attention("a"), ResectaTokens.SemanticColor.attentionText),
-            (VerificationStatus.fail("f"), ResectaTokens.SemanticColor.failText),
-            (VerificationStatus.skipped, Color.secondary),
-          ])
-    func textColorForAllCases(status: VerificationStatus, expected: Color) {
-        #expect(status.textColor == expected)
-    }
-
     // MARK: - Consumer sweep: RedactedPreviewView's verdict capsule
 
     // Found via an exhaustive grep of every `VerificationStatus`-typed

@@ -9,8 +9,7 @@ import SwiftUI
 // resolver was already the intended wiring. This suite pins:
 //
 //  1. Reachability of `resolvedTransition` against both Reduce-Motion
-//     flags, mirroring `ToastReduceMotionTests`'s posture for
-//     `Anim.resolved` (the actual `AnyTransition` swap is opaque —
+//     flags (the actual `AnyTransition` swap is opaque —
 //     `AnyTransition` is not Equatable — so these assert reachability,
 //     not value equality).
 //  2. A source-scanning pin (mirrors `HonestySurfacesTests.loadRepoFile`)

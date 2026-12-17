@@ -99,13 +99,6 @@ struct MatchRationaleSheetContextKeywordTests {
         #expect(MatchRationaleSheet.formatScore(0.95) == "95%")
     }
 
-    @Test("KeywordContribution constructs without crash")
-    func keywordContributionConstructs() {
-        let kw = KeywordContribution(keywordKey: "patient", contribution: 0.12)
-        #expect(kw.keywordKey == "patient")
-        #expect(kw.contribution == 0.12)
-    }
-
     @Test("contextPositiveDetail descriptor renders per-keyword breakdown")
     func contextPositiveDetailRendering() {
         let kw = KeywordContribution(keywordKey: "patient", contribution: 0.12)

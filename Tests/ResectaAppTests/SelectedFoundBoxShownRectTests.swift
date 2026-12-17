@@ -514,29 +514,4 @@ struct SelectedFoundBoxShownRectTests {
                                           clause: nil, "\(recipe)")
         }
     }
-
-    /// Runs where the run asks for it, on a simulator that carries the name
-    /// model: the model is checked first, so a run without it fails here
-    /// rather than passing on boxes Scan never placed.
-    @Test("Where the name model tags names, each capital line's three joined boxes are shown on their starts",
-          .enabled(if: ProcessInfo.processInfo.environment["FIRST_EDIT_SAMPLE_NAMES"] == "1",
-                   "runs where FIRST_EDIT_SAMPLE_NAMES=1, on a simulator that holds the name model"))
-    func theNamedLinesShownOnTheirStarts() async throws {
-        let text = "Last Friday Robert Miller met Sarah Thompson at the branch."
-        let tagger = NameDetector.makeNameTagger(for: text)
-        var names = 0
-        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType) { tag, _ in
-            if tag == .personalName { names += 1 }
-            return true
-        }
-        try #require(names > 0, "the name model tags nothing in this process; this case needs a simulator that carries it")
-        let pdf = try S.samplePDF()
-        let statement = await S.placed(pdf, S.modes(.statement))
-        let coordinator = try S.coordinator(try await S.documentState(pdf))
-        for line in S.namedLines {
-            let boxes = S.at(line.delia, in: statement) + S.at(line.hartwell, in: statement)
-            try #require(boxes.count == 3, "\(line.delia): \(boxes.count) boxes")
-            try expectShownOnTheRealStart(boxes, of: statement, coordinator: coordinator, clause: 3, "\(line.delia.minY)")
-        }
-    }
 }

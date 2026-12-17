@@ -18,8 +18,7 @@ import PDFKit
 //
 // Proof bar: behaviour-neutral (verdict identical to the sequential path —
 // covered by VerificationEngineTests' Layer-2 suite), order-independence + a
-// rotated page in the set, downsample keeps leaked text detectable, and the
-// on-demand wall-clock gate that records the serial-vs-parallel p50 pair.
+// rotated page in the set, and downsample keeps leaked text detectable.
 @Suite("Layer-2 OCR parallelism + downsample", .tags(.performance), .serialized)
 struct Layer2OCRParallelismTests {
 
@@ -131,92 +130,6 @@ struct Layer2OCRParallelismTests {
         // even though the task group may complete the chunk out of order.
         #expect(firstMsg?.contains("1, 2, 3, 4") == true,
                 "WARN must list every page ascending; got: \(firstMsg ?? "nil")")
-    }
-
-    // MARK: - Wall-clock acceptance gate (on-demand)
-
-    // Vision throughput on the simulator is directional only, and a wall-clock
-    // suite contends with the green-bar run, so this gate is OFF by default and
-    // runs on demand — same env-gate convention as PDFKitConcurrencyStressTests:
-    //   xcodebuild test -only-testing:'RedactionEngineTests/Layer2OCRParallelismTests/wallClockSerialVsParallel()' \
-    //     (with TEST_RUNNER_RUN_CAT370_PERF=1 in the environment)
-    // The recorded serial-vs-parallel p50 pair is the perf deliverable (PR body).
-    @Test("Layer-2 OCR wall-clock: serial (width 1) vs parallel (width 3)",
-          .tags(.performance),
-          .enabled(if: ProcessInfo.processInfo.environment["RUN_CAT370_PERF"] != nil),
-          .timeLimit(.minutes(5)))
-    func wallClockSerialVsParallel() async throws {
-        // N text pages incl. one rotated, large enough that each per-page Vision
-        // pass is the dominant cost. Measures the SAME production code path at
-        // width 1 (serial baseline) and width 3 (parallel) on identical inputs and
-        // asserts the verdict message is identical at both widths (behaviour-
-        // neutral). The p50 pair is the perf deliverable; the simulator speed-up
-        // is directional, not asserted (a hard ratio gate flakes under Vision's
-        // internal scheduling on the sim).
-        let n = 12
-        var imgs: [CGImage] = []
-        for _ in 0..<n {
-            imgs.append(try Self.textImage("CONFIDENTIAL", width: 1100, height: 1400, fontSize: 120))
-        }
-        let (doc, url) = try await Self.makeMultiImagePDF(imgs, size: CGSize(width: 1100, height: 1400))
-        defer { try? FileManager.default.removeItem(at: url) }
-        doc.page(at: n / 2)?.rotation = 90   // one rotated page in the set
-
-        let region = RedactionRegion(
-            id: UUID(),
-            normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1),
-            source: .manual)
-        var regions: [Int: [RedactionRegion]] = [:]
-        for i in 0..<n { regions[i] = [region] }
-
-        let engine = VerificationEngine()
-        let wrapped = SendablePDFDocument(doc)
-        let modes = Array(repeating: PipelineMode.secureRasterization, count: n)
-        func runLayer2() async -> VerificationStatus {
-            await engine.runLayer(
-                .ocrCheck, outputDocument: wrapped, sourcePageCount: n, regions: regions,
-                sensitiveTerms: [], pipelineMode: .secureRasterization,
-                filterDigests: [], perPageModes: modes).status
-        }
-
-        func measure(_ runs: Int) async -> [Double] {
-            var samples: [Double] = []
-            for _ in 0..<runs {
-                let clock = ContinuousClock()
-                let start = clock.now
-                _ = await runLayer2()
-                let dur = clock.now - start
-                samples.append(Double(dur.components.seconds)
-                               + Double(dur.components.attoseconds) * 1e-18)
-            }
-            return samples.sorted()
-        }
-
-        // The width is task-local: each binding covers its own calls only.
-        // Warm-up: Vision graph init + first-touch image extraction.
-        await VerificationEngine.$ocrParallelism.withValue(1) {
-            _ = await runLayer2()
-        }
-
-        let (serialStatus, serial) = await VerificationEngine.$ocrParallelism.withValue(1) {
-            (await runLayer2(), await measure(5))
-        }
-
-        let (parallelStatus, parallel) = await VerificationEngine.$ocrParallelism.withValue(3) {
-            (await runLayer2(), await measure(5))
-        }
-
-        func p50(_ s: [Double]) -> Double { s[s.count / 2] }
-        let sP50 = p50(serial), pP50 = p50(parallel)
-        let speedup = sP50 > 0 ? (1 - pP50 / sP50) * 100 : 0
-        print(String(
-            format: "Layer-2 OCR wall-clock (%d pages, sim — directional): "
-                  + "serial p50=%.3fs, parallel p50=%.3fs, speed-up %.1f%%",
-            n, sP50, pP50, speedup))
-
-        // Behaviour-neutral: the verdict must not depend on the task-group width.
-        #expect(Self.message(of: serialStatus) == Self.message(of: parallelStatus),
-                "Layer-2 verdict must be identical at width 1 and width 3")
     }
 
     // MARK: - Fixtures

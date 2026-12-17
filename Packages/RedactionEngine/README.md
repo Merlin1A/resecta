@@ -91,9 +91,7 @@ runtime.
 - **Document-derived data does not persist.** Matched-text strings,
   context snippets, page indices, and normalized rectangles are
   produced per scan and held in memory; no engine API writes them to
-  disk. In the app target,
-  the intra-session result-diff fingerprint is composed from page, geometry
-  and category only — never a hash or copy of matched text.
+  disk.
 - **Saved-search payloads carry query shape only.** In the app target,
   the `SavedSearch` Codable surface stores an id, a name, mode, query / terms,
   enabled categories, matching options, threshold floors, and filter

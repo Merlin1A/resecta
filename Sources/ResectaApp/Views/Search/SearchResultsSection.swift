@@ -30,7 +30,7 @@ struct SearchResultsSection: View {
     let onRequestShowRationale: (UUID) -> Void
     /// Re-trigger the full search after a saturation
     /// banner shortcut mutates `searchState.options` (whole-word /
-    /// case-sensitive) or `navigationScope`. Without re-triggering, the
+    /// case-sensitive). Without re-triggering, the
     /// next 300 ms debounce would eventually run, but the banner's tap
     /// would feel broken in the interim.
     let onTriggerSearch: () -> Void

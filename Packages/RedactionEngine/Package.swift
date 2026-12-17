@@ -59,7 +59,6 @@ targets += [
                 .copy("Fixtures/corpus"),
                 .copy("Fixtures/fuzz"),
                 .copy("Fixtures/vectors"),
-                .copy("Fixtures/adversarial"),
                 // Test-target resource wiring. The
                 // `NegativeContextInstitutionAnchorTests` suite needs
                 // `negative_context.json` (and the rest of the gazetteer

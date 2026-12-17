@@ -45,18 +45,6 @@ extension SearchResultRow {
             case .low: return "low confidence"
             }
         }
-
-        /// Sentence-position form: first letter capitalized, for a
-        /// standalone visible line (e.g. detection-row secondary text)
-        /// or a sentence-final accessibility clause (e.g. "Page 2. High
-        /// confidence.").
-        var descriptorLabel: String {
-            switch self {
-            case .high: return "High confidence"
-            case .medium: return "Medium confidence"
-            case .low: return "Low confidence"
-            }
-        }
     }
 
     /// Within-floor band (15 percentage points) for OCR grading —

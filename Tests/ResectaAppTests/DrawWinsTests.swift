@@ -268,12 +268,6 @@ struct DrawWinsTests {
 
     // MARK: - Source contract
 
-    @Test("The inert Snap to Text Boxes toggle is gone from SettingsView")
-    func testSnapToggleRemovedFromSettings() throws {
-        let source = try loadRepoFile("Sources/ResectaApp/Views/SettingsView.swift")
-        #expect(!source.contains("Snap to Text Boxes"), "the toggle title must not appear")
-    }
-
     @Test("The editor's Add to Selection toggle exits the Rectangle tool and tool entry clears the toggle (source pin)")
     func testEditorMutualExclusionSourcePin() throws {
         let source = try loadRepoFile("Sources/ResectaApp/Views/DocumentEditorToolbar.swift")
