@@ -306,17 +306,12 @@ struct PipelineCoordinatorTests {
         #expect(pages.first?.pipelineMode == .searchableRedaction)
     }
 
-    @Test("Rotated rich page now takes searchableRedaction",
+    @Test("A turned page's rotation is carried into its page data",
           arguments: [90, 180, 270])
-    func rotatedRichPageTakesSearchable(rotation: Int) throws {
-        // Stopgap removal: the former rotation stopgap forced
-        // secureRasterization for rotated pages because PageRasterizer pixel
-        // fill and CharacterFilter read normalizedRect in incompatible spaces
-        // under /Rotate. The canonical coordinate contract is now complete —
-        // extractCharacters applies T_rot — so a rotated rich page (no fallback
-        // trigger) takes searchable mode. Leak-freedom across all four rotations
-        // and both CropBox origins is proven by the
-        // RotatedPageCoordinateTests matrix.
+    func rotatedPageCarriesRotation(rotation: Int) throws {
+        // The rasterizer turns each page by the rotation its page data
+        // carries, so a turned rich page must hand on its /Rotate value
+        // (90, 180, 270), not the 0 of an unturned page (usesPageRotation).
         let coord = makeCoordinator()
         let doc = makeRichTextPDFDocument(
             text: "The quick brown fox jumps over the lazy dog near the river bank."
@@ -326,8 +321,7 @@ struct PipelineCoordinatorTests {
         coord.documentState.sourceDocument = doc
         coord.documentState.textLayerStatus[0] = .rich
 
-        let pages = coord.buildPDFPageData(effectiveMode: .searchableRedaction, record: nil)
-        #expect(pages.first?.pipelineMode == .searchableRedaction)
+        let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.first?.rotation == rotation)
     }
 

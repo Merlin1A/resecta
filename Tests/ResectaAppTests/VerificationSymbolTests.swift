@@ -5,11 +5,11 @@ import RedactionEngine
 
 // Symbol-router pins. The router is keyed on the layer's identity
 // (`VerificationLayer`), never on a name or the stored symbol string, so
-// these pin (a) every custom asset lands on its numbered layer in
-// canonical order, (b) the fallback path for identities without an asset
-// and for the identity-less Page Count gate row, and (c) all 12 custom
-// symbol assets resolving from the APP bundle (same Bundle(for:)
-// resolution as BundleContentsTests).
+// these pin (a) every check of the Secure schedule that has a custom asset
+// lands on its numbered asset in canonical order, (b) the fallback path
+// for identities without an asset and for the identity-less Page Count
+// gate row, and (c) all 12 custom symbol assets resolving from the APP
+// bundle (same Bundle(for:) resolution as BundleContentsTests).
 @Suite("Verification symbol router")
 struct VerificationSymbolTests {
 
@@ -22,11 +22,11 @@ struct VerificationSymbolTests {
             pageReferences: nil, durationSeconds: 0, layer: layer)
     }
 
-    @Test("the first ten layers of the canonical schedule route to their numbered custom assets")
+    @Test("the first five layers of the Secure schedule route to their numbered custom assets")
     func canonicalLayersRoute() {
-        let schedule = VerificationEngine().layers(for: .searchableRedaction)
-        #expect(schedule.count >= 10)
-        for (index, layer) in schedule.prefix(10).enumerated() {
+        let schedule = VerificationEngine().layers(for: .secureRasterization)
+        #expect(schedule.count >= 5)
+        for (index, layer) in schedule.prefix(5).enumerated() {
             let expected = String(format: "resecta.verify.layer%02d", index + 1)
             #expect(VerificationSymbol.layerAssets[layer] == expected, "\(layer)")
             #expect(VerificationSymbol.assetName(for: result(for: layer)) == expected)
@@ -41,8 +41,9 @@ struct VerificationSymbolTests {
 
     @Test("the post-sequential checks ship on their SF symbols until their glyphs land")
     func postSequentialFallsBackToSFSymbol() {
-        let schedule = VerificationEngine().layers(for: .searchableRedaction)
-        for layer in schedule.dropFirst(10) {
+        let schedule = VerificationEngine().layers(for: .secureRasterization)
+        #expect(schedule.count > 5)
+        for layer in schedule.dropFirst(5) {
             let stored = result(for: layer, symbolName: layer.symbolName)
             #expect(VerificationSymbol.assetName(for: stored) == nil, "\(layer)")
         }

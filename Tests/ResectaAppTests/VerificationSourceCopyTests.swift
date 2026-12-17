@@ -32,8 +32,8 @@ struct VerificationSourceCopyTests {
         let output = SendablePDFDocument(try #require(PDFDocument(data: makeTextPDFData(text: "ENCRYPTED 7731"))))
         return await VerificationEngine().runLayer(
             .searchRecheck, outputDocument: output, sourcePageCount: 1,
-            regions: [0: [region]], sensitiveTerms: [], pipelineMode: .searchableRedaction,
-            filterDigests: [nil], perPageModes: [.searchableRedaction],
+            regions: [0: [region]], sensitiveTerms: [], pipelineMode: .secureRasterization,
+            filterDigests: [nil], perPageModes: [.secureRasterization],
             appliedSearches: [request], sourceDocument: source)
     }
 
@@ -78,7 +78,7 @@ struct VerificationSourceCopyTests {
         let none = PipelineRunner.verificationSourceCopy(of: source, unlockingWith: DocumentPasswordHolder())
         let blind = try await recheck(source: none, region: drifted, request: request)
         #expect(blind.status.isWarn && blind.couldNotVerify, "\(name): got \(blind.status)")
-        let model = VerificationRowModel(layer: blind, perPageModes: [.searchableRedaction])
+        let model = VerificationRowModel(layer: blind, perPageModes: [.secureRasterization])
         #expect(model.outcome == .couldNotVerify)
     }
 }
