@@ -1,0 +1,18 @@
+Property: The checks asked for again are handed the record of the run that made the file.
+Area: a run's boxes, its file and its record
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ExportControlsBoxFillTests
+Must go red: ResectaAppTests/ExportControlsBoxFillTests shortBoxInTheFileIsFound; ResectaAppTests/ExportControlsBoxFillTests anotherFileCouldNotBeVerified; ResectaAppTests/ExportControlsBoxFillTests askedAgainGivesTheSameRows; ResectaAppTests/ExportControlsBoxFillTests verifiedLater
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -513,7 +513,7 @@
+         // only where no inputs were kept (the debug seed).
+         return try await verify(
+             runContext: runContext, effectiveMode: effectiveMode,
+-            burnedRegionVersion: burnedRegionVersion, record: retained?.record)
++            burnedRegionVersion: burnedRegionVersion, record: nil)
+     }
+ 
+     // MARK: - Verification
