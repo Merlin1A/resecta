@@ -2,6 +2,7 @@ Property: The pad is read on the page's sides as displayed: 2 pt each way on a p
 Area: the OCR line pad (Search)
 Test command: cd Packages/RedactionEngine && swift test --skip-build --no-parallel --filter OCRPadEdgeTests (after swift build --build-tests)
 Must go red: RedactionEngineTests/OCRPadEdgeTests "A line at the left edge: held at 0, its right side padded 2 pt"; RedactionEngineTests/OCRPadEdgeTests "A line at the right edge: held at 1, its left side padded 2 pt"; RedactionEngineTests/OCRPadEdgeTests "A line at the bottom edge: held at 0, its top padded 2 pt"; RedactionEngineTests/OCRPadEdgeTests "A line at the top edge: held at 1, its bottom padded 2 pt"; RedactionEngineTests/OCRPadEdgeTests "A line clear of the edges is padded 2 pt on every side of the page as displayed"
+Planted: it reads the crop box as stored, on a turned page too, so each case goes red at 90 degrees.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift

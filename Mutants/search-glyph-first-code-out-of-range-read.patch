@@ -2,6 +2,7 @@ Property: A simple font whose first code lies outside 0-255 leaves its page unre
 Area: Search, the match boxes from the page's own drawing
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ContentGlyphFontTests
 Must go red: RedactionEngineTests/ContentGlyphFontTests firstCodeOutOfRange
+Planted: the first code is not range-checked, and the sum wraps instead of trapping.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphFont.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphFont.swift

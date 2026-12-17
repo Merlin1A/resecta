@@ -2,6 +2,7 @@ Property: Admission holds the screen test's box under the floor too thin to pain
 Area: region admission
 Test command: cd Packages/RedactionEngine && swift test --filter RegionAdmissionTests
 Must go red: RedactionEngineTests/RegionAdmissionTests theScreenTestsBoxUnderTheFloor; RedactionEngineTests/RegionAdmissionTests each [c → thin at]; RedactionEngineTests/RegionAdmissionTests each [c → halfOffTheLeft at]; RedactionEngineTests/RegionAdmissionTests oneAnswerAtEverySite
+Planted: the floor lowered to 0.0008, under the seed's width, so the seed and the table's 0.0009-wide cases are admitted.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/RegionAdmission.swift

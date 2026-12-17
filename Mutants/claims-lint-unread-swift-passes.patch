@@ -2,6 +2,7 @@ Property: A Swift file that the banned-term grep cannot read fails the lint.
 Area: claims lint (Scripts/claims-lint.sh)
 Test command: Scripts/claims-lint.sh --self-test
 Must go red: the self-test case "a Swift file the banned-term matcher cannot read" (the self-test ends FAIL)
+Note: this mutant also stands in for one with no patch: the length leg's check of grep's exit 2 on the Swift files deleted (`Scripts/claims-lint.sh`, "the length-claim patterns could not read every Swift file"). EQUIVALENT: the banned-term leg's grep reads the same Swift files first, in every run, and fails the lint on a file it cannot read, so deleting this check changes no verdict. Shown red in its place: `claims-lint-unread-swift-passes.patch` (the banned-term leg's check).
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Scripts/claims-lint.sh b/Scripts/claims-lint.sh

@@ -2,6 +2,8 @@ Property: A cancelled page throws; it is never returned as an observation with s
 Area: verification schedule (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/UnfinishedRunTests
 Must go red: RedactionEngineTests/UnfinishedRunTests eachCase [a cancelled page throws instead of returning a part observation]
+Note: this mutant also stands in for one with no patch, EQUIVALENT: The shared pass's result loop on a page throws on cancellation, not `break`. EQUIVALENT: a cancellation that lands inside one request's result stream cannot be timed from a test without a hook in product code, and the pass's own check after the page group already throws on it, so `break` there changes no outcome. Caught in its place: `verification-cancelled-page-never-observed.patch`.
+Note: this mutant also stands in for one with no patch, EQUIVALENT: The coverage re-run's result loop throws on cancellation, not `break`. EQUIVALENT: as above, a cancellation inside the result stream cannot be timed from a test, and the Search Re-check checks for cancellation again straight after the coverage re-run, so `break` there changes no outcome. Caught in its place: `verification-cancelled-page-never-observed.patch`.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/OutputRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/OutputRecheck.swift

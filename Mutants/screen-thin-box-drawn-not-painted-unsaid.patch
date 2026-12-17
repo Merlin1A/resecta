@@ -2,6 +2,7 @@ Property: What the editor draws is painted, or the person is told: a box under a
 Area: the Redact refusal and the run's entry, at the screen
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSeenIsStoredUITests
 Must go red: ResectaAppUITests/CanvasSeenIsStoredUITests testCase12ABoxUnderTheFloorIsRefusedByName
+Planted: the Redact refusal and the run's entry stop both left out, so a run completes with the box drawn and not painted, unsaid.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift b/Sources/ResectaApp/State/DocumentState+RedactRefusal.swift

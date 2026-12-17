@@ -2,6 +2,7 @@ Property: Where the sum x + w still misses k₁, the share's fourth step moves m
 Area: the first edit's start (engine)
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'FirstEditStartTests'
 Must go red: RedactionEngineTests/FirstEditStartTests stepFourEdgesReadBack; RedactionEngineTests/FirstEditStartTests roundTripOnLetterAndA4; RedactionEngineTests/FirstEditStartTests roundTripOnOtherSides
+Note: eight edges of record reach the fourth step.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/FirstEditStart.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/FirstEditStart.swift

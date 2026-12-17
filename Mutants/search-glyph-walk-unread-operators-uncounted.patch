@@ -2,6 +2,7 @@ Property: Every operator a page draws counts toward the walk's limit, those it d
 Area: Search, the match boxes from the page's own drawing
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ContentGlyphWalkLimitTests
 Must go red: RedactionEngineTests/ContentGlyphWalkLimitTests everyOperatorCounts; RedactionEngineTests/ContentGlyphWalkLimitTests formOperatorsCountPerDrawing
+Planted: the operators the walk does not read are not counted.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ContentGlyphWalk.swift

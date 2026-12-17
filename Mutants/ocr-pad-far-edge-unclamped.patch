@@ -2,6 +2,7 @@ Property: A line at the right or top edge is padded to the page's edge, never pa
 Area: the OCR line pad (Search)
 Test command: cd Packages/RedactionEngine && swift test --skip-build --no-parallel --filter OCRPadEdgeTests (after swift build --build-tests)
 Must go red: RedactionEngineTests/OCRPadEdgeTests "A line at the right edge: held at 1, its left side padded 2 pt"; RedactionEngineTests/OCRPadEdgeTests "A line at the top edge: held at 1, its bottom padded 2 pt"
+Planted: the far edge is not clamped.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift

@@ -2,6 +2,7 @@ Property: The boxes' layers are drawn by the screen at its own resolution at eve
 Area: editor overlay (the boxes' layers)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppUITests/CanvasSharpAtZoomUITests
 Must go red: ResectaAppUITests/CanvasSharpAtZoomUITests testABoxAtRestIsSharpAtFourTimesFit
+Note: at 4 x fit a box at rest steps from the paper in at most one device pixel on each side.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Overlay/BoxLayers.swift b/Sources/ResectaApp/Overlay/BoxLayers.swift
