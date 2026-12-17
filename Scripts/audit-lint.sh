@@ -294,8 +294,12 @@ AL6_RE='\b(D12|C12|F12|M12|Q12|RB12|SR12|SR|AL|PB|UXC|DC|R111|S4|P3)-[0-9]+\b'
 #   `21 CFR §1301.11` and `ENGINEERING.md §8` pass; `plan §6` does not.
 #   The document names come from `git ls-files` (the Markdown basenames and,
 #   for the root documents, their bare stems).
-# (markdown name) a `name.md` token that is no tracked Markdown file. A
-#   member access (`ResectaTokens.Spacing.md`), a path into a sibling
+# (markdown name) a `name.md` token that is no tracked Markdown file. The
+#   token is the whole name: it starts after no letter, digit, dot or
+#   hyphen, and takes in dotted parts that start with a digit, so
+#   `RELEASES/1.3.1-identity.md` and `THREAT-MODEL.md` are read whole and
+#   pass as tracked names, never as `identity.md` or `MODEL.md`. A member
+#   access (`ResectaTokens.Spacing.md`), a path into a sibling
 #   `resecta-*` repository and a file the line itself writes
 #   (`appendingPathComponent("SUMMARY.md")`) pass.
 # (process word) the planning vocabulary — ruling, ruled, rules of record,
@@ -461,7 +465,7 @@ al6_tracked_md() { git ls-files -- '*.md' | sed 's#.*/##' | sort -u | sed 's/\./
 AL6_TRACKED_MD="$(al6_tracked_md)"
 AL6_TRACKED_STEMS="$(git ls-files -- '*.md' | /usr/bin/grep -v '/' | sed 's/\.md$//' | sort -u | paste -sd '|' -)"
 AL6_SECTION_EXEMPT="\\b(?:ISO|IEC|RFC|ECMA|IEEE|NIST|FIPS|POSIX|ICAO|CFR|USC|U\\.S\\.C\\.|UAX|UTS|Unicode|PDF ?[0-9]|PDF/A|C(?:89|90|99|11|17|23))\\b|\\b(?:${AL6_TRACKED_MD}|${AL6_TRACKED_STEMS})\\b"
-AL6_MDREF_RE="(?<![.\\w])(?!(?:${AL6_TRACKED_MD})\\b)[A-Za-z0-9_-]+\\.md\\b"
+AL6_MDREF_RE="(?<![.\\w-])(?!(?:${AL6_TRACKED_MD})\\b)[A-Za-z0-9_-]+(?:\\.[0-9][A-Za-z0-9_-]*)*\\.md\\b"
 
 # AL-5's scanner call (used by the self-test below and the AL-5 section at
 # the end). Prints the scanner's offence lines for one file and returns 0,
@@ -586,11 +590,13 @@ if [ -n "$SELF_TEST" ]; then
         echo "audit-lint --self-test: AL-6 section-reference rule DRIFTED — expected hits on lines 1 and 7, got: $(printf '%s' "$actual" | tr '\n' ' ')" >&2
         exit 1
     fi
-    # AL-6 (markdown name) against six lines: an untracked name (1) and a
-    # planning path (6) are the hits; a design-token member (2), a tracked
-    # document (3), a file the line writes (4) and a sibling repository's
-    # path (5) pass.
-    expected=$'1\n6'
+    # AL-6 (markdown name) against nine lines: an untracked name (1), a
+    # planning path (6) and an untracked versioned name (9) are the hits; a
+    # design-token member (2), a tracked document (3), a file the line
+    # writes (4), a sibling repository's path (5), a tracked release record
+    # named in a commit message (7) and a tracked hyphenated document (8)
+    # pass.
+    expected=$'1\n6\n9'
     actual=$(printf '%s\n' \
         '        // see KEY-MANAGEMENT.md for the key' \
         '        .padding(.horizontal, ResectaTokens.Spacing.md)' \
@@ -598,12 +604,15 @@ if [ -n "$SELF_TEST" ]; then
         '        try text.write(to: dir.appendingPathComponent("SUMMARY.md"), atomically: true, encoding: .utf8)' \
         '        // logged in resecta-datapipeline/SOURCES.md' \
         '        // the plan is in sessions/notes-2026-10-06.md' \
+        'RELEASES/1.3.1-identity.md is made by Scripts/release-identity.sh from' \
+        '        // the attacker model is in THREAT-MODEL.md' \
+        '        // the plan is in sessions/1.4.1-plan.md' \
         | PATTERN="$AL6_MDREF_RE" EXEMPT="$AL6_MDREF_EXEMPT" OVERRIDE="Shorthand:ok" CASE_SENSITIVE=1 PLAIN=1 perl -e "$SCAN_PERL" \
         | cut -d: -f1)
     if [ "$actual" = "$expected" ]; then
-        echo "audit-lint --self-test: AL-6 markdown-name rule OK (hits on lines 1 and 6 of 6)"
+        echo "audit-lint --self-test: AL-6 markdown-name rule OK (hits on lines 1, 6 and 9 of 9)"
     else
-        echo "audit-lint --self-test: AL-6 markdown-name rule DRIFTED — expected hits on lines 1 and 6, got: $(printf '%s' "$actual" | tr '\n' ' ')" >&2
+        echo "audit-lint --self-test: AL-6 markdown-name rule DRIFTED — expected hits on lines 1, 6 and 9, got: $(printf '%s' "$actual" | tr '\n' ' ')" >&2
         exit 1
     fi
     # AL-6 (process word) against five lines: two comments with planning
