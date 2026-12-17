@@ -1,0 +1,278 @@
+{"after": {"confidence": 0.8, "kept": true}, "group": "newly kept (a business)", "id": "block-01", "lines": [{"h": 0.0152, "text": "Lease No RL 2026 0447 Prepared 08 02 2026", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "1 PARTIES This Residential Lease Agreement Lease is made on August 2 2026 between", "w": 0.3, "x": 0.0, "y": 0.9394}, {"h": 0.0152, "text": "Juniper Court Holdings LLC a Wisconsin limited liability company Landlord by its managing", "w": 0.3, "x": 0.0, "y": 0.9242}, {"h": 0.0152, "text": "agent Isthmus Property Partners 600 W Washington Ave Suite 210 Madison WI 53703", "w": 0.3, "x": 0.0, "y": 0.9091}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "varied by launch, now kept", "id": "block-02", "lines": [{"h": 0.0152, "text": "Emergency contact Lucia Castellano mother 1 312 555 0158", "w": 0.3, "x": 0.0, "y": 0.4545}, {"h": 0.0152, "text": "Guarantor Ruth Castellano 15 Quarrier St Charleston West Virginia 25301", "w": 0.3, "x": 0.0, "y": 0.4394}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-03", "lines": [{"h": 0.0152, "text": "Good news part of your order has shipped Track it at northbay outfitters.example.com track", "w": 0.3, "x": 0.0, "y": 0.8788}, {"h": 0.0152, "text": "Order 112 4417285 6630112 Placed on December 3 2026", "w": 0.3, "x": 0.0, "y": 0.8485}, {"h": 0.0152, "text": "Ship to Rosalind Achebe Morrow 2201 W 18th St Lawrence KS 66046 4417 785 555 0138", "w": 0.3, "x": 0.0, "y": 0.8333}, {"h": 0.0152, "text": "Gift ship to shipment 2 Owen Pruitt 2209 Holly St Kansas City MO 64108", "w": 0.3, "x": 0.0, "y": 0.8182}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-04", "lines": [{"h": 0.0152, "text": "A copy of this letter was mailed to your dependent at the address we have on file", "w": 0.3, "x": 0.0, "y": 0.6364}, {"h": 0.0152, "text": "SAMUEL OYELARAN", "w": 0.3, "x": 0.04, "y": 0.6212}, {"h": 0.0152, "text": "77 W 39TH ST APT 4", "w": 0.3, "x": 0.04, "y": 0.6061}, {"h": 0.0152, "text": "KANSAS CITY MO 64111", "w": 0.3, "x": 0.04, "y": 0.5909}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-05", "lines": [{"h": 0.0152, "text": "Prior registered owner title transfer pending per the Secretary of State abstract", "w": 0.3, "x": 0.03, "y": 0.6515}, {"h": 0.0152, "text": "Lena Ortiz Hale", "w": 0.3, "x": 0.03, "y": 0.6364}, {"h": 0.0152, "text": "4417 Georgia Ave NW Apt 2", "w": 0.3, "x": 0.03, "y": 0.6212}, {"h": 0.0152, "text": "Washington DC 20011", "w": 0.3, "x": 0.03, "y": 0.6061}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-06", "lines": [{"h": 0.0152, "text": "HOME ADDRESS where the student lives", "w": 0.3, "x": 0.0, "y": 0.7576}, {"h": 0.0152, "text": "Street 4821 E Calle Aurora Apt none", "w": 0.3, "x": 0.01, "y": 0.7424}, {"h": 0.0152, "text": "City State ZIP Tucson AZ 85711", "w": 0.3, "x": 0.01, "y": 0.7273}, {"h": 0.0152, "text": "Mailing address if different PO Box 30417 Tucson AZ 85751", "w": 0.3, "x": 0.0, "y": 0.7121}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-07", "lines": [{"h": 0.0152, "text": "VEHICLES COVERED", "w": 0.3, "x": 0.0, "y": 0.803}, {"h": 0.0152, "text": "Veh Year Make Model Vehicle identification no Garaged ZIP Use", "w": 0.3, "x": 0.0, "y": 0.7879}, {"h": 0.0152, "text": "1 2021 Toyota RAV4 XLE 2T3P1RFV4MW144172 48105 Commute 12 mi", "w": 0.3, "x": 0.0, "y": 0.7727}, {"h": 0.0152, "text": "2 2016 Ford F 150 SuperCrew 1FTEW1EP6GFA72093 48105 Pleasure", "w": 0.3, "x": 0.0, "y": 0.7576}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-08", "lines": [{"h": 0.0152, "text": "Tel 916 555 0137 Fax 916 555 0138 frontdesk towerelmdental.example.com", "w": 0.3, "x": 0.0, "y": 0.9394}, {"h": 0.0152, "text": "PATIENT PRIMARY INSURANCE", "w": 0.3, "x": 0.0, "y": 0.9091}, {"h": 0.0152, "text": "Name Hyun woo Choi Carrier Golden Poppy Dental Plan", "w": 0.3, "x": 0.0, "y": 0.8939}, {"h": 0.0152, "text": "Chart no 20418 2 Payer ID GP044", "w": 0.3, "x": 0.0, "y": 0.8788}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "newly kept (a business)", "id": "block-09", "lines": [{"h": 0.0152, "text": "Auto Pay will charge your Visa ending in 1111 on Dec 14 2026 Paperless billing is on your bill", "w": 0.3, "x": 0.0, "y": 0.2273}, {"h": 0.0152, "text": "notice goes to rm.archuleta example.com", "w": 0.3, "x": 0.0, "y": 0.2121}, {"h": 0.0152, "text": "Questions Dial 611 from your phone call 1 800 555 0110 en espa ol 1 800 555 0111 or visit our", "w": 0.3, "x": 0.0, "y": 0.197}, {"h": 0.0152, "text": "Uptown store 2240 Louisiana Blvd NE Suite C Albuquerque NM 87110", "w": 0.3, "x": 0.0, "y": 0.1818}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-10", "lines": [{"h": 0.0152, "text": "5116 UNDERWOOD AVE", "w": 0.3, "x": 0.0, "y": 0.8636}, {"h": 0.0152, "text": "OMAHA NE 68132 2231", "w": 0.3, "x": 0.0, "y": 0.8485}, {"h": 0.0152, "text": "NOTICE OF APPROVAL PRIOR AUTHORIZATION", "w": 0.3, "x": 0.0, "y": 0.8182}, {"h": 0.0152, "text": "Member Lucien Ouellette Member ID LPH 30077 6152 03", "w": 0.3, "x": 0.0, "y": 0.7879}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-11", "lines": [{"h": 0.0152, "text": "Closing Date 12 04 2026 1320 Spring St Apt 508 Purpose Purchase", "w": 0.3, "x": 0.0, "y": 0.9091}, {"h": 0.0152, "text": "Disbursement Date 12 04 2026 Madison WI 53715 Product Fixed Rate", "w": 0.3, "x": 0.0, "y": 0.8939}, {"h": 0.0152, "text": "Settlement Agent Tamarack Fen Title Closing LLC Seller Harold W Petersen and Judith A Petersen Loan Type x Conventional FHA", "w": 0.3, "x": 0.0, "y": 0.8788}, {"h": 0.0152, "text": "File TFT 26 11873 7214 Elmwood Ave VA", "w": 0.3, "x": 0.0, "y": 0.8636}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-12", "lines": [{"h": 0.0152, "text": "1100 F St NW", "w": 0.3, "x": 0.0, "y": 0.9394}, {"h": 0.0152, "text": "Washington DC 20001", "w": 0.3, "x": 0.0, "y": 0.9242}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-13", "lines": [{"h": 0.0152, "text": "2209 Holly St", "w": 0.3, "x": 0.0, "y": 0.8788}, {"h": 0.0152, "text": "Kansas City MO 64108", "w": 0.3, "x": 0.0, "y": 0.8636}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-14", "lines": [{"h": 0.0152, "text": "14 Harbor Rd", "w": 0.3, "x": 0.0, "y": 0.8182}, {"h": 0.0152, "text": "Port Washington NY 11050", "w": 0.3, "x": 0.0, "y": 0.803}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-15", "lines": [{"h": 0.0152, "text": "410 Elm St", "w": 0.3, "x": 0.0, "y": 0.7576}, {"h": 0.0152, "text": "Indiana PA 15701", "w": 0.3, "x": 0.0, "y": 0.7424}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-16", "lines": [{"h": 0.0152, "text": "233 S Michigan Ave Chicago IL 60604", "w": 0.3, "x": 0.0, "y": 0.697}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "varied by launch, now kept", "id": "block-17", "lines": [{"h": 0.0152, "text": "15 Quarrier St", "w": 0.3, "x": 0.0, "y": 0.5909}, {"h": 0.0152, "text": "Charleston West Virginia 25301", "w": 0.3, "x": 0.0, "y": 0.5758}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "varied by launch, now kept", "id": "block-18", "lines": [{"h": 0.0152, "text": "300 Spring St", "w": 0.3, "x": 0.0, "y": 0.5303}, {"h": 0.0152, "text": "Little Rock Arkansas 72201", "w": 0.3, "x": 0.0, "y": 0.5152}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "varied by launch, now kept", "id": "block-19", "lines": [{"h": 0.0152, "text": "2209 Holly St", "w": 0.3, "x": 0.0, "y": 0.4697}, {"h": 0.0152, "text": "Kansas City Missouri 64108", "w": 0.3, "x": 0.0, "y": 0.4545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-20", "lines": [{"h": 0.0152, "text": "77 W 39TH ST APT 4", "w": 0.3, "x": 0.0, "y": 0.9394}, {"h": 0.0152, "text": "KANSAS CITY MO 64111", "w": 0.3, "x": 0.0, "y": 0.9242}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-21", "lines": [{"h": 0.0152, "text": "1100 F ST NW", "w": 0.3, "x": 0.0, "y": 0.8788}, {"h": 0.0152, "text": "WASHINGTON DC 20001", "w": 0.3, "x": 0.0, "y": 0.8636}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-22", "lines": [{"h": 0.0152, "text": "8125 ALLISON AVE", "w": 0.3, "x": 0.0, "y": 0.8182}, {"h": 0.0152, "text": "LA MESA CA 91942", "w": 0.3, "x": 0.0, "y": 0.803}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-23", "lines": [{"h": 0.0152, "text": "410 MAIN ST", "w": 0.3, "x": 0.0, "y": 0.7576}, {"h": 0.0152, "text": "LA CROSSE WI 54601", "w": 0.3, "x": 0.0, "y": 0.7424}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-24", "lines": [{"h": 0.0152, "text": "22 S 4TH AVE", "w": 0.3, "x": 0.0, "y": 0.697}, {"h": 0.0152, "text": "MT VERNON NY 10550", "w": 0.3, "x": 0.0, "y": 0.6818}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-25", "lines": [{"h": 0.0152, "text": "1700 LAWRENCE DR", "w": 0.3, "x": 0.0, "y": 0.6364}, {"h": 0.0152, "text": "DE PERE WI 54115", "w": 0.3, "x": 0.0, "y": 0.6212}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-26", "lines": [{"h": 0.0152, "text": "12 ELM CT PEORIA IL 61602", "w": 0.3, "x": 0.0, "y": 0.5758}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-27", "lines": [{"h": 0.0152, "text": "300 5TH ST NE MINNEAPOLIS MN 55413", "w": 0.3, "x": 0.0, "y": 0.4697}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-28", "lines": [{"h": 0.0152, "text": "9 WASHINGTON ST BOSTON MA 02108", "w": 0.3, "x": 0.0, "y": 0.4242}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "varied by launch, now kept", "id": "block-29", "lines": [{"h": 0.0152, "text": "15 QUARRIER ST", "w": 0.3, "x": 0.0, "y": 0.3182}, {"h": 0.0152, "text": "CHARLESTON WEST VIRGINIA 25301", "w": 0.3, "x": 0.0, "y": 0.303}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-30", "lines": [{"h": 0.0152, "text": "JANE Q SAMPLE", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "4801 PALM AVE", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "LA MESA CA 91942", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-31", "lines": [{"h": 0.0152, "text": "JANE Q SAMPLE", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "4417 FARR ST", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "LA CROSSE WI 54601", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-32", "lines": [{"h": 0.0152, "text": "JANE Q SAMPLE", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "12 OAK ST", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "MT VERNON NY 10550", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-33", "lines": [{"h": 0.0152, "text": "JANE Q SAMPLE", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "220 MAIN AVE", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "DE PERE WI 54115", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-34", "lines": [{"h": 0.0152, "text": "JANE Q SAMPLE 12 ELM CT PEORIA IL 61602", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-35", "lines": [{"h": 0.0152, "text": "JANE Q SAMPLE 300 5TH ST NE MINNEAPOLIS MN 55413", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-36", "lines": [{"h": 0.0152, "text": "Ship to Owen Pruitt 2209 Holly St Kansas City MO 64108", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-37", "lines": [{"h": 0.0152, "text": "Owen Pruitt 1400 Washington Ave St Louis MO 63103", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-38", "lines": [{"h": 0.0152, "text": "Lena Ortiz Hale", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "4417 Georgia Ave NW Apt 2", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "Washington DC 20011", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-39", "lines": [{"h": 0.0152, "text": "Ruth Castellano", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "800 Church St", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "Indiana PA 15701", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "varied by launch, now kept", "id": "block-40", "lines": [{"h": 0.0152, "text": "Mark Ellery", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "17 Cedar Ln", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "Arkansas City KS 67005", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-41", "lines": [{"h": 0.0152, "text": "Mark Ellery", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "17 Cedar Ln", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "Delaware OH 43015", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-42", "lines": [{"h": 0.0152, "text": "Lucia Castellano 5 Pine St Washington D.C 20001", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-43", "lines": [{"h": 0.0152, "text": "SGT Ana Ruiz", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "Unit 2050 Box 4190", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "APO AE 09096", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "still dropped", "id": "block-44", "lines": [{"h": 0.0152, "text": "Order 60612 shipped to 12 Elm St Columbus OH 43215", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-45", "lines": [{"h": 0.0152, "text": "Plant Springfield IL Jane Sample 12 Elm St Columbus OH 43215", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "varied by launch, now kept", "id": "block-46", "lines": [{"h": 0.0152, "text": "Ana Ruiz 1200 West Virginia Ave NE Washington DC 20002", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "newly kept (a shipping line)", "id": "block-47", "lines": [{"h": 0.0152, "text": "Shipped from DE PERE WI 54115 to COLUMBUS OH 43215", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "newly kept (a business)", "id": "block-48", "lines": [{"h": 0.0152, "text": "11 02 MAINE STREET CAFE PORTLAND OR 97201 14.20", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "newly kept (a business)", "id": "block-49", "lines": [{"h": 0.0152, "text": "11 03 SQ DE PERE COFFEE DE PERE WI 54115 6.75", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "newly kept (a business)", "id": "block-50", "lines": [{"h": 0.0152, "text": "11 04 LA FITNESS LA MESA CA 91942 39.99", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "newly kept (a business)", "id": "block-51", "lines": [{"h": 0.0152, "text": "11 05 MT VERNON GRILL MT VERNON NY 10550 52.10", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "newly kept (a business)", "id": "block-52", "lines": [{"h": 0.0152, "text": "11 06 TEXAS ROADHOUSE 2209 COLUMBUS OH 43215 61.84", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "newly kept (a business)", "id": "block-53", "lines": [{"h": 0.0152, "text": "LA JOLLA FAMILY MEDICINE", "w": 0.3, "x": 0.0, "y": 0.9848}, {"h": 0.0152, "text": "7910 GIRARD AVE STE 4", "w": 0.3, "x": 0.0, "y": 0.9697}, {"h": 0.0152, "text": "LA JOLLA CA 92037", "w": 0.3, "x": 0.0, "y": 0.9545}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-54", "lines": [{"h": 0.0152, "text": "Washington DC 20001", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-55", "lines": [{"h": 0.0152, "text": "Kansas City MO 64108", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-56", "lines": [{"h": 0.0152, "text": "Port Washington NY 11050", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-57", "lines": [{"h": 0.0152, "text": "Indiana PA 15701", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-58", "lines": [{"h": 0.0152, "text": "233 S Michigan Ave Chicago IL 60604", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "varied by launch, now kept", "id": "block-59", "lines": [{"h": 0.0152, "text": "Charleston West Virginia 25301", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "varied by launch, now kept", "id": "block-60", "lines": [{"h": 0.0152, "text": "Kansas City Missouri 64108", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-61", "lines": [{"h": 0.0152, "text": "1100 K ST NW WASHINGTON DC 20001", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-62", "lines": [{"h": 0.0152, "text": "LA MESA CA 91942", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-63", "lines": [{"h": 0.0152, "text": "LA CROSSE WI 54601", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-64", "lines": [{"h": 0.0152, "text": "MT VERNON NY 10550", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-65", "lines": [{"h": 0.0152, "text": "DE PERE WI 54115", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "block-66", "lines": [{"h": 0.0152, "text": "12 ELM CT PEORIA IL 61602", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": 0.65, "kept": true}, "group": "cured", "id": "block-67", "lines": [{"h": 0.0152, "text": "300 5TH ST NE MINNEAPOLIS MN 55413", "w": 0.3, "x": 0.0, "y": 0.9848}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "lost", "id": "g8-court_000090", "lines": [{"h": 0.0152, "text": "PLAINTIFF REDACTED", "w": 0.3, "x": 0.0, "y": 0.9091}, {"h": 0.0152, "text": "DEFENDANT REDACTED", "w": 0.3, "x": 0.0, "y": 0.8939}, {"h": 0.0152, "text": "Filed 06 16 2022", "w": 0.3, "x": 0.0, "y": 0.8788}, {"h": 0.0152, "text": "The plaintiff residing at 8710 Washington Rd Springfield CA 98741", "w": 0.3, "x": 0.0, "y": 0.8485}], "type": "block"}
+{"after": {"confidence": null, "kept": false}, "group": "lost", "id": "g8-financial_000295", "lines": [{"h": 0.0152, "text": "b Employer identification number 67 7722243", "w": 0.3, "x": 0.0, "y": 0.9242}, {"h": 0.0152, "text": "c Employer's name address and ZIP code", "w": 0.3, "x": 0.0, "y": 0.9091}, {"h": 0.0152, "text": "Prairie State Insurance Agency", "w": 0.3, "x": 0.03, "y": 0.8939}, {"h": 0.0152, "text": "1391 Washington Pl Ashland MA 99226", "w": 0.3, "x": 0.03, "y": 0.8788}], "type": "block"}
+{"after": {"confidence": 0.8, "kept": true}, "group": "cured", "id": "g8-medical_000230", "lines": [{"h": 0.0152, "text": "Patient Kenji Parker", "w": 0.3, "x": 0.0, "y": 0.9545}, {"h": 0.0152, "text": "DOB 09 24 1983", "w": 0.3, "x": 0.0, "y": 0.9394}, {"h": 0.0152, "text": "MRN KU868912", "w": 0.3, "x": 0.0, "y": 0.9242}, {"h": 0.0152, "text": "Address 4465 Washington Pl Arlington PA 18289", "w": 0.3, "x": 0.0, "y": 0.9091}], "type": "block"}
+{"after": "IL", "text": "Peoria IL 61602", "type": "findState"}
+{"after": "IL", "text": "Springfield IL 62704 1508 Springfield IL 62704", "type": "findState"}
+{"after": "ID", "text": "Technician R Okafor Tech ID 20441 Visit date 11 14 2026 Arrived 08 42 Departed 13 15", "type": "findState"}
+{"after": "IL", "text": "Peoria IL 61612 4417", "type": "findState"}
+{"after": "KY", "text": "P.O Box 14410 Lexington KY 40512 4410", "type": "findState"}
+{"after": "OH", "text": "COLUMBUS OH 43215 2209", "type": "findState"}
+{"after": null, "text": "11 02 2026 99214 Office visit est pt 245.00 168.40 0.00 30.00 0.00 138.40 30.00", "type": "findState"}
+{"after": null, "text": "11 02 2026 85025 Blood count complete 62.00 11.07 11.07 0.00 0.00 0.00 11.07", "type": "findState"}
+{"after": null, "text": "11 02 2026 80053 Metabolic panel 88.00 14.39 14.39 0.00 0.00 0.00 14.39", "type": "findState"}
+{"after": null, "text": "11 02 2026 36415 Venipuncture 25.00 3.36 3.36 0.00 0.00 0.00 3.36", "type": "findState"}
+{"after": "WI", "text": "agent Isthmus Property Partners 600 W Washington Ave Suite 210 Madison WI 53703", "type": "findState"}
+{"after": "WI", "text": "Wisconsin 53703 the Premises Tax Parcel No 0709 232 1104 7 together with parking", "type": "findState"}
+{"after": null, "text": "7 TENANT CONTACT AND IDENTIFICATION from rental application no 44172 approved 07 28 2026", "type": "findState"}
+{"after": "WI", "text": "prior address 2201 Regent St Apt 4 Madison WI 53726", "type": "findState"}
+{"after": "WV", "text": "Guarantor Ruth Castellano 15 Quarrier St Charleston West Virginia 25301", "type": "findState"}
+{"after": "IL", "text": "Mailing address P.O Box 7720 Chicago IL 60680 7720", "type": "findState"}
+{"after": "IL", "text": "SPRINGFIELD IL 62704 1508", "type": "findState"}
+{"after": "IL", "text": "Overdraft protection is not enabled on account 4417220913 Branch 2209 Wabash Ave Springfield IL 62704", "type": "findState"}
+{"after": "OH", "text": "410 W 10th Ave Columbus OH 43210", "type": "findState"}
+{"after": "OH", "text": "Columbus OH 43215 2209", "type": "findState"}
+{"after": null, "text": "10 21 2026 71046 X ray chest 2 views 1 312.00", "type": "findState"}
+{"after": null, "text": "10 21 2026 93005 Electrocardiogram tracing 1 188.00", "type": "findState"}
+{"after": "OH", "text": "Make checks payable to OVU Hospital PO Box 182204 Columbus OH 43218 2204", "type": "findState"}
+{"after": "CA", "text": "Emeryville CA 94608", "type": "findState"}
+{"after": "CA", "text": "Oakland CA 94609", "type": "findState"}
+{"after": null, "text": "1 Wages tips other compensation 68412.50 2 Federal income tax withheld 7208.31", "type": "findState"}
+{"after": null, "text": "3 Social security wages 71600.00 4 Social security tax withheld 4439.20", "type": "findState"}
+{"after": null, "text": "5 Medicare wages and tips 71600.00 6 Medicare tax withheld 1038.20", "type": "findState"}
+{"after": "CA", "text": "CA 441 7730 2 68412.50 3104.77", "type": "findState"}
+{"after": "CA", "text": "62 Benton Rd Berkeley CA 94705 510 555 0126", "type": "findState"}
+{"after": "KS", "text": "P.O Box 219 Topeka KS 66601 0219", "type": "findState"}
+{"after": "KS", "text": "LAWRENCE KS 66046 4417 Due date 12 22 2026", "type": "findState"}
+{"after": "KS", "text": "Service address 2201 W 18th St Lawrence KS 66046", "type": "findState"}
+{"after": null, "text": "Current read 12 01 2026 44172 Previous read 10 31 2026 43451 Usage 721 kWh", "type": "findState"}
+{"after": null, "text": "Energy charge 721 kWh x 0.11427 82.39", "type": "findState"}
+{"after": null, "text": "Energy cost adjustment 721 kWh x 0.02214 15.96", "type": "findState"}
+{"after": null, "text": "Text OUT to 55501 to report an outage Tariff sheet 44.17 KCC Docket No 26 KVEE 0417 RTS", "type": "findState"}
+{"after": "KS", "text": "KAW VALLEY ENERGY PO BOX 219 TOPEKA KS 66601 0219", "type": "findState"}
+{"after": "CA", "text": "Emeryville CA 94608 Period 11 02 2026 to 11 15 2026", "type": "findState"}
+{"after": "CA", "text": "OAKLAND CA 94609 Filing status Single Federal allowances 0", "type": "findState"}
+{"after": "KS", "text": "Ship to Rosalind Achebe Morrow 2201 W 18th St Lawrence KS 66046 4417 785 555 0138", "type": "findState"}
+{"after": "MO", "text": "Gift ship to shipment 2 Owen Pruitt 2209 Holly St Kansas City MO 64108", "type": "findState"}
+{"after": "KS", "text": "Billing address 2201 W 18th St Lawrence KS 66046", "type": "findState"}
+{"after": null, "text": "number 112 4417285 6630112 and ZIP 66046 Return label RMA 7300441772", "type": "findState"}
+{"after": "WA", "text": "Northbay Outfitters LLC 1415 Western Ave Suite 300 Seattle WA 98101", "type": "findState"}
+{"after": null, "text": "P.O Box 14410", "type": "findState"}
+{"after": "KY", "text": "Lexington KY 40512 4410", "type": "findState"}
+{"after": "MO", "text": "KANSAS CITY MO 64111", "type": "findState"}
+{"after": "ID", "text": "Form BHP ID 27 C 11 2026 Mailing code 44172 OH 03", "type": "findState"}
+{"after": "ID", "text": "Effective 01 01 2027 Plan code 441 772 Payer ID 62308", "type": "findState"}
+{"after": "KY", "text": "Medical claims P.O Box 14410 Lexington KY 40512 4410 EDI payer ID 62308", "type": "findState"}
+{"after": "AZ", "text": "Pharmacy claims Brightwater Rx P.O Box 22094 Phoenix AZ 85062 2094", "type": "findState"}
+{"after": "IL", "text": "2200 S Dirksen Pkwy Springfield IL 62703 Report no SPD 26 0044172", "type": "findState"}
+{"after": "IL", "text": "31 Maple Grove Dr Chatham IL 62629 Defendant's phone of record 217 555 0109", "type": "findState"}
+{"after": "DC", "text": "Washington DC 20011", "type": "findState"}
+{"after": "IL", "text": "Marrow Fenn LLP 1 N Old State Capitol Plz Suite 520 Springfield IL 62701", "type": "findState"}
+{"after": null, "text": "Firm I.D 44172", "type": "findState"}
+{"after": "OH", "text": "1932 N High St Columbus OH 43201", "type": "findState"}
+{"after": "OH", "text": "Columbus OH 43215", "type": "findState"}
+{"after": null, "text": "LISINOPRIL 10 MG TAB NDC 68180 0514 01 Qty 30 DS 30", "type": "findState"}
+{"after": null, "text": "OTC Thermometer digital UPC 0 41772 20994 4 12.99", "type": "findState"}
+{"after": null, "text": "OTC Saline nasal spray UPC 3 00450 44172 1 5.49", "type": "findState"}
+{"after": null, "text": "Managed by Pinecrest Residential Management Inc Application No A 2026 11873", "type": "findState"}
+{"after": "OK", "text": "4410 Cedar Hollow Dr Leasing Office Tulsa OK 74135 Received 10 14 2026 2 15 PM", "type": "findState"}
+{"after": "OK", "text": "Current address 2217 S Yorktown Ave Apt 3 Tulsa OK 74114 From 06 2023 to present", "type": "findState"}
+{"after": "OK", "text": "Previous address 508 W Boyd St Norman OK 73069 From 08 2019 to 05 2023", "type": "findState"}
+{"after": "OK", "text": "Employer address 1923 S Utica Ave Tulsa OK 74104 Start date 07 10 2023", "type": "findState"}
+{"after": "OK", "text": "Name Chidi Okonkwo brother Phone 1 405 555 0156 Address 77 Lindsey St Norman OK 73069", "type": "findState"}
+{"after": "AZ", "text": "Desert Willow Elementary School 3150 E Camino Seco Tucson AZ 85710", "type": "findState"}
+{"after": "AZ", "text": "City State ZIP Tucson AZ 85711", "type": "findState"}
+{"after": "AZ", "text": "Mailing address if different PO Box 30417 Tucson AZ 85751", "type": "findState"}
+{"after": "MI", "text": "P.O Box 7700 Lansing MI 48909 Renewal Declarations this is not a bill", "type": "findState"}
+{"after": "MI", "text": "WILLIAM TANAKA JR 2040 W Stadium Blvd Ann Arbor MI 48103", "type": "findState"}
+{"after": "MI", "text": "ANN ARBOR MI 48105 1714 dale whitfieldagency.example.com", "type": "findState"}
+{"after": null, "text": "1 2021 Toyota RAV4 XLE 2T3P1RFV4MW144172 48105 Commute 12 mi", "type": "findState"}
+{"after": null, "text": "2 2016 Ford F 150 SuperCrew 1FTEW1EP6GFA72093 48105 Pleasure", "type": "findState"}
+{"after": "MI", "text": "Lienholder Veh 1 Huron Valley Auto Finance PO Box 2290 Troy MI 48007 Loan no 0044 172209", "type": "findState"}
+{"after": "PA", "text": "GLM DEC PA Ed 06 25 NAIC company code 14172 Page 1 of 2", "type": "findState"}
+{"after": "MN", "text": "MINNEAPOLIS MN 55410 1602 a 68.12 late fee is charged", "type": "findState"}
+{"after": "MN", "text": "Property address 2905 Linden Hills Blvd Minneapolis MN 55410", "type": "findState"}
+{"after": "IA", "text": "Northfield Home Loans Attn Research PO Box 44170 Des Moines IA 50306", "type": "findState"}
+{"after": "SD", "text": "Make checks payable to Northfield Home Loans PO Box 9010 Sioux Falls SD 57117 9010", "type": "findState"}
+{"after": "ME", "text": "715 Commercial St Portland ME 04101 Invoice no 228417", "type": "findState"}
+{"after": null, "text": "Client Ms Folasade Adeyemi Client no 10447 Date of service 09 22 2026", "type": "findState"}
+{"after": "ME", "text": "Portland ME 04101 3317 folasade.a example.com", "type": "findState"}
+{"after": null, "text": "Rabies tag 26 04471 exp 09 22 2029 Seen by Dr Laura Kessler DVM", "type": "findState"}
+{"after": "WA", "text": "Jury Management Office 1116 W Broadway Ave Room 300 Spokane WA 99260", "type": "findState"}
+{"after": "WA", "text": "SPOKANE WA 99223 4704 Report time 8 00 a.m", "type": "findState"}
+{"after": "NC", "text": "2200 Erwin Rd Suite 140 Durham NC 27705 CLIA 34D0441720 Page 1 of 1", "type": "findState"}
+{"after": "NC", "text": "4016 N Roxboro St Durham NC 27704 Account EVFP 0447", "type": "findState"}
+{"after": "LA", "text": "NEW ORLEANS LA 70130 2418", "type": "findState"}
+{"after": "LA", "text": "11 05 11 06 24492156309717460 WALGREENS 04417 NEW ORLEANS LA 22.14", "type": "findState"}
+{"after": "TX", "text": "Meridian Card Services PO Box 660447 Dallas TX 75266 0447 Do not send cash", "type": "findState"}
+{"after": "MN", "text": "1500 Lakeshore Pkwy Duluth MN 55812 Unit 4 West Cardiology Main 218 555 0115", "type": "findState"}
+{"after": "VA", "text": "P.O Box 27412 Richmond VA 23269 dmv.example.gov 804 555 0147", "type": "findState"}
+{"after": "VA", "text": "VIRGINIA BEACH VA 23451 1392", "type": "findState"}
+{"after": "WY", "text": "1820 Railyard Ave Cheyenne WY 82001 307 555 0126", "type": "findState"}
+{"after": "WY", "text": "Cheyenne WY 82009", "type": "findState"}
+{"after": "WA", "text": "Seattle WA 98117 Emergency contact Simon Hargrove 206 555 0118", "type": "findState"}
+{"after": "MT", "text": "P.O Box 35010 Billings MT 59107 Tax code A18834C", "type": "findState"}
+{"after": "MT", "text": "Office 2100 Courthouse Way Room 108 Billings MT 59101 Levy district 0970 BILLINGS SD 2", "type": "findState"}
+{"after": "MT", "text": "BILLINGS MT 59102 1608", "type": "findState"}
+{"after": "NC", "text": "RALEIGH NC 27605 1241", "type": "findState"}
+{"after": "NE", "text": "Mail Tallgrass Student Loan Servicing PO Box 82510 Lincoln NE 68501 2510", "type": "findState"}
+{"after": "NE", "text": "Credit reporting disputes Attn Credit Bureau Disputes PO Box 82530 Lincoln NE 68501 2530", "type": "findState"}
+{"after": null, "text": "PO BOX 82575", "type": "findState"}
+{"after": "NE", "text": "LINCOLN NE 68501 2575", "type": "findState"}
+{"after": "CA", "text": "2850 J Street Suite 210 Sacramento CA 95816 Estimate good for 90 days", "type": "findState"}
+{"after": "ID", "text": "Chart no 20418 2 Payer ID GP044", "type": "findState"}
+{"after": "CA", "text": "Sacramento CA 95819 Subscriber SSN 666 52 8841", "type": "findState"}
+{"after": "CA", "text": "Provider Dr Marguerite Delacroix DDS CA lic 58214 NPI 1528304177 Deductible 50.00 met", "type": "findState"}
+{"after": "PA", "text": "PO Box 3380 Harrisburg PA 17105 3380", "type": "findState"}
+{"after": "PA", "text": "PITTSBURGH PA 15217 1904", "type": "findState"}
+{"after": "PA", "text": "Loss location 5528 Beacon St Pittsburgh PA 15217", "type": "findState"}
+{"after": "RI", "text": "40 Fountain St 9th Floor Providence RI 02903", "type": "findState"}
+{"after": "RI", "text": "PROVIDENCE RI 02906 4127", "type": "findState"}
+{"after": "RI", "text": "PO Box 6120 Providence RI 02940 We do not accept cash money orders or third party checks", "type": "findState"}
+{"after": "NM", "text": "ALBUQUERQUE NM 87110 5733 Auto Pay date Dec 14 2026", "type": "findState"}
+{"after": "NM", "text": "Uptown store 2240 Louisiana Blvd NE Suite C Albuquerque NM 87110", "type": "findState"}
+{"after": "AZ", "text": "Disputes PO Box 29440 Phoenix AZ 85038 If we cannot settle your complaint you may contact the", "type": "findState"}
+{"after": null, "text": "PO BOX 29477 ROSALINDA M ARCHULETA Amount enclosed", "type": "findState"}
+{"after": "AZ", "text": "PHOENIX AZ 85038 9477 Auto Pay customers do not send a payment", "type": "findState"}
+{"after": "GA", "text": "18 West Harris Street Savannah Georgia 31401", "type": "findState"}
+{"after": "CT", "text": "Hartford CT 06105 Departure 11 15 26", "type": "findState"}
+{"after": null, "text": "11 13 26 The Rookery Bar Chk 31867 Srv 14 38.50", "type": "findState"}
+{"after": null, "text": "11 14 26 In Room Dining Chk 20977 27.80", "type": "findState"}
+{"after": "GA", "text": "Savannah GA 31401 Federal tax ID 58 2209364 Georgia sales tax no 308 926051", "type": "findState"}
+{"after": "TX", "text": "Austin Texas 78757", "type": "findState"}
+{"after": "LA", "text": "Baton Rouge LA 70808", "type": "findState"}
+{"after": "OH", "text": "CITY ST TOLEDO OH 43606", "type": "findState"}
+{"after": null, "text": "ON SAT 11 21 2026 AT 22 47 YOU OPERATED A X PASS COMM CYCLE OVER 26001 BUS", "type": "findState"}
+{"after": "OH", "text": "Traffic Division 220 N Huron St Courtroom 3 Toledo OH 43604 on 12 08 2026 at 9 00 AM", "type": "findState"}
+{"after": "OH", "text": "Clerk of Court Violations Bureau 220 N Huron St Toledo OH 43604 Make checks payable to", "type": "findState"}
+{"after": "TN", "text": "1207 Division Street Suite 12 Nashville TN 37203", "type": "findState"}
+{"after": "TN", "text": "Chattanooga TN 37405", "type": "findState"}
+{"after": "TN", "text": "Premises 1415 Fatherland St Unit B Nashville TN 37206", "type": "findState"}
+{"after": null, "text": "Check no 10482 for 1,597.37 payable to Yusra Haddad and Dominic Ferraro is enclosed", "type": "findState"}
+{"after": "MO", "text": "Enclosure check 10482 Form MO 3 rev 02 2026", "type": "findState"}
+{"after": "NE", "text": "PO Box 3140 Omaha NE 68103 0140", "type": "findState"}
+{"after": "NE", "text": "OMAHA NE 68132 2231", "type": "findState"}
+{"after": "ID", "text": "Member Lucien Ouellette Member ID LPH 30077 6152 03", "type": "findState"}
+{"after": "NE", "text": "Servicing facility Kestrel Ridge Imaging Center 8300 W Dodge Rd Omaha NE 68114 in network", "type": "findState"}
+{"after": null, "text": "70553 MRI brain without and then with contrast 1 11 24 2026 02 22 2027 Approved", "type": "findState"}
+{"after": null, "text": "01922 Anesthesia for MRI 1 11 24 2026 02 22 2027 Approved", "type": "findState"}
+{"after": "NE", "text": "Omaha NE 68102 Form UM APP 02 06 2026", "type": "findState"}
+{"after": "WI", "text": "Disbursement Date 12 04 2026 Madison WI 53715 Product Fixed Rate", "type": "findState"}
+{"after": "VA", "text": "File TFT 26 11873 7214 Elmwood Ave VA", "type": "findState"}
+{"after": "WI", "text": "Property 3906 Winnemac Ave Middleton WI 53562 Loan ID 6004271938", "type": "findState"}
+{"after": "WI", "text": "Madison WI 53711 Lender Fourth Lake Community Bank MIC 0098316540", "type": "findState"}
+{"after": "WI", "text": "Madison WI 53703 Madison WI 53705 Verona WI 53593 Madison WI 53703", "type": "findState"}
+{"after": "ID", "text": "Contact WI License ID 58114 90 81477 94 16203857", "type": "findState"}
+{"after": "DC", "text": "Washington DC 20001", "type": "findState"}
+{"after": "MO", "text": "Kansas City MO 64108", "type": "findState"}
+{"after": "NY", "text": "Port Washington NY 11050", "type": "findState"}
+{"after": "PA", "text": "Indiana PA 15701", "type": "findState"}
+{"after": "IL", "text": "233 S Michigan Ave Chicago IL 60604", "type": "findState"}
+{"after": "IL", "text": "Chicago IL 60604", "type": "findState"}
+{"after": "WV", "text": "Charleston West Virginia 25301", "type": "findState"}
+{"after": "AR", "text": "Little Rock Arkansas 72201", "type": "findState"}
+{"after": "MO", "text": "Kansas City Missouri 64108", "type": "findState"}
+{"after": "IL", "text": "Peoria Illinois 61602", "type": "findState"}
+{"after": "IL", "text": "Springfield IL 62704", "type": "findState"}
+{"after": "CA", "text": "La Mesa CA 91942", "type": "findState"}
+{"after": "DC", "text": "WASHINGTON DC 20001", "type": "findState"}
+{"after": "CA", "text": "LA MESA CA 91942", "type": "findState"}
+{"after": "WI", "text": "LA CROSSE WI 54601", "type": "findState"}
+{"after": "NY", "text": "MT VERNON NY 10550", "type": "findState"}
+{"after": "WI", "text": "DE PERE WI 54115", "type": "findState"}
+{"after": "IL", "text": "12 ELM CT PEORIA IL 61602", "type": "findState"}
+{"after": "IL", "text": "PEORIA IL 61602", "type": "findState"}
+{"after": "MN", "text": "300 5TH ST NE MINNEAPOLIS MN 55413", "type": "findState"}
+{"after": "MA", "text": "9 WASHINGTON ST BOSTON MA 02108", "type": "findState"}
+{"after": "MA", "text": "BOSTON MA 02108", "type": "findState"}
+{"after": "WV", "text": "CHARLESTON WEST VIRGINIA 25301", "type": "findState"}
+{"after": "IL", "text": "SPRINGFIELD IL 62704", "type": "findState"}
+{"after": "IL", "text": "JANE Q SAMPLE 12 ELM CT PEORIA IL 61602", "type": "findState"}
+{"after": "MN", "text": "JANE Q SAMPLE 300 5TH ST NE MINNEAPOLIS MN 55413", "type": "findState"}
+{"after": "MO", "text": "Ship to Owen Pruitt 2209 Holly St Kansas City MO 64108", "type": "findState"}
+{"after": "MO", "text": "Owen Pruitt 1400 Washington Ave St Louis MO 63103", "type": "findState"}
+{"after": "KS", "text": "Arkansas City KS 67005", "type": "findState"}
+{"after": "OH", "text": "Delaware OH 43015", "type": "findState"}
+{"after": "WA", "text": "Lucia Castellano 5 Pine St Washington D.C 20001", "type": "findState"}
+{"after": null, "text": "Peoria Ill 61602", "type": "findState"}
+{"after": null, "text": "St Paul Minn 55101", "type": "findState"}
+{"after": null, "text": "APO AE 09096", "type": "findState"}
+{"after": "PR", "text": "San Juan PR 00901", "type": "findState"}
+{"after": "OH", "text": "Order 60612 shipped to 12 Elm St Columbus OH 43215", "type": "findState"}
+{"after": "OH", "text": "Plant Springfield IL Jane Sample 12 Elm St Columbus OH 43215", "type": "findState"}
+{"after": "OH", "text": "Columbus OH 43215 Peoria IL 61602", "type": "findState"}
+{"after": "DC", "text": "Ana Ruiz 1200 West Virginia Ave NE Washington DC 20002", "type": "findState"}
+{"after": "VA", "text": "Virginia Beach VA 23451", "type": "findState"}
+{"after": "WA", "text": "Ana Ruiz 18 Pine St Mount Vernon Washington 98273", "type": "findState"}
+{"after": "OH", "text": "City Columbus State OH ZIP 43215", "type": "findState"}
+{"after": "IL", "text": "Peoria IL 61602 2209 USA", "type": "findState"}
+{"after": "OR", "text": "LAKE OSWEGO OR 97035", "type": "findState"}
+{"after": "OH", "text": "15 State OH Employer's state ID 44 172209 16 State wages 61842.17 17 State income tax 2209.11", "type": "findState"}
+{"after": "WI", "text": "Shipped from DE PERE WI 54115 to COLUMBUS OH 43215", "type": "findState"}
+{"after": "OR", "text": "11 02 MAINE STREET CAFE PORTLAND OR 97201 14.20", "type": "findState"}
+{"after": "WI", "text": "11 03 SQ DE PERE COFFEE DE PERE WI 54115 6.75", "type": "findState"}
+{"after": "CA", "text": "11 04 LA FITNESS LA MESA CA 91942 39.99", "type": "findState"}
+{"after": "NY", "text": "11 05 MT VERNON GRILL MT VERNON NY 10550 52.10", "type": "findState"}
+{"after": "OH", "text": "11 06 TEXAS ROADHOUSE 2209 COLUMBUS OH 43215 61.84", "type": "findState"}
+{"after": "CA", "text": "LA JOLLA CA 92037", "type": "findState"}
+{"after": "CA", "text": "11 07 BLUE BOTTLE COFFEE OAKLAND CA 94607 5.25", "type": "findState"}
+{"after": "DC", "text": "1100 K ST NW WASHINGTON DC 20001", "type": "findState"}
+{"after": "CA", "text": "The plaintiff residing at 8710 Washington Rd Springfield CA 98741", "type": "findState"}
+{"after": "MA", "text": "1391 Washington Pl Ashland MA 99226", "type": "findState"}
+{"after": "PA", "text": "Address 4465 Washington Pl Arlington PA 18289", "type": "findState"}
