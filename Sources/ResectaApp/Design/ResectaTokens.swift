@@ -41,11 +41,6 @@ enum ResectaTokens {
         static let small: CGFloat = 6
         /// 10pt — Medium: cards, panels, inline banners, layer result rows
         static let medium: CGFloat = 10
-        /// 12pt — Toast rounded rectangle, content cards with icon+text.
-        /// Matches research Area 9 explicit recommendation ("rounded rectangle with
-        /// 12pt corner radius for icon + text messages"). Also covers the existing
-        /// `cornerRadius: 12` values in LayerResultRow and verification banner.
-        static let toast: CGFloat = 12
         /// 16pt — Content cards: pre-export confirmation sheet chrome
         /// (ConfirmationSheetChrome, lands in Phase 5 of the verification/
         /// export redesign). Below the research "Large" range (20–24pt) but

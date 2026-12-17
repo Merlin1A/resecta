@@ -284,7 +284,6 @@ struct VerificationDetailsSection: View {
             passSharedWithReCheck: LayerResultRow.reCheckCarriedTheOutputPass(report.layers),
             onPageTap: { page in onOpenPage(page) },
             onReviewInScan: onReviewInScan,
-            chrome: .grouped,
             perPageModes: report.perPageModes,
             groupedLayout: layout,
             showsStatusWord: showsStatusWord,
