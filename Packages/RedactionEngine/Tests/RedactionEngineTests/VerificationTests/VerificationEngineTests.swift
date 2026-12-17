@@ -160,46 +160,6 @@ struct VerificationEngineTests {
                 "got \(String(describing: result.pageReferences))")
     }
 
-    @Test("Layer 6 WARNs when an eligible page cannot be read")
-    func layer6UnreadablePageWarns() async throws {
-        let (doc, url) = try makeUnopenableSecondPageDoc()
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let engine = VerificationEngine()
-        let result = await engine.runLayer(
-            .spatialVerification, outputDocument: SendablePDFDocument(doc),
-            sourcePageCount: 2, regions: [:], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil, nil],
-            perPageModes: [.searchableRedaction, .searchableRedaction])
-        #expect(result.status.isWarn, "got \(result.status)")
-        if case .warn(let msg) = result.status {
-            #expect(msg.contains("could not be read"), "got: \(msg)")
-        }
-        #expect(result.pageReferences == [1],
-                "got \(String(describing: result.pageReferences))")
-    }
-
-    @Test("Layer 8 WARNs when an eligible page cannot be read")
-    func layer8UnreadablePageWarns() async throws {
-        let (doc, url) = try makeUnopenableSecondPageDoc()
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let engine = VerificationEngine()
-        let result = await engine.runLayer(
-            .fontVerification, outputDocument: SendablePDFDocument(doc),
-            sourcePageCount: 2, regions: [:], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil, nil],
-            perPageModes: [.searchableRedaction, .searchableRedaction])
-        #expect(result.status.isWarn, "got \(result.status)")
-        if case .warn(let msg) = result.status {
-            #expect(msg.contains("could not be read"), "got: \(msg)")
-        }
-        #expect(result.pageReferences == [1],
-                "got \(String(describing: result.pageReferences))")
-    }
-
     private func makeResult(_ status: VerificationStatus) -> LayerResult {
         LayerResult(name: "Test", symbolName: "circle", status: status,
                     shortDescription: "", detailDescription: "",

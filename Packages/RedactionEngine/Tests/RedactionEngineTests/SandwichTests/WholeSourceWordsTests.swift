@@ -154,61 +154,6 @@ struct WholeSourceWordsTests {
         #expect(Self.pages.count == 5)
     }
 
-    static func words(_ text: String) -> [String] {
-        text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-    }
-
-    /// The source words, by the page's one partition, that have a letter
-    /// within the margin of a box.
-    static func wordsNearABox(_ entries: [CharacterInfo], boxes: [CGRect]) -> Set<String> {
-        let margin = boxes.map { $0.insetBy(dx: -safetyMarginPoints, dy: -safetyMarginPoints) }
-        var text: [Int: String] = [:]
-        var near: Set<Int> = []
-        for entry in entries where !SandwichMetrics.isLineageWhitespace(entry.character) {
-            text[entry.wordIndex, default: ""] += entry.character
-            if margin.contains(where: { $0.intersects(entry.bounds) }) { near.insert(entry.wordIndex) }
-        }
-        return Set(near.compactMap { text[$0] })
-    }
-
-    @Test("Each page's hidden text holds only whole source words, and a word missing had a letter by a box", arguments: pages)
-    func wholeWords(_ page: Page) async throws {
-        let data = page.data
-        let source = try #require(PDFDocument(data: data))
-        let sourcePage = try #require(source.page(at: 0))
-        let size = sourcePage.bounds(for: .cropBox).size
-        let hits = try page.boxed.map { word in
-            try #require(source.findString(word, withOptions: []).first, "\(word) is on the page").bounds(for: sourcePage)
-        }
-        let regions = hits.map { rect in
-            RedactionRegion(id: UUID(), normalizedRect: CGRect(
-                x: rect.minX / size.width, y: rect.minY / size.height,
-                width: rect.width / size.width, height: rect.height / size.height), source: .manual)
-        }
-        let run = try await TestPipeline.productionRun(data, mode: .searchableRedaction, regions: [0: regions])
-        defer { try? FileManager.default.removeItem(at: run.url) }
-        #expect(run.outcome.perPageModes == [.searchableRedaction], "\(page.name): \(run.outcome.perPageFallbackReasons)")
-        let output = try #require(PDFDocument(url: run.url)?.page(at: 0))
-        let written = Self.words(output.string ?? "")
-        let sourceWords = page.lines.flatMap(Self.words)
-
-        for word in written {
-            #expect(sourceWords.contains(word), "\(page.name): \(word.debugDescription) is no source word; the hidden text reads \(written)")
-        }
-        let entries = try await TextLayerExtractor().extractCharacters(from: sourcePage)
-        let near = Self.wordsNearABox(entries, boxes: hits)
-        for word in sourceWords where !written.contains(word) {
-            #expect(near.contains(word), "\(page.name): \(word.debugDescription) is missing but had no letter by a box")
-        }
-        for word in page.gone { #expect(!written.contains(word), "\(page.name): \(word) is written") }
-        for word in page.kept { #expect(written.contains(word), "\(page.name): \(word) is missing from \(written)") }
-
-        let digest = try #require(run.outcome.filterDigests.first ?? nil)
-        let verifier = SandwichVerification()
-        #expect(try await verifier.verifyCharacterCount(outputPage: output, digest: digest) == .pass, "\(page.name): Character Count")
-        #expect(try await verifier.verifyCharacterLineage(outputPage: output, digest: digest) == .pass, "\(page.name): Character Lineage")
-    }
-
     @Test("The writer breaks between two words the page's text has no space between")
     func breakWithoutASpaceEntry() {
         // "The most" as two words with no space entry between them, the

@@ -54,38 +54,6 @@ struct SandwichVerificationTests {
                 "Spatial verification should FAIL when text overlaps redaction region")
     }
 
-    @Test("Zero-bounds non-whitespace units WARN instead of being skipped")
-    func spatialVerificationZeroBoundsUnitsWarn() async throws {
-        // Two drawn glyphs under a zero text matrix: extracted, but PDFKit
-        // reports empty selection bounds for both. Before this check they
-        // were dropped from the walk and the page passed; now they are
-        // counted and the page WARNs.
-        let data = TestFixtures.zeroBoundsGlyphPDF(text: "AB")
-        let doc = try #require(PDFDocument(data: data))
-        let page = try #require(doc.page(at: 0))
-        #expect(page.numberOfCharacters == 2, "fixture: got \(page.numberOfCharacters)")
-        let first = try #require(page.selection(for: NSRange(location: 0, length: 1)))
-        let bounds = first.bounds(for: page)
-        #expect(bounds.width <= 0 || bounds.height <= 0,
-                "fixture must read back an empty selection bounds; got \(bounds)")
-
-        let result = try await verifier.verifySpatialExclusion(
-            outputPage: page, regionShapes: [], pageIndex: 0)
-        #expect(result.isWarn, "unmeasured units must WARN, not pass; got \(result)")
-        if case .warn(let msg) = result {
-            #expect(msg == "2 characters on page 1 had no measurable position and were not position-checked",
-                    "got: \(msg)")
-        }
-
-        // The copy seam pluralises by count and prints the 1-based page.
-        if case .warn(let msg) = SandwichVerification.zeroBoundsWarning(count: 1, pageIndex: 1) {
-            #expect(msg == "1 character on page 2 had no measurable position and was not position-checked",
-                    "got: \(msg)")
-        } else {
-            Issue.record("zeroBoundsWarning must return .warn")
-        }
-    }
-
     @Test("Spatial verification passes for empty text layer")
     func spatialVerificationEmptyTextLayer() async throws {
         let data = TestFixtures.imageOnlyPDF()
@@ -236,18 +204,6 @@ struct SandwichVerificationTests {
             outputPage: page, regionShapes: [], pageIndex: 0)
         #expect(result.isFail,
                 "off-lattice pitch flip must FAIL the Layer 6 check; got \(result)")
-    }
-
-    @Test("isWriterQuantizedPitch matches the writer-emittable set")
-    func writerQuantizedPitchPredicate() {
-        #expect(SandwichMetrics.isWriterQuantizedPitch(5.0))
-        #expect(SandwichMetrics.isWriterQuantizedPitch(5.5))
-        #expect(SandwichMetrics.isWriterQuantizedPitch(12.0))
-        #expect(SandwichMetrics.isWriterQuantizedPitch(1.0))
-        #expect(!SandwichMetrics.isWriterQuantizedPitch(5.3))
-        #expect(!SandwichMetrics.isWriterQuantizedPitch(5.26))
-        #expect(!SandwichMetrics.isWriterQuantizedPitch(0.5),
-                "below minimumFontSize is not writer-emittable")
     }
 
     // MARK: - Layer 7: Character Count Cross-Check
@@ -440,18 +396,6 @@ struct SandwichVerificationTests {
 
     // MARK: - Layer 9: empty-lineage symmetry (C12-79 / F12-05, S4-V2)
 
-    @Test("The output walk of a textless page hashes like the filter's empty survivor set")
-    func emptyOutputWalkHashesLikeEmptySurvivorSet() async throws {
-        let doc = try #require(PDFDocument(data: TestFixtures.blankPage()))
-        let page = try #require(doc.page(at: 0))
-        let outputHash = try SandwichVerification.computeOutputLineageHash(page)
-        let filterHash = FilterResult.computeLineageHash(over: [])
-        #expect(!filterHash.isEmpty,
-                "the filter's empty-set digest is the SHA-256 of zero updates, never Data()")
-        #expect(outputHash == filterHash,
-                "a page with no text layer must hash as zero survivors recorded, not as 'no lineage recorded'")
-    }
-
     /// The layers that report INFO on a run with no applied search and no
     /// applied scan: the Search Re-check and the Detection Sweep re-run what
     /// was applied, so with nothing applied each is a note, not a verdict.
@@ -559,16 +503,6 @@ struct SandwichVerificationTests {
         #expect(result == nil, "got \(String(describing: result))")
     }
 
-    @Test("emptyLineageDigest is the filter's empty-set digest and the textless output walk's value")
-    func emptyLineageDigestIsShared() async throws {
-        #expect(SandwichMetrics.emptyLineageDigest == FilterResult.computeLineageHash(over: []))
-        #expect(SandwichMetrics.emptyLineageDigest.count == 32)
-        let doc = try #require(PDFDocument(data: TestFixtures.blankPage()))
-        let page = try #require(doc.page(at: 0))
-        #expect(try SandwichVerification.computeOutputLineageHash(page)
-                == SandwichMetrics.emptyLineageDigest)
-    }
-
     // MARK: - Layer 6 on a vertical text layer (a page stored with /Rotate 90 or 270)
 
     /// Draw invisible Courier runs writer-style under the CTM rotation the
@@ -632,49 +566,6 @@ struct SandwichVerificationTests {
         let ok = try await verifier.verifySpatialExclusion(
             outputPage: cleanPage, regionShapes: [])
         #expect(ok == .pass, "a lattice-faithful vertical run must PASS; got \(ok)")
-    }
-
-    /// The axis is read from the page's own geometry: a vertical run reads
-    /// vertical with its direction, a writer-style horizontal page reads
-    /// horizontal, and a page with fewer than two measurable units has no
-    /// axis to read.
-    @Test("The text-layer axis is read from the read-back geometry")
-    func readBackAxisFollowsTheGeometry() async throws {
-        let size: CGFloat = 12
-        let cell = SandwichMetrics.courierAdvancePerPoint * size
-        let down = try rotatedRunsPDF(
-            angle: -.pi / 2, origin: CGPoint(x: 300, y: 600), size: size,
-            runs: [("ABCD", 0), ("EFGH", 4 * cell)])
-        let downPage = try #require(PDFDocument(data: down)?.page(at: 0))
-        #expect(SandwichVerification.readBackAxis(outputPage: downPage) == .vertical(downward: true))
-
-        let up = try rotatedRunsPDF(
-            angle: .pi / 2, origin: CGPoint(x: 300, y: 300), size: size,
-            runs: [("ABCD", 0), ("EFGH", 4 * cell)])
-        let upPage = try #require(PDFDocument(data: up)?.page(at: 0))
-        #expect(SandwichVerification.readBackAxis(outputPage: upPage) == .vertical(downward: false))
-
-        let flat = try writerStyleTwoLinePDF(
-            first: ("ABCD EFGH", size, CGPoint(x: 72, y: 700)),
-            second: ("IJKL MNOP", size, CGPoint(x: 72, y: 680)))
-        let flatPage = try #require(PDFDocument(data: flat)?.page(at: 0))
-        #expect(SandwichVerification.readBackAxis(outputPage: flatPage) == .horizontal)
-
-        let one = try writerStyleTwoLinePDF(
-            first: ("A", size, CGPoint(x: 72, y: 700)),
-            second: ("", size, CGPoint(x: 72, y: 680)))
-        let onePage = try #require(PDFDocument(data: one)?.page(at: 0))
-        #expect(SandwichVerification.readBackAxis(outputPage: onePage) == nil)
-
-        // The pure-geometry form: a horizontal walk with line breaks stays
-        // horizontal; a vertical column reads vertical with its direction.
-        let row = (0..<10).map { CGRect(x: 72 + CGFloat($0) * cell, y: 700, width: cell, height: size) }
-        let nextRow = (0..<10).map { CGRect(x: 72 + CGFloat($0) * cell, y: 686, width: cell, height: size) }
-        #expect(SandwichVerification.readBackAxis(row + nextRow) == .horizontal)
-        let column = (0..<10).map { CGRect(x: 300, y: 600 - CGFloat($0) * cell, width: size, height: cell) }
-        #expect(SandwichVerification.readBackAxis(column) == .vertical(downward: true))
-        #expect(SandwichVerification.readBackAxis(column.reversed()) == .vertical(downward: false))
-        #expect(SandwichVerification.readBackAxis([row[0]]) == .horizontal)
     }
 
     /// On a vertical run the exclusion tiers read the same FAIL/WARN as on

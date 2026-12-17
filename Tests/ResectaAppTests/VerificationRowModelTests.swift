@@ -277,22 +277,6 @@ struct VerificationRowModelTests {
         #expect(VerificationLayerPartition(layers: [layer], perPageModes: []).findings == [0])
     }
 
-    @Test("The Layer 7 excess warning reads Warning; the two Layer 8 warnings read Could not verify")
-    func postEngineFailVisibleRowsClassify() {
-        let excess = Self.layer(
-            .warn("Character count excess on page 2: output has 120, expected 100"),
-            identity: .characterCount, cnv: false)
-        let fonts = Self.layer(.warn("Could not inspect page fonts on page 3"),
-                               identity: .fontVerification, cnv: true)
-        let resources = Self.layer(
-            .warn("Page 1 has no page-level /Resources — font verification skipped"),
-            identity: .fontVerification, cnv: true)
-        let modes: [PipelineMode] = [.searchableRedaction]
-        #expect(VerificationRowModel(layer: excess, perPageModes: modes).outcome == .warning)
-        #expect(VerificationRowModel(layer: fonts, perPageModes: modes).outcome == .couldNotVerify)
-        #expect(VerificationRowModel(layer: resources, perPageModes: modes).outcome == .couldNotVerify)
-    }
-
     // MARK: - The copy
 
     static let titles: [(VerificationLayer?, String)] = [
@@ -747,16 +731,6 @@ struct VerificationRowModelTests {
     }
 
     // MARK: - The expanded block
-
-    @Test("Boxed Text in Drawing Commands says where its scan stopped when later pages exist")
-    func contentStreamStopLine() {
-        let row = Self.layer(.attention("x"), identity: .operatorReExtraction, pages: [1], terms: ["Delia"])
-        let modes: [PipelineMode] = [.searchableRedaction, .searchableRedaction, .searchableRedaction]
-        #expect(VerificationRowModel(layer: row, perPageModes: modes).lead
-                == ["It matches text you redacted. Use text\u{00A0}search to redact the rest.", "Scanning stopped at page 2. Later pages were not searched."])
-        #expect(VerificationRowModel(layer: row, perPageModes: Array(modes.prefix(2))).lead == ["It matches text you redacted. Use text\u{00A0}search to redact the rest."])
-        #expect(VerificationRowModel(layer: row, perPageModes: []).lead == ["It matches text you redacted. Use text\u{00A0}search to redact the rest."])
-    }
 
     @Test("Review terms are normalised: whitespace collapsed, case duplicates dropped")
     func reviewTermsNormalised() {

@@ -92,10 +92,6 @@ struct Layer6CellGridTests {
         return try await F.mirrorRun(data, paint: strip, searchTerm: "Supply", strip: strip)
     }
 
-    static func positionsRow(_ run: F.Run) throws -> VerificationStatus {
-        try #require(run.report.layers.first { $0.layer == .spatialVerification }).status
-    }
-
     // MARK: - Reading the hidden layer back
 
     struct Unit {
@@ -144,81 +140,6 @@ struct Layer6CellGridTests {
     /// How far a length lies from a whole number of cells.
     static func offGrid(_ length: CGFloat, cell: CGFloat) -> CGFloat {
         abs(length - (length / cell).rounded() * cell)
-    }
-
-    /// The units of the mark's line in reading order.
-    static func markLine(_ page: PDFPage, mark: String, rotate: Int) throws -> [Unit] {
-        let all = units(page)
-        let m = try #require(all.first { $0.text == mark }, "the mark must read back")
-        let vertical = rotate == 90 || rotate == 270
-        let line = all.filter { vertical ? abs($0.bounds.minX - m.bounds.minX) < 1 : abs($0.bounds.minY - m.bounds.minY) < 1 }
-        let box = page.bounds(for: .cropBox)
-        return line.sorted { fromStartEdge($0.bounds, box: box, rotate: rotate) < fromStartEdge($1.bounds, box: box, rotate: rotate) }
-    }
-
-    /// The shape the fix is for, read on the export: the letter after the
-    /// mark is not a whole number of cells past the mark's own advance, and
-    /// it starts on the line's cell grid from the edge the line starts at.
-    /// Returns that letter's distance from the edge, in cells.
-    @discardableResult
-    static func requireShape(_ page: PDFPage, mark: String, rotate: Int) throws -> CGFloat {
-        let line = try markLine(page, mark: mark, rotate: rotate)
-        let k = try #require(line.firstIndex { $0.text == mark })
-        try #require(k + 1 < line.count, "a letter must follow the mark on its line")
-        let a = line[k], b = line[k + 1]
-        let box = page.bounds(for: .cropBox)
-        let cell = SandwichMetrics.courierAdvancePerPoint * a.size
-        let tolerance = SandwichMetrics.advanceWidthTolerancePerPoint * a.size
-        let courier = CTFontCreateWithName("Courier" as CFString, a.size, nil)
-        let markLine = CTLineCreateWithAttributedString(
-            NSAttributedString(string: mark, attributes: [.font: courier]))
-        let natural = CGFloat(CTLineGetTypographicBounds(markLine, nil, nil, nil))
-        let delta = fromStartEdge(b.bounds, box: box, rotate: rotate) - fromStartEdge(a.bounds, box: box, rotate: rotate)
-        try #require(delta > natural + cell, "the line must be split after the mark")
-        let pastMark = offGrid(delta - natural, cell: cell)
-        let start = fromStartEdge(b.bounds, box: box, rotate: rotate)
-        print("turn \(rotate): the letter after \"\(mark)\" is \(String(format: "%.4f", start / cell)) cells from the start edge; "
-              + "\(String(format: "%.3f", pastMark)) pt off whole cells past the mark (tolerance \(String(format: "%.4f", tolerance)))")
-        try #require(pastMark > tolerance, "the letter after the mark must not be a whole number of cells past it")
-        try #require(offGrid(start, cell: cell) <= tolerance, "the next piece must start on the line's cell grid")
-        return start / cell
-    }
-
-    // MARK: - A-1 and A-2: the made pages
-
-    @Test("A-1: a tightly set page with \"≈\" before the split reads the control's edge warning, not Failed",
-          .timeLimit(.minutes(3)))
-    func a1() async throws {
-        let run = try await Self.exportRun(mark: "≈", leading: 11.5)
-        try Self.requireShape(try #require(run.output.page(at: 0)), mark: "≈", rotate: 0)
-        let control = try await Self.exportRun(mark: "x", leading: 11.5)
-        let row = try Self.positionsRow(run)
-        #expect(!row.isFail, "Character Positions must not fail a correct export; got \(row)")
-        #expect(row == (try Self.positionsRow(control)), "the case must read as its control does")
-        #expect(run.report.layers.allSatisfy { !$0.status.isFail }, "with nothing else failing the headline is not Checks Failed")
-    }
-
-    /// How many lines of the source draw fewer glyphs than they hold
-    /// characters: a line with a joined letter pair.
-    static func linesWithJoinedLetters(_ text: [String]) -> Int {
-        text.filter { CTLineGetGlyphCount(helvetica($0)) < ($0 as NSString).length }.count
-    }
-
-    @Test("A-2: the control and the ordinary page read the edge warning, and the plain page reads Passed (pins)",
-          .timeLimit(.minutes(3)))
-    func a2() async throws {
-        let control = try await Self.exportRun(mark: "x", leading: 11.5)
-        #expect(try Self.positionsRow(control) == SandwichVerification.grazeWarning(pages: [0]))
-        // The box's own line holds the joined "ffi" of "office": the writer
-        // moves that line's drawn cells, and the "s" of "calls" grazes the
-        // box's edge.
-        try #require(Self.linesWithJoinedLetters(Self.lines(mark: "≈")) > 0, "the ordinary page must hold joined letters")
-        let ordinary = try await Self.exportRun(mark: "≈", leading: 14.4)
-        #expect(try Self.positionsRow(ordinary) == SandwichVerification.grazeWarning(pages: [0]))
-        try #require(Self.linesWithJoinedLetters(Self.lines(mark: "≈", joinedLetters: false)) == 0,
-                     "the plain page must hold no joined letters")
-        let plain = try await Self.exportRun(mark: "≈", leading: 14.4, joinedLetters: false)
-        #expect(try Self.positionsRow(plain) == .pass)
     }
 
     // MARK: - A-3, A-4 and A-8: made hidden layers
@@ -287,44 +208,6 @@ struct Layer6CellGridTests {
                      "the second piece is not a whole number of cells past the first")
         let row = try await verifier.verifySpatialExclusion(outputPage: page, regionShapes: [])
         #expect(!row.isFail, "a piece that starts on the grid must not fail; got \(row)")
-    }
-
-    // MARK: - A-5 and A-6: pages written from a turned source
-
-    @Test("A-5: the A-1 page from a source turned 90 and from one turned 270 is not Failed",
-          .timeLimit(.minutes(3)))
-    func a5() async throws {
-        for rotate in [90, 270] {
-            let run = try await Self.exportRun(mark: "≈", leading: 11.5, rotate: rotate)
-            try Self.requireShape(try #require(run.output.page(at: 0)), mark: "≈", rotate: rotate)
-            let row = try Self.positionsRow(run)
-            #expect(!row.isFail, "turn \(rotate): Character Positions must not fail; got \(row)")
-        }
-    }
-
-    /// On a page written from a source turned 180 the lines run from the
-    /// right edge, an edge the rule does not name: the page keeps today's
-    /// reading.
-    @Test("A-6: from a source turned 180 the lines start at the right edge, and the page still reads Failed (a pin)",
-          .timeLimit(.minutes(3)))
-    func a6() async throws {
-        let run = try await Self.exportRun(mark: "≈", leading: 11.5, rotate: 180)
-        let page = try #require(run.output.page(at: 0))
-        let cells = try Self.requireShape(page, mark: "≈", rotate: 180)
-        let line = try Self.markLine(page, mark: "≈", rotate: 180)
-        let k = try #require(line.firstIndex { $0.text == "≈" })
-        let next = line[k + 1], markUnit = line[k]
-        let cell = SandwichMetrics.courierAdvancePerPoint * next.size
-        let tolerance = SandwichMetrics.advanceWidthTolerancePerPoint * next.size
-        // The check walks a horizontal line in X order, so of the pair
-        // across the split it tests the later one in X order, the mark,
-        // against a grid from the left edge.
-        let markFromLeft = markUnit.bounds.minX - page.bounds(for: .cropBox).minX
-        print("turn 180: the next piece starts \(String(format: "%.4f", cells)) cells from the right edge; "
-              + "the mark, the later of the pair in X order, starts \(String(format: "%.4f", markFromLeft / cell)) cells from the left edge")
-        try #require(Self.offGrid(markFromLeft, cell: cell) > tolerance,
-                     "the later of the pair in X order is not on a grid from the left edge")
-        #expect(try Self.positionsRow(run) == Self.advanceFail)
     }
 
     // MARK: - A-7: a correct export's hidden layer

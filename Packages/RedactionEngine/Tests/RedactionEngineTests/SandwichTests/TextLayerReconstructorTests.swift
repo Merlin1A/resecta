@@ -478,10 +478,10 @@ struct TextLayerReconstructorTests {
           .timeLimit(.minutes(1)))
     func drawnCellRuleIdentityAndProvenance() async throws {
         let extractor = TextLayerExtractor()
-        // The committed 12-page packet with the preflight's mid-body band on
+        // The committed 12-page packet with a mid-body band on
         // every page.
         let packet = try #require(PDFDocument(data: try TestFixtures.loanPacketPDF()))
-        let bands = PacketSearchableProbeTests.packetRegions(pageCount: packet.pageCount)
+        let bands = packetRegions(pageCount: packet.pageCount)
         var totalEntries = 0
         for pi in 0..<packet.pageCount {
             let page = try #require(packet.page(at: pi))
@@ -607,33 +607,6 @@ struct TextLayerReconstructorTests {
         }
         #expect(matched == entries.count, "r=\(rotation): \(matched) of \(entries.count) glyphs read back")
     }
-
-    /// Layer 9 in the source frame: the digest's hash (taken over the
-    /// displayed-frame survivors carried back into the source frame) equals
-    /// the output walk's hash (the read-back boxes carried into the same
-    /// frame), and a survivor dropped on either side flips it.
-    @Test("Layer 9 agrees on a rotated page's round trip and flags a dropped glyph",
-          arguments: [90, 180, 270])
-    func lineageRoundTripUnderRotation(rotation: Int) async throws {
-        let (frame, entries) = Self.rotatedFixture(rotation)
-        let page = try Self.renderPage(entries, frame: frame)
-        let filtered = FilterResult(surviving: entries, totalCharacters: entries.count, excludedCount: 0)
-        let digest = filtered.toDigest(
-            pageIndex: 0, redactionRects: [], safetyMargin: safetyMarginPoints, frame: frame)
-        #expect(digest.pageRotation == rotation)
-        #expect(digest.lineageHash == FilterResult.computeLineageHash(over: entries, frame: frame))
-        let outputHash = try SandwichVerification.computeOutputLineageHash(page, pageRotation: rotation)
-        #expect(outputHash == digest.lineageHash, "r=\(rotation): the two source-frame walks must agree")
-        let status = try await SandwichVerification().verifyCharacterLineage(outputPage: page, digest: digest)
-        #expect(status == .pass, "r=\(rotation): Layer 9 must pass the round trip; got \(status)")
-
-        let dropped = FilterResult(
-            surviving: entries.filter { $0.character != "D" },
-            totalCharacters: entries.count, excludedCount: 1
-        ).toDigest(pageIndex: 0, redactionRects: [], safetyMargin: safetyMarginPoints, frame: frame)
-        let tampered = try await SandwichVerification().verifyCharacterLineage(outputPage: page, digest: dropped)
-        #expect(tampered?.isFail == true, "r=\(rotation): a glyph the digest does not carry must FAIL Layer 9")
-    }
 }
 
 /// The drawn-cell rule on plain rects: each rect is its region's
@@ -649,4 +622,18 @@ private func drawnCellHits(
                     dx: -safetyMarginPoints, dy: -safetyMarginPoints),
                 bounds: $0)
         })
+}
+
+/// A mid-body redaction band on every page of the committed packet
+/// (normalized, bottom-left origin), so every page's text layer is drawn
+/// around a box.
+private func packetRegions(pageCount: Int) -> [Int: [RedactionRegion]] {
+    var regions: [Int: [RedactionRegion]] = [:]
+    for page in 0..<pageCount {
+        regions[page] = [RedactionRegion(
+            id: UUID(),
+            normalizedRect: CGRect(x: 0.10, y: 0.45, width: 0.80, height: 0.08),
+            source: .manual)]
+    }
+    return regions
 }

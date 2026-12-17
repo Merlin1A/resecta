@@ -57,9 +57,6 @@ enum HiddenWordInkFixtures {
     static let left: CGFloat = 72
     static func baseline(_ i: Int) -> CGFloat { 730 - 22 * CGFloat(i) }
 
-    /// The words no part of the check's output may carry (V14).
-    static let distinctiveWords = ["Marisol", "Vance", "Oduya", "uya", "Signed", "Lee"]
-
     static func ctLine(_ text: String) -> CTLine {
         let font = CTFontCreateWithName("Helvetica" as CFString, fontSize, nil)
         let attributes = [kCTFontAttributeName as String: font] as CFDictionary
@@ -157,22 +154,6 @@ enum HiddenWordInkFixtures {
         return DocumentSearcher().normalizedRect(for: sel, page: page)
     }
 
-    /// A copy of `data` that opens locked (a user password).
-    static func lockedCopy(_ data: Data) throws -> Data {
-        let doc = try #require(PDFDocument(data: data))
-        let out = NSMutableData()
-        let consumer = try #require(CGDataConsumer(data: out as CFMutableData))
-        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let options = [kCGPDFContextUserPassword as String: "case-user", kCGPDFContextOwnerPassword as String: "case-owner"]
-        let ctx = try #require(CGContext(consumer: consumer, mediaBox: &box, options as CFDictionary))
-        for i in 0..<doc.pageCount {
-            guard let page = doc.page(at: i)?.pageRef else { continue }
-            ctx.beginPDFPage(nil); ctx.drawPDFPage(page); ctx.endPDFPage()
-        }
-        ctx.closePDF()
-        return out as Data
-    }
-
     /// One run through the corpus mirror's route: the export and its report.
     struct Run {
         let source: PDFDocument
@@ -263,36 +244,5 @@ enum HiddenWordInkFixtures {
             sourceDocument: SendablePDFDocument(doc))
         let output = try #require(PDFDocument(url: outputURL))
         return Run(source: doc, output: output, region: region, report: report)
-    }
-
-    /// The text the export's page 1 still holds inside `rect` (normalized, in
-    /// the page's visual frame, as `RedactionRegion` holds it): the leak a
-    /// case's precondition looks for. On an unrotated page with its crop box
-    /// at the origin, the rect is scaled by the page's size.
-    static func textInside(_ output: PDFDocument, _ rect: CGRect) -> String {
-        guard let page = output.page(at: 0) else { return "" }
-        let points = pageSpaceRect(rect, page: page)
-        return (page.selection(for: points)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    /// A normalized visual-frame rect in the page's own (unrotated, absolute)
-    /// space: the inverse of the crop-box translate and the /Rotate turn
-    /// (clockwise, ISO 32000 §8.3.2), written out here rather than taken from
-    /// the engine.
-    static func pageSpaceRect(_ rect: CGRect, page: PDFPage) -> CGRect {
-        let crop = page.bounds(for: .cropBox)
-        let w = crop.width, h = crop.height
-        let rotation = ((page.rotation % 360) + 360) % 360
-        let turned = rotation == 90 || rotation == 270
-        let vw = turned ? h : w, vh = turned ? w : h
-        let v = CGRect(x: rect.minX * vw, y: rect.minY * vh, width: rect.width * vw, height: rect.height * vh)
-        let local: CGRect
-        switch rotation {
-        case 90: local = CGRect(x: w - v.maxY, y: v.minX, width: v.height, height: v.width)
-        case 180: local = CGRect(x: w - v.maxX, y: h - v.maxY, width: v.width, height: v.height)
-        case 270: local = CGRect(x: v.minY, y: h - v.maxX, width: v.height, height: v.width)
-        default: local = v
-        }
-        return local.offsetBy(dx: crop.minX, dy: crop.minY)
     }
 }

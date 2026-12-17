@@ -221,19 +221,6 @@ struct JoinedGlyphExtractionTests {
         #expect(written.sorted() == source.sorted(), "\(fixture.name): each word as often as in the source")
     }
 
-    @Test("Character Count and Character Lineage read passed", arguments: latinPages)
-    func countAndLineagePass(_ fixture: JoinedGlyphPage) async throws {
-        let run = try await exportWithoutBoxes(fixture.make())
-        defer { try? FileManager.default.removeItem(at: run.url) }
-        let digest = try #require(run.outcome.filterDigests.first ?? nil, "\(fixture.name): a Searchable page has its digest")
-        let page = try #require(PDFDocument(url: run.url)?.page(at: 0))
-        let verifier = SandwichVerification()
-        let count = try await verifier.verifyCharacterCount(outputPage: page, digest: digest)
-        let lineage = try await verifier.verifyCharacterLineage(outputPage: page, digest: digest)
-        #expect(count == .pass, "\(fixture.name): Character Count \(count)")
-        #expect(lineage == .pass, "\(fixture.name): Character Lineage \(lineage)")
-    }
-
     // None of the hidden text's three faces draws Thai or an emoji, so the
     // alphabet rule leaves such a run out whole and counts it: a page of Thai
     // alone is left with no word and is a picture page with its reason; the

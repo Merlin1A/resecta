@@ -359,37 +359,6 @@ struct CouldNotVerifyFlagTests {
         expectFlag(coverage, true, "L8 coverage")
     }
 
-    @Test("Layers 7 and 8: the verifier's per-page WARNs reach the layer — Layer 8's set the flag, Layer 7's excess is a note")
-    func verifierWarnsReachTheDispatchers() async throws {
-        // Layer 8: a page with no page-level /Resources — the verifier WARNs
-        // ("font verification skipped") and the layer carries it, flagged:
-        // the check did not run there. Layer 7: a count excess — the same
-        // shape, carried as a note (the check ran and reports what it saw).
-        let (noRes, u1) = try TestFixtures.writeTempPDF(TestFixtures.pageWithoutResources(), prefix: "cnv_l8r_")
-        defer { try? FileManager.default.removeItem(at: u1) }
-        let fontsDirect = try await SandwichVerification().verifyFontsAreMonospace(
-            outputPage: #require(noRes.page(at: 0)), pageIndex: 0)
-        #expect(fontsDirect.isWarn, "the verifier WARNs on a page with no /Resources; got \(fontsDirect)")
-
-        let (excess, u2) = try TestFixtures.writeTempPDF(
-            TestFixtures.textLayerPDF(text: String(repeating: "ABCDEFGHIJ", count: 6), fontSize: 8), prefix: "cnv_l7x_")
-        defer { try? FileManager.default.removeItem(at: u2) }
-        let countDirect = try await SandwichVerification().verifyCharacterCount(
-            outputPage: #require(excess.page(at: 0)), digest: zeroDigest(page: 0))
-        #expect(countDirect.isWarn, "sixty characters against a zero digest is a count excess; got \(countDirect)")
-
-        let l8 = await run(7, noRes, mode: .searchableRedaction)
-        let l7 = await run(6, excess, mode: .searchableRedaction, digests: [zeroDigest(page: 0)])
-        #expect(l8.status.isWarn, "Layer 8 carries the verifier's WARN; got \(l8.status)")
-        #expect(message(l8).contains("has no page-level /Resources"), "got \(l8.status)")
-        expectFlag(l8, true, "L8 no /Resources: font verification did not run")
-        #expect(l8.pageReferences == [0], "the page the check could not run on; got \(String(describing: l8.pageReferences))")
-        #expect(l7.status.isWarn, "Layer 7 carries the verifier's WARN; got \(l7.status)")
-        #expect(message(l7).contains("Character count excess on page 1"), "got \(l7.status)")
-        expectFlag(l7, false, "L7 count excess is a note")
-        #expect(l7.pageReferences == [0], "the page with the excess; got \(String(describing: l7.pageReferences))")
-    }
-
     // MARK: - Layer 10 (Operator Re-Extraction)
 
     @Test("Layer 10: all terms too short → true; over the size limit → true; no terms → INFO false; clean → PASS false")

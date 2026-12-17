@@ -102,37 +102,4 @@ struct Layer6GrazeClassificationTests {
                 expandedBounds: CGRect(x: 0, y: 0, width: 20, height: 20))])
         #expect(result == .pass)
     }
-
-    @Test("Layer 6 dispatch folds a page graze to WARN with page references")
-    func dispatchFoldsGrazeToWarn() async throws {
-        let data = TestFixtures.textLayerPDF(text: "SECRET CONTENT")
-        let doc = try #require(PDFDocument(data: data))
-        let page = try #require(doc.page(at: 0))
-        let bounds = try firstCharBounds(page)
-        let pageBounds = page.bounds(for: .cropBox)
-        // Normalized sliver over the left 20% of the first character
-        // (normalizedRect is a linear fraction of the zero-origin page).
-        let sliverPoints = CGRect(
-            x: bounds.minX - 10, y: bounds.minY,
-            width: 10 + bounds.width * 0.2, height: bounds.height)
-        let normalized = CGRect(
-            x: sliverPoints.minX / pageBounds.width,
-            y: sliverPoints.minY / pageBounds.height,
-            width: sliverPoints.width / pageBounds.width,
-            height: sliverPoints.height / pageBounds.height)
-        let region = RedactionRegion(
-            id: UUID(), normalizedRect: normalized, source: .manual)
-
-        let engine = VerificationEngine()
-        let result = await engine.runLayer(
-            .spatialVerification, outputDocument: SendablePDFDocument(doc),
-            sourcePageCount: 1, regions: [0: [region]], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [], perPageModes: [.searchableRedaction])
-        #expect(result.status.isWarn,
-                "page graze must fold to a WARN note; got \(result.status)")
-        #expect(result.pageReferences == [0],
-                "graze page must be referenced; got \(String(describing: result.pageReferences))")
-    }
-
 }

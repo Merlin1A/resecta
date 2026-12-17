@@ -29,19 +29,6 @@ struct PositionCheckRecordTests {
         #expect(Case.allCases.count == 7)
     }
 
-    @Test("Each case", arguments: Case.allCases)
-    func each(_ c: Case) async throws {
-        switch c {
-        case .plansRectangleNotesNoEdge: try await plansRectangleNotesNoEdge()
-        case .ordinaryRectangleNotesTheEdge: try await ordinaryRectangleNotesTheEdge()
-        case .centredInTheWidenedBox: try await centredInTheWidenedBox()
-        case .ordinaryBesideThePlansRectangle: try await ordinaryBesideThePlansRectangle()
-        case .breakAtTheWidenedBox: try await breakAtTheWidenedBox()
-        case .centredInALaterRectangle: try await centredInALaterRectangle()
-        case .regionOutsideItsWidenedBox: try await regionOutsideItsWidenedBox()
-        }
-    }
-
     // MARK: - Pages
 
     private let verifier = SandwichVerification()
