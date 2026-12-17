@@ -17,9 +17,19 @@ struct UpgradeRunTests {
     private typealias Controls = ExportControls
 
     /// One launch over `defaults`: the settings opened, the made document
-    /// loaded with a box on each page, and Redact.
+    /// loaded with each page's text status read as the import reads it, a
+    /// box on each page, and Redact. Each page reads as a text page, so a
+    /// run in a Searchable mode reaches the page rule an imported file does.
     private static func launchAndRedact(_ defaults: UserDefaults, choosing mode: PipelineMode? = nil) async throws -> PipelineCoordinator {
-        let coord = makeLoadedCoordinator(document: try Controls.document(), defaults: defaults)
+        let document = try Controls.document()
+        let coord = makeLoadedCoordinator(document: document, defaults: defaults)
+        for i in 0..<document.pageCount {
+            let page = try #require(document.page(at: i))
+            let status = TextLayerDetector.detectTextLayer(page)
+            #expect(status == .rich, "page \(i + 1) reads as a text page, as the import reads it")
+            coord.documentState.textLayerStatus[i] = status
+            if status == .rich, TextLayerDetector.unreadableForSearch(page) { coord.documentState.searchUnreadablePages.insert(i) }
+        }
         Controls.placeBoxes(on: coord)
         try await Controls.redact(coord, choosing: mode)
         return coord

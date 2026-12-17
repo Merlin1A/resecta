@@ -264,11 +264,23 @@ struct VerificationCorpusRunnerTests {
         if let firstReport {
             try writeJSON(Self.sweepRecord(firstReport, appliedSearches: appliedSearches),
                           to: "\(cellDir)/sweep.json")
-            // Only a verify-only cell has no record. In any other, a skipped
-            // Box Fill says the record did not reach the checks.
-            let boxFillSkipped = firstReport.layers.contains { $0.layer == .boxFill && $0.status == .skipped }
-            #expect(input.verifyOnly || !boxFillSkipped,
-                    "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name): Box Fill was skipped, so the run's record did not reach it")
+            // Only a verify-only cell has no record, and the page-count
+            // gate's report holds its one row alone: the report the gate
+            // itself gives for this cell's page counts, and no other. Any
+            // other report holds exactly one Box Fill row, evaluated: a
+            // missing or skipped row says the run's record did not reach the
+            // checks.
+            let gate = VerificationOrchestrator.pageCountMismatchReport(
+                sourcePageCount: doc.pageCount, outputPageCount: PDFDocument(url: outputURL)?.pageCount ?? 0,
+                perPageModes: [], perPageFallbackReasons: [])
+            let stoppedAtThePageCount = gate?.layers.map(\.name) == firstReport.layers.map(\.name)
+            if !input.verifyOnly && !stoppedAtThePageCount {
+                let boxFillRows = firstReport.layers.filter { $0.layer == .boxFill }
+                #expect(boxFillRows.count == 1,
+                        "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name): \(boxFillRows.count) Box Fill rows, not one")
+                #expect(!boxFillRows.contains { $0.status == .skipped },
+                        "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name): Box Fill was skipped, so the run's record did not reach it")
+            }
         }
         try Self.recordText(record).write(
             toFile: "\(cellDir)/record.txt", atomically: true, encoding: .utf8)

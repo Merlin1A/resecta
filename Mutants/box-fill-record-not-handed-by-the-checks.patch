@@ -1,0 +1,19 @@
+Property: The checks hand Box Fill the run's record: run as the app runs them, the run's own record reaches the check.
+Area: the Box Fill row (the run's record)
+Test command: cd Packages/RedactionEngine && swift test --skip-build --no-parallel --filter BoxFillOwnRecordTests (after swift build --build-tests)
+Must go red: RedactionEngineTests/BoxFillOwnRecordTests checksHandTheRecord
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index 0d0550795..7ee38265b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -241,7 +241,7 @@ public struct VerificationOrchestrator: Sendable {
+                     // The hidden-word check reads the original's print.
+                     sourceDocument: sourceDocument,
+                     // The position check reads the record's boxes.
+-                    record: record
++                    record: nil
+                 )
+                 resultsByLayer[layer] = result
+                 completedLayers.append(result)
