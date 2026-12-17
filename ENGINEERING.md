@@ -97,15 +97,6 @@ The app no longer offers Searchable Redaction: `PipelineMode.effective`
 returns Secure Rasterization for every input. The engine code and its tests
 remain until they are removed.
 
-Searchable Redaction adds six more over the preserved text layer (fourteen in
-total), numbered 6–11 ahead of the re-check, the sweep and the box fill check: spatial
-exclusion (no character geometry inside a redacted region), character-count
-cross-checks, font verification, character lineage, and an operator-level
-re-extraction that walks the output's content streams with Core Graphics'
-scanner and decodes each text-show operand with Core Graphics' own string
-decoder, independent of PDFKit's page text — a second decoder cross-checking
-the byte-level sweep — and a check for words hidden under the boxes.
-
 Details a reviewer should know exist:
 
 - The byte-level sweep (Layer 3) is a from-scratch, byte-oriented Aho–Corasick
@@ -139,11 +130,8 @@ degraded scans is materially lower than on digital text, which is one reason
 the product treats verification as a check on your review, not a substitute
 for it (`THREAT-MODEL.md`, parts 1 and 7). The search re-check
 and the detection sweep on image-only output are OCR-bounded the same way and
-say so in their rows. The five text-layer checks
-in Searchable mode inspect the text layer the app itself rebuilt; they are
-strong against construction bugs, weaker against threat classes nobody has
-named yet. That is the standing posture everywhere: mechanism claims, not
-outcome promises.
+say so in their rows. That is the standing posture everywhere: mechanism
+claims, not outcome promises.
 
 ## 3. The classic fake-redaction failures are pinned by name
 
@@ -183,9 +171,7 @@ a fresh Courier instance — no source-document font survives; CoreText's Menlo
 fallback covers glyphs Courier lacks — on a uniform per-line cell pitch
 (`Pipeline/TextLayerReconstructor.swift`), a direct response to published
 research showing that glyph-positioning metadata in "sanitised" PDFs can leak
-redacted content. The verification pass then measures the rebuilt layer's
-glyph advances against the expected metrics rather than trusting the
-reconstruction (`Verification/SandwichVerification.swift`).
+redacted content.
 
 Before 1.0 I also ran repeated adversarial review passes over the
 verification engine itself, hunting for paths where a real leak
