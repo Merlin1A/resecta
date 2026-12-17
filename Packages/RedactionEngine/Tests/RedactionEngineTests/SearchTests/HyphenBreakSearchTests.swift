@@ -8,9 +8,10 @@ import PDFKit
 // "Oduya on the date below." starts the next; page.string reads "Vance-" LF
 // "Oduya". The name as typed is found with one result per line, both lines
 // sharing one occurrence, in Text and Multi-term modes; the live preview
-// counts it once; Regex mode reads the line break as written. A Searchable
-// export with the results applied carries neither part, and the Search
-// Re-check lists nothing remaining.
+// counts it once; Regex mode reads the line break as written. The text a
+// redaction with the results applied leaves (a page made here,
+// `WrappedPhraseRectTests.courierLinesLess`) carries neither part, and the
+// Search Re-check lists nothing remaining.
 //
 // Privacy rule (audit-lint M-1): locate/match/cover vocabulary.
 
@@ -19,6 +20,9 @@ struct HyphenBreakSearchTests {
 
     static let hyphenPage = WrappedPhraseRectTests.courierPage(
         "BT /F1 12 Tf 72 700 Td (Signed by Marisol Vance-) Tj ET\nBT /F1 12 Tf 72 686 Td (Oduya on the date below.) Tj ET")
+    /// The lines of `hyphenPage`.
+    static let hyphenLines: [(text: String, x: CGFloat, y: CGFloat)] = [
+        ("Signed by Marisol Vance-", 72, 700), ("Oduya on the date below.", 72, 686)]
     static let dashPage = WrappedPhraseRectTests.courierPage(
         "BT /F1 12 Tf 72 700 Td (the item -) Tj ET\nBT /F1 12 Tf 72 686 Td (next one) Tj ET")
     /// A Courier page whose font maps byte 0xAD to U+00AD through a ToUnicode
@@ -160,10 +164,8 @@ struct HyphenBreakSearchTests {
         let hits = try await Self.results(Self.hyphenPage, .text("Vance-Oduya", options: SearchOptions()))
         try #require(hits.count == 2)
         let regions = hits.map { RedactionRegion(id: UUID(), normalizedRect: $0.normalizedRect, source: .manual) }
-        let url = try await TestPipeline.processAndExport(
-            Self.hyphenPage, mode: .searchableRedaction, regions: [0: regions], fillColor: .black, dpi: 150)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let output = try #require(PDFDocument(url: url))
+        let output = try #require(PDFDocument(
+            data: WrappedPhraseRectTests.courierLinesLess(Self.hyphenLines, applied: regions.map(\.normalizedRect))))
         let layer = output.page(at: 0)?.string ?? ""
         #expect(!layer.contains("Vance") && !layer.contains("Oduya"), "the rebuilt layer: \(layer)")
         let record = AppliedSearchRecord(

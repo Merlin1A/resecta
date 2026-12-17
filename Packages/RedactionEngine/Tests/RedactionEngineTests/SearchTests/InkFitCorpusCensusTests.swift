@@ -51,7 +51,7 @@ struct InkFitCorpusCensusTests {
     func generatedCensus() async throws {
         typealias Runner = VerificationCorpusRunnerTests
         // The same builders the corpus runner's cells come from.
-        var inputs = Runner.factoryInputs() + Runner.compatResidueInputs() + Runner.pb86FactoryInputs().map(\.0)
+        var inputs = Runner.factoryInputs() + Runner.compatResidueInputs() + Runner.pb86FactoryInputs()
         if let statement = try? TestFixtures.sampleStatementPDF(), let doc = PDFDocument(data: statement) {
             inputs.append(Runner.CellInput(
                 docId: "sample-bank-statement", data: statement, docSHA: Runner.sha256Hex(statement),

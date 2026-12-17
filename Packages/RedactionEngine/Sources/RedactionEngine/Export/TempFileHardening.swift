@@ -42,6 +42,14 @@ public enum TempFileProtection: Sendable {
 /// Namespace for temp-file hardening helpers. Engine-side so producers in
 /// both the engine package and the app target can call the same code path.
 public enum TempFileHardening {
+    /// Told of each request `applyProtection` is about to make, inside a test
+    /// that sets it: the simulator reads one class back whatever is set, so a
+    /// dropped call cannot be seen in the file. Debug builds only; never set
+    /// outside a test.
+    #if DEBUG
+    @TaskLocal static var requestObserver: (@Sendable (URL, TempFileProtection) -> Void)?
+    #endif
+
     /// Apply a file-protection level to `url`. Caller is responsible for
     /// invoking this after every write or copy into the temp tree.
     ///
@@ -59,6 +67,9 @@ public enum TempFileHardening {
         _ url: URL,
         level: TempFileProtection
     ) throws {
+        #if DEBUG
+        requestObserver?(url, level)
+        #endif
         try FileManager.default.setAttributes(
             [.protectionKey: level.fileProtectionType],
             ofItemAtPath: url.path

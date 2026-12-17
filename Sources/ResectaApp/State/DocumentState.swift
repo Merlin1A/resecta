@@ -278,7 +278,7 @@ class DocumentState {
     // text-walk each read their OWN copy (per-consumer discipline, here
     // for the search path). Takes the `SendablePDFDocument` wrapper so the
     // caller can build the copy inside `Task.detached` off MainActor without a
-    // non-Sendable capture (mirrors `firstPageText`). `nil` ⇒ the data
+    // non-Sendable capture. `nil` ⇒ the data
     // roundtrip failed; the caller surfaces a mechanism toast / clears the
     // preview and does NOT fall back to a shared-instance read. The
     // roundtrip's write runs through `RSGuardedDataRepresentation`: PDFKit

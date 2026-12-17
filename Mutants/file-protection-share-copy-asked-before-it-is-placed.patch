@@ -1,0 +1,23 @@
+Property: The share copy asks for complete protection only once the copy is in place.
+Area: file protection: the requests for complete protection
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ProtectionRequestTests
+Must go red: ResectaAppTests/ProtectionRequestTests shareCopyAsksForComplete
+Note: the request is still made, with .complete, on the copy's path; only the in-place check fails.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/DocumentEditorView+Export.swift b/Sources/ResectaApp/Views/DocumentEditorView+Export.swift
+index 0d171fa02..04732b60a 100644
+--- a/Sources/ResectaApp/Views/DocumentEditorView+Export.swift
++++ b/Sources/ResectaApp/Views/DocumentEditorView+Export.swift
+@@ -138,10 +138,10 @@ extension DocumentEditorView {
+         if FileManager.default.fileExists(atPath: copy.path) {
+             try FileManager.default.removeItem(at: copy)
+         }
+-        try FileManager.default.copyItem(at: output, to: copy)
+         // `.complete` on the copy: the session is still live (the user is
+         // sharing now). Best-effort, as on the output it was copied from.
+         try? TempFileHardening.applyProtection(copy, level: .complete)
++        try FileManager.default.copyItem(at: output, to: copy)
+         return copy
+     }
+ 

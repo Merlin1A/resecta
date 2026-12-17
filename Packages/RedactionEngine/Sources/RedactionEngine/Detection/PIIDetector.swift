@@ -590,12 +590,16 @@ public struct PIIDetector: Sendable {
     // (≤500 chars recommended) that embeds `snippet`. Each private detector
     // runs against the full buffer exactly as it would against a page; the
     // match whose NSRange overlaps the snippet span is the one evaluated.
-    // This differs from a real scan in two ways users are told about via
-    // the popover footer: (a) cross-page context is absent, (b) N-gram
-    // neighbors outside the window are absent.
+    // A row built from `scanned` carries Scan's own score; every other row
+    // differs from a real scan in two ways: (a) cross-page context is
+    // absent, (b) N-gram neighbors outside the window are absent. The
+    // sheet's footer says those rows score the selected text on its own.
 
     /// Score `snippet` through every `PIICategory` detector and return
     /// a `ReverseRationale` explaining why each detector matched or did not.
+    /// `scanned`: what Scan stored for the match the sheet is opened from;
+    /// that category's row is built from it (`ScannedMatchScore.row`), and
+    /// every other row is the detector's score for the snippet on its own.
     /// Read-only — does not mutate state anywhere in the engine.
     @concurrent
     public func reverseRationale(
@@ -603,7 +607,8 @@ public struct PIIDetector: Sendable {
         fullContext: String,
         doctype: DoctypeClass?,
         thresholdVector: PresetThresholdVector,
-        userTerms: UserTermMatcher? = nil
+        userTerms: UserTermMatcher? = nil,
+        scanned: ScannedMatchScore? = nil
     ) async -> ReverseRationale {
         let nsContext = fullContext as NSString
         let snippetRange = nsContext.range(of: snippet)
@@ -612,7 +617,8 @@ public struct PIIDetector: Sendable {
         // result so the UI does not need a second empty-state branch.
         guard snippetRange.location != NSNotFound else {
             let considered = PIICategory.allCases.map { cat in
-                ConsiderationResult(
+                if let scanned, scanned.category == cat { return scanned.row }
+                return ConsiderationResult(
                     category: cat,
                     ruleID: Self.defaultRuleID(for: cat.piiKind),
                     matched: false,
@@ -634,6 +640,10 @@ public struct PIIDetector: Sendable {
         var gatedOut: [PIICategory] = []
 
         for cat in PIICategory.allCases {
+            if let scanned, scanned.category == cat {
+                considered.append(scanned.row)
+                continue
+            }
             let result = considerCategory(
                 cat,
                 snippet: snippet,

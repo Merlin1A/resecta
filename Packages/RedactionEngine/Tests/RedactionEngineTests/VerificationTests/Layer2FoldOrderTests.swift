@@ -201,7 +201,7 @@ struct Layer2FoldOrderTests {
         let r = fold([
             (1, .fillArtifactInRegion),
             (2, .unmappable),
-        ])
+        ], mode: .secureRasterization)
         #expect(r.status.isWarn, "got \(r.status)")
         #expect(message(r.status).contains("could not be mapped to page space"))
         #expect(r.pages == [1])
@@ -246,7 +246,7 @@ struct Layer2FoldOrderTests {
             (3, .fillArtifactInRegion),
             (1, .fillArtifactInRegion),
             (2, .fillArtifactInRegion),
-        ])
+        ], mode: .secureRasterization)
         #expect(r.status.isInfo, "got \(r.status)")
         #expect(message(r.status).contains("3 pages: 1, 2, 3"))
         #expect(r.pages == [0, 1, 2])
@@ -298,7 +298,7 @@ struct Layer2FoldOrderTests {
     /// says something (Vision read tokens out of the fill itself).
     @Test("the fill-artifact note stays INFO and outranks the folded outside-text PASS")
     func fillNoteStaysInfo() {
-        let r = fold([(1, .fillArtifactInRegion), (2, .textOutsideRegionsOnly)])
+        let r = fold([(1, .fillArtifactInRegion), (2, .textOutsideRegionsOnly)], mode: .secureRasterization)
         #expect(r.status.isInfo, "got \(r.status)")
         #expect(message(r.status).contains("no readable text recovered"))
         #expect(r.pages == [0])

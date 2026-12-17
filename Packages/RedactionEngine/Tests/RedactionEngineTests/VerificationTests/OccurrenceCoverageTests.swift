@@ -58,15 +58,30 @@ struct OccurrenceCoverageTests {
         return chosen.map { RedactionRegion(id: UUID(), normalizedRect: $0.normalizedRect, source: .searchMatch(term: $0.term)) }
     }
 
-    /// The Search Re-check over the Searchable output of `regions`, with
-    /// the original pages for the coverage check.
+    /// The text a redaction of `regions` leaves on `wrappedNamePage`, as a
+    /// file that still holds it: each line less its part of the name when a
+    /// box sits on that line (a box whose middle lies above 695.5 pt, halfway
+    /// between the two lines' middles, is on the first), the words left where
+    /// they were printed.
+    static func outputText(after regions: [RedactionRegion]) -> Data {
+        let split: CGFloat = 695.5 / 792
+        let top = regions.contains { $0.normalizedRect.midY > split }
+            ? "BT /F1 14 Tf 72 700 Td (The claimant is) Tj ET"
+            : "BT /F1 14 Tf 72 700 Td (The claimant is Marisol) Tj ET"
+        let bottom = regions.contains { $0.normalizedRect.midY <= split }
+            ? "BT /F1 14 Tf 172.8 683 Td (and her counsel.) Tj ET"
+            : "BT /F1 14 Tf 72 683 Td (Vance-Oduya and her counsel.) Tj ET"
+        return WrappedPhraseRectTests.courierPage(top + "\n" + bottom)
+    }
+
+    /// The Search Re-check over the output `outputText(after:)` gives for
+    /// `regions`, with the original pages (`data`, the wrapped-name page) for
+    /// the coverage check.
     static func recheck(
         _ data: Data, request: SearchRecheckRequest, regions: [RedactionRegion]
     ) async throws -> SearchRecheck.Outcome {
         let source = try #require(PDFDocument(data: data))
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [0: regions])
-        defer { try? FileManager.default.removeItem(at: url) }
-        let output = try #require(PDFDocument(url: url))
+        let output = try #require(PDFDocument(data: Self.outputText(after: regions)))
         return try await SearchRecheck().run(
             outputDocument: SendablePDFDocument(output), requests: [request],
             sourceDocument: SendablePDFDocument(source), regions: [0: regions])

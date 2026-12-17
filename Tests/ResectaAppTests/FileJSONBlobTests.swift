@@ -6,14 +6,16 @@ import RedactionEngine
 // Round-trip + schema-version + corrupt-payload coverage for the
 // file-backed persistence helper,
 // plus the two properties that motivated the file move: complete file
-// protection and backup exclusion, asserted on the written file.
+// protection and backup exclusion, read back from the written file (for
+// protection, see the note below on what the read-back can show).
 //
 // Host-tolerance note (mirrors the engine's file-protection suites): on
 // the iOS Simulator, protection classes are coalesced — requesting
 // `.complete` reads back as `.completeUntilFirstUserAuthentication`
 // because the host filesystem cannot enforce the lock-screen gate. The
-// assertions accept either value; both confirm a protection class was
-// applied.
+// assertions accept either value. Neither shows that a class was applied:
+// a file written with no request reads the same on the simulator.
+// `ProtectionRequestTests` checks that each save asks for `.complete`.
 
 @Suite("FileJSONBlob")
 struct FileJSONBlobTests {

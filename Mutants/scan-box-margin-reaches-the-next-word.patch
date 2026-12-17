@@ -1,0 +1,18 @@
+Property: A box on a scan leaves the words beside it. Planted: the fixed margin is 15 points, not 1.5.
+Area: boxes placed on a scan, from the list to the file
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlacedBoxesOnScansTests
+Must go red: ResectaAppTests/PlacedBoxesOnScansTests boxesOnAScan
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
+@@ -308,7 +308,7 @@
+     package static let release = GeometryPolicy(
+         rows: releaseRows,
+         asPlaced: PolicyRule(paint: .asPlaced, exposure: .canShowLength, outcome: .notAsked),
+-        fixedMarginSixtyFourths: 96,
++        fixedMarginSixtyFourths: 960,
+         provisional: ProvisionalConstants(
+             runGap: Ratio(1, 1),
+             bridgingLines: 2,

@@ -1,0 +1,18 @@
+Property: Cover Other Words leaves a box on a scan exactly as it is with the setting off. Planted: with it on, a box placed from the page's picture loses its margin.
+Area: boxes placed on a scan, from the list to the file
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlacedBoxesOnScansTests
+Must go red: ResectaAppTests/PlacedBoxesOnScansTests boxesOnAScan (the three pictures without hidden text)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionCore/Geometry/GeometryPolicy.swift
+@@ -369,7 +369,7 @@
+         row(.placedFromPicture, .noColumn, on: false, .placedPlusFixedMargin, .notAsked),
+         row(.placedFromPicture, .noColumn, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .scanOrPicture)),
+         row(.placedFromPicture, .scanOrPicture, on: false, .placedPlusFixedMargin, .notAsked),
+-        row(.placedFromPicture, .scanOrPicture, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .scanOrPicture)),
++        row(.placedFromPicture, .scanOrPicture, on: true, .asPlaced, .couldNotWiden(reason: .scanOrPicture)),
+         row(.placedFromPicture, .direction, on: false, .placedPlusFixedMargin, .notAsked),
+         row(.placedFromPicture, .direction, on: true, .placedPlusFixedMargin, .couldNotWiden(reason: .scanOrPicture)),
+         // Placed from the page's picture, then moved or resized: as drawn, by hand.

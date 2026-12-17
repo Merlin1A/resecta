@@ -1,0 +1,17 @@
+Property: A check that was skipped reads Could not verify. Planted: the screen shows it as Passed.
+Area: the result rows, from the run to the screen
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ResultRowsTests
+Must go red: ResectaAppTests/ResultRowsTests rowsAreAsKept
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/VerificationRowModel.swift
++++ b/Sources/ResectaApp/Views/VerificationRowModel.swift
+@@ -187,7 +187,7 @@
+         case .warn:
+             return layer.couldNotVerify ? .couldNotVerify : .warning
+         case .skipped:
+-            return .couldNotVerify
++            return .passed
+         case .notApplicable:
+             return .nothingToCheck
+         case .info:

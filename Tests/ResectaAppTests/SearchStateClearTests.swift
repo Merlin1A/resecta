@@ -31,7 +31,6 @@ struct SearchStateClearTests {
         #expect(state.appliedResultIDs.isEmpty)
         #expect(state.appliedFilter == .all)
         #expect(state.results.isEmpty)
-        #expect(state.lastDoctypeExplanation == nil)
         #expect(state.scanCompletedSinceClear == false)
     }
 
@@ -47,7 +46,6 @@ struct SearchStateClearTests {
         #expect(state.appliedResultIDs.isEmpty)
         #expect(state.appliedFilter == .all)
         #expect(state.results.isEmpty)
-        #expect(state.lastDoctypeExplanation == nil)
         #expect(state.scanCompletedSinceClear == false)
     }
 

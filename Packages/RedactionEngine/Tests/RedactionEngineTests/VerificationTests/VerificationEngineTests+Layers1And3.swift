@@ -24,6 +24,31 @@ extension VerificationEngineTests {
         #expect(result.status == .pass)
     }
 
+    @Test("Layer 1 keys on the per-page mode, not the document mode")
+    func layer1KeysOnPerPageMode() async throws {
+        // Two text pages in a Searchable run; page 2 fell back to Secure
+        // Rasterization. Only that page's text is reported — page 1's text
+        // is expected under its own (Searchable) mode.
+        let (doc, url) = try TestFixtures.writeTempPDF(
+            TestFixtures.textPagesPDF(["Alpha page", "Beta page"]), prefix: "l1_perpage_")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let engine = VerificationEngine()
+        let result = await engine.runLayer(
+            .textExtraction, outputDocument: SendablePDFDocument(doc),
+            sourcePageCount: 2, regions: [:], sensitiveTerms: [],
+            pipelineMode: .searchableRedaction,
+            filterDigests: [nil, nil],
+            perPageModes: [.searchableRedaction, .secureRasterization])
+        #expect(result.status.isFail,
+                "text on the page declared image-only must FAIL; got \(result.status)")
+        if case .fail(let msg) = result.status {
+            #expect(msg.contains("Selectable text found on page 2"), "got: \(msg)")
+        }
+        #expect(result.pageReferences == [1],
+                "only the secure-declared page is referenced; got \(String(describing: result.pageReferences))")
+    }
+
     // MARK: - Layer 3: Binary String Search
 
     @Test("Layer 3 reports a sensitive term embedded in the PDF bytes")
@@ -144,8 +169,8 @@ extension VerificationEngineTests {
         let result = await engine.runLayer(
             .binaryStringSearch, outputDocument: SendablePDFDocument(doc),
             sourcePageCount: 1, regions: [:], sensitiveTerms: ["acme"].map { SensitiveTerm(text: $0) },
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil], perPageModes: [.searchableRedaction])
+            pipelineMode: .secureRasterization,
+            filterDigests: [nil], perPageModes: [.secureRasterization])
         #expect(result.status.isAttention,
                 "decoded-page case-variant leak must flag (residual tier); got \(result.status)")
         #expect(result.reviewTermTexts == ["acme"],

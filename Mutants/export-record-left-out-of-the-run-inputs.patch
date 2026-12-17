@@ -1,0 +1,18 @@
+Property: A run keeps its record beside its file, for the checks asked for later.
+Area: a run's boxes, its file and its record
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ExportControlsBoxFillTests
+Must go red: ResectaAppTests/ExportControlsBoxFillTests goodRun (each argument: 3); ResectaAppTests/ExportControlsBoxFillTests shortBoxInTheFileIsFound; ResectaAppTests/ExportControlsBoxFillTests anotherFileCouldNotBeVerified; ResectaAppTests/ExportControlsBoxFillTests askedAgainGivesTheSameRows; ResectaAppTests/ExportControlsBoxFillTests verifiedLater
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -242,7 +242,7 @@
+                     degradeFailures: entry.degradeFailures,
+                     burnedRegionVersion: entry.burnedRegionVersion,
+                     burnedRegions: runContext.burnedRegions,
+-                    record: RunRecord(confirmed: entry.confirmed, produced: runContext.produced),
++                    record: nil,
+                     pagesNotSearchedInFull: entry.pagesNotSearchedInFull,
+                     smallPicturePages: entry.smallPicturePages,
+                     outputBytes: outputBytes)))

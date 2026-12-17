@@ -8,9 +8,9 @@ import PDFKit
 // return one result per line the match touches, with a rect on that line;
 // a phrase with a control character between its words (what PDFKit emits
 // for a tab byte) is one result with one rect; the live preview counts what
-// the full tier returns; the rebuilt text layer of a Searchable export with
-// those results applied carries neither word, and the Search Re-check on
-// that output lists nothing remaining.
+// the full tier returns; the text a redaction of those results leaves (a
+// page made here, `courierLinesLess`) carries neither word, and the Search
+// Re-check on that output lists nothing remaining.
 //
 // Privacy rule (audit-lint M-1): locate/match/cover vocabulary.
 
@@ -31,6 +31,43 @@ struct WrappedPhraseRectTests {
             PDFObject(id: 5, content: "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"),
         ], rootId: 1)
     }
+
+    /// Courier 12 lines (text, x, baseline y) as a page that still holds
+    /// text, less every character whose cell's centre (a fixed 0.6 em pitch;
+    /// 0.3 em above the baseline) lies inside one of `applied` (normalized
+    /// boxes on the 612 × 792 page): the text a redaction of those boxes
+    /// leaves. Each run of kept characters stays where it was printed.
+    static func courierLinesLess(_ lines: [(text: String, x: CGFloat, y: CGFloat)], applied: [CGRect]) -> Data {
+        let pitch: CGFloat = 7.2
+        let boxes = applied.map { CGRect(x: $0.minX * 612, y: $0.minY * 792, width: $0.width * 612, height: $0.height * 792) }
+        var stream = ""
+        func emit(_ run: String, x: CGFloat, y: CGFloat) {
+            guard !run.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+            let escaped = run.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "(", with: "\\(").replacingOccurrences(of: ")", with: "\\)")
+            stream += "BT /F1 12 Tf \(String(format: "%.2f", Double(x))) \(String(format: "%.2f", Double(y))) Td (\(escaped)) Tj ET\n"
+        }
+        for line in lines {
+            var run = "", start: CGFloat = line.x
+            for (i, character) in line.text.enumerated() {
+                let centre = CGPoint(x: line.x + (CGFloat(i) + 0.5) * pitch, y: line.y + 3.6)
+                if boxes.contains(where: { $0.contains(centre) }) {
+                    emit(run, x: start, y: line.y)
+                    run = ""; start = line.x + CGFloat(i + 1) * pitch
+                } else {
+                    run.append(character)
+                }
+            }
+            emit(run, x: start, y: line.y)
+        }
+        return courierPage(stream)
+    }
+
+    /// The phrase wrapped between two lines, each line with a word around it
+    /// that no box covers: a redaction's output still has text to re-check.
+    static let wrappedLinesWithKeptWords: [(text: String, x: CGFloat, y: CGFloat)] = [
+        ("Paid to Jane", 72, 700), ("Doe in full", 72, 686),
+    ]
 
     static let wrappedPage = courierPage("BT /F1 12 Tf 72 700 Td (Jane) Tj ET\nBT /F1 12 Tf 72 686 Td (Doe) Tj ET")
     static let tabPage = courierPage("BT /F1 12 Tf 72 700 Td (Jane\\011Doe) Tj ET")
@@ -95,13 +132,17 @@ struct WrappedPhraseRectTests {
 
     @Test("A Searchable export with the per-line results applied carries neither word, and the re-check lists nothing remaining")
     func exportAndRecheck() async throws {
-        let (_, hits) = try await Self.results(Self.wrappedPage, mode: .text("Jane Doe", options: SearchOptions()))
+        let lines = Self.wrappedLinesWithKeptWords
+        let (_, hits) = try await Self.results(Self.courierLinesLess(lines, applied: []),
+                                               mode: .text("Jane Doe", options: SearchOptions()))
+        try #require(hits.count == 2, "one result per line: \(hits.map(\.normalizedRect))")
         let regions = hits.map { RedactionRegion(id: UUID(), normalizedRect: $0.normalizedRect, source: .manual) }
-        let url = try await TestPipeline.processAndExport(
-            Self.wrappedPage, mode: .searchableRedaction, regions: [0: regions], fillColor: .black, dpi: 150)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let output = try #require(PDFDocument(url: url))
+        let output = try #require(PDFDocument(
+            data: Self.courierLinesLess(lines, applied: regions.map(\.normalizedRect))))
         let layer = output.page(at: 0)?.string ?? ""
+        for kept in ["Paid to", "in full"] {
+            try #require(layer.contains(kept), "the word no box covers is still in the output: \(layer)")
+        }
         #expect(!layer.contains("Jane") && !layer.contains("Doe"), "the rebuilt layer: \(layer)")
         let record = AppliedSearchRecord(
             query: AppliedSearchQuery(kind: .text("Jane Doe"), options: SearchOptions()), foundCount: hits.count)

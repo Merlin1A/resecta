@@ -128,7 +128,7 @@ struct LigatureResidueVerificationTests {
     func decodedPassReportsLigatureResidue() async throws {
         let result = try await layer3Status(
             TestFixtures.textLayerPDF(text: Self.ligaturePage),
-            term: "office", mode: .searchableRedaction, prefix: "lig_ffi_")
+            term: "office", mode: .secureRasterization, prefix: "lig_ffi_")
         guard case .attention = result.status else {
             Issue.record("the ffi-ligature residue must be reported as residual text — got \(result.status)")
             return
@@ -140,7 +140,7 @@ struct LigatureResidueVerificationTests {
     func decodedPassReportsFullwidthResidue() async throws {
         let result = try await layer3Status(
             TestFixtures.textLayerPDF(text: Self.fullwidthPage),
-            term: "office", mode: .searchableRedaction, prefix: "lig_fw_")
+            term: "office", mode: .secureRasterization, prefix: "lig_fw_")
         guard case .attention = result.status else {
             Issue.record("the fullwidth residue must be reported as residual text — got \(result.status)")
             return
@@ -160,5 +160,31 @@ struct LigatureResidueVerificationTests {
             TestFixtures.withMetadata(["Title": "office memo"]),
             term: "office", mode: .secureRasterization, prefix: "lig_meta_plain_")
         #expect(plain.status.isFail)
+    }
+
+    // MARK: - A compatibility form outside the automaton's variant set
+
+    /// The term of `TestFixtures.compatFormResiduePDF`. Its page spells the
+    /// term with the ordinal indicator ª for its `a` (WinAnsi 0xAA in the
+    /// operand; PDFKit decodes U+00AA, which NFKC folds to `a`): a spelling
+    /// the byte automaton's variant set (the term as typed, its normalized
+    /// form, its ligature-composed form) does not enumerate; Layer 3 reports
+    /// it from PDFKit's decoded page text.
+    private static let compatFormTerm = SensitiveTerm(text: "plant-engcompat-01", requiresTokenBoundary: false)
+
+    @Test("Layer 3 reports the same residue from PDFKit's decoded text (the mirror's other half)", .tags(.security))
+    func layer3ReportsTheSameResidue() async throws {
+        let (doc, url) = try TestFixtures.writeTempPDF(
+            TestFixtures.compatFormResiduePDF(burned: nil), prefix: "l3_compat_")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let result = await VerificationEngine().runLayer(
+            .binaryStringSearch, outputDocument: SendablePDFDocument(doc),
+            sourcePageCount: 1, regions: [:], sensitiveTerms: [Self.compatFormTerm],
+            pipelineMode: .secureRasterization,
+            filterDigests: [], perPageModes: [.secureRasterization])
+        #expect(result.status.isAttention, "got \(result.status)")
+        if case .attention(let msg) = result.status {
+            #expect(msg.contains("readable on page 1 (1 instance)"), "\(msg)")
+        }
     }
 }

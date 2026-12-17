@@ -10,7 +10,7 @@ import CoreGraphics
 //
 //   1. `PDFStreamReconstructor.finalize()` applies `.complete` to its temp
 //      file. → `testIntermediateRedactedPDFHasProtectionLevel`.
-//   2. The export-copy site (`DocumentEditorView.beginExport`) and the
+//   2. The share copy (`DocumentEditorView.makeShareCopy`) and the
 //      pipeline `outputURL` re-application both call the helper directly.
 //      → `testExportOutputHasProtectionLevel`.
 //   3. The session-close path downgrades to
@@ -26,13 +26,16 @@ import CoreGraphics
 //     use. The load-bearing assertion is that `applyProtection` did not
 //     throw.
 //
-//   - iOS Simulator: file-protection classes are coalesced. Setting
-//     `.complete` reads back as `.completeUntilFirstUserAuthentication`
+//   - iOS Simulator: file-protection classes are coalesced. Every file
+//     reads back as `.completeUntilFirstUserAuthentication`, whatever is
+//     set: `.complete`, `.none`, or nothing at all (measured on iOS 26.4.1),
 //     because the simulator's host filesystem cannot enforce the lock-screen
 //     gate. The test treats `.completeUntilFirstUserAuthentication` as an
-//     acceptable substitute for `.complete` on the simulator (downgrade
-//     direction is still asserted strictly — see
-//     `testProtectionDowngradesOnSessionClose`).
+//     acceptable substitute for `.complete` on the simulator, so on the
+//     simulator these tests cannot tell a dropped request from a kept one,
+//     nor a downgrade from none. `ProtectionRequestTests` (here and in the
+//     app's tests) checks that each write asks for `.complete`; only a phone
+//     shows the class iOS gives.
 
 @Suite("File Protection on Temp Output", .tags(.security))
 struct FileProtectionTests {
@@ -51,10 +54,8 @@ struct FileProtectionTests {
     /// at-least-as-strong as `expected`. On the iOS Simulator, requesting
     /// `.complete` reads back as `.completeUntilFirstUserAuthentication`
     /// because the simulator's host filesystem cannot enforce the
-    /// lock-screen gate; treat that as an acceptable substitute. The
-    /// downgrade direction is asserted strictly via
-    /// `expectProtectionStrict(_:equals:)`. On hosts where the filesystem
-    /// does not report (macOS), pass.
+    /// lock-screen gate; treat that as an acceptable substitute. On hosts
+    /// where the filesystem does not report (macOS), pass.
     private func expectProtection(
         _ url: URL,
         atLeast expected: URLFileProtection,
@@ -143,8 +144,9 @@ struct FileProtectionTests {
         try TempFileHardening.applyProtection(url, level: .complete)
         try expectProtection(url, atLeast: .complete)
 
-        // Session-close: downgrade. Strict equality — the readback must be
-        // exactly `.completeUntilFirstUserAuthentication`, NOT `.complete`.
+        // Session-close: downgrade, read back by equality. On the simulator
+        // every file reads `.completeUntilFirstUserAuthentication` whatever
+        // is set, so this holds there with or without the downgrade.
         try TempFileHardening.applyProtection(
             url, level: .completeUntilFirstUserAuthentication
         )

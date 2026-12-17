@@ -25,14 +25,7 @@ extension SearchAndRedactSheet {
     // decomposition; run-orchestration family stays together).
 
     func presentReverseRationale(for result: SearchResult) {
-        let doctype = searchState.lastDoctypeExplanation?.primary
-        let context = ReverseRationaleContext.make(
-            snippet: result.contextSnippet, matchedText: result.matchedText)
-        activeModal = .rationale(ReverseRationaleRequest(
-            snippet: result.matchedText,
-            fullContext: context,
-            doctype: doctype
-        ))
+        activeModal = .rationale(ReverseRationaleRequest(result))
     }
 
     /// Content for the per-row rationale case of `activeModal`.

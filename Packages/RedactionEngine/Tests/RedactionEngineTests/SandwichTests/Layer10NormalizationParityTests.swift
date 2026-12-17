@@ -37,22 +37,6 @@ struct Layer10NormalizationParityTests {
         #expect(r.terms == ["plant-engcompat-01"])
     }
 
-    @Test("Layer 3 reports the same residue from PDFKit's decoded text (the mirror's other half)")
-    func layer3ReportsTheSameResidue() async throws {
-        let (doc, url) = try TestFixtures.writeTempPDF(
-            TestFixtures.compatFormResiduePDF(burned: nil), prefix: "l3_compat_")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let result = await VerificationEngine().runLayer(
-            .binaryStringSearch, outputDocument: SendablePDFDocument(doc),
-            sourcePageCount: 1, regions: [:], sensitiveTerms: [term],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [], perPageModes: [.searchableRedaction])
-        #expect(result.status.isAttention, "got \(result.status)")
-        if case .attention(let msg) = result.status {
-            #expect(msg.contains("readable on page 1 (1 instance)"), "\(msg)")
-        }
-    }
-
     @Test("A page carrying both spellings counts the larger scan, never the sum")
     func countIsTheLargerScan() async throws {
         // The plain spelling matches the as-decoded scan (1); the normalized

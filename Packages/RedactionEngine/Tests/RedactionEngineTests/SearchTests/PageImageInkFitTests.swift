@@ -5,18 +5,18 @@ import CoreText
 @testable import RedactionEngine
 
 // A text-layer box on a page whose text lies over a page-scale image covers the
-// ink it names. The fixture is a Searchable export of the sample statement with
-// "Sample" redacted: every page becomes a picture under a monospaced text layer
-// on a snapped grid, the shape an earlier export left on a user's device, whose
-// selection boxes sit low and to one side of the printed words. A search on the
-// re-imported file must box every word's ink, whichever leg ran.
+// ink it names. The fixture is the sample statement with "Sample" redacted,
+// made by `TestFixtures.pictureUnderHiddenLayer`: every page becomes a picture
+// under a fixed-pitch text layer whose selection boxes sit low and to one side
+// of the printed words, the shape a Searchable export has (one is kept, in
+// PageImageInkFitRealExportTests). A search must box every word's ink, on both legs.
 //
 // Privacy rule (audit-lint M-1): locate/read/report vocabulary.
 
 @Suite("Page-image ink fit", .tags(.search))
 struct PageImageInkFitTests {
 
-    /// The sample statement exported Searchable with every "Sample" redacted.
+    /// The sample statement as pictures under a hidden text layer, every "Sample" redacted.
     static func reimportedExport() async throws -> (export: PDFDocument, source: PDFDocument) {
         let data = try TestFixtures.sampleStatementPDF()
         let source = try #require(PDFDocument(data: data))
@@ -25,7 +25,7 @@ struct PageImageInkFitTests {
             regions[hit.pageIndex, default: []].append(
                 RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
         }
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let export = try #require(PDFDocument(data: try Data(contentsOf: url)))
         return (export, source)
@@ -137,7 +137,7 @@ struct PageImageInkFitTests {
                width: normalized.width * size.width, height: normalized.height * size.height)
     }
 
-    @Test("Every match on a re-imported Searchable export covers its word's ink, on both legs", arguments: [false, true])
+    @Test("Every match on a picture under a hidden text layer covers its word's ink, on both legs", arguments: [false, true])
     func everyMatchCoversItsInk(includeOCR: Bool) async throws {
         let (export, source) = try await Self.reimportedExport()
         // The words' own boxes on the source, where the text is the ink.
@@ -201,12 +201,12 @@ struct PageImageInkFitTests {
         return (window.minY + CGFloat(low) / s)...(window.minY + CGFloat(high + 1) / s)
     }
 
-    @Test("Grey text on a re-imported Searchable export (grey 150, grey 200): every match covers its ink read at 230, on both legs",
+    @Test("Grey text on a picture under a hidden text layer (grey 150, grey 200): every match covers its ink read at 230, on both legs",
           arguments: [false, true])
     func greyTextMatchesCoverTheirInk(includeOCR: Bool) async throws {
         let data = try Self.greyStatementPDF()
         let source = try #require(PDFDocument(data: data))
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: [:], dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: [:], dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let export = try #require(PDFDocument(data: try Data(contentsOf: url)))
         let page = try #require(export.page(at: 0))
@@ -362,9 +362,9 @@ struct PageImageInkFitTests {
         } when: { HostRun.isMac && runningHeadFitted } matching: { issue in issue.comments.contains { $0.rawValue.hasPrefix("every fitted paint is as tall as its word's ink: ") } }
     }
 
-    /// A Searchable export of the statement turned by `rotation` (the export
-    /// bakes the turn into its page: the text runs sideways or upside down
-    /// on an unrotated page), re-imported, and the turned source.
+    /// The statement turned by `rotation` as pictures under a hidden text layer (the
+    /// fixture bakes the turn into its page: the text runs sideways or upside down on
+    /// an unrotated page), and the turned source.
     static func turnedExport(_ rotation: Int) async throws -> (export: PDFDocument, source: PDFDocument) {
         let original = try #require(PDFDocument(data: try TestFixtures.sampleStatementPDF()))
         for index in 0..<original.pageCount { original.page(at: index)?.rotation = rotation }
@@ -375,7 +375,7 @@ struct PageImageInkFitTests {
             regions[hit.pageIndex, default: []].append(
                 RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
         }
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         return (try #require(PDFDocument(data: try Data(contentsOf: url))), source)
     }

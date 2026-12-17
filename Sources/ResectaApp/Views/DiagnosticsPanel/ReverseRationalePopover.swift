@@ -2,15 +2,28 @@ import SwiftUI
 import RedactionEngine
 
 // "Why this match?" sheet. Accepts a snippet + bounded context buffer
-// (≤500 chars) and runs every PIICategory detector through
-// PIIDetector.reverseRationale. Scope contract surfaced in the footer so
-// users don't conflate the result with full-document scoring.
+// (≤500 chars) and what Scan stored for the tapped match. The match's own
+// row is that stored score; every other PIICategory detector scores the
+// snippet on its own through PIIDetector.reverseRationale, with no
+// document type, as Scan reads every family. The footer says which is which.
 
 struct ReverseRationaleRequest: Identifiable, Sendable {
     let id = UUID()
     let snippet: String
     let fullContext: String
-    let doctype: DoctypeClass?
+    /// What Scan stored for the tapped match; nil for a row Scan did not score.
+    let scanned: ScannedMatchScore?
+}
+
+extension ReverseRationaleRequest {
+    /// The request for a tapped row: its text, a bounded context around it,
+    /// and what Scan stored for it.
+    init(_ result: SearchResult) {
+        self.init(
+            snippet: result.matchedText,
+            fullContext: ReverseRationaleContext.make(snippet: result.contextSnippet, matchedText: result.matchedText),
+            scanned: ScannedMatchScore(result))
+    }
 }
 
 struct ReverseRationalePopover: View {
@@ -109,9 +122,10 @@ struct ReverseRationalePopover: View {
         let result = await detector.reverseRationale(
             for: request.snippet,
             fullContext: request.fullContext,
-            doctype: request.doctype,
+            doctype: nil,
             thresholdVector: vector,
-            userTerms: matcher
+            userTerms: matcher,
+            scanned: request.scanned
         )
         rationale = result
         isLoading = false

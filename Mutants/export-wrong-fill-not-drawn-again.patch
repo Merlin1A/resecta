@@ -1,0 +1,18 @@
+Property: A page whose fill reads back wrong is drawn once more before the run stops.
+Area: a run's boxes, its file and its record
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ExportControlsBoxFillTests
+Must go red: ResectaAppTests/ExportControlsBoxFillTests wrongFillStopsTheExport (each argument: 3); ResectaAppTests/ExportControlsBoxFillTests wrongFillOnceIsDrawnAgain
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift b/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift
+--- a/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator+Rasterization.swift
+@@ -188,7 +188,7 @@
+             }
+             // At most one retry. A second failure throws the same error type
+             // (carrying the page index) up the stack.
+-            return try await rasterizer.rasterize(page, dpiCap: Self.retryDPICap)
++            throw error
+         }
+     }
+ 

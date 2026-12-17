@@ -1,0 +1,16 @@
+Property: A word boxed on a scan is painted over to its last letter. Planted: every rectangle the run fills, and reads back, ends 11 points short on its right. (Shorter at any earlier step, the paint is made whole again: it is joined with the box's own rectangle and with the fill shown.)
+Area: boxes placed on a scan, from the list to the file
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlacedBoxesOnScansTests
+Must go red: ResectaAppTests/PlacedBoxesOnScansTests boxesOnAScan; ResectaAppTests/PlacedBoxesOnScansTests typedTextBesideThem
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -505,6 +505,7 @@
+             painted.formUnion(box.regionIDs)
+             rects.append((index, rect))
+         }
++        for i in rects.indices { rects[i].rect.size.width -= CGFloat(raster.dpi * 11 / 72 + 1) }
+         let strays = page.regions.filter { !painted.contains($0.id) }
+         let strayGrowth = try inkGrowthRects(context: ctx, regions: strays, content: content)
+         // A stray region's fill joined with its own fill at the shown

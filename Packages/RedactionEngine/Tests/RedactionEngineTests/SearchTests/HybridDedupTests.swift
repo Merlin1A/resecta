@@ -65,7 +65,7 @@ struct HybridDedupTests {
             regions[hit.pageIndex, default: []].append(
                 RedactionRegion(id: UUID(), normalizedRect: hit.normalizedRect, source: .manual))
         }
-        let url = try await TestPipeline.processAndExport(data, mode: .searchableRedaction, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let export = try #require(PDFDocument(data: try Data(contentsOf: url)))
         let keys = try Self.pageKeys(export)

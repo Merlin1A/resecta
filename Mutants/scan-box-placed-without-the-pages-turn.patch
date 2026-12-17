@@ -1,0 +1,17 @@
+Property: A box placed from a scan's hidden text is turned with its page. Planted: it stays where the stored sheet has the word.
+Area: boxes placed on a scan, from the list to the file
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlacedBoxesOnScansTests
+Must go red: ResectaAppTests/PlacedBoxesOnScansTests boxesOnAScan (the two turned pages with hidden text)
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+Geometry.swift
+@@ -312,7 +312,7 @@
+         // Transform selection bounds from un-rotated PDF space to post-rotation
+         // visual space. PDF /Rotate is CW display rotation (ISO 32000 §8.3.2).
+         let visualBounds: CGRect
+-        switch rotation {
++        switch rotation * 0 {
+         case 90:
+             // CW 90°: (x,y) → (y, rawW - x - w)
+             visualBounds = CGRect(
