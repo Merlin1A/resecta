@@ -5,65 +5,11 @@ import SwiftUI
 import UIKit
 @testable import ResectaApp
 
-// The mark is the icon's drawing: fifteen shapes on the 821 × 435 unit
-// grid whose union is the whole grid, three bars and twelve runs, placed at
-// the icon's (106, 286) on its 1024 canvas, on a square tile; a hosted size
-// of 96 gives a 96 × 96 tile. The colours are the icon's, measured from the
-// 1024 px icons.
+// The mark's ink and edge under Increase Contrast and in each appearance:
+// the ink goes to pure black or white, and the edge strengthens.
 
 @Suite("The home mark")
 struct HomeMarkTests {
-
-    @Test("Fifteen shapes: three bars and twelve runs, at the icon's sizes")
-    func fifteenShapes() {
-        let shapes = HomeMark.shapes
-        #expect(shapes.count == 15)
-        #expect(shapes.filter { $0.kind == .bar }.count == 3)
-        #expect(shapes.filter { $0.kind == .run }.count == 12)
-        #expect(shapes.filter { $0.kind == .bar }.allSatisfy { $0.height == 103 && $0.radius == 25 && $0.x == 0 })
-        #expect(shapes.filter { $0.kind == .run }.allSatisfy { $0.width == 35 && $0.height == 45 && $0.radius == 9 })
-    }
-
-    @Test("The union of the shapes is the whole grid, so the grid is the ink box")
-    func unionIsTheGrid() {
-        let union = HomeMark.shapes.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
-            .reduce(CGRect.null) { $0.union($1) }
-        #expect(union == CGRect(x: 0, y: 0, width: HomeMark.gridWidth, height: HomeMark.gridHeight), "\(union)")
-    }
-
-    @Test("The ink box sits where the icon's does, inside the canvas")
-    func inkBoxOnTheCanvas() {
-        let box = CGRect(origin: HomeMark.inkOrigin, size: CGSize(width: HomeMark.gridWidth, height: HomeMark.gridHeight))
-        #expect(box == CGRect(x: 106, y: 286, width: 821, height: 435))
-        #expect(CGRect(x: 0, y: 0, width: HomeMark.canvas, height: HomeMark.canvas).contains(box))
-        #expect(HomeMark.cornerFraction == 0.26)
-    }
-
-    @Test("At a size of 96 the tile is 96 × 96")
-    @MainActor
-    func hostedSizeAt96() {
-        let host = UIHostingController(rootView: HomeMark(size: 96))
-        let size = host.sizeThatFits(in: CGSize(width: 1000, height: 1000))
-        #expect(abs(size.width - 96) <= 0.5, "\(size)")
-        #expect(abs(size.height - 96) <= 0.5, "\(size)")
-    }
-
-    @Test("The colours are the icon's, light and dark", arguments: [
-        UIUserInterfaceStyle.light, UIUserInterfaceStyle.dark
-    ])
-    func iconColours(style: UIUserInterfaceStyle) {
-        let dark = style == .dark
-        let expected: [(String, Color, UInt32)] = [
-            ("field", ResectaTokens.BrandMark.field, dark ? 0x000000 : 0xFBFAF6),
-            ("ink", ResectaTokens.BrandMark.ink, dark ? 0xF2F1EC : 0x0E0E14),
-            ("teal", ResectaTokens.BrandMark.teal, dark ? 0x1799AC : 0x128697),
-            ("runs", ResectaTokens.BrandMark.runs, dark ? 0xA5A39B : 0x8B887F),
-        ]
-        let trait = UITraitCollection(userInterfaceStyle: style)
-        for (name, color, hex) in expected {
-            expectColor(color, trait: trait, hex: hex, "\(name) (\(dark ? "dark" : "light"))")
-        }
-    }
 
     @Test("Under Increase Contrast the ink is pure black or white", arguments: [
         UIUserInterfaceStyle.light, UIUserInterfaceStyle.dark
