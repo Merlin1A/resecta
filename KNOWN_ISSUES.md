@@ -430,6 +430,21 @@ No box is placed on an address Scan does not list, so it stays readable in the e
 
 ---
 
+### KI-66: In Automated Screen Tests, the App Can Close While a Page's Text Is Read Through Accessibility (Low–Medium)
+**Affects:** Resecta 1.4.0, the editor, when accessibility software reads the text of a PDF page just after the page comes into view. Seen only in automated screen tests on the iOS 26.4.1 simulator. Not seen with VoiceOver on an iPhone, in one check. Resecta 1.3.1 shows pages in the same Apple PDF view; it has not been tested there.
+
+The editor shows each page in Apple's PDF view (PDFKit). That view offers the page's text, piece by piece, to accessibility software such as VoiceOver. Automated screen tests read hundreds of those pieces at a time. In such tests the app has closed while a piece was being read just after its page came into view: Apple's code that prepares the text to be spoken stopped the app while PDFKit was still analysing the same page. At that point the crash reports show Apple's code only (PDFKit and CoreGraphics) and none of Resecta's.
+
+On 10 December 2026, on the iOS 26.4.1 simulator, one test class lost the app this way in 3 of 10 runs. The same night's runs on the iOS 27.2 simulator did not show it.
+
+Checked by hand on an iPhone 17 with iOS 27.2.1 on 16 December 2026: with VoiceOver on, the content of ten pages was read straight after each page turn, and the app did not close. One check cannot show that VoiceOver never meets it.
+
+If the app closes, the document is no longer open and the boxes placed in it are not kept.
+
+**Workaround:** None is known. If the app closes while VoiceOver reads a page, open the document again.
+
+---
+
 ## Files made with Searchable Redaction in 1.3.1 or earlier
 
 Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
