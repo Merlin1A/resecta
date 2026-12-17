@@ -92,18 +92,4 @@ struct BarcodePayloadPIITests {
             #expect(match.confidence <= 1.0)
         }
     }
-
-    // Verify that the min(barcode, match) confidence formula produces a value
-    // that is the minimum of the two inputs.
-    @Test("min(barcode confidence, match confidence) formula enforces lower bound")
-    func testMinConfidenceFormula() {
-        // Pure arithmetic test of the confidence formula used in the payload scan.
-        let barcodeConfidence: Double = 0.5
-        let matchConfidence: Double = 0.9
-        let result = min(barcodeConfidence, matchConfidence)
-        #expect(result == 0.5)
-        // Higher barcode confidence does not cap below match confidence.
-        let result2 = min(0.9, 0.7)
-        #expect(result2 == 0.7)
-    }
 }

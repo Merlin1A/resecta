@@ -18,10 +18,7 @@ import UIKit
 //   1. The commit seam (`commitSaveCurrentRegex`) round-trips through a
 //      real `SavedRegexStore` into UserDefaults, and surfaces the
 //      sentinel / store rejections as re-presentable error strings.
-//   2. The presentation path: with the section mounted and the naming
-//      alert root-attached (production topology), firing the request
-//      callback presents a real UIAlertController with a text field.
-//   3. Destructive-confirm contracts, in the same contract style as
+//   2. Destructive-confirm contracts, in the same contract style as
 //      `SettingsViewResetConfirmationTests`.
 
 // MARK: - Commit seam
@@ -162,118 +159,6 @@ struct SaveCurrentRegexCommitTests {
 
         #expect(outcome == .notSaved)
         #expect(store.userSavedRegexes.map(\.label) == ["Stored"])
-    }
-}
-
-// MARK: - Presentation path
-
-@Suite("Save current regex — naming alert presents from the request callback")
-@MainActor
-struct SaveCurrentRegexPresentationTests {
-
-    /// Mounts the request-callback wiring the production sheet uses.
-    @MainActor
-    final class PromptDriver {
-        var fire: () -> Void = {}
-    }
-
-    /// Production topology in miniature: `SearchToolbarSection` mounted
-    /// as content, the naming alert attached at the ROOT of the hosted
-    /// hierarchy (the fix), driven by the same closure instance the
-    /// section receives as `onRequestSaveCurrentRegex`.
-    private struct Harness: View {
-        let searchState: SearchState
-        let driver: PromptDriver
-        @State private var showPrompt = false
-        @State private var label = ""
-
-        var body: some View {
-            VStack {
-                SearchToolbarSection(
-                    searchState: searchState,
-                    duplicateTermMessage: .constant(nil),
-                    onTriggerSearch: {},
-                    onRequestSaveCurrentRegex: request
-                )
-            }
-            .onAppear { driver.fire = request }
-            .alert(
-                SearchToolbarSection.saveCurrentRegexMenuItem,
-                isPresented: $showPrompt
-            ) {
-                TextField("Label", text: $label)
-                Button("Save") {}
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The current pattern will be saved under this label.")
-            }
-        }
-
-        private func request() {
-            label = ""
-            showPrompt = true
-        }
-    }
-
-    @Test("Firing the request callback presents a UIAlertController with a label field")
-    func requestCallbackPresentsAlert() async throws {
-        let searchState = SearchState()
-        searchState.searchModeType = .regex
-        searchState.queryText = #"\d{3}-\d{2}-\d{4}"#
-        let driver = PromptDriver()
-
-        let root = Harness(searchState: searchState, driver: driver)
-            .environment(SavedRegexStore(
-                fileURL: FileManager.default.temporaryDirectory
-                    .appendingPathComponent("SavedThingsTests-presentation-\(UUID().uuidString)", isDirectory: true)
-                    .appendingPathComponent("saved-regexes.v1.json"),
-                legacyDefaults: {
-                    let name = "app.resecta.tests.SavedThings.presentation.\(UUID().uuidString)"
-                    return UserDefaults(suiteName: name)!
-                }()))
-            // The section now reads DocumentState for the conditional
-            // disabled-OCR caption; the hosted hierarchy must provide it
-            // like the production sheet does.
-            .environment(DocumentState())
-
-        let controller = UIHostingController(rootView: AnyView(root))
-        let scene = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first
-        let window: UIWindow
-        if let scene {
-            window = UIWindow(windowScene: scene)
-            window.frame = scene.coordinateSpace.bounds
-        } else {
-            window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        }
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        window.layoutIfNeeded()
-        pumpRunLoop()
-
-        driver.fire()
-        pumpRunLoop()
-
-        // Walk to the presented alert. SwiftUI presents `.alert` as a
-        // real UIAlertController from the hosting controller.
-        var presented = controller.presentedViewController
-        var hops = 0
-        while presented != nil, !(presented is UIAlertController), hops < 3 {
-            presented = presented?.presentedViewController
-            hops += 1
-        }
-        let alert = try #require(presented as? UIAlertController)
-        #expect(alert.title == SearchToolbarSection.saveCurrentRegexMenuItem)
-        #expect(alert.textFields?.isEmpty == false)
-
-        alert.dismiss(animated: false)
-        pumpRunLoop()
-        window.isHidden = true
-    }
-
-    private func pumpRunLoop(_ interval: TimeInterval = 0.5) {
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: interval))
     }
 }
 

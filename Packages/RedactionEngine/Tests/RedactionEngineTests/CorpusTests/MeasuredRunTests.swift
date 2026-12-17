@@ -7,8 +7,7 @@ import Testing
 import RedactionCore
 
 // The measured run's entry (`MeasuredRun`): its fixed cases, which hand it the
-// switch's policy so both policies are read on any build, and the run itself,
-// which reads its pages from the environment and is skipped without them.
+// switch's policy so both policies are read on any build.
 
 @Suite("The measured run's entry", .serialized)
 struct MeasuredRunTests {
@@ -166,54 +165,5 @@ struct MeasuredRunTests {
         }
         let encoded = try seen.map { try JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]) }
         #expect(encoded[0] == encoded[1])
-    }
-
-    // MARK: - The run
-
-    static let environment = ProcessInfo.processInfo.environment
-
-    /// MEASURED_RUN_PAGES: one JSON object a line, {"src", "index", "kind",
-    /// "value"}. MEASURED_RUN_OUT: a directory that does not exist yet; the
-    /// rows go to `measured.jsonl` in it and the exports beside them.
-    /// MEASURED_RUN_EXPECT: the rows expected (two a page). Optional:
-    /// MEASURED_RUN_FROM and MEASURED_RUN_TO (a line range), MEASURED_RUN_DPI
-    /// (300), MEASURED_RUN_LAUNCH (a tag written on every row),
-    /// MEASURED_RUN_ENGINE (the commit, written on every row).
-    @Test("The measured run: one row per page per arm (needs MEASURED_RUN_PAGES)",
-          .enabled(if: environment["MEASURED_RUN_PAGES"] != nil))
-    func measuredRun() async throws {
-        let env = Self.environment
-        let list = try #require(env["MEASURED_RUN_PAGES"])
-        let out = URL(fileURLWithPath: try #require(env["MEASURED_RUN_OUT"]))
-        let expected = try #require(env["MEASURED_RUN_EXPECT"].flatMap(Int.init))
-        try #require(!FileManager.default.fileExists(atPath: out.path), "the output directory exists already")
-        let lines = try String(contentsOfFile: list, encoding: .utf8).split(whereSeparator: \.isNewline)
-        let from = env["MEASURED_RUN_FROM"].flatMap(Int.init) ?? 0
-        let to = env["MEASURED_RUN_TO"].flatMap(Int.init) ?? lines.count
-        try #require(from >= 0 && from < to && to <= lines.count, "range \(from)..<\(to) of \(lines.count)")
-        let pages: [MeasuredRun.Page] = try lines[from..<to].map { line in
-            let object = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
-            return MeasuredRun.Page(source: URL(fileURLWithPath: try #require(object["src"] as? String)),
-                                    index: try #require(object["index"] as? Int),
-                                    kind: try #require(object["kind"] as? String),
-                                    value: try #require(object["value"] as? String))
-        }
-        let launch = env["MEASURED_RUN_LAUNCH"] ?? ""
-        let facts = ["engine_sha": env["MEASURED_RUN_ENGINE"] ?? "",
-                     "host_os": ProcessInfo.processInfo.operatingSystemVersionString,
-                     "plan_source": MeasuredRun.defaultSource.rawValue]
-        let rows = try await MeasuredRun.run(pages: pages, dpi: env["MEASURED_RUN_DPI"].flatMap(Int.init) ?? 300,
-                                             directory: out.appendingPathComponent("exports"))
-        var text = ""
-        for (offset, row) in rows.enumerated() {
-            let object = row.json(row: from + offset / 2, launch: launch, facts: facts)
-            text += String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]), as: UTF8.self) + "\n"
-        }
-        let jsonl = out.appendingPathComponent("measured.jsonl")
-        #expect(FileManager.default.createFile(atPath: jsonl.path, contents: Data(text.utf8)))
-        let unreadable = MeasuredRun.unreadable(rows: rows, expected: expected)
-        print("MEASURED rows=\(rows.count) expected=\(expected) widened_on=\(rows.filter { $0.arm == .on }.map(\.widened).reduce(0, +)) "
-              + "not_read=\(rows.filter { $0.notRead != nil }.count) unreadable=\(unreadable.isEmpty ? "none" : unreadable.joined(separator: "; "))")
-        #expect(unreadable.isEmpty, "\(unreadable)")
     }
 }

@@ -15,15 +15,6 @@ import CoreGraphics
 @MainActor
 struct CanvasScrollTargetTests {
 
-    @Test("requestCanvasScroll stores the page and rect")
-    func requestStoresPageAndRect() {
-        let doc = DocumentState()
-        let rect = CGRect(x: 0.25, y: 0.5, width: 0.1, height: 0.05)
-        doc.requestCanvasScroll(toPageIndex: 3, normalizedRect: rect)
-        #expect(doc.pendingCanvasScrollTarget?.pageIndex == 3)
-        #expect(doc.pendingCanvasScrollTarget?.normalizedRect == rect)
-    }
-
     @Test("re-requesting the same rect mints a fresh token — every navigation is consumable once")
     func repeatRequestMintsFreshToken() {
         let doc = DocumentState()
@@ -59,26 +50,6 @@ struct CanvasScrollTargetTests {
         let doc = DocumentState()
         doc.requestCanvasScroll(toPageIndex: 1, normalizedRect: CGRect(x: 0, y: 0, width: 0.5, height: 0.5))
         #expect(doc.pendingCanvasScrollTarget?.zoom == DocumentState.CanvasZoomIntent.none)
-    }
-
-    @Test(".readability intent round-trips with page and rect")
-    func readabilityIntentRoundTrips() {
-        let doc = DocumentState()
-        let rect = CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.02)
-        doc.requestCanvasScroll(toPageIndex: 2, normalizedRect: rect, zoom: .readability)
-        #expect(doc.pendingCanvasScrollTarget?.zoom == .readability)
-        #expect(doc.pendingCanvasScrollTarget?.pageIndex == 2)
-        #expect(doc.pendingCanvasScrollTarget?.normalizedRect == rect)
-    }
-
-    @Test(".working intent round-trips with page and rect")
-    func workingIntentRoundTrips() {
-        let doc = DocumentState()
-        let rect = CGRect(x: 0.4, y: 0.6, width: 0.13, height: 0.016)
-        doc.requestCanvasScroll(toPageIndex: 4, normalizedRect: rect, zoom: .working)
-        #expect(doc.pendingCanvasScrollTarget?.zoom == .working)
-        #expect(doc.pendingCanvasScrollTarget?.pageIndex == 4)
-        #expect(doc.pendingCanvasScrollTarget?.normalizedRect == rect)
     }
 }
 

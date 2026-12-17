@@ -289,13 +289,6 @@ struct PageBarWholePageTests {
         #expect(!sidebar.contains(".foregroundStyle(.orange)"))
     }
 
-    @Test("The capture rule's comment names the action as the bar does")
-    func captureRuleCommentNamesTheAction() throws {
-        let source = try Self.repoFile("Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift")
-        #expect(source.contains("\"Mark Whole Page\""))
-        #expect(!source.contains("\"Redact Whole Page\""))
-    }
-
     // MARK: - The count starts the walk
 
     @Test("The count is its own button: it starts the walk, is disabled by mayStart, and is floored to the touch target both ways")

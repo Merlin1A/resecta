@@ -27,17 +27,6 @@ struct AdversarialPDFDefenseTests {
                 "AD-2-1: PDFKit must extract hidden OCG text — if not, fixture is broken")
     }
 
-    // --- Sub-threshold region filtering creates false security ---
-    @Test("Sub-threshold regions are filtered out (AD-4-1)")
-    func subThresholdRegionFiltering() {
-        let threshold: CGFloat = 0.001
-        let tinyWidth: CGFloat = 0.0005
-        let tinyHeight: CGFloat = 0.0005
-        let passesFilter = tinyWidth > threshold || tinyHeight > threshold
-
-        #expect(!passesFilter, "Sub-threshold regions should be filtered out")
-    }
-
     // --- Verify OCG PDF structure validity ---
     @Test("OCG fixture has valid /OCProperties structure")
     func ocgPDFStructureValidity() throws {

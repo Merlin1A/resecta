@@ -6,9 +6,8 @@ import Foundation
 // source-contract tests read theirs: the entries' identifiers, hints and
 // strings as the copy of record has them; the masthead and the gate title
 // as headers; the trust words as one spoken line with no separator glyph
-// in the tertiary colour; one open guard per workspace-opening site; the
-// app's mark drawn from shapes with no SF Symbol looked up for it; and the
-// gate's cross-references by symbol, not by line.
+// in the tertiary colour; one open guard per workspace-opening site; and
+// the gate's cross-references by symbol, not by line.
 
 @Suite("Home screen source contracts")
 struct HomeScreenSourceContractsTests {
@@ -16,7 +15,6 @@ struct HomeScreenSourceContractsTests {
     static let homePath = "Sources/ResectaApp/Views/HomeView.swift"
     static let gatePath = "Sources/ResectaApp/Views/EULAGateView.swift"
     static let cardPath = "Sources/ResectaApp/Views/HomeChoiceCard.swift"
-    static let overlayPath = "Sources/ResectaApp/Views/SnapshotPrivacyOverlay.swift"
     static let progressPath = "Sources/ResectaApp/Views/VerificationProgressView.swift"
 
     @Test("The four entry and gear identifiers are on the home screen")
@@ -131,21 +129,6 @@ struct HomeScreenSourceContractsTests {
         #expect(count(of: ".disabled(isOpening)", in: home) == 1)
     }
 
-    @Test("The mark is drawn from shapes; no SF Symbol is looked up for it anywhere under Sources")
-    func markIsShapes() throws {
-        let sources = try swiftFiles(under: repoRoot().appendingPathComponent("Sources"))
-        for file in sources {
-            let text = try String(contentsOf: file, encoding: .utf8)
-            #expect(!text.contains("doc.text.redact"), "\(file.lastPathComponent) names the retired symbol")
-        }
-        for path in [Self.homePath, Self.gatePath, Self.overlayPath] {
-            let text = try loadRepoFile(path)
-            #expect(text.contains("HomeMark("), "\(path) draws the mark")
-            #expect(!text.contains("doc.viewfinder"), "\(path) still names the scan glyph")
-            #expect(!text.contains("heroSymbol"), "\(path) keeps the retired guard")
-        }
-    }
-
     @Test("The gate keeps its three identifiers and cites files by symbol, not by line")
     func gateContract() throws {
         let gate = try loadRepoFile(Self.gatePath)
@@ -166,15 +149,6 @@ struct HomeScreenSourceContractsTests {
         #expect(progress.contains("TrustLine("))
     }
 
-    @Test("The snapshot overlay draws the mark on the grouped background with no symbol")
-    func overlayContract() throws {
-        let overlay = try loadRepoFile(Self.overlayPath)
-        #expect(overlay.contains("HomeMark("))
-        #expect(overlay.contains("systemGroupedBackground"))
-        #expect(!overlay.contains("UIImage(systemName:"))
-        #expect(!overlay.contains("symbolName"))
-    }
-
     // MARK: - Helpers
 
     private func count(of needle: String, in text: String) -> Int {
@@ -188,10 +162,5 @@ struct HomeScreenSourceContractsTests {
 
     private func loadRepoFile(_ relativePath: String) throws -> String {
         try String(contentsOf: repoRoot().appendingPathComponent(relativePath), encoding: .utf8)
-    }
-
-    private func swiftFiles(under root: URL) throws -> [URL] {
-        guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [] }
-        return walker.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
     }
 }

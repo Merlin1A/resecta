@@ -168,8 +168,12 @@ targets:
     platform: iOS
     sources:
       - path: Tests/ResectaAppTests
+      # The calibration dumps' corpus is the engine's fixture (the one the
+      # data pipeline installs), bundled through `sources:` because the
+      # `resources:` block does not enumerate (see the app target above).
+      - path: Packages/RedactionEngine/Tests/RedactionEngineTests/Fixtures/corpus/g8_corpus.json
+        buildPhase: resources
     resources:
-      - path: Tests/ResectaAppTests/Resources/g8_corpus.json
       - path: Tests/ResectaAppTests/Resources/page-geometry.json
     settings:
       base:

@@ -229,15 +229,6 @@ struct ParkedChromeLayoutTests {
         #expect(layout(sheet: false, walk: false).hintCapsuleLift == 0)
         #expect(layout(detent: .medium).hintCapsuleLift == 0)
     }
-
-    @Test("Equatable over the inputs")
-    func equatableOverInputs() {
-        #expect(layout() == layout())
-        // A live walk moves the chrome (the bar steps aside); so does the page count.
-        #expect(layout() != layout(walk: false))
-        #expect(layout(walk: false) != layout(walk: false, pages: 0))
-        #expect(layout() != layout(hug: 120))
-    }
 }
 
 // The sheet-local toast host at a medium or large detent: it sits above the

@@ -117,8 +117,8 @@ enum ResectaTokens {
     // nonisolated: these are pure `Color` constants (Sendable design tokens), not
     // actor state. Under the SE-0466 MainActor-default flip the enum would become
     // MainActor-isolated, which breaks any nonisolated reader — e.g. a Swift Testing
-    // `@Test(arguments:)` array, which the macro hoists into a nonisolated peer
-    // (VerificationDisplayTests). Pin nonisolated so the tokens are usable from any
+    // `@Test(arguments:)` array, which the macro hoists into a nonisolated peer.
+    // Pin nonisolated so the tokens are usable from any
     // isolation (production views already read them on MainActor; unchanged there).
     nonisolated enum SemanticColor {
         // Confidence tiers — FILL tier (SearchResultRow confidence bar).
@@ -191,8 +191,7 @@ enum ResectaTokens {
             }
         )
 
-        /// ATTENTION-family text (pink family — shares
-        /// `VerificationStatus.color`'s `.pink` glyph hue; distinct from
+        /// ATTENTION-family text (pink family; distinct from
         /// warn orange / fail red). Light #D40028 · Dark #FF6E8B.
         /// Measured: 5.48/4.91 light (white/grouped) · 7.86/6.36/5.21
         /// dark (black/#1C1C1E/#2C2C2E).
@@ -224,8 +223,6 @@ enum ResectaTokens {
         static let badgePII: Color = Color(.systemOrange)
 
         // Accent colors
-        /// Searchable mode icon/legend tint in verification results
-        static let searchableMode: Color = .blue
         /// Warning banner background tint
         static let warningTint: Color = .orange
 

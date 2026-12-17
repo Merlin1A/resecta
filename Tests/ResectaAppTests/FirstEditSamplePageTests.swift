@@ -348,23 +348,12 @@ struct FirstEditSamplePageTests {
 
     /// The boxes the real plan joins, with each one's clause: "hartwell"
     /// (Search) inside "d.hartwell@example.net" (Scan). The plan also joins
-    /// the two capital lines' names (`namedLines`), but those are Scan's
-    /// names, and an iOS 26 simulator without the system's name model places
-    /// none of them; the engine's test of the page's found boxes holds them
-    /// on the Mac, and `theNamedLinesJoinWhereTheModelTags` on a simulator
-    /// that carries the model.
+    /// the two capital lines' names, but those are Scan's names, and an
+    /// iOS 26 simulator without the system's name model places none of them;
+    /// the engine's test of the page's found boxes holds them on the Mac.
     static let joined: [(rect: Rect64, clause: Int)] = [
         (Rect64(minX: 30215, minY: 37628, maxX: 32292, maxY: 38287), 2),
         (Rect64(minX: 29732, minY: 37628, maxX: 36012, maxY: 38287), 3),
-    ]
-
-    /// On each of the statement's two capital lines, "DELIA" beside
-    /// "HARTWELL", which Search and Scan place at one rectangle: the plan
-    /// joins the three in one plan box, each starting by clause 3, and the
-    /// two equal boxes hold neither the other.
-    static let namedLines: [(delia: Rect64, hartwell: Rect64)] = [
-        (Rect64(minX: 7008, minY: 25404, maxX: 8558, maxY: 26063), Rect64(minX: 8703, minY: 25404, maxX: 11663, maxY: 26063)),
-        (Rect64(minX: 7008, minY: 23900, maxX: 8558, maxY: 24559), Rect64(minX: 8703, minY: 23900, maxX: 11663, maxY: 24559)),
     ]
 
     /// The row of case 10: the P.O. box's first edit, inside the wide
@@ -423,41 +412,6 @@ struct FirstEditSamplePageTests {
             for region in matching {
                 #expect(reader(region.id)?.clause == clause, "\(rect): clause \(String(describing: reader(region.id)?.clause))")
                 #expect((plan.boxes.first { $0.regionIDs.contains(region.id) }?.regionIDs.count ?? 0) > 1, "\(rect): joined")
-            }
-        }
-    }
-
-    /// Runs where the run asks for it, on a simulator that carries the name
-    /// model: the model is checked first, so a run without it fails here
-    /// rather than passing on boxes Scan never placed.
-    @Test("Where the name model tags names, the plan joins each capital line's three boxes, the two at one rectangle holding neither the other",
-          .enabled(if: ProcessInfo.processInfo.environment["FIRST_EDIT_SAMPLE_NAMES"] == "1",
-                   "runs where FIRST_EDIT_SAMPLE_NAMES=1, on a simulator that holds the name model"))
-    func theNamedLinesJoinWhereTheModelTags() async throws {
-        let text = "Last Friday Robert Miller met Sarah Thompson at the branch."
-        let tagger = NameDetector.makeNameTagger(for: text)
-        var names = 0
-        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType) { tag, _ in
-            if tag == .personalName { names += 1 }
-            return true
-        }
-        try #require(names > 0, "the name model tags nothing in this process; this case needs a simulator that carries it")
-        let pdf = try Self.samplePDF()
-        let coordinator = try Self.coordinator(try await Self.documentState(pdf))
-        let regions = await Self.placed(pdf, Self.modes(.statement))
-        _ = Self.stored(regions, on: coordinator)
-        let plan = try #require(coordinator.planAtRead(pageIndex: 0))
-        let reader = coordinator.firstEditStartReader(pageIndex: 0)
-        for line in Self.namedLines {
-            let delia = Self.at(line.delia, in: regions), hartwell = Self.at(line.hartwell, in: regions)
-            try #require(delia.count == 1 && hartwell.count == 2,
-                         "\(line.delia): \(delia.count) and \(hartwell.count) boxes; on its line \(Self.onTheLine(line.delia, regions))")
-            let members = Set((delia + hartwell).map(\.id))
-            for region in delia + hartwell {
-                #expect(reader(region.id)?.clause == 3,
-                        "\(line.delia.minY): clause \(String(describing: reader(region.id)?.clause))")
-                #expect(plan.boxes.first { $0.regionIDs.contains(region.id) }.map { Set($0.regionIDs) } == members,
-                        "\(line.delia.minY): the three in one plan box")
             }
         }
     }

@@ -6,51 +6,6 @@ import RedactionEngine
 
 extension VerificationStatus {
 
-    // MARK: - Colors
-
-    var color: Color {
-        switch self {
-        case .pass:      .green
-        case .warn:      .orange   // Changed from .yellow — contrast improvement
-        case .info:      ResectaTokens.SemanticColor.searchableMode
-        case .attention: .pink     // urgent family, distinct from warn orange / fail red
-        case .fail:      .red
-        case .skipped, .notApplicable: .secondary
-        }
-    }
-
-    /// Neutral gray for PASS during .verifying phase to prevent
-    /// premature confidence anchoring. FAIL/WARN shown immediately.
-    var intermediateColor: Color {
-        switch self {
-        case .pass:      .secondary
-        case .warn:      .orange   // Changed from .yellow
-        case .info:      ResectaTokens.SemanticColor.searchableMode
-        case .attention: .pink
-        case .fail:      .red
-        case .skipped, .notApplicable: .secondary
-        }
-    }
-
-    /// WCAG-AA text tier for SMALL STATUS TEXT. `color`
-    /// / `intermediateColor` above stay the GLYPH tier (system hues,
-    /// which measure too low a contrast for small text in some
-    /// combinations); this routes through the measured
-    /// `ResectaTokens.SemanticColor.*Text` shades instead. `.skipped`
-    /// has no dedicated text-tier shade — `.secondary` already clears
-    /// AA for small text at every size.
-    var textColor: Color {
-        switch self {
-        case .pass:      ResectaTokens.SemanticColor.passText
-        case .warn:      ResectaTokens.SemanticColor.warnText
-        case .info:      ResectaTokens.SemanticColor.infoText
-        case .attention: ResectaTokens.SemanticColor.attentionText
-        case .fail:      ResectaTokens.SemanticColor.failText
-        case .skipped:   .secondary
-        case .notApplicable: ResectaTokens.SemanticColor.supportText
-        }
-    }
-
     // MARK: - Titles
 
     /// The status-level title: the masthead's on

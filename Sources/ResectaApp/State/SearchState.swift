@@ -203,51 +203,6 @@ final class SearchState: Identifiable {
         scanCompletedSinceClear = true
     }
 
-    // MARK: - Intra-Session Diff
-
-    /// SECURITY: geometry + category only — NEVER
-    /// matched text. Hashing `matchedText`, even into an in-memory
-    /// `Set<String>`, would constitute document-derived retention
-    /// under the privacy floor. The fingerprint format is
-    /// `"<pageIndex>|<rounded-rect-3dp>|<piiCategory.rawValue ?? '''>"`;
-    /// the load-bearing test `fingerprintNoMatchedText` pins the
-    /// invariant. The field is on the forbidden-key
-    /// list for `SavedSearch` decoding (ephemeral / never persisted /
-    /// document-derived).
-    ///
-    /// CLEAR-PATHS ASYMMETRY: The
-    /// canonical invariant is "every `SearchState`
-    /// field clears in BOTH `clear()` and `clearResults()`." This
-    /// field deviates by design — the cross-scan snapshot MUST
-    /// survive `clearResults()` (called by `triggerSearch` at the
-    /// top of each re-scan) so the just-completed scan's results
-    /// can be diffed against the next scan's results. Without the
-    /// carve-out, capture-before-clear in `triggerSearch` would be
-    /// immediately undone and the diff would always be nil.
-    ///   - `clear()`        — DOES wipe to nil (sheet dismiss / full
-    ///                        reset; no cross-session diff —
-    ///                        deferred to V1.1+)
-    ///   - `clearResults()` — DOES NOT wipe (intra-session preservation)
-    /// The asymmetry is pinned by `IntraSessionDiffTests.clearPathsAsymmetric`
-    /// and logged for user review.
-    private(set) var priorScanFingerprints: Set<String>?
-
-    /// Snapshot the current `results` array's fingerprints into
-    /// `priorScanFingerprints`. Called by `triggerSearch` BEFORE
-    /// `clearResults()` wipes `results`, so the snapshot reflects the
-    /// scan that just completed. Uses an explicit `for` loop (NOT
-    /// `results.map { ... }`) as a simulator-host crash
-    /// workaround. O(n) over `results`; pinned by perf smoke in
-    /// `IntraSessionDiffTests`.
-    func captureFingerprintsBeforeScan() {
-        var snapshot: Set<String> = []
-        snapshot.reserveCapacity(results.count)
-        for r in results {
-            snapshot.insert(Self.fingerprint(for: r))
-        }
-        priorScanFingerprints = snapshot
-    }
-
     // MARK: - Results
 
     /// All search results, accumulated progressively.
@@ -485,9 +440,7 @@ final class SearchState: Identifiable {
     /// and the multi-term inputs, the recall ring, the in-flight task,
     /// the touched-selections dismiss gate, an armed-but-unconsumed
     /// auto-run (normally consumed by the sheet's `.onAppear` before any
-    /// teardown can run), the intra-session
-    /// diff snapshot (asymmetric with `clearResults()` by design — see
-    /// `priorScanFingerprints`), the navigation scope and the pending
+    /// teardown can run), the navigation scope and the pending
     /// filter write, flushed before the session tears down.
     private func clearSessionState() {
         queryText = ""
@@ -498,7 +451,6 @@ final class SearchState: Identifiable {
         activeSearchTask?.cancel()
         activeSearchTask = nil
         pendingAutoRun = nil
-        priorScanFingerprints = nil
         navigationScope = .wholeDocument
         filterFlushTask?.cancel()
         filterFlushTask = nil

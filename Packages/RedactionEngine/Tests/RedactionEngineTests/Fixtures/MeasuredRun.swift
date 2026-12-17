@@ -188,26 +188,6 @@ enum MeasuredRun {
         /// Boxes the switch widened.
         var widened: Int { plan?.boxes.filter { $0.treatment == .widened }.count ?? 0 }
 
-        /// The row as one JSON object, keys sorted: what the bench's hasher
-        /// and cell writer read (`row`, `kind`, `index`, `arm`, `launch`,
-        /// `export`, `export_ok`, `error`, `seconds`), and the plan's boxes in
-        /// sixty-fourths.
-        func json(row: Int, launch: String, facts: [String: String]) -> [String: Any] {
-            var out: [String: Any] = facts
-            out.merge(["order": "measured", "src": page.source.path, "row": row, "kind": page.kind, "index": page.index,
-                       "value_chars": page.value.count, "arm": arm.rawValue, "launch": launch, "export": exportPath,
-                       "export_ok": exportOK, "error": error, "seconds": seconds, "placed": placed,
-                       "region_kinds": regionKinds.map(\.rawValue), "widened": widened,
-                       "selection": selection.rawValue]) { _, new in new }
-            if let sha = exportSHA256 { out["export_file_sha256"] = sha }
-            if let notRead { out["not_read"] = notRead.rawValue }
-            if let plan {
-                out["plan"] = ["width64": plan.widthSixtyFourths, "height64": plan.heightSixtyFourths,
-                               "boxes": plan.boxes.map(Self.boxJSON)] as [String: Any]
-            }
-            return out
-        }
-
         static func boxJSON(_ box: PaintedBox) -> [String: Any] {
             func r(_ rect: PageRect64) -> [Int] { [rect.minX, rect.minY, rect.maxX, rect.maxY] }
             return ["regions": box.regionIDs.count, "inner": r(box.inner), "paint": r(box.paint), "tight": r(box.tight),

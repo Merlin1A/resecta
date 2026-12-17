@@ -122,8 +122,8 @@ import RedactionEngine
     }
 
     /// The run's setup — everything between the prior task's
-    /// cancel-await and the run task: the fingerprint snapshot and the
-    /// clear, the run token, the regex pre-validation, the multi-term
+    /// cancel-await and the run task: the clear, the run token, the
+    /// regex pre-validation, the multi-term
     /// recall, the private document copy, the kickoff snapshots and the
     /// Scan degrade surface. Nil when the run
     /// cannot start (an invalid pattern, or no document to copy) — each
@@ -137,14 +137,6 @@ import RedactionEngine
         // record from it while it was open (its boxes are on the document).
         searchState.closeAccount(.replaced)
         await searchState.cancelSearch()
-        // Snapshot the just-completed scan's
-        // results (if any) into `priorScanFingerprints` BEFORE
-        // `clearResults()` wipes the array. The snapshot survives
-        // `clearResults` by design — see `SearchState.priorScanFingerprints`
-        // docstring for the asymmetric clear-paths carve-out.
-        // `diffSinceLastScan()` reads this snapshot once the new scan's
-        // results land, surfacing the Coverage Report diff line.
-        searchState.captureFingerprintsBeforeScan()
         let cleared = SearchAndRedactSheet.rerunClearedCount(in: searchState)
         searchState.skipNextRerunNotice = false  // one shot (a recall)
         let notices = searchState.notices.heldForNextRun(

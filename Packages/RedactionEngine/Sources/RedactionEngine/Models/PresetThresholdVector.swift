@@ -60,19 +60,6 @@ public struct PresetThresholdVector: Sendable, Hashable {
         case .licensePlate:   "licensePlate"
         }
     }
-
-    // Per-category overrides layered on top of the preset vector.
-    // Non-calibration categories (no wire-name) are silently dropped — they
-    // have no threshold to override. Values clamped to [0, 1] defensively
-    // even though the UI slider enforces the range.
-    public func merged(overriding overrides: [PIICategory: Double]) -> PresetThresholdVector {
-        var merged = thresholdsByWireName
-        for (category, value) in overrides {
-            guard let wire = Self.wireName(for: category) else { continue }
-            merged[wire] = min(max(value, 0.0), 1.0)
-        }
-        return PresetThresholdVector(thresholdsByWireName: merged)
-    }
 }
 
 public struct PresetThresholdBundle: Sendable, Equatable {

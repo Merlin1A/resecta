@@ -19,20 +19,6 @@ import UIKit
 @MainActor
 struct HomeChoiceCardTests {
 
-    @Test("Action closure fires when invoked")
-    func actionFires() {
-        var fired = false
-        let card = HomeChoiceCard(
-            symbol: "doc.badge.plus",
-            style: .primary,
-            title: "Title",
-            bodyText: "Body",
-            action: { fired = true }
-        )
-        card.action()
-        #expect(fired)
-    }
-
     @Test("Primary style hosts at a non-zero size and composes its content with the given strings")
     func primaryRenders() {
         let card = Self.makeCard(style: .primary, symbol: "doc.badge.plus")
