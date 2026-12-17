@@ -4,7 +4,7 @@
 > Severity: Critical / High / Medium / Low–Medium / Low.
 > When fixed, move to the **Fixed** section with the resolution and date.
 >
-> Open entries describe the current App Store release (1.3.1). An entry whose fix is on `main` but not yet released stays open until the release that carries the fix.
+> Open entries describe the current App Store release (1.4.0). An entry whose fix is on `main` but not yet released stays open until the release that carries the fix.
 
 ---
 
@@ -214,41 +214,6 @@ Some scanned PDFs carry a layer of text with the picture of each page, which is 
 
 ---
 
-### KI-34: On a Photo or Scan, Search Can Miss a Number or Code Whose Digits Look Like Letters (Medium)
-**Affects:** Search in text read from a picture (a scan, photo or screenshot), on iOS 26 and iOS 27
-
-On a page that is a picture, such as a photo, a screenshot or a scan without its own text, Search reads the text with on-device text recognition and then corrects characters that are often read for one another: 0 and O, 1 and I, 5 and S, 8 and B. The correction can change a number or code that was read correctly, and the text you type is not changed the same way, so the search finds nothing. A number made only of the digits 0, 1, 5 and 8, on a line that is mostly words, can be turned into letters: "Suite 100" is searched as "Suite IOO", so a search for "100" does not find it. A short code that mixes letters and digits can turn either way: "4B" is searched as "48". A suite, room or case number, an amount such as "$1,000" and a member ID can be missed this way. A number that holds a 2, 3, 4, 6, 7 or 9 and no letters, such as most phone numbers, is not changed. No box is placed on a number Search does not find, so it stays readable in the export. When a search finds nothing at all, its message says how many pages were read by text recognition and to check those pages by eye; when the same number is found elsewhere in the document, nothing marks the one that was missed. A search that found nothing is not run again after export. <!-- LegalPhrases:safe -->
-
-**Workaround:** On such a page, draw a box with Rectangle over each number or code you need removed, check each such page in the preview before sharing, and draw a box over anything Search missed.
-
-Scan can miss a phone or Social Security number the same way: see KI-39.
-
-**Fix:** 1.4.0 matches a typed number or code whose digits look like letters, such as "Suite 100", "$1,000" or "Apt 4B", on a photo or scan, both where it was read correctly and where some of its digits were read as look-alike letters.
-
----
-
-### KI-35: A Search Match That Runs onto a Second Line Can Be Boxed on One Line Only (Medium)
-**Affects:** Search (a name, address or other phrase that ends one line and continues on the next)
-
-Where Search finds a name, address or other phrase that ends one line and continues on the next, it lists it as two rows with the same text, one for each line, and counts it as two matches. Each row is ticked and applied on its own. One line can then get a box while the other gets none: when you tick only one of the two rows, when you untick one of them after Select All, when you tap Apply with the search sheet lowered, which marks only the line you are on, or when you delete one of the two boxes afterwards. The line left without a box stays readable in the export. Verification does not report it as part of the match: its Search Re-check looks for the whole phrase, which the export no longer holds once one line is covered, and reads the line without a box as a match you chose not to redact; its OCR of Page Images check does not read the words on the line above or below a box as part of the match. Verification reports that line only if a detector in its final sweep flags it; a name or an address is not swept. <!-- LegalPhrases:safe -->
-
-**Workaround:** When Search lists two rows on the same page with the same text, tick both before you tap Apply, or use Select All. With the search sheet lowered, step to the next result and apply it too. Before you tap Redact, check that each line of the phrase has its own box, and check the page in the preview before you share.
-
-**Fix:** 1.4.0 lists a match that runs onto a second line as one row, with a box on each line, except where a line cannot be given one, as with a font that gives its letters no width (KI-52); ticking the row, or tapping Apply with the search sheet lowered, applies every line. If one of its boxes is later deleted, the Search Re-check reports the match as only partly covered; for a Text, Multi-term or Regex match on one page it does the same when one of its lines got no box.
-
----
-
-### KI-36: On Scanned Pages That Carry the Same Text, a Search or Scan Box Can Be Placed from Another Page (Medium)
-**Affects:** Search and Scan, in both export modes (scanned pages that carry their own text, such as a scan made searchable by OCR)
-
-Some scanned PDFs carry an invisible layer of text over the picture of each page, which is what makes them searchable. On such a page Resecta moves a box from Search or Scan onto the printed word, and it keeps what it read of a page so that it need not read it twice. It tells pages apart by their text, their size and their picture, not by which page they are. When two scanned pages carry exactly the same text, such as a sheet scanned twice or a form that repeats, and Resecta cannot tell their pictures apart, a box on the second page can be placed from the first page's printed words. If the two pages print the word at different places, the box sits off the word, and part of the printed word, or all of it, stays readable in the export; the word's hidden copy is still removed. The other page can be in the same document or in one you opened earlier without closing the app in between. In the editor, before you export, the box sits off the printed word. Verification can miss it: its OCR of Page Images check reports the word only when it reads the whole word outside every box, or at least three of its letters beside a box, and its Search Re-check places its own box the same way.
-
-**Workaround:** Before you tap Redact, check that each box Search or Scan placed on a scanned page covers the printed word. Where it does not, draw another box by hand over the word. Export scanned documents with Secure Rasterization, which keeps no text layer, and check each page in the preview before you share.
-
-**Fix:** 1.4.0 places a box from Search or Scan on a scanned page that carries its own text only from that page's own printed words, never from another page of the same document or of a document opened earlier.
-
----
-
 ### KI-37: Text Under an Annotation in the Original Is Visible in the Export, and Share Does Not Always Say So (Low–Medium)
 **Affects:** Export, in both modes (documents with annotations over text, such as highlights, form fields, boxes or stamps)
 
@@ -268,17 +233,6 @@ An annotation, such as a highlight, a form field, a box or a stamp, is kept with
 Search reads one page at a time. A name, address or other phrase that starts on the last line of one page and continues at the top of the next is not found by a search for the whole phrase. No box is placed on it, so it stays readable in the export. If the phrase appears nowhere else, Search shows its no-match message; if it does, nothing marks the one at the page break. Verification does not report it: its Search Re-check looks for the phrase the same way, and a search that found nothing is not run again after export.
 
 **Workaround:** Search each word of the phrase on its own, check the last line of each page and the first line of the next in the preview before sharing, and draw a box over anything Search missed.
-
----
-
-### KI-39: On a Photo or Scan, Scan Can Miss a Phone or Social Security Number Whose Digits Look Like Letters (Medium)
-**Affects:** Scan in text read from a picture (a scan, photo or screenshot), on iOS 26 and iOS 27
-
-On a page that is a picture, such as a photo, a screenshot or a scan without its own text, Search and Scan read the text with on-device text recognition and then correct characters that are often read for one another: 0 and O, 1 and I, 5 and S, 8 and B. KI-34 says what this does to Search. Scan makes the correction before its detectors read the line. A number in which every digit is 0, 1, 5 or 8, on a line that is otherwise mostly words, can be turned into letters: "Call 515-555-0181" is read by the detectors as "Call SIS-SSS-OIBI", so Scan does not list the phone number. A Social Security number can be missed the same way. A number with a 2, 3, 4, 6, 7 or 9 in any of its groups, such as "(208) 555-0147", or a date such as "01/05/1988", is not changed. No box is placed on a number Scan does not list, so it stays readable in the export. Verification can miss it too: its Detection Sweep runs the detectors again on the export, which reads the page the same way. A search for the number does not match it either.
-
-**Workaround:** On such a page, draw a box with Rectangle over each phone, Social Security or other number you need removed, check each such page in the preview before sharing, and draw a box over anything Scan missed.
-
-**Fix:** 1.4.0 also reads each line of a photo or scan as it was recognised, so Scan lists a phone or Social Security number in which every digit is 0, 1, 5 or 8, such as "Call 515-555-0181", and the Detection Sweep reports it if it is left readable in the export.
 
 ---
 
@@ -326,47 +280,6 @@ A PDF can move its drawing position back over text it has already printed, so th
 
 ---
 
-### KI-45: On a Scan, a Blank Line Through a Word Can Leave Part of It Uncovered (Medium)
-**Affects:** Search and Scan on scanned pages
-
-On a scanned page, Resecta fits each box to the word's ink in the scan. If a single row of the scan's pixels is completely white across the middle of a word, the box can be fitted to only the part of the word above that row. When you apply it, the lower part of the word's letters stays printed in the export, with either export mode, and the checks after export do not report it. On most real scans, a row through a word is rarely completely white.
-
-**Workaround:** On scanned pages, before you tap Redact, check that each box covers the whole height of the word; where one does not, drag its handle down over the rest of the word, or draw a box over it with Rectangle.
-
-On a page that is turned (see KI-47), don't use these steps; check the exported file instead.
-
-**Fix:** 1.4.0 makes a box from Search or Scan on a scanned page that carries its own text cover every part of the printed word when a white row of the scan runs through it.
-
----
-
-### KI-47: On a Turned Page, a Box You Draw, Move or Resize Can Miss the Text (High)
-**Affects:** Resecta 1.0 through 1.3.1, on PDF pages saved turned inside the file. Both export modes, Secure Rasterization and Searchable Redaction.
-
-Some PDFs, often scans, store a page sideways or upside down with a note to turn it when shown. Resecta shows these pages the right way up. On such a page, a box you draw with Rectangle, or any box you move or resize, is exported in a different place from where it is drawn. With either export mode, the text under the box stays readable in the exported page, and the checks after export can report a pass.
-
-Boxes placed by Search or Scan, and left where they were placed, are exported over the right text. On the same pages, though, Resecta draws them on screen in the wrong place.
-
-**How to tell if a page is affected:** Use Search for a word on the page. If the box it places is not drawn over the word it found, the page is affected.
-
-**Workaround:** On an affected page, don't draw, move or resize boxes, and don't use KI-45's steps. Use Search and Scan, and leave their boxes where they are placed, even though they look misplaced. Before you share any export, open the exported file and check that every box covers what it should.
-
-**Fix:** 1.4.0 places every box on a turned page where it is drawn, and draws Search and Scan boxes over their text.
-
----
-
-### KI-48: On a Very Large Page, a Very Thin Box Can Be Left Out of the Export (Medium)
-**Affects:** Resecta 1.0 through 1.3.1, mostly on pages much larger than paper sizes, when the document has more than one box. Both export modes.
-
-When you export, Resecta leaves out any box less than one thousandth of the page's height tall, or of its width wide. As long as the document has another box, it does this without saying so. The box stays on the page and in the count, and the text under it stays readable in the export. The checks after export may not report it.
-
-On paper sizes up to A3, no box you draw is that thin. A box Search or Scan places is that thin only over one or two characters of print smaller than about 2 points. On a much larger page, such as one about 70 inches across, a box under about 5 points tall can be left out: a box Search or Scan places over small print, or, from 1.1, a box you draw at high zoom.
-
-**Workaround:** On a large page, make each box at least as tall as normal text, and draw it with room around the words. Drag a Search or Scan box's handles out over the words around it. If the page is turned, see KI-47 first. Before you share the export, zoom in on it and check each small box.
-
-**Fix:** 1.4.0 keeps every box at or above the size the export can fill, and does not start an export while any box would be left out; it names the page that holds it.
-
----
-
 ### KI-49: When an Address Appears Twice on One Page, Scan Can Miss the Second Copy (Medium)
 **Affects:** Scan (an address that appears twice on one page, on typed or scanned pages)
 
@@ -375,28 +288,6 @@ On paper sizes up to A3, no box you draw is that thin. A box Search or Scan plac
 When the same address appears twice on one page, Scan can place a box on the first copy and none on the second. No box is placed on the second copy, so it stays readable in the export. Not every page with a repeated address is affected.
 
 **Workaround:** Where an address appears more than once on a page, check before you tap Redact that each copy has its own box, and draw a box with Rectangle over any copy that has none. Check each such page in the preview before sharing.
-
----
-
-### KI-50: On a Typed Page Resecta Finds It Cannot Read, the Search Re-check Can Miss a Box That Covers Its Match Only in Part (Low) <!-- LegalPhrases:safe -->
-**Affects:** Resecta 1.3.0 and 1.3.1, the Search Re-check after an export, on a typed page that Resecta finds it cannot read and that has no picture Search also reads (KI-40 gives the rule), when the search ran with Include OCR Pages on. <!-- LegalPhrases:safe -->
-
-Search reads such a page with text recognition, as it reads a scan, and places its boxes from that reading. After export, the Search Re-check runs each applied search again on the original pages and checks that the boxes cover the whole of each match. On such a page it reads the stored text instead. Where that text does not hold the word, or gives it no place on the page, the check finds no match there, counts the page as read, and does not report a box that covers its match only in part, as it does on other pages. The box itself is exported as placed; only the check is silent. On a page that also has such a picture, the check reads the page with text recognition as well and can report such a box. <!-- LegalPhrases:safe -->
-
-**Workaround:** Before you tap Redact, check that each box covers the whole of the word you searched for; where one stops short, drag its handle out over the rest of the word, or draw a box over it with Rectangle.
-
-**Fix:** 1.4.0 re-checks such a page the way Search read it: with text recognition, or, when Include OCR Pages is off, by saying that it could not read the page.
-
----
-
-### KI-51: On A4 and Some Other Page Sizes, a Box You Draw, Move or Resize Can Sit a Tenth of a Point Off in the Export (Low)
-**Affects:** Resecta 1.0 through 1.3.1, on pages whose sides are not a whole number of points, such as A4 paper and some cropped pages. Both export modes, Secure Rasterization and Searchable Redaction.
-
-For a box you draw with Rectangle, or any box you move or resize, Resecta works out where the box is on the page from the size of the view the page is drawn in, and PDFKit, the system's PDF reader, rounds that size to a third of a point. On a page whose sides are not a whole number of points, such as A4 paper and some cropped pages, the box is stored, and so exported, up to about a tenth of a point (about 1/700 of an inch) from where it is drawn. Where a letter reaches to within that distance of the box's edge, a sliver of the letter can stay outside the box in the export, with either export mode. On a page whose sides are a whole number of points, such as US Letter, a box is exported where it is drawn. Boxes placed by Search or Scan, and left where they were placed, are not affected.
-
-**Workaround:** On A4 and cropped pages, leave a little space between the text and each edge of a box you draw, move or resize. Any space you can see is far more than a tenth of a point. If the page is turned, see KI-47 first.
-
-**Fix:** 1.4.0 stores every box you draw, move or resize where it is drawn. It checks this before it writes any file, and if the check fails, it stops and names the page.
 
 ---
 
@@ -604,6 +495,115 @@ A Searchable export carries a hidden copy of the page's text, drawn over the pic
 ---
 
 ## Fixed
+
+### KI-34: On a Photo or Scan, Search Can Miss a Number or Code Whose Digits Look Like Letters (Medium) — FIXED 2026-12-17
+**Affects:** Search in text read from a picture (a scan, photo or screenshot), on iOS 26 and iOS 27
+
+On a page that is a picture, such as a photo, a screenshot or a scan without its own text, Search reads the text with on-device text recognition and then corrects characters that are often read for one another: 0 and O, 1 and I, 5 and S, 8 and B. The correction can change a number or code that was read correctly, and the text you type is not changed the same way, so the search finds nothing. A number made only of the digits 0, 1, 5 and 8, on a line that is mostly words, can be turned into letters: "Suite 100" is searched as "Suite IOO", so a search for "100" does not find it. A short code that mixes letters and digits can turn either way: "4B" is searched as "48". A suite, room or case number, an amount such as "$1,000" and a member ID can be missed this way. A number that holds a 2, 3, 4, 6, 7 or 9 and no letters, such as most phone numbers, is not changed. No box is placed on a number Search does not find, so it stays readable in the export. When a search finds nothing at all, its message says how many pages were read by text recognition and to check those pages by eye; when the same number is found elsewhere in the document, nothing marks the one that was missed. A search that found nothing is not run again after export. <!-- LegalPhrases:safe -->
+
+**Workaround:** On such a page, draw a box with Rectangle over each number or code you need removed, check each such page in the preview before sharing, and draw a box over anything Search missed.
+
+Scan can miss a phone or Social Security number the same way: see KI-39.
+
+**Fix:** 1.4.0 matches a typed number or code whose digits look like letters, such as "Suite 100", "$1,000" or "Apt 4B", on a photo or scan, both where it was read correctly and where some of its digits were read as look-alike letters.
+
+---
+
+### KI-35: A Search Match That Runs onto a Second Line Can Be Boxed on One Line Only (Medium) — FIXED 2026-12-17
+**Affects:** Search (a name, address or other phrase that ends one line and continues on the next)
+
+Where Search finds a name, address or other phrase that ends one line and continues on the next, it lists it as two rows with the same text, one for each line, and counts it as two matches. Each row is ticked and applied on its own. One line can then get a box while the other gets none: when you tick only one of the two rows, when you untick one of them after Select All, when you tap Apply with the search sheet lowered, which marks only the line you are on, or when you delete one of the two boxes afterwards. The line left without a box stays readable in the export. Verification does not report it as part of the match: its Search Re-check looks for the whole phrase, which the export no longer holds once one line is covered, and reads the line without a box as a match you chose not to redact; its OCR of Page Images check does not read the words on the line above or below a box as part of the match. Verification reports that line only if a detector in its final sweep flags it; a name or an address is not swept. <!-- LegalPhrases:safe -->
+
+**Workaround:** When Search lists two rows on the same page with the same text, tick both before you tap Apply, or use Select All. With the search sheet lowered, step to the next result and apply it too. Before you tap Redact, check that each line of the phrase has its own box, and check the page in the preview before you share.
+
+**Fix:** 1.4.0 lists a match that runs onto a second line as one row, with a box on each line, except where a line cannot be given one, as with a font that gives its letters no width (KI-52); ticking the row, or tapping Apply with the search sheet lowered, applies every line. If one of its boxes is later deleted, the Search Re-check reports the match as only partly covered; for a Text, Multi-term or Regex match on one page it does the same when one of its lines got no box.
+
+---
+
+### KI-36: On Scanned Pages That Carry the Same Text, a Search or Scan Box Can Be Placed from Another Page (Medium) — FIXED 2026-12-17
+**Affects:** Search and Scan, in both export modes (scanned pages that carry their own text, such as a scan made searchable by OCR)
+
+Some scanned PDFs carry an invisible layer of text over the picture of each page, which is what makes them searchable. On such a page Resecta moves a box from Search or Scan onto the printed word, and it keeps what it read of a page so that it need not read it twice. It tells pages apart by their text, their size and their picture, not by which page they are. When two scanned pages carry exactly the same text, such as a sheet scanned twice or a form that repeats, and Resecta cannot tell their pictures apart, a box on the second page can be placed from the first page's printed words. If the two pages print the word at different places, the box sits off the word, and part of the printed word, or all of it, stays readable in the export; the word's hidden copy is still removed. The other page can be in the same document or in one you opened earlier without closing the app in between. In the editor, before you export, the box sits off the printed word. Verification can miss it: its OCR of Page Images check reports the word only when it reads the whole word outside every box, or at least three of its letters beside a box, and its Search Re-check places its own box the same way.
+
+**Workaround:** Before you tap Redact, check that each box Search or Scan placed on a scanned page covers the printed word. Where it does not, draw another box by hand over the word. Export scanned documents with Secure Rasterization, which keeps no text layer, and check each page in the preview before you share.
+
+**Fix:** 1.4.0 places a box from Search or Scan on a scanned page that carries its own text only from that page's own printed words, never from another page of the same document or of a document opened earlier.
+
+---
+
+### KI-39: On a Photo or Scan, Scan Can Miss a Phone or Social Security Number Whose Digits Look Like Letters (Medium) — FIXED 2026-12-17
+**Affects:** Scan in text read from a picture (a scan, photo or screenshot), on iOS 26 and iOS 27
+
+On a page that is a picture, such as a photo, a screenshot or a scan without its own text, Search and Scan read the text with on-device text recognition and then correct characters that are often read for one another: 0 and O, 1 and I, 5 and S, 8 and B. KI-34 says what this does to Search. Scan makes the correction before its detectors read the line. A number in which every digit is 0, 1, 5 or 8, on a line that is otherwise mostly words, can be turned into letters: "Call 515-555-0181" is read by the detectors as "Call SIS-SSS-OIBI", so Scan does not list the phone number. A Social Security number can be missed the same way. A number with a 2, 3, 4, 6, 7 or 9 in any of its groups, such as "(208) 555-0147", or a date such as "01/05/1988", is not changed. No box is placed on a number Scan does not list, so it stays readable in the export. Verification can miss it too: its Detection Sweep runs the detectors again on the export, which reads the page the same way. A search for the number does not match it either.
+
+**Workaround:** On such a page, draw a box with Rectangle over each phone, Social Security or other number you need removed, check each such page in the preview before sharing, and draw a box over anything Scan missed.
+
+**Fix:** 1.4.0 also reads each line of a photo or scan as it was recognised, so Scan lists a phone or Social Security number in which every digit is 0, 1, 5 or 8, such as "Call 515-555-0181", and the Detection Sweep reports it if it is left readable in the export.
+
+---
+
+### KI-45: On a Scan, a Blank Line Through a Word Can Leave Part of It Uncovered (Medium) — FIXED 2026-12-17
+**Affects:** Search and Scan on scanned pages
+
+On a scanned page, Resecta fits each box to the word's ink in the scan. If a single row of the scan's pixels is completely white across the middle of a word, the box can be fitted to only the part of the word above that row. When you apply it, the lower part of the word's letters stays printed in the export, with either export mode, and the checks after export do not report it. On most real scans, a row through a word is rarely completely white.
+
+**Workaround:** On scanned pages, before you tap Redact, check that each box covers the whole height of the word; where one does not, drag its handle down over the rest of the word, or draw a box over it with Rectangle.
+
+On a page that is turned (see KI-47), don't use these steps; check the exported file instead.
+
+**Fix:** 1.4.0 makes a box from Search or Scan on a scanned page that carries its own text cover every part of the printed word when a white row of the scan runs through it.
+
+---
+
+### KI-47: On a Turned Page, a Box You Draw, Move or Resize Can Miss the Text (High) — FIXED 2026-12-17
+**Affects:** Resecta 1.0 through 1.3.1, on PDF pages saved turned inside the file. Both export modes, Secure Rasterization and Searchable Redaction.
+
+Some PDFs, often scans, store a page sideways or upside down with a note to turn it when shown. Resecta shows these pages the right way up. On such a page, a box you draw with Rectangle, or any box you move or resize, is exported in a different place from where it is drawn. With either export mode, the text under the box stays readable in the exported page, and the checks after export can report a pass.
+
+Boxes placed by Search or Scan, and left where they were placed, are exported over the right text. On the same pages, though, Resecta draws them on screen in the wrong place.
+
+**How to tell if a page is affected:** Use Search for a word on the page. If the box it places is not drawn over the word it found, the page is affected.
+
+**Workaround:** On an affected page, don't draw, move or resize boxes, and don't use KI-45's steps. Use Search and Scan, and leave their boxes where they are placed, even though they look misplaced. Before you share any export, open the exported file and check that every box covers what it should.
+
+**Fix:** 1.4.0 places every box on a turned page where it is drawn, and draws Search and Scan boxes over their text.
+
+---
+
+### KI-48: On a Very Large Page, a Very Thin Box Can Be Left Out of the Export (Medium) — FIXED 2026-12-17
+**Affects:** Resecta 1.0 through 1.3.1, mostly on pages much larger than paper sizes, when the document has more than one box. Both export modes.
+
+When you export, Resecta leaves out any box less than one thousandth of the page's height tall, or of its width wide. As long as the document has another box, it does this without saying so. The box stays on the page and in the count, and the text under it stays readable in the export. The checks after export may not report it.
+
+On paper sizes up to A3, no box you draw is that thin. A box Search or Scan places is that thin only over one or two characters of print smaller than about 2 points. On a much larger page, such as one about 70 inches across, a box under about 5 points tall can be left out: a box Search or Scan places over small print, or, from 1.1, a box you draw at high zoom.
+
+**Workaround:** On a large page, make each box at least as tall as normal text, and draw it with room around the words. Drag a Search or Scan box's handles out over the words around it. If the page is turned, see KI-47 first. Before you share the export, zoom in on it and check each small box.
+
+**Fix:** 1.4.0 keeps every box at or above the size the export can fill, and does not start an export while any box would be left out; it names the page that holds it.
+
+---
+
+### KI-50: On a Typed Page Resecta Finds It Cannot Read, the Search Re-check Can Miss a Box That Covers Its Match Only in Part (Low) — FIXED 2026-12-17 <!-- LegalPhrases:safe -->
+**Affects:** Resecta 1.3.0 and 1.3.1, the Search Re-check after an export, on a typed page that Resecta finds it cannot read and that has no picture Search also reads (KI-40 gives the rule), when the search ran with Include OCR Pages on. <!-- LegalPhrases:safe -->
+
+Search reads such a page with text recognition, as it reads a scan, and places its boxes from that reading. After export, the Search Re-check runs each applied search again on the original pages and checks that the boxes cover the whole of each match. On such a page it reads the stored text instead. Where that text does not hold the word, or gives it no place on the page, the check finds no match there, counts the page as read, and does not report a box that covers its match only in part, as it does on other pages. The box itself is exported as placed; only the check is silent. On a page that also has such a picture, the check reads the page with text recognition as well and can report such a box. <!-- LegalPhrases:safe -->
+
+**Workaround:** Before you tap Redact, check that each box covers the whole of the word you searched for; where one stops short, drag its handle out over the rest of the word, or draw a box over it with Rectangle.
+
+**Fix:** 1.4.0 re-checks such a page the way Search read it: with text recognition, or, when Include OCR Pages is off, by saying that it could not read the page.
+
+---
+
+### KI-51: On A4 and Some Other Page Sizes, a Box You Draw, Move or Resize Can Sit a Tenth of a Point Off in the Export (Low) — FIXED 2026-12-17
+**Affects:** Resecta 1.0 through 1.3.1, on pages whose sides are not a whole number of points, such as A4 paper and some cropped pages. Both export modes, Secure Rasterization and Searchable Redaction.
+
+For a box you draw with Rectangle, or any box you move or resize, Resecta works out where the box is on the page from the size of the view the page is drawn in, and PDFKit, the system's PDF reader, rounds that size to a third of a point. On a page whose sides are not a whole number of points, such as A4 paper and some cropped pages, the box is stored, and so exported, up to about a tenth of a point (about 1/700 of an inch) from where it is drawn. Where a letter reaches to within that distance of the box's edge, a sliver of the letter can stay outside the box in the export, with either export mode. On a page whose sides are a whole number of points, such as US Letter, a box is exported where it is drawn. Boxes placed by Search or Scan, and left where they were placed, are not affected.
+
+**Workaround:** On A4 and cropped pages, leave a little space between the text and each edge of a box you draw, move or resize. Any space you can see is far more than a tenth of a point. If the page is turned, see KI-47 first.
+
+**Fix:** 1.4.0 stores every box you draw, move or resize where it is drawn. It checks this before it writes any file, and if the check fails, it stops and names the page.
+
+---
 
 ### KI-8: Duplicate Regions from Multiple Scan Runs (Low) — FIXED (entry moved 2026-10-01)
 **Resolution:** Scan results are applied through the same path as search results, which skips a result that one existing region already covers whole, so applying the same scan twice adds no second region. The entry was stale.
