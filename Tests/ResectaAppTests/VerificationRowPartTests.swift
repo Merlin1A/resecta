@@ -1,6 +1,8 @@
 import Testing
 import Foundation
 import PDFKit
+import ImageIO
+import UniformTypeIdentifiers
 @testable import ResectaApp
 @testable import RedactionEngine
 
@@ -100,32 +102,71 @@ struct VerificationRowPartTests {
             appliedSearches: [], sourceDocument: SendablePDFDocument(doc))
     }
 
-    /// A box over the left edge of the page's first character: an edge graze.
-    static func grazeRegion(on page: PDFPage) throws -> RedactionRegion {
-        let bounds = try #require(page.selection(for: NSRange(location: 0, length: 1))).bounds(for: page)
-        try #require(bounds.width > 0 && bounds.height > 0)
-        let p = page.bounds(for: .cropBox)
-        let r = CGRect(x: bounds.minX - 10, y: bounds.minY, width: 10 + bounds.width * 0.2, height: bounds.height)
-        return RedactionRegion(id: UUID(), normalizedRect: CGRect(x: r.minX / p.width, y: r.minY / p.height,
-                                                                  width: r.width / p.width, height: r.height / p.height),
-                               source: .manual)
+    /// A JPEG whose APP1/EXIF segment carries `term` (Exif UserComment and
+    /// TIFF ImageDescription), written by ImageIO.
+    static func exifJPEG(term: String) -> Data? {
+        ImageFixtures.encode(
+            ImageFixtures.bitmap(width: 16, height: 16, marker: false), as: .jpeg,
+            properties: [kCGImagePropertyExifDictionary: [kCGImagePropertyExifUserComment: term],
+                         kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFImageDescription: term]])
     }
 
-    @Test("Kept Text Clear of Boxes' own row for a page that did not open beside an edge graze: the Share line names the unopened page and no other")
+    /// A hand-built two-page file: page 1 draws `text` in Helvetica and the
+    /// JPEG as a /DCTDecode image XObject; page 2 is empty.
+    static func rawPDFWithJPEG(text: String, jpeg: Data) -> Data {
+        var out = Data("%PDF-1.4\n".utf8)
+        var offsets: [Int: Int] = [:]
+        func object(_ n: Int, _ head: String, stream: Data? = nil) {
+            offsets[n] = out.count
+            out.append(Data("\(n) 0 obj\n\(head)".utf8))
+            if let stream {
+                out.append(Data("\nstream\n".utf8))
+                out.append(stream)
+                out.append(Data("\nendstream".utf8))
+            }
+            out.append(Data("\nendobj\n".utf8))
+        }
+        let content1 = Data("q 16 0 0 16 400 600 cm /Im1 Do Q BT /F1 24 Tf 72 700 Td (\(text)) Tj ET".utf8)
+        object(1, "<< /Type /Catalog /Pages 2 0 R >>")
+        object(2, "<< /Type /Pages /Kids [10 0 R 12 0 R] /Count 2 >>")
+        object(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+        object(5, "<< /Type /XObject /Subtype /Image /Width 16 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length \(jpeg.count) >>",
+               stream: jpeg)
+        object(10, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 11 0 R /Resources << /Font << /F1 3 0 R >> /XObject << /Im1 5 0 R >> >> >>")
+        object(11, "<< /Length \(content1.count) >>", stream: content1)
+        object(12, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 13 0 R /Resources << /Font << /F1 3 0 R >> >> >>")
+        object(13, "<< /Length 0 >>", stream: Data())
+        let size = (offsets.keys.max() ?? 0) + 1
+        let xref = out.count
+        var table = "xref\n0 \(size)\n0000000000 65535 f \n"
+        for n in 1..<size {
+            table += offsets[n].map { String(format: "%010d 00000 n \n", $0) } ?? "0000000000 65535 f \n"
+        }
+        table += "trailer\n<< /Size \(size) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        out.append(Data(table.utf8))
+        return out
+    }
+
+    @Test("Boxed Text in the File's own row for a page that did not open beside an EXIF warning on page 1: the Share line names the unopened page and no other")
     func shareLineNamesTheUnopenedPage() async throws {
-        let data = Self.rawPDF(["BT /F1 24 Tf 72 700 Td (SECRET CONTENT) Tj ET", ""])
+        let jpeg = try #require(Self.exifJPEG(term: "CLASSIFIED"))
+        try #require(jpeg.range(of: Data("Exif\0\0".utf8)) != nil && jpeg.range(of: Data("CLASSIFIED".utf8)) != nil,
+                     "the JPEG carries the term in its EXIF segment")
+        let data = Self.rawPDFWithJPEG(text: "SECRET CONTENT", jpeg: jpeg)
         let doc = try Self.open(data, unopenable: [1]), whole = try Self.open(data)
         defer { Self.remove(doc); Self.remove(whole) }
-        let region = try Self.grazeRegion(on: try #require(whole.page(at: 0)))
-        // The fixture really grazes: with every page open, the row is the
-        // graze note and the sheet lists nothing.
-        let grazed = await Self.engineRow(.spatialVerification, whole, mode: .searchableRedaction, regions: [0: [region]])
-        try #require(grazed.status.isWarn && !grazed.couldNotVerify, "the fixture grazes; got \(grazed.status)")
-        #expect(DocumentEditorView.couldNotVerifyItemLines(report: Self.report([grazed])).isEmpty)
-        let layer = await Self.engineRow(.spatialVerification, doc, mode: .searchableRedaction, regions: [0: [region]])
-        #expect(layer.status == .warn("") && layer.shortDescription == Self.unread2, "got \(layer.status)")
+        let exif = "Sensitive term found in embedded JPEG EXIF metadata on page 1"
+        // The fixture really warns on page 1: with every page open, the row
+        // is the EXIF note on page 1 and the sheet lists nothing.
+        let noted = await Self.engineRow(.binaryStringSearch, whole, mode: .secureRasterization, terms: ["CLASSIFIED"])
+        try #require(noted.status.isWarn && !noted.couldNotVerify && noted.shortDescription == exif
+                     && noted.pageReferences == [0],
+                     "the fixture warns on page 1; got \(noted.status) \(noted.shortDescription) \(String(describing: noted.pageReferences))")
+        #expect(DocumentEditorView.couldNotVerifyItemLines(report: Self.report([noted])).isEmpty)
+        let layer = await Self.engineRow(.binaryStringSearch, doc, mode: .secureRasterization, terms: ["CLASSIFIED"])
+        #expect(layer.status == .warn("") && layer.shortDescription == "\(Self.unread2); \(exif)", "got \(layer.status)")
         #expect(DocumentEditorView.couldNotVerifyItemLines(report: Self.report([layer]))
-                == ["Kept Text Clear of Boxes: could not verify on\(Self.nbsp)page\(Self.nbsp)2"])
+                == ["Boxed Text in the File: could not verify on\(Self.nbsp)page\(Self.nbsp)2"])
     }
 
     @Test("Boxed Text in the File's own joined row with no page list: the Share line reads could not verify, with no page")
