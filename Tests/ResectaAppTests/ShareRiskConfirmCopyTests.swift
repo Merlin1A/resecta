@@ -18,11 +18,10 @@ struct ShareRiskConfirmCopyTests {
         #expect(DocumentEditorView.atRiskItemLines(report: Fixtures.searchableAttentionMixed)
                 == ["Boxed Text in the File: needs review on\u{00A0}page\u{00A0}2",
                     "Text Recognition of Each Page: could not verify on\u{00A0}page\u{00A0}3",
-                    "Fonts in the Searchable Copy: could not verify on\u{00A0}page\u{00A0}3"],
+                    "Scripts & Attachments: could not verify on\u{00A0}page\u{00A0}3"],
                 "the same report's could-not-verify checks follow the at-risk ones")
         #expect(DocumentEditorView.atRiskItemLines(report: Fixtures.searchableAttentionFull)
-                == ["Boxed Text in the File: needs review on pages 2\u{00A0}and\u{00A0}3",
-                    "Boxed Text in Drawing Commands: needs review on\u{00A0}page\u{00A0}2"]
+                == ["Boxed Text in the File: needs review on pages 2\u{00A0}and\u{00A0}3"]
                     + DocumentEditorView.couldNotVerifyItemLines(report: Fixtures.searchableAttentionFull))
         #expect(DocumentEditorView.atRiskItemLines(report: Fixtures.pageCountGate)
                 == ["Page Count: failed"] + DocumentEditorView.couldNotVerifyItemLines(report: Fixtures.pageCountGate))
@@ -37,10 +36,10 @@ struct ShareRiskConfirmCopyTests {
     @Test("The incomplete family lists the could-not-verify and the skipped checks; no masthead sentence")
     func incompleteLines() {
         #expect(DocumentEditorView.couldNotVerifyItemLines(report: Fixtures.searchableSkipInduced)
-                == ["Character Count: skipped", "Kept Text Unchanged: skipped"])
+                == ["Leftover Text & Markup: skipped", "Box Fill: skipped"])
         #expect(DocumentEditorView.couldNotVerifyItemLines(report: Fixtures.searchableAttentionMixed)
                 == ["Text Recognition of Each Page: could not verify on\u{00A0}page\u{00A0}3",
-                    "Fonts in the Searchable Copy: could not verify on\u{00A0}page\u{00A0}3"])
+                    "Scripts & Attachments: could not verify on\u{00A0}page\u{00A0}3"])
         let kind = ShareRiskConfirmKind.incompleteWarn(Fixtures.searchableSkipInduced)
         #expect(kind.title == "Share with incomplete checks?")
         #expect(kind.listHeader == "These checks did not run in full:")

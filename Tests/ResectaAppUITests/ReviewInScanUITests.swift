@@ -2,11 +2,11 @@ import XCTest
 
 /// The Detection Sweep's needs-review result offers Review in Scan, as its
 /// note does. The seeded report `searchableSweepReview` reads Needs Review
-/// from the sweep alone, the thirteenth check of a Searchable run. On the
+/// from the sweep alone, the seventh check of the run. On the
 /// results screen it has two rows, and each has its own button: the
-/// Findings row `finding_otherNeedsReview-12` (its check numbered from zero
+/// Findings row `finding_otherNeedsReview-6` (its check numbered from zero
 /// in the engine's order), whose button comes from `FindingRow.step`, and
-/// the sweep's own check row `layerResult_12` in the list of checks,
+/// the sweep's own check row `layerResult_6` in the list of checks,
 /// whose button comes from `LayerResultRow.offersReviewInScan`. Opened,
 /// either row shows the button; a tap leaves the results for the editor.
 /// The debug hook loads the sample document before it seeds the report, so
@@ -37,7 +37,7 @@ nonisolated final class ReviewInScanUITests: XCTestCase {
         let results = app.scrollViews["verificationResults"]
         XCTAssertTrue(results.waitForExistence(timeout: 30), "The seeded results never appeared.")
 
-        let row = app.descendants(matching: .any).matching(identifier: "finding_otherNeedsReview-12").firstMatch
+        let row = app.descendants(matching: .any).matching(identifier: "finding_otherNeedsReview-6").firstMatch
         var scrolls = 0
         while !row.isHittable && scrolls < 6 {
             results.swipeUp()
@@ -72,7 +72,7 @@ nonisolated final class ReviewInScanUITests: XCTestCase {
         let results = app.scrollViews["verificationResults"]
         XCTAssertTrue(results.waitForExistence(timeout: 30), "The seeded results never appeared.")
 
-        let checkRow = app.descendants(matching: .any).matching(identifier: "layerResult_12").firstMatch
+        let checkRow = app.descendants(matching: .any).matching(identifier: "layerResult_6").firstMatch
         XCTAssertFalse(checkRow.exists, "The sweep's check row is shown before the list of checks is opened.")
         let list = app.buttons["passedChecksCluster"]
         var scrolls = 0

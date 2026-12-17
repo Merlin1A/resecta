@@ -324,9 +324,9 @@ struct VerificationResultsActionsTests {
     @Test("The ring: P of T with T the checks that had something to check, the verdict's tone; SKIPPED draws the slot")
     func ringContent() {
         #expect(VerificationMasthead.ringContent(report: Fixtures.searchableAllRasterized)
-                == .count(passed: 11, total: 11, tone: .pass))
+                == .count(passed: 5, total: 5, tone: .pass))
         #expect(VerificationMasthead.ringContent(report: Fixtures.searchableAttentionMixed)
-                == .count(passed: 9, total: 13, tone: .attention))
+                == .count(passed: 3, total: 7, tone: .attention))
         #expect(VerificationMasthead.ringContent(report: Fixtures.secureWarningOnly)
                 == .count(passed: 7, total: 8, tone: .warn))
         #expect(VerificationMasthead.ringContent(report: Fixtures.pageCountGate)
@@ -490,7 +490,7 @@ struct VerificationResultsActionsTests {
         let sweep = Fixtures.secureScreenshot.layers.first { $0.layer == .detectionSweep }!
         #expect(VerificationRowModel(layer: sweep, perPageModes: [], pagesOnChips: true).caption
                 == "5 possible items remain.")
-        let recheck = Fixtures.searchableRecheckReview.layers[11]
+        let recheck = Fixtures.searchableRecheckReview.layers.first { $0.layer == .searchRecheck }!
         #expect(VerificationRowModel(layer: recheck, perPageModes: [], pagesOnChips: true).caption
                 == "Your searches \u{201C}Delia\u{201D} and \u{201C}\\d{4}\u{201D} still have 3 matches.")
     }
