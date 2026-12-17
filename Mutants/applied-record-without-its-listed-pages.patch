@@ -1,0 +1,17 @@
+Property: The applied record names the pages its search listed. Planted: a record made while its run was open keeps only the pages listed by then.
+Area: the Search Re-check
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchAccountLifecycleTests
+Must go red: ResectaAppTests/SearchAccountLifecycleTests applyMidRunThenMorePagesListed
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/PipelineRunSupport.swift
++++ b/Sources/ResectaApp/State/PipelineRunSupport.swift
+@@ -235,7 +235,7 @@
+         // has them, and as its run ended when the apply came before the end.
+         var listed: [AppliedSearchQuery: Set<Int>] = [:]
+         func noteListed(_ record: AppliedSearchRecord) {
+-            let atTheEnd = record.accountToken.flatMap { accounts[$0] }?.listedPages ?? []
++            let atTheEnd: Set<Int> = []
+             listed[record.query, default: []].formUnion(record.listedPages.union(atTheEnd))
+         }
+         struct Group {

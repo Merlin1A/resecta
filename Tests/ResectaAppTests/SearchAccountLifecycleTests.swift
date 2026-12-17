@@ -149,6 +149,36 @@ struct SearchAccountLifecycleTests {
         #expect(store.closed[token]?.ending == .stopped(page: 5))
     }
 
+    @Test("Apply mid-run: the request's listed pages are the record's and those the run listed after it")
+    func applyMidRunThenMorePagesListed() throws {
+        let store = Store()
+        let (search, run) = Self.running(store)
+        func result(_ page: Int) -> SearchResult {
+            SearchResult(pageIndex: page, normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.03),
+                         matchedText: "Delia", contextSnippet: "Delia", source: .textLayer, term: "Delia")
+        }
+        search.appendResult(result(1), run: run)
+        search.flushPendingResults()
+        let record = try #require(search.appliedSearchRecord())
+        #expect(record.listedPages == [1])
+        let token = try #require(record.accountToken)
+        search.appendResult(result(4), run: run)
+        search.appendResult(result(6), run: run + 7)
+        search.closeAccount(.completed, run: run)
+        #expect(store.closed[token]?.listedPages == [1, 4], "another run's result is not this one's")
+
+        let box = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.03),
+                                  source: .searchMatch(term: "Delia", rationale: nil))
+        let audit = MatchAuditSnapshot(
+            origin: .search, resultID: UUID(), regionID: box.id, pageIndex: 1, matchedText: "Delia", source: .textLayer,
+            piiCategory: nil, piiConfidence: nil, rationale: nil, term: "Delia", appliedAt: Date(), searchRecord: record)
+        let requests = PipelineCoordinator.appliedSearches(fromRegions: [1: [box]], audit: [box.id: audit], accounts: store.closed)
+        #expect(requests.map(\.record.listedPages) == [[1, 4]])
+        let covered = PipelineCoordinator.appliedSearches(
+            fromRegions: [:], audit: [:], covered: [CoveredSearchRecord(record: record, appliedAt: Date(), pages: [1])], accounts: store.closed)
+        #expect(covered.map(\.record.listedPages) == [[1, 4]], "a search whose results a box already held keeps its pages too")
+    }
+
     @Test("Apply after the run closed: the record carries the closed account and its token")
     func applyAfterClose() throws {
         let store = Store()

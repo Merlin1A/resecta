@@ -150,7 +150,7 @@ struct SearchRedactIntegrationTests {
         #expect(outcome?.applied == 2)
         let expected = AppliedSearchRecord(
             query: AppliedSearchQuery(kind: .text("secret"), options: options),
-            foundCount: 3)
+            foundCount: 3, listedPages: [0, 1])
         #expect(search.appliedSearchRecord() == expected)
         let snapshots = redactionState.appliedMatchAuditSnapshots
         #expect(snapshots.count == 2)
@@ -179,7 +179,7 @@ struct SearchRedactIntegrationTests {
         #expect(snapshot?.searchRecord
                 == AppliedSearchRecord(
                     query: AppliedSearchQuery(kind: .regex("sec.et"), options: SearchOptions()),
-                    foundCount: 2))
+                    foundCount: 2, listedPages: [0, 1]))
     }
 
     @Test("A piiScan session stamps nil — a detector run is not a typed search")

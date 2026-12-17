@@ -36,6 +36,7 @@ extension SearchState {
             // An open account has no ending yet: the record carries only its
             // token, and the account is read from the store once the run ends.
             accountToken: accountInHandToken ?? lastAccountToken,
-            account: accountInHand == nil ? lastAccount : nil)
+            account: accountInHand == nil ? lastAccount : nil,
+            listedPages: Set(results.map(\.pageIndex)))
     }
 }

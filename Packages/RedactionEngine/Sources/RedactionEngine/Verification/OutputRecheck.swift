@@ -247,9 +247,11 @@ struct OutputRecheck: Sendable {
             let query = request.record.query
             // The output may have no text layer at all; the searcher's own
             // OCR path is the route there, so OCR is forced on a copy of the
-            // user's options. Every other option is the user's.
+            // user's options. Every other option is the user's, but for a
+            // page a search for all its terms listed: each is asked for there.
             var options = query.options
             options.includeOCR = true
+            if request.record.asksTermsSingly(onPage: work.index) { options.multiTermConjunction = false }
             // A scan re-runs through the category gate: the structured
             // families only (`DetectionSweep.gatedCategories`).
             var kind = query.kind

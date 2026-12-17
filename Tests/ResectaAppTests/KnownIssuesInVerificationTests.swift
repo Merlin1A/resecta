@@ -203,7 +203,29 @@ struct KnownIssuesInVerificationTests {
         }
         let off = try #require(rows[false]), on = try #require(rows[true])
         #expect(off.shownWord == "Needs review", "with the setting off the term is reported: \(off)")
-        Self.stillWrong("KI-64", on.shownWord == off.shownWord, reported: "\(on)",
-                        today: "no remaining matches in the text the app can read")
+        #expect(on.shownWord == off.shownWord && on.shownCaption == off.shownCaption, "\(on)")
+    }
+
+    /// The re-check speaks of the pages the person's search listed, and there
+    /// of any of its terms still printed.
+    @Test("KI-64: every listed page is asked for each term, and a page that only ever held one term is not reported",
+          .timeLimit(.minutes(5)))
+    func listedPagesUnderAllTerms() async throws {
+        let coord = try Controls.printed(pages: [
+            ["First name John", "Surname Smith"],  // the surname covered
+            ["Again John", "Again Smith"],         // nothing applied
+            ["Only John"],                         // never listed
+        ])
+        let session = SearchState()
+        session.searchModeType = .multiTerm
+        session.searchTerms = ["John", "Smith"]
+        session.options.multiTermConjunction = true
+        try await Controls.run(session, on: coord)
+        #expect(Set(session.results.map(\.pageIndex)) == [0, 1])
+        try await Controls.apply(session, on: coord) { $0.pageIndex == 0 && $0.matchedText == "Smith" }
+        let row = try await Controls.rowsAfterRedacting(coord).row(.searchRecheck)
+        #expect(row.shownWord == "Needs review", "\(row)")
+        #expect(row.pages == [0, 1], "\(row)")
+        #expect(row.queries.joined().contains("John"), "\(row)")
     }
 }
