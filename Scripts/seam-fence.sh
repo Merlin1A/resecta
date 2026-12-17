@@ -98,9 +98,6 @@ F2_LIST = {
     E + "Verification/Layer2OCRCheck+Sweep.swift": ["OCRConfiguration"],
     E + "Verification/OutputRecheck.swift": ["DocumentSearcher", "TextLayerDetector"],
     E + "Verification/RegionCoverage.swift": ["DocumentSearcher", "TextLayerDetector"],
-    E + "Verification/VerificationEngine+HiddenWordInk.swift": [
-        "DocumentSearcher", "OCRConfiguration", "PageContentFacts",
-    ],
     E + "Verification/VerificationOrchestrator.swift": ["TextLayerDetector"],
 }
 

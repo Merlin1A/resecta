@@ -18,19 +18,15 @@ import os
 //
 // The layer numbering (zero-based ordinals in `layers(for:)`) is:
 //   - Base layers 0/1/2 = Text Extraction, OCR, Binary Search → parallel
-//   - Layer 9 = Operator Re-Extraction (CGPDFScanner)         → parallel
 //   - Base layers 3, 4  = Structure, Metadata                → sequential
-//   - Sandwich 5/6/7/8  = Spatial, CharCount, FontVerify,
-//                         Character Lineage                  → sequential
-//   - Sandwich 10       = Hidden Words Under Boxes           → sequential
 //
 // Mechanism-description language only — no outcome promises.
 //
 // REPORT-ONLY: this suite is listed in PERF_ALONE_RedactionEngine in
 // Scripts/test-batched.sh, so it runs by itself after the batches and its
-// results do not gate the batched exit status. The two parallel-batch tests
-// read no clock: they hold the batch's layers at a barrier until all have
-// started, so load cannot turn them red. The other tests' readings are
+// results do not gate the batched exit status. The parallel-batch test
+// reads no clock: it holds the batch's layers at a barrier until all have
+// started, so load cannot turn it red. The other tests' readings are
 // wall-clock; a red there is a maintainer review signal (re-run the suite
 // alone on a quiet machine), not a batch verdict.
 
@@ -258,85 +254,6 @@ struct ParallelLayerExecutionTests {
         #expect(order == [3, 4])
     }
 
-    // MARK: - Test 3 — Sandwich layers run sequentially
-
-    @Test("Sandwich layers 5/6/7/8/10 run one after the other (no overlap)")
-    func testSandwichLayersSequential() async throws {
-        // Sandwich layers expect a Searchable-Redaction page with a
-        // filter digest. Use the textLayerPDF fixture so the page has
-        // a real text layer; pair with a stub digest sized for the
-        // page's extracted text. Layer 9 (Character Lineage) belongs to
-        // the sandwich-sequential set; Layer 10 belongs to the parallel
-        // base batch instead.
-        let (doc, url) = try await makeMultiPageSandwichPDF(pageCount: 3)
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let pageCount = doc.pageCount
-        let digests: [PageFilterDigest?] = (0..<pageCount).map { i in
-            PageFilterDigest(
-                pageIndex: i,
-                extractedCount: 0,
-                excludedCount: 0,
-                survivingCount: 0,
-                boundaryCharacters: []
-            )
-        }
-        let sandwich = Self.ordinals(of: .sandwichSequential, mode: .searchableRedaction)
-        #expect(sandwich == [5, 6, 7, 8, 10])
-
-        let run = try await Self.runOrchestrated(
-            url: url, doc: doc, pipelineMode: .searchableRedaction,
-            sensitiveTerms: [], filterDigests: digests)
-
-        for (previous, next) in zip(sandwich, sandwich.dropFirst()) {
-            let previousFinished = try #require(Self.finishedAt(previous, in: run.events))
-            let nextStart = try #require(run.timeline[next]).start
-            #expect(
-                nextStart >= previousFinished,
-                "Sandwich layer \(next) should start after layer \(previous) finishes — inter-layer character-count baselines require sequential ordering"
-            )
-        }
-        #expect(run.dispatchOrder.filter { sandwich.contains($0) } == sandwich)
-    }
-
-    // MARK: - Test 3b — Layer 10 joins the parallel base batch (Searchable, M3)
-
-    @Test("Layer 10 runs at the same time as the base parallel batch in Searchable mode", .timeLimit(.minutes(1)))
-    func testLayer10ParallelBaseOverlap() async throws {
-        // Layer 10 (operator-semantic re-extraction, index 9 in the
-        // zero-indexed order) joins the base-parallel batch in
-        // Searchable mode. The layer walks each output page's content
-        // stream via CGPDFScanner — no catalog-handle contention with
-        // Layers 0/1/2 and no sequencing dependency on the
-        // sandwich-sequential layers (5–8).
-        //
-        // The orchestrator dispatches the batch; the test holds its four
-        // layers at a barrier until all have started. Non-empty
-        // `sensitiveTerms` so Layer 10 does real per-page work via the
-        // Aho-Corasick automaton; the token does not appear in the
-        // fixture, so the schedule is what's under test, not the result.
-        let (doc, url) = try await makeMultiPageSandwichPDF(pageCount: 4)
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let parallelOrdinals = Self.ordinals(of: .parallelBase, mode: .searchableRedaction)
-        #expect(parallelOrdinals == [0, 1, 2, 9])
-
-        let barrier = Barrier(parallelOrdinals)
-        let run = try await Self.runOrchestrated(
-            url: url, doc: doc, pipelineMode: .searchableRedaction,
-            sensitiveTerms: ["NONEXISTENT_SAMPLE_PII_TOKEN_XYZ123"].map { SensitiveTerm(text: $0) },
-            filterDigests: Array(repeating: nil, count: doc.pageCount),
-            enter: { await barrier.arrive($0) })
-
-        #expect(parallelOrdinals.allSatisfy { run.timeline[$0] != nil },
-                "Expected one timed interval per parallel-base layer (\(parallelOrdinals))")
-
-        // The four layers met at the barrier, as the layers-0/1/2 test's
-        // three do: all were running at once, with no clock read.
-        let met = await barrier.metTogether
-        #expect(met, "layers 0/1/2/9 were all running at once in the orchestrator's parallel batch")
-    }
-
     // MARK: - Test 5 — Correctness invariants preserved
 
     @Test("Layer-result correctness matches sequential dispatch")
@@ -417,32 +334,6 @@ struct ParallelLayerExecutionTests {
         }
         await recon.finalize()
 
-        guard let doc = PDFDocument(url: url) else {
-            throw PerfTestError.docOpenFailed
-        }
-        return (doc, url)
-    }
-
-    /// Build a multi-page sandwich-mode fixture: real text-layer pages
-    /// suitable for sandwich layers 5/6/7 to traverse.
-    private func makeMultiPageSandwichPDF(pageCount: Int) async throws -> (PDFDocument, URL) {
-        let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("perf6_sandwich_\(UUID().uuidString).pdf")
-        try renderer.writePDF(to: url) { context in
-            for i in 0..<pageCount {
-                context.beginPage()
-                let attrs: [NSAttributedString.Key: Any] = [
-                    .font: UIFont(name: "Courier", size: 18)!,
-                    .foregroundColor: UIColor.black
-                ]
-                let text = "Sandwich page \(i + 1) body text for verification."
-                (text as NSString).draw(
-                    at: CGPoint(x: 72, y: 72), withAttributes: attrs
-                )
-            }
-        }
         guard let doc = PDFDocument(url: url) else {
             throw PerfTestError.docOpenFailed
         }

@@ -145,7 +145,7 @@ struct VerificationLayerPartitionTests {
         let rows: [([LayerResult], [Int], Bool)] = [
             // 10 passed, 3 idle, the idle ones last.
             (Array(repeating: layer(.pass), count: 10) + [idle(.searchRecheck), idle(.binaryStringSearch),
-                                                           idle(.characterCount)],
+                                                           idle(.detectionSweep)],
              Array(0..<13), false),
             // Passes, a riding note and an idle check.
             ([layer(.pass), layer(.info("i")), idle(.searchRecheck)], [0, 1, 2], false),
@@ -221,14 +221,13 @@ struct VerificationLayerPartitionTests {
         #expect(VerificationDetailsSection.memberLayout(.passed) == .member)
         #expect(VerificationDetailsSection.memberLayout(.note) == .lead)
         #expect(VerificationDetailsSection.memberLayout(.nothingToCheck) == .lead)
-        let identities: [VerificationLayer] = [.searchRecheck, .detectionSweep, .binaryStringSearch,
-                                               .characterCount, .hiddenWordInk]
+        let identities: [VerificationLayer] = [.searchRecheck, .detectionSweep, .binaryStringSearch]
         for identity in identities {
             let reason = VerificationRowModel.nothingToCheckReason(for: identity)
             #expect(reason != nil, "\(identity)")
             #expect(VerificationRowModel.caption(for: idle(identity), outcome: .nothingToCheck) == reason,
                     "\(identity)")
         }
-        #expect(identities.count == 5)
+        #expect(identities.count == 3)
     }
 }

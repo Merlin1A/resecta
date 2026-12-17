@@ -12,15 +12,17 @@ struct VerificationEngineTests {
 
     // MARK: - Layer Count (never hardcoded)
 
-    @Test("Secure Rasterization has 8 layers, Searchable has 14")
+    @Test("Secure Rasterization has 8 layers, Searchable has 8")
     func layerCounts() {
         let engine = VerificationEngine()
         #expect(engine.layers(for: .secureRasterization).count == 8)
-        #expect(engine.layers(for: .searchableRedaction).count == 14)
+        #expect(engine.layers(for: .searchableRedaction).count == 8)
         // The two post-sequential checks, then Box Fill, close both orders.
         #expect(engine.layers(for: .searchableRedaction).suffix(3) == [.searchRecheck, .detectionSweep, .boxFill])
-        #expect(engine.layers(for: .searchableRedaction)[11].name == "Search Re-check")
-        #expect(engine.layers(for: .searchableRedaction)[12].name == "Detection Sweep")
+        #expect(engine.layers(for: .searchableRedaction) == [
+            .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
+            .searchRecheck, .detectionSweep, .boxFill,
+        ])
         #expect(engine.layers(for: .secureRasterization)[5].name == "Search Re-check")
         #expect(engine.layers(for: .secureRasterization)[6].name == "Detection Sweep")
     }
@@ -155,46 +157,6 @@ struct VerificationEngineTests {
         if case .warn(let msg) = result.status {
             #expect(msg.contains("OCR could not be run"), "got: \(msg)")
             #expect(result.couldNotVerify, "OCR could not be run: the check did not fully run")
-        }
-        #expect(result.pageReferences == [1],
-                "got \(String(describing: result.pageReferences))")
-    }
-
-    @Test("Layer 6 WARNs when an eligible page cannot be read")
-    func layer6UnreadablePageWarns() async throws {
-        let (doc, url) = try makeUnopenableSecondPageDoc()
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let engine = VerificationEngine()
-        let result = await engine.runLayer(
-            .spatialVerification, outputDocument: SendablePDFDocument(doc),
-            sourcePageCount: 2, regions: [:], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil, nil],
-            perPageModes: [.searchableRedaction, .searchableRedaction])
-        #expect(result.status.isWarn, "got \(result.status)")
-        if case .warn(let msg) = result.status {
-            #expect(msg.contains("could not be read"), "got: \(msg)")
-        }
-        #expect(result.pageReferences == [1],
-                "got \(String(describing: result.pageReferences))")
-    }
-
-    @Test("Layer 8 WARNs when an eligible page cannot be read")
-    func layer8UnreadablePageWarns() async throws {
-        let (doc, url) = try makeUnopenableSecondPageDoc()
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let engine = VerificationEngine()
-        let result = await engine.runLayer(
-            .fontVerification, outputDocument: SendablePDFDocument(doc),
-            sourcePageCount: 2, regions: [:], sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil, nil],
-            perPageModes: [.searchableRedaction, .searchableRedaction])
-        #expect(result.status.isWarn, "got \(result.status)")
-        if case .warn(let msg) = result.status {
-            #expect(msg.contains("could not be read"), "got: \(msg)")
         }
         #expect(result.pageReferences == [1],
                 "got \(String(describing: result.pageReferences))")

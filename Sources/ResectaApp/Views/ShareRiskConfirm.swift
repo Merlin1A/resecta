@@ -183,8 +183,8 @@ extension DocumentEditorView {
     /// could not verify part of the output (`CouldNotVerifyWarn.matches`),
     /// every failed or needs-review check that also could not read part of
     /// its input (its line built from that part's pages, never the issue's),
-    /// and every skipped check, in engine order — "Character Count:
-    /// skipped". Static so the derivation is unit-testable without a
+    /// and every skipped check, in engine order — "Box Fill: skipped".
+    /// Static so the derivation is unit-testable without a
     /// SwiftUI host.
     static func couldNotVerifyItemLines(report: VerificationReport) -> [String] {
         report.layers.compactMap { layer in

@@ -38,7 +38,6 @@ enum FindingRowModel {
 
     static let boxedTextReadable = "Text matching what you boxed is still readable."
     static let partOfBoxedText = "Part of boxed text is readable beside its box."
-    static let secureAvoidsThis = "Exporting as Secure Rasterization avoids this."
     static let lookAtThatPage = "Look at that page in Preview before you share."
     static let lookAtThosePages = "Look at those pages in Preview before you share."
 
@@ -177,11 +176,6 @@ enum FindingRowModel {
                      previewAvailable: Bool) -> Step? {
         let first = problem.checks.first.map { report.layers[$0.layerIndex] }
         switch problem.kind {
-        case .failedCheck:
-            // The checks a Secure export does not run: what they fail on is
-            // text on a Searchable page, which a Secure export does not hold.
-            guard let identity = first?.layer, !identity.appliesTo(.secureRasterization) else { return nil }
-            return .sentence(secureAvoidsThis)
         case .partOfBoxedText:
             return .sentence(problem.words.count == 1
                 ? VerificationRowModel.adjustTheBoxRemedy : VerificationRowModel.adjustTheBoxesRemedy)
@@ -198,7 +192,8 @@ enum FindingRowModel {
         case .couldNotRunOnPages:
             guard previewAvailable, !problem.pages.isEmpty else { return nil }
             return .sentence(problem.pages.count == 1 ? lookAtThatPage : lookAtThosePages)
-        case .boxedTextReadable, .coveredTextInOriginal, .formValuesNotCarried, .couldNotFinish, .skippedChecks:
+        case .failedCheck, .boxedTextReadable, .coveredTextInOriginal, .formValuesNotCarried, .couldNotFinish,
+             .skippedChecks:
             return nil
         }
     }
@@ -222,11 +217,6 @@ enum FindingRowModel {
                 ? "\(VerificationRowModel.title(for: layer)): skipped"
                 : DocumentEditorView.confirmFactLine(layer: layer, outcome: check.outcome.word.lowercased())
             var stops: [String] = []
-            if layer.layer == .operatorReExtraction, layer.status.isAttention,
-               let stop = VerificationRowModel.contentStreamStopLine(pages: layer.pageReferences,
-                                                                     pageCount: report.perPageModes.count) {
-                stops.append(stop)
-            }
             if let stop = VerificationRowModel.stopLine(layer.stopped, pageCount: report.perPageModes.count) {
                 stops.append(stop)
             }

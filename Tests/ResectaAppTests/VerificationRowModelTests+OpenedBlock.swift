@@ -62,14 +62,14 @@ extension VerificationRowModelTests {
         #expect(moreText(review, chips: false) == nil)
         #expect(items(Self.layer(.fail("x"), identity: .ocrCheck)) == [ocr, ocrRule, .detail("Engine detail."), took])
         #expect(items(Self.layer(.info("x"), identity: .ocrCheck)) == [ocr, ocrRule, .detail("Engine detail."), took])
-        #expect(items(Self.layer(.notApplicable("x"), identity: .characterCount), [.secureRasterization])
-                == [.explainer("Compares character counts with the record."),
-                    .rule(VerificationRowModel.rule(for: .characterCount)), .detail("Engine detail."), took])
+        #expect(items(Self.layer(.notApplicable("x"), identity: .binaryStringSearch), [.secureRasterization])
+                == [.explainer("Searches text and bytes for your terms."),
+                    .rule(VerificationRowModel.rule(for: .binaryStringSearch)), .detail("Engine detail."), took])
         // Skipped: the lead first; no engine detail (it names a reason that does not apply).
-        #expect(items(Self.layer(.skipped, identity: .characterLineage))
+        #expect(items(Self.layer(.skipped, identity: .boxFill))
                 == [.lead("A full run saves the record it compares with."),
-                    .explainer("Compares kept characters with the record."),
-                    .rule(VerificationRowModel.rule(for: .characterLineage)), took])
+                    .explainer("Reads each box's fill from the page image."),
+                    .rule(VerificationRowModel.rule(for: .boxFill)), took])
         // The sweep note: its lines, its pages on the collapsed row; its time
         // is the re-check's when the re-check carried the pass, else its own.
         #expect(items(Self.sweepNote)

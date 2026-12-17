@@ -1,7 +1,7 @@
 Property: The Search Re-check's row carries query lines only when it re-ran a typed search: the results screen reads them as the re-check having carried the pass.
 Area: the shared output pass of the last two checks (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --package-path Packages/RedactionEngine --filter VerificationOrchestratorTests
-Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]; RedactionEngineTests/VerificationOrchestratorTests searchableSharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]
+Must go red: RedactionEngineTests/VerificationOrchestratorTests sharedPassIsAnnouncedUnderTheCheckItServes [noTypedSearch]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift

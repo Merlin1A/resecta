@@ -14,12 +14,12 @@ struct VerificationLayerIdentityTests {
 
     private let engine = VerificationEngine()
 
-    @Test("Secure Rasterization runs 8 layers, Searchable 14; the search re-check, the detection sweep, then Box Fill are last in both")
+    @Test("Secure Rasterization runs 8 layers, Searchable 8; the search re-check, the detection sweep, then Box Fill are last in both")
     func countsAndLastLayers() {
         let raster = engine.layers(for: .secureRasterization)
         let searchable = engine.layers(for: .searchableRedaction)
         #expect(raster.count == 8)
-        #expect(searchable.count == 14)
+        #expect(searchable.count == 8)
         #expect(raster.suffix(3) == [.searchRecheck, .detectionSweep, .boxFill])
         #expect(searchable.suffix(3) == [.searchRecheck, .detectionSweep, .boxFill])
         #expect(raster.last == .boxFill)
@@ -56,28 +56,24 @@ struct VerificationLayerIdentityTests {
         #expect(seen.count == VerificationLayer.allCases.count)
         #expect(Set(seen).count == VerificationLayer.allCases.count)
         #expect(VerificationLayer.allCases.filter { $0.phase == .parallelBase }
-                == [.textExtraction, .ocrCheck, .binaryStringSearch, .operatorReExtraction])
+                == [.textExtraction, .ocrCheck, .binaryStringSearch])
         #expect(VerificationLayer.allCases.filter { $0.phase == .catalogSequential }
                 == [.structureCheck, .metadataCheck, .boxFill])
-        #expect(VerificationLayer.allCases.filter { $0.phase == .sandwichSequential }
-                == [.spatialVerification, .characterCount, .fontVerification, .characterLineage, .hiddenWordInk])
+        #expect(VerificationLayer.allCases.filter { $0.phase == .sandwichSequential }.isEmpty)
         #expect(VerificationLayer.allCases.filter { $0.phase == .postSequential }
                 == [.searchRecheck, .detectionSweep])
-        // Raster mode carries no sandwich layer and no operator re-extraction.
+        // Raster mode carries no sandwich layer.
         let raster = engine.layers(for: .secureRasterization)
         #expect(!raster.contains { $0.phase == .sandwichSequential })
-        #expect(!raster.contains(.operatorReExtraction))
         #expect(raster.contains(.detectionSweep))
         #expect(raster.contains(.boxFill))
     }
 
-    @Test("Mode-aware names: index 5 is the re-check in raster and Spatial Verification in searchable")
+    @Test("Mode-aware names: index 5 is the re-check in raster, and searchable runs the same list")
     func modeAwareNames() {
         #expect(engine.layers(for: .secureRasterization)[5].name == "Search Re-check")
         #expect(engine.layers(for: .secureRasterization)[6].name == "Detection Sweep")
-        #expect(engine.layers(for: .searchableRedaction)[5].name == "Spatial Verification")
-        #expect(engine.layers(for: .searchableRedaction)[11].name == "Search Re-check")
-        #expect(engine.layers(for: .searchableRedaction)[12].name == "Detection Sweep")
+        #expect(engine.layers(for: .searchableRedaction) == engine.layers(for: .secureRasterization))
         #expect(engine.layers(for: .secureRasterization)[5].symbolName == "text.page.badge.magnifyingglass")
         for (index, layer) in VerificationLayer.allCases.enumerated() {
             #expect(engine.layers(for: .searchableRedaction)[index].name == layer.name)
@@ -123,6 +119,6 @@ struct VerificationLayerIdentityTests {
                 regions: [:], sensitiveTerms: [], pipelineMode: .searchableRedaction,
                 filterDigests: [nil], perPageModes: [.searchableRedaction])
         }
-        #expect(box.seen == [5, 11, 6, 12])
+        #expect(box.seen == [5, 5, 6, 6])
     }
 }

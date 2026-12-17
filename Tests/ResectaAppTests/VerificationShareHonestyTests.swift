@@ -27,7 +27,7 @@ struct VerificationShareHonestyTests {
     /// confirm used to let through.
     static let mixedRoutineWarnAndSkip = VerificationReport(
         layers: [layer(.pass, .textExtraction), layer(.warn("w"), .structureCheck),
-                 layer(.skipped, .characterCount)],
+                 layer(.skipped, .boxFill)],
         overallStatus: .warn("w"), durationSeconds: 0)
 
     /// The nine forged reports, the mixed shape, and the share-gate shapes.
@@ -40,7 +40,7 @@ struct VerificationShareHonestyTests {
                                overallStatus: .warn("w"), durationSeconds: 0),
             VerificationReport(layers: [layer(.pass, .ocrCheck), layer(.warn("w"), .ocrCheck, cnv: true)],
                                overallStatus: .warn("w"), durationSeconds: 0),
-            VerificationReport(layers: [layer(.skipped, .characterCount), layer(.skipped, .characterLineage)],
+            VerificationReport(layers: [layer(.skipped, .boxFill), layer(.skipped, .binaryStringSearch)],
                                overallStatus: .warn("w"), durationSeconds: 0),
             VerificationReport(layers: [layer(.attention("a"), .binaryStringSearch, terms: ["x"])],
                                overallStatus: .attention("a"), durationSeconds: 0),
@@ -126,7 +126,7 @@ struct VerificationShareHonestyTests {
         let order = ["ForEach(Self.groups(partition)", "passCluster(partition)"].map { source.range(of: $0)?.lowerBound }
         #expect(!order.contains(nil))
         #expect(order.compactMap { $0 } == order.compactMap { $0 }.sorted())
-        let layers = [Self.layer(.fail("f"), .textExtraction), Self.layer(.skipped, .characterCount),
+        let layers = [Self.layer(.fail("f"), .textExtraction), Self.layer(.skipped, .boxFill),
                       Self.layer(.info("i"), .detectionSweep, lines: [SearchRecheckQueryLine(
                           label: "Scan (17 detectors)", foundCount: 0, foundHitCap: false, appliedCount: 0,
                           remainingCount: 2, route: .ocr)], pages: [0]),
@@ -165,7 +165,7 @@ struct VerificationShareHonestyTests {
             Self.layer(.attention("a"), .binaryStringSearch, terms: [Self.sentinel], pages: [1]),
             Self.layer(.info("i"), .detectionSweep, lines: [sweep], pages: [0, 1]),
             Self.layer(.warn("w"), .ocrCheck, cnv: true, terms: [Self.sentinel]),
-            Self.layer(.skipped, .characterCount),
+            Self.layer(.skipped, .boxFill),
             Self.layer(.pass, .structureCheck),
         ]
         let report = VerificationReport(layers: layers, overallStatus: .attention("a"), durationSeconds: 0)
@@ -176,7 +176,7 @@ struct VerificationShareHonestyTests {
                      FindingRowModel.searchesStillMatch(1), FindingRowModel.searchesStillMatch(2),
                      FindingRowModel.couldNotRunInFull(checks: 2, pages: [0, 2]), FindingRowModel.skippedChecks(1),
                      FindingRowModel.skippedChecks(2), FindingRowModel.lookAtThatPage,
-                     FindingRowModel.lookAtThosePages, FindingRowModel.secureAvoidsThis]
+                     FindingRowModel.lookAtThosePages]
         shown += DocumentEditorView.atRiskItemLines(report: report)
         shown += DocumentEditorView.couldNotVerifyItemLines(report: report)
         for layer in layers {

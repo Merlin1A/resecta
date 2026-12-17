@@ -27,15 +27,12 @@ struct CouldNotReadRowTests {
     static let cases: [Case] = [
         // Alone: the could-not-verify sentence is the row.
         Case(name: "OCR of Page Images: a recognition pass that returns no result object is a page not run", body: { try await S.recognitionWithoutResults() }),
-        Case(name: "Hidden Words Under Boxes: a recognition pass that returns no result object is a page not checked", body: { try await S.hiddenWordsWithoutResults() }),
         Case(name: "Terms in Text & Bytes: a page that does not open is a page not read", body: { try await S.termsUnopenedPage() }),
         Case(name: "Terms in Text & Bytes: a page the file reader counts and cannot open is a page not read", body: { try await S.termsUnreadableCGPage() }),
         Case(name: "Active Content & Structure: a page whose dictionary cannot be read is a page not read", body: { try await S.structureUnreadablePage() }),
         Case(name: "Active Content & Structure: a file with no end marker could not be inspected", body: { try await S.structureNoEndMarker() }),
         Case(name: "Active Content & Structure: no end marker, then the structural findings", body: { try await S.structureNoEndMarkerAndFindings() }),
         Case(name: "Active Content & Structure: a page not read, then the structural findings", body: { try await S.structureUnreadablePageAndFindings() }),
-        Case(name: "Character Positions: a page declared image-only that does not open is a page not read", body: { try await S.positionsSecurePageUnopened() }),
-        Case(name: "Character Positions: a page not read leads an edge graze, which is not the row", body: { try await S.positionsUnopenedBeatsGraze() }),
         Case(name: "OCR of Page Images: coordinates not mapped, then the in-region text", body: { try S.ocrUnmappedThenInRegion() }),
         Case(name: "OCR of Page Images: a page not run, then the in-region text", body: { try S.ocrUnrunThenInRegion() }),
         Case(name: "Terms in Text & Bytes: a term too short, then the fragment line", body: { try await S.termsShortThenFragment() }),
@@ -47,14 +44,9 @@ struct CouldNotReadRowTests {
         Case(name: "Active Content & Structure: a file that cannot be read is never read from a rewritten copy", body: { try await S.deletedFileStructure() }),
         Case(name: "Document Metadata: a fixed field that does not decode could not be inspected", body: { try await S.metadataUndecodable() }),
         Case(name: "Document Metadata: a field that does not decode, then a field not rewritten", body: { try await S.metadataUndecodableAndNotRewritten() }),
-        Case(name: "Character Sequence: a digest with no lineage record is a page not compared", body: { try await S.sequenceEmptyRecord() }),
-        Case(name: "Terms in Content Streams: a text operator with no operand is a page not read", body: { try await S.contentStreamsMissingOperand() }),
-        Case(name: "Terms in Content Streams: an operand that does not decode is a page not read", body: { try await S.contentStreamsUndecodableOperand() }),
         Case(name: "Search Re-check: an applied scan and an applied search that compared nothing say so, the scan's first", body: { try await S.recheckComparedNothingBoth() }),
         Case(name: "Search Re-check: an applied search that compared nothing says so", body: { try await S.recheckComparedNothingSearch() }),
         // Pins: what the change relies on and what it leaves alone.
-        Case(name: "pin: a page whose text read returns nothing fails the count, while the other checks pass", body: { try await S.pinTextReadNothing(empty: false) }),
-        Case(name: "pin: a page whose text read is empty fails the count, while the other checks pass", body: { try await S.pinTextReadNothing(empty: true) }),
         Case(name: "pin: the in-region text warning alone keeps its row, mark clear", body: { try S.pinInRegionAlone() }),
         Case(name: "pin: the fragment line alone keeps its row, mark clear", body: { try await S.pinFragmentAlone() }),
         Case(name: "pin: the picture data line alone keeps its row, mark clear", body: { try await S.pinEXIFAlone() }),
@@ -67,27 +59,18 @@ struct CouldNotReadRowTests {
         Case(name: "Terms in Text & Bytes: a readable term, and a page that does not open", body: { try await S.findTermUnopened() }),
         Case(name: "Terms in Text & Bytes: a readable term, and a term too short", body: { try await S.findTermShort() }),
         Case(name: "Active Content & Structure: a page action, and a page whose dictionary cannot be read", body: { try await S.findPageActionUnreadable() }),
-        Case(name: "Character Positions: a character inside a region, and a page that does not open", body: { try await S.findPositionUnopened() }),
-        Case(name: "Character Count: a deficit, and a page with no record", body: { try await S.findCountNoRecord() }),
-        Case(name: "Monospace Fonts: another font, and a page that does not open", body: { try await S.findFontUnopened() }),
-        Case(name: "Character Sequence: a mismatch, and a page with no record", body: { try await S.findSequenceNoRecord() }),
-        Case(name: "Terms in Content Streams: a term, and an earlier page with an operand not read", body: { try await S.findContentStreamsUnread() }),
-        Case(name: "Hidden Words Under Boxes: a flagged word, and a page not matched", body: { try S.findHiddenWordsUnmatched() }),
         Case(name: "Search Re-check: a match remains, and a page that does not open", body: { try S.findRecheckRemainsUnopened() }),
         Case(name: "Search Re-check: a match only partly covered, and a page that does not open", body: { try S.findRecheckShortfallUnopened() }),
         Case(name: "Detection Sweep: an item in the scan's categories remains, and a page that does not open", body: { try S.findSweepRemainsUnopened() }),
         // More than one could-not-verify condition, and the page lists.
         Case(name: "OCR of Page Images: coordinates not mapped, a page not run, then the in-region text", body: { try S.ocrBothConditions() }),
         Case(name: "Text & Annotations: no file to read form fields from, and a page that does not open", body: { try await S.annotationsNoURLUnopened() }),
-        Case(name: "Character Positions: no measurable position, a page that does not open, and a graze left out", body: { try await S.positionsUnmeasuredUnopenedGraze() }),
-        Case(name: "Character Count: a page with no record, then the excess", body: { try await S.countNoRecordThenExcess() }),
-        Case(name: "Monospace Fonts: a page that does not open, then a page with no resources", body: { try await S.fontsUnopenedThenNoResources() }),
         Case(name: "Detection Sweep: possible items only, and a page that does not open", body: { try S.sweepPossibleOnlyUnopened() }),
     ]
 
-    @Test("The table holds exactly fifty-four cases")
+    @Test("The table holds exactly thirty-seven cases")
     func tableLength() {
-        #expect(Self.cases.count == 54)
+        #expect(Self.cases.count == 37)
     }
 
     @Test("Each case", arguments: cases)
@@ -104,23 +87,6 @@ struct CouldNotReadRowTests {
             await run(.ocrCheck, doc, mode: .secureRasterization)
         }
         expectWarn(r, "OCR could not be run on 1 page", mark: true, pages: [0])
-    }
-
-    static func hiddenWordsWithoutResults() async throws {
-        let data = HiddenWordInkFixtures.seededPage(drift: 30)
-        let output = try #require(PDFDocument(data: data)), source = try #require(PDFDocument(data: data))
-        // A box over a blank stretch below the last line: no hidden word lies
-        // near it, so a page read that returns no words is a page checked.
-        let region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.05, width: 0.3, height: 0.05),
-                                     source: .manual)
-        let emptyRead = await VerificationEngine.$hiddenWordInkSourceRead.withValue({ _ in [] }) {
-            await run(.hiddenWordInk, output, regions: [0: [region]], source: source)
-        }
-        #expect(emptyRead.status == .pass, "a read that returns no words is a read: the page is checked")
-        let r = await VerificationEngine.$onRecognitionSimulateNoResults.withValue({ _ in true }) {
-            await run(.hiddenWordInk, output, regions: [0: [region]], source: source)
-        }
-        expectWarn(r, VerificationEngine.hiddenWordInkCouldNotCheck(page: 1), mark: true, pages: [0])
     }
 
     static func termsUnopenedPage() async throws {
@@ -184,20 +150,6 @@ struct CouldNotReadRowTests {
         defer { remove(doc) }
         expectWarn(await run(.structureCheck, doc, mode: .secureRasterization),
                    "\(unread(2)); Structural findings: Metadata", mark: true, pages: [1])  // LegalPhrases:safe (the engine message)
-    }
-
-    static func positionsSecurePageUnopened() async throws {
-        let doc = try open(rawPDF([RawPage(), RawPage()]), unopenable: [1])
-        defer { remove(doc) }
-        let r = await run(.spatialVerification, doc, modes: [.searchableRedaction, .secureRasterization])
-        expectWarn(r, unread(2), mark: true, pages: [1])
-    }
-
-    static func positionsUnopenedBeatsGraze() async throws {
-        let doc = try open(rawPDF([RawPage(content: text("SECRET CONTENT")), RawPage()]), unopenable: [1])
-        defer { remove(doc) }
-        let region = try grazeRegion(on: try #require(doc.page(at: 0)))
-        expectWarn(await run(.spatialVerification, doc, regions: [0: [region]]), unread(2), mark: true, pages: [1])
     }
 
     typealias Bucket = VerificationEngine.PageOCRBucket
@@ -311,49 +263,6 @@ struct CouldNotReadRowTests {
         #expect(r.couldNotVerifyPart == "Could not inspect metadata" && r.couldNotVerifyPartPages == [])
     }
 
-    static func digest(_ page: Int, lineage: Data = Data(), surviving: Int = 0) -> PageFilterDigest {
-        PageFilterDigest(pageIndex: page, extractedCount: surviving, excludedCount: 0, survivingCount: surviving,
-                         boundaryCharacters: [], lineageHash: lineage)
-    }
-
-    static func sequenceEmptyRecord() async throws {
-        let doc = try open(rawPDF([RawPage(), RawPage()]))
-        defer { remove(doc) }
-        let one = await run(.characterLineage, doc, digests: [digest(0, lineage: SandwichMetrics.emptyLineageDigest), digest(1)])
-        expectWarn(one, notCrossChecked, mark: true, pages: [1])
-        let both = await run(.characterLineage, doc, digests: [digest(0), digest(1)])
-        #expect(both.status.isSkipped, "no page compared reads skipped; got \(both.status)")
-        expectNotPassed(both)
-    }
-
-    /// The scan of `page` completes (no operator is installed).
-    static func scanCompletes(_ doc: PDFDocument, page: Int) throws {
-        let cgPage = try #require(doc.page(at: page)?.pageRef)
-        let table = try #require(CGPDFOperatorTableCreate())
-        defer { CGPDFOperatorTableRelease(table) }
-        let stream = CGPDFContentStreamCreateWithPage(cgPage)
-        defer { CGPDFContentStreamRelease(stream) }
-        let scanner = CGPDFScannerCreate(stream, table, nil)
-        defer { CGPDFScannerRelease(scanner) }
-        try #require(CGPDFScannerScan(scanner), "precondition: the scan completes")
-    }
-
-    static func contentStreamsMissingOperand() async throws {
-        let doc = try open(rawPDF([RawPage(content: "BT /F1 12 Tf Tj ET")]))
-        defer { remove(doc) }
-        try scanCompletes(doc, page: 0)
-        expectWarn(await run(.operatorReExtraction, doc, terms: ["CLASSIFIED"]),
-                   "Operator scanner could not traverse page 1", mark: true, pages: [0])
-    }
-
-    static func contentStreamsUndecodableOperand() async throws {
-        let doc = try open(rawPDF([RawPage(content: "BT /F1 12 Tf <\(unreadHex)> Tj ET")]))
-        defer { remove(doc) }
-        try scanCompletes(doc, page: 0)
-        expectWarn(await whereUnreadHexDoesNotDecode { await run(.operatorReExtraction, doc, terms: ["CLASSIFIED"]) },
-                   "Operator scanner could not traverse page 1", mark: true, pages: [0])
-    }
-
     static func recheckComparedNothing(scan: Bool) async throws -> LayerResult {
         let doc = try #require(PDFDocument(data: TestFixtures.textPagesPDF(["Statement of account for the period"])))
         let box = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.05), source: .manual)
@@ -375,21 +284,6 @@ struct CouldNotReadRowTests {
     }
 
     // MARK: - Pins
-
-    static func pinTextReadNothing(empty: Bool) async throws {
-        let page = TextReadPage()
-        page.empty = empty
-        let doc = PDFDocument()
-        doc.insert(page, at: 0)
-        let count = await run(.characterCount, doc, digests: [digest(0, surviving: 5)])
-        #expect(count.status.isFail, "the count fails; got \(count.status)")
-        #expect(message(count.status) == "Character count deficit on page 1: output has 0, expected 5", "got \(message(count.status))")
-        let terms = await run(.binaryStringSearch, doc, terms: ["CLASSIFIED"])
-        let positions = await run(.spatialVerification, doc)
-        #expect(terms.status == .pass, "Terms in Text & Bytes passes; got \(terms.status)")
-        #expect(positions.status == .pass, "Character Positions passes; got \(positions.status)")
-        #expect(VerificationEngine().aggregateStatus([terms, positions, count]) != .pass)
-    }
 
     static func pinInRegionAlone() throws {
         let r = fold([(3, .textInRegionSearchable)])
@@ -480,62 +374,6 @@ struct CouldNotReadRowTests {
                        as: await run(.structureCheck, base, mode: .secureRasterization), part: unread(2), partPages: [1])
     }
 
-    static func findPositionUnopened() async throws {
-        let data = rawPDF([RawPage(content: text("SECRET CONTENT")), RawPage()])
-        let doc = try open(data, unopenable: [1]), base = try open(data)
-        defer { remove(doc); remove(base) }
-        let region = try coverRegion(on: try #require(base.page(at: 0)), count: 6)
-        expectFindKept(await run(.spatialVerification, doc, regions: [0: [region]]),
-                       as: await run(.spatialVerification, base, regions: [0: [region]]), part: unread(2), partPages: [1])
-    }
-
-    static func findCountNoRecord() async throws {
-        let doc = try open(rawPDF([RawPage(content: text("ABCDEFG")), RawPage()]))
-        defer { remove(doc) }
-        let r = await run(.characterCount, doc, digests: [digest(0, surviving: 9), nil])
-        expectFindKept(r, as: await run(.characterCount, doc, digests: [digest(0, surviving: 9), digest(1)]),
-                       part: notCrossChecked, partPages: [1])
-        #expect(message(r.status) == "Character count deficit on page 1: output has 7, expected 9", "got \(message(r.status))")
-    }
-
-    static func findFontUnopened() async throws {
-        let data = rawPDF([RawPage(content: text("Statement")), RawPage(font: false)])
-        let doc = try open(data, unopenable: [1]), base = try open(data)
-        defer { remove(doc); remove(base) }
-        expectFindKept(await run(.fontVerification, doc), as: await run(.fontVerification, base), part: unread(2), partPages: [1])
-    }
-
-    static func findSequenceNoRecord() async throws {
-        let doc = try open(rawPDF([RawPage(content: text("Statement")), RawPage()]))
-        defer { remove(doc) }
-        let mismatch = Data(repeating: 7, count: 32)
-        expectFindKept(await run(.characterLineage, doc, digests: [digest(0, lineage: mismatch), nil]),
-                       as: await run(.characterLineage, doc, digests: [digest(0, lineage: mismatch),
-                                                                       digest(1, lineage: SandwichMetrics.emptyLineageDigest)]),
-                       part: notCrossChecked, partPages: [1])
-    }
-
-    static func findContentStreamsUnread() async throws {
-        let doc = try open(rawPDF([RawPage(content: "BT /F1 12 Tf Tj ET"), RawPage(content: text("CLASSIFIED"))]))
-        let base = try open(rawPDF([RawPage(content: text("other")), RawPage(content: text("CLASSIFIED"))]))
-        defer { remove(doc); remove(base) }
-        expectFindKept(await run(.operatorReExtraction, doc, terms: ["CLASSIFIED"]),
-                       as: await run(.operatorReExtraction, base, terms: ["CLASSIFIED"]),
-                       part: "Operator scanner could not traverse page 1", partPages: [0])
-    }
-
-    static func hiddenFold(_ outcomes: [(page: Int, outcome: VerificationEngine.HiddenWordInkPage)]) -> LayerResult {
-        let f = VerificationEngine.foldHiddenWordInk(outcomes)
-        return row(f.0, pages: f.1, couldNotVerify: f.2, part: f.4, partPages: f.5)
-    }
-
-    static func findHiddenWordsUnmatched() throws {
-        let flagged = VerificationEngine.HiddenWordInkPage.verdict(HiddenWordInkVerdict(
-            findings: [HiddenWordInkMark(pageIndex: 0, regionID: UUID(), inkRect: CGRect(x: 0.1, y: 0.1, width: 0.1, height: 0.02))]))
-        expectFindKept(hiddenFold([(0, flagged), (1, .couldNotCheck)]), as: hiddenFold([(0, flagged)]),
-                       part: VerificationEngine.hiddenWordInkCouldNotCheck(page: 2), partPages: [1])
-    }
-
     static func observation(_ page: Int, route: PageSearchCoverage.Route?, remaining: Int = 0) -> RecheckObservation {
         RecheckObservation(pageIndex: page, route: route, regexTimedOut: false,
                            counts: route == .textLayer ? [0: UnfinishedRunTests.count(remaining)] : [:],
@@ -621,30 +459,6 @@ struct CouldNotReadRowTests {
         try #require(doc.documentURL == nil, "precondition: no file URL")
         expectWarn(await run(.textExtraction, doc, mode: .secureRasterization),
                    "Could not verify /AcroForm absence; \(unread(2))", mark: true, pages: [1])
-    }
-
-    static func positionsUnmeasuredUnopenedGraze() async throws {
-        let unmeasured = RawPage(content: "BT /F1 12 Tf 0 0 0 0 100 700 Tm (AB) Tj ET")
-        let doc = try open(rawPDF([unmeasured, RawPage(), RawPage(content: text("SECRET CONTENT"))]), unopenable: [1])
-        defer { remove(doc) }
-        let region = try grazeRegion(on: try #require(doc.page(at: 2)))
-        let zero = message(SandwichVerification.zeroBoundsWarning(count: 2, pageIndex: 0))
-        expectWarn(await run(.spatialVerification, doc, regions: [2: [region]]), "\(zero); \(unread(2))", mark: true, pages: [0, 1])
-    }
-
-    static func countNoRecordThenExcess() async throws {
-        let doc = try open(rawPDF([RawPage(content: text("ABCDEFGHIJKL")), RawPage()]))
-        defer { remove(doc) }
-        expectWarn(await run(.characterCount, doc, digests: [digest(0, surviving: 9), nil]),
-                   "\(notCrossChecked); Character count excess on page 1: output has 12, expected 9", mark: true, pages: [1])
-    }
-
-    static func fontsUnopenedThenNoResources() async throws {
-        let doc = try open(rawPDF([RawPage(font: false), RawPage(font: false), RawPage(resources: false)]), unopenable: [1])
-        defer { remove(doc) }
-        let r = await run(.fontVerification, doc)
-        expectWarn(r, "\(unread(2)); Page 3 has no page-level /Resources — font verification skipped", mark: true, pages: [1, 2])
-        #expect(message(r.status).count == 104)
     }
 
     static func sweepPossibleOnlyUnopened() throws {

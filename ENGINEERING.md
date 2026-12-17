@@ -97,15 +97,6 @@ The app no longer offers Searchable Redaction: `PipelineMode.effective`
 returns Secure Rasterization for every input. The engine code and its tests
 remain until they are removed.
 
-Searchable Redaction adds six more over the preserved text layer (fourteen in
-total), numbered 6–11 ahead of the re-check, the sweep and the box fill check: spatial
-exclusion (no character geometry inside a redacted region), character-count
-cross-checks, font verification, character lineage, and an operator-level
-re-extraction that walks the output's content streams with Core Graphics'
-scanner and decodes each text-show operand with Core Graphics' own string
-decoder, independent of PDFKit's page text — a second decoder cross-checking
-the byte-level sweep — and a check for words hidden under the boxes.
-
 Details a reviewer should know exist:
 
 - The byte-level sweep (Layer 3) is a from-scratch, byte-oriented Aho–Corasick
@@ -139,11 +130,8 @@ degraded scans is materially lower than on digital text, which is one reason
 the product treats verification as a check on your review, not a substitute
 for it (`THREAT-MODEL.md`, parts 1 and 7). The search re-check
 and the detection sweep on image-only output are OCR-bounded the same way and
-say so in their rows. The five text-layer checks
-in Searchable mode inspect the text layer the app itself rebuilt; they are
-strong against construction bugs, weaker against threat classes nobody has
-named yet. That is the standing posture everywhere: mechanism claims, not
-outcome promises.
+say so in their rows. That is the standing posture everywhere: mechanism
+claims, not outcome promises.
 
 ## 3. The classic fake-redaction failures are pinned by name
 
@@ -183,15 +171,12 @@ a fresh Courier instance — no source-document font survives; CoreText's Menlo
 fallback covers glyphs Courier lacks — on a uniform per-line cell pitch
 (`Pipeline/TextLayerReconstructor.swift`), a direct response to published
 research showing that glyph-positioning metadata in "sanitised" PDFs can leak
-redacted content. The verification pass then measures the rebuilt layer's
-glyph advances against the expected metrics rather than trusting the
-reconstruction (`Verification/SandwichVerification.swift`).
+redacted content.
 
 Before 1.0 I also ran repeated adversarial review passes over the
 verification engine itself, hunting for paths where a real leak
 could report as PASS. Every confirmed defect from those passes was fixed and
-re-verified, and the defect classes they surfaced are pinned by the
-adversarial suites above. The engine's job is to tell the truth about my own
+re-verified. The engine's job is to tell the truth about my own
 output; it got the most hostile review in the codebase.
 
 ## 4. Placement correctness has its own matrix
@@ -202,11 +187,9 @@ of the fill would verify a wrong-but-complete rectangle. Rotated pages
 (`/Rotate 90/180/270`) and non-zero crop-box origins are where PDF coordinate
 handling goes wrong, so they are pinned by a dedicated matrix
 (`SecurityTests/RotatedPageCoordinateTests.swift`): all four rotations × two
-crop-box origins (zero and offset), each case asserting that the character
-filter excludes exactly the glyphs under the displayed region (counted against
-an unrotated reference extraction), that Searchable layers 6–10 do not fail
-on the exported result, and that a tampered variant makes the spatial check
-fail.
+crop-box origins (zero and offset), each case asserting that the region
+over one word on the displayed page holds exactly that word's glyphs (counted
+against an unrotated reference extraction).
 
 The matrix has one property I want a reviewer to notice: the test positions
 its regions using its own transform, written separately from the production
@@ -316,7 +299,7 @@ concurrent entry points. The working rules, checkable by grep:
   view's first layout before it opens a linked page. Main-thread work is
   otherwise expressed through actor isolation, not queue hops.
 - Isolation opt-outs are rare and deliberate: 20 `nonisolated(unsafe)`
-  declarations across ~101,000 lines of app + engine source, and the working
+  declarations across ~97,000 lines of app + engine source, and the working
   convention is a written rationale at the declaration site saying why the
   access is safe.
 - Logging goes through `os.Logger`, and what a log line may carry is
@@ -491,8 +474,8 @@ If you review one path end-to-end, make it this one:
 `Pipeline/PDFStreamReconstructor.swift` (rebuild) →
 `Verification/VerificationEngine.swift` (the layered pass over the output) →
 `SecurityTests/FakeRedactionTests.swift` (the named attack, pinned). The test
-tree is larger than the source tree — about 101,000 lines of source to about
-195,000 lines of tests; counts and structure are in the README's Testing
+tree is larger than the source tree — about 97,000 lines of source to about
+188,000 lines of tests; counts and structure are in the README's Testing
 section — and the suites above are the reason I trust my own output enough to
 ship it.
 

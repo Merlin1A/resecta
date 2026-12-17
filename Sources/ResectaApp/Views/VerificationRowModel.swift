@@ -201,11 +201,6 @@ nonisolated struct VerificationRowModel: Equatable {
         layer.layer == .detectionSweep && layer.status.isInfo && layer.queryLines != nil
     }
 
-    /// Every page of a known run rasterized; an empty list is unknown.
-    private static func hasNoSearchablePage(_ perPageModes: [PipelineMode]) -> Bool {
-        !perPageModes.isEmpty && !perPageModes.contains(.searchableRedaction)
-    }
-
     // MARK: - The copy
 
     /// The engine's name for the page-count gate, the one row with no
@@ -230,12 +225,6 @@ nonisolated struct VerificationRowModel: Equatable {
         case .binaryStringSearch:   return "Boxed Text in the File"
         case .structureCheck:       return "Scripts & Attachments"
         case .metadataCheck:        return "Author & File Details"
-        case .spatialVerification:  return "Kept Text Clear of Boxes"
-        case .characterCount:       return "Character Count"
-        case .fontVerification:     return "Fonts in the Searchable Copy"
-        case .characterLineage:     return "Kept Text Unchanged"
-        case .operatorReExtraction: return "Boxed Text in Drawing Commands"
-        case .hiddenWordInk:        return "Hidden Words Under Boxes"
         case .searchRecheck:        return "Search Re-check"
         case .detectionSweep:       return "Detection Sweep"
         case .boxFill:              return "Box Fill"
@@ -243,25 +232,14 @@ nonisolated struct VerificationRowModel: Equatable {
     }
 
     /// One line on what the check reads — a passing row's caption, and the
-    /// first line of every other row's expanded block. Kept Text Clear of Boxes
-    /// reads differently when no page of the run kept a text layer.
-    static func explainer(for identity: VerificationLayer, perPageModes: [PipelineMode] = []) -> String {
+    /// first line of every other row's expanded block.
+    static func explainer(for identity: VerificationLayer, perPageModes _: [PipelineMode] = []) -> String {
         switch identity {
         case .textExtraction:       "Checks Rasterized-page text and markup."
         case .ocrCheck:             "Reads page images against redactions."
         case .binaryStringSearch:   "Searches text and bytes for your terms."
         case .structureCheck:       "Checks file structure for active content."
         case .metadataCheck:        "Checks metadata for leftover fields."
-        case .spatialVerification:
-            hasNoSearchablePage(perPageModes)
-                ? "Checks Rasterized pages for a text layer."
-                : "Measures kept letters against the boxes."
-        case .characterCount:       "Compares character counts with the record."
-        case .fontVerification:     "Checks fonts against Courier and Menlo."
-        case .characterLineage:     "Compares kept characters with the record."
-        case .operatorReExtraction: "Searches text commands for your terms."
-        case .hiddenWordInk:
-            "Looks for hidden copies of boxed words."
         case .searchRecheck:        "Re-runs your searches on the redacted PDF."
         case .detectionSweep:       "Runs the detectors on the redacted PDF."
         case .boxFill:              "Reads each box's fill from the page image."
@@ -283,18 +261,6 @@ nonisolated struct VerificationRowModel: Equatable {
             "Scripts, actions, attachments, forms, media, encryption, or appended saves fail. Links are only a warning."
         case .metadataCheck:
             "Only producer, dates, and file ID may remain, each set by Resecta. Metadata in compressed data is not read."
-        case .spatialVerification:
-            "No kept letter may sit inside a box, and spacing must be even. Touching an edge is only a warning."
-        case .characterCount:
-            "Each page's count must match the one recorded at redaction, or be at most 2 over. Spaces are not counted."
-        case .fontVerification:
-            "Fonts on Searchable pages must be Courier or Menlo, both fixed-width. Any other font fails."
-        case .characterLineage:
-            "Each page's kept characters must match the fingerprint recorded at redaction. Zero-width marks are not seen."
-        case .operatorReExtraction:
-            "No term may appear in the commands that draw text. Scanning stops at the first page with a match."
-        case .hiddenWordInk:
-            "Fails if a boxed word's hidden copy survives; not checked where the hidden text cannot be matched to print."
         case .searchRecheck:
             "Each text, regex, or multi-term search is re-run with OCR on and must match nothing. Misread text is not seen."
         case .detectionSweep:
@@ -321,13 +287,9 @@ nonisolated struct VerificationRowModel: Equatable {
             "No searches to re-run."
         case .detectionSweep:
             "No scan to re-run."
-        case .binaryStringSearch, .operatorReExtraction:
+        case .binaryStringSearch:
             "No captured text to search for."
-        case .characterCount, .fontVerification, .characterLineage:
-            "No Searchable pages to check."
-        case .hiddenWordInk:
-            "No page keeps hidden text over a picture of the page."
-        case .textExtraction, .ocrCheck, .structureCheck, .metadataCheck, .spatialVerification, .boxFill:
+        case .textExtraction, .ocrCheck, .structureCheck, .metadataCheck, .boxFill:
             nil
         }
     }
@@ -408,7 +370,7 @@ nonisolated struct VerificationRowModel: Equatable {
     /// part of a word is readable beside its box: then the remedy is the
     /// box, which the caption already gives, so no search line is added.
     private static func outcomeLead(for layer: LayerResult, outcome: VerificationOutcome,
-                                    perPageModes: [PipelineMode]) -> [String] {
+                                    perPageModes _: [PipelineMode]) -> [String] {
         switch outcome {
         case .couldNotVerify where layer.status.isSkipped:
             return [skippedLead]
@@ -420,12 +382,7 @@ nonisolated struct VerificationRowModel: Equatable {
             }
             if composesTermCaption(layer) {
                 let terms = normalizedTerms(layer.reviewTermTexts ?? [])
-                var lines: [String] = layer.reviewIsFragment ? [] : [reviewLead(termCount: terms.count)]
-                if layer.layer == .operatorReExtraction,
-                   let stop = contentStreamStopLine(pages: layer.pageReferences, pageCount: perPageModes.count) {
-                    lines.append(stop)
-                }
-                return lines
+                return layer.reviewIsFragment ? [] : [reviewLead(termCount: terms.count)]
             }
             return []
         default:
@@ -435,12 +392,12 @@ nonisolated struct VerificationRowModel: Equatable {
 
     // MARK: - Needs review
 
-    /// The three checks whose needs review texts are document terms (Text
-    /// Recognition of Each Page, Boxed Text in the File, Boxed Text in Drawing
-    /// Commands). The Search Re-check's are query labels — a regex would quote its pattern.
+    /// The two checks whose needs review texts are document terms (Text
+    /// Recognition of Each Page, Boxed Text in the File). The Search
+    /// Re-check's are query labels — a regex would quote its pattern.
     static func quotesReviewTerms(_ identity: VerificationLayer?) -> Bool {
         switch identity {
-        case .ocrCheck, .binaryStringSearch, .operatorReExtraction: true
+        case .ocrCheck, .binaryStringSearch: true
         default: false
         }
     }
@@ -551,18 +508,9 @@ nonisolated struct VerificationRowModel: Equatable {
             : "Your searches \(labels) still have \(matches)\(location)."
     }
 
-    /// The content stream search stops at the first page with a match; the
-    /// line names it when later pages exist. Nil when the page count is
-    /// unknown or the hit is on the last page.
-    static func contentStreamStopLine(pages: [Int]?, pageCount: Int) -> String? {
-        guard let first = pages?.min(), pageCount > first + 1 else { return nil }
-        return "Scanning stopped at page \(first + 1). Later pages were not searched."
-    }
-
     /// The line for where a check stopped at an issue, from the engine's
     /// value alone. The EXIF line names the page the search stopped at and
-    /// is nil when it is the last page or the page count is unknown, as the
-    /// content stream line is.
+    /// is nil when it is the last page or the page count is unknown.
     static func stopLine(_ stop: CheckStop?, pageCount: Int) -> String? {
         switch stop {
         case nil:

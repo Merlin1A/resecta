@@ -67,11 +67,10 @@ boundary.
   normalization (ligature expansion + NFKC) for text matching across
   search, verification, and detection.
 - **Verification** — Runs the verification pass on redacted PDFs: eight
-  checks on Secure Rasterization output, fourteen on Searchable Redaction
-  (`VerificationLayer`) — text extraction, OCR of the rendered output, a
-  byte-level string search, structure and metadata checks, six
-  text-layer checks in Searchable mode, then a re-run of the applied
-  searches on the output and, for coverage, on the original page, a
+  checks (`VerificationLayer`) — text extraction, OCR of the rendered
+  output, a byte-level string search, structure and metadata checks, then
+  a re-run of the applied searches on the output and, for coverage, on
+  the original page, a
   sweep of the structured detectors (names and addresses are not swept),
   and a check of each box's fill in the stored page images.
 

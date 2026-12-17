@@ -1,7 +1,7 @@
 Property: The system's font fallback is never used for the hidden text: a run none of the three faces can draw is left out and counted before the record, so the record and the written page hold the same characters.
 Area: hidden text (the alphabet, wired into the text path)
 Test command: cd Packages/RedactionEngine && swift test --filter "AdversarialSearchableVerificationTests|PageTextPathTests|HiddenTextAlphabetExportTests"
-Must go red: RedactionEngineTests/AdversarialSearchableVerificationTests rt5Layer9RoundTripComposedSequence; RedactionEngineTests/PageTextPathTests runNoFaceWritesIsLeftOut [Report 漢 12]
+Must go red: RedactionEngineTests/PageTextPathTests runNoFaceWritesIsLeftOut [Report 漢 12]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/HiddenTextFonts.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/HiddenTextFonts.swift

@@ -348,13 +348,13 @@ struct VerificationCorpusRunnerTests {
         return nil
     }
 
-    /// The text-layer axis the spatial check reads on each output page
-    /// (`SandwichVerification.readBackAxis(outputPage:)`), as a short name.
+    /// The text-layer axis of each output page
+    /// (`readBackAxis(outputPage:)`), as a short name.
     static func readBackAxes(_ outputURL: URL) -> [String?] {
         guard let doc = PDFDocument(url: outputURL) else { return [] }
         return (0..<doc.pageCount).map { i in
             guard let page = doc.page(at: i),
-                  let axis = SandwichVerification.readBackAxis(outputPage: page) else { return nil }
+                  let axis = readBackAxis(outputPage: page) else { return nil }
             switch axis {
             case .horizontal: return "x"
             case .vertical(let downward): return downward ? "y-down" : "y-up"
@@ -603,5 +603,83 @@ struct VerificationCorpusRunnerTests {
             to: "\(out)/runner-summary.json")
         print("[H2.2] done: \(cellsRun.count) cells -> \(out); skipped: \(cellsSkipped.count)")
         #expect(shaMismatches.isEmpty)
+    }
+}
+
+// MARK: - Text-layer axis
+
+extension VerificationCorpusRunnerTests {
+
+    /// Which page axis a text layer's lines run along, read from the
+    /// geometry of the page's own read-back.
+    ///
+    /// The reconstructor draws a page written from a rotated source along
+    /// its source lines, so on a `/Rotate 90`/`270` page every drawn line is
+    /// a vertical run in the output and consecutive glyphs advance in Y;
+    /// on an unrotated or `/Rotate 180` page they advance in X. The
+    /// spatial check bands and walks along this axis: banding a vertical
+    /// run on Y put every glyph in a band of its own and the origin-delta
+    /// lattice checked no pair of it.
+    enum TextAxis: Equatable {
+        /// Lines run along X — an unrotated page, or one stored with
+        /// `/Rotate 180` (mirrored, still horizontal).
+        case horizontal
+        /// Lines run along Y — a page stored with `/Rotate 90` or `270`.
+        /// `downward` says the reading order descends the page (90) rather
+        /// than ascends it (270).
+        case vertical(downward: Bool)
+
+        var isVertical: Bool {
+            if case .vertical = self { return true }
+            return false
+        }
+    }
+
+    /// The axis of a page's text layer from its non-whitespace read-back
+    /// boxes in read-back (string) order: vertical when more than half of
+    /// the consecutive pairs move further in Y than in X. Within a
+    /// horizontal line consecutive glyphs share a baseline (|Δy| ≈ 0), and
+    /// a line break moves a whole line width back in X, so an unrotated
+    /// page reads horizontal by a wide margin; within a vertical run the
+    /// glyphs share an X column and advance in Y by the cell. Fewer than
+    /// two boxes read horizontal (nothing to check either way).
+    static func readBackAxis(_ boundsInReadBackOrder: [CGRect]) -> TextAxis {
+        let n = boundsInReadBackOrder.count
+        guard n >= 2 else { return .horizontal }
+        var vertical = 0
+        var downward = 0
+        for k in 1..<n {
+            let prev = boundsInReadBackOrder[k - 1], curr = boundsInReadBackOrder[k]
+            let dx = curr.minX - prev.minX, dy = curr.minY - prev.minY
+            if abs(dy) > abs(dx) {
+                vertical += 1
+                if dy < 0 { downward += 1 }
+            }
+        }
+        guard vertical * 2 > n - 1 else { return .horizontal }
+        return .vertical(downward: downward * 2 >= vertical)
+    }
+
+    /// `readBackAxis` over an output page's non-whitespace units with
+    /// measurable bounds, in string order; nil when the page has no text
+    /// layer or fewer than two such units. The corpus runner records it per
+    /// page beside the verdict.
+    static func readBackAxis(outputPage: PDFPage) -> TextAxis? {
+        guard let pageText = outputPage.string else { return nil }
+        let nsText = pageText as NSString
+        let count = outputPage.numberOfCharacters
+        var boxes: [CGRect] = []
+        var offset = 0
+        while offset < count {
+            let range = nsText.rangeOfComposedCharacterSequence(at: offset)
+            offset += max(range.length, 1)
+            guard !SandwichMetrics.isLineageWhitespace(nsText.substring(with: range)),
+                  let sel = outputPage.selection(for: range) else { continue }
+            let bounds = sel.bounds(for: outputPage)
+            guard bounds.width > 0, bounds.height > 0 else { continue }
+            boxes.append(bounds)
+        }
+        guard boxes.count >= 2 else { return nil }
+        return readBackAxis(boxes)
     }
 }
