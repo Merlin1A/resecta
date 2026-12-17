@@ -1,0 +1,19 @@
+Property: A stored Paranoid Mode on keeps the checks on after an upgrade, whatever Verify Before Export held.
+Area: a run after an upgrade
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpgradeRunTests
+Must go red: ResectaAppTests/UpgradeRunTests storedParanoidOn
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/SettingsState.swift b/Sources/ResectaApp/State/SettingsState.swift
+--- a/Sources/ResectaApp/State/SettingsState.swift
++++ b/Sources/ResectaApp/State/SettingsState.swift
+@@ -175,9 +175,7 @@
+         // on, and is the person's to turn off. The stored value is then
+         // removed, whatever it was.
+         if paranoidMode {
+-            autoVerify = true
+             paranoidMode = false
+-            defaults.set(true, forKey: "autoVerify")
+         }
+         defaults.removeObject(forKey: "paranoidMode")
+         isInitializing = false
