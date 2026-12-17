@@ -140,6 +140,14 @@ struct PDFDocumentView: UIViewRepresentable {
     func updateUIView(_ pdfView: FitFlooredPDFView, context: Context) {
         let coordinator = context.coordinator
 
+        // The document closed (Home, Close, Start Over): it leaves this view
+        // on the next main-actor turn, never inside this update (see
+        // `releaseAfterUpdate(from:)`). Nothing below has a document to sync.
+        if documentState.sourceDocument == nil, pdfView.document != nil {
+            coordinator.releaseAfterUpdate(from: pdfView)
+            return
+        }
+
         // Update document if changed (new import). Through the
         // coordinator so the new document's data detectors are off.
         if pdfView.document !== documentState.sourceDocument {
