@@ -181,21 +181,9 @@ struct SearchStateTests {
         #expect(state.resultVersion > v1)
     }
 
-    // MARK: - Deselected count and the completed-Scan mark
+    // MARK: - The completed-Scan mark
 
-    @Test("deselectedCount counts results left un-checked (complement of selectedCount)")
-    func deselectedCountReflectsSelection() {
-        let state = SearchState()
-        state.results = [
-            makeResult(isSelected: true),
-            makeResult(isSelected: false),
-            makeResult(isSelected: false),
-        ]
-        #expect(state.selectedCount == 1)
-        #expect(state.deselectedCount == 2)
-    }
-
-    @Test("clear() lowers the completed-Scan mark and the deselected count resets")
+    @Test("clear() lowers the completed-Scan mark")
     func clearResetsCompletedScanMark() {
         let state = SearchState()
         let r = makeResult(isSelected: false)
@@ -204,10 +192,9 @@ struct SearchStateTests {
         state.markScanCompleted()
         state.clear()
         #expect(state.scanCompletedSinceClear == false)
-        #expect(state.deselectedCount == 0)
     }
 
-    @Test("clearResults() lowers the completed-Scan mark and the deselected count resets")
+    @Test("clearResults() lowers the completed-Scan mark")
     func clearResultsResetsCompletedScanMark() {
         let state = SearchState()
         let r1 = makeResult(isSelected: false)
@@ -217,7 +204,6 @@ struct SearchStateTests {
         state.markScanCompleted()
         state.clearResults()
         #expect(state.scanCompletedSinceClear == false)
-        #expect(state.deselectedCount == 0)
     }
 
     // MARK: - Helpers

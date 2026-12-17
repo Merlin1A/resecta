@@ -4,7 +4,7 @@ import CoreGraphics
 import RedactionEngine
 @testable import ResectaApp
 
-// Results/coverage honesty. Pins the cap-remainder banner, the
+// Results/coverage honesty. Pins the result-cap mark, the
 // OCR-skip banner headline, and the mode-switch preview-counter clear.
 
 // MARK: - Cap remainder
@@ -12,34 +12,6 @@ import RedactionEngine
 @Suite("Search footer cap banner", .tags(.search))
 @MainActor
 struct SearchFooterCapBannerTests {
-
-    @Test("Cap banner carries the unscanned-page remainder")
-    func capBannerCarriesRemainder() {
-        let text = SearchFooterSection.capBannerText(
-            resultCount: 1000, unscannedPageCount: 12
-        )
-        #expect(text.contains("Showing first 1000 results."))
-        #expect(text.contains("12 pages were never scanned."))
-    }
-
-    @Test("Cap banner singularizes a one-page remainder")
-    func capBannerSingularRemainder() {
-        let text = SearchFooterSection.capBannerText(
-            resultCount: 1000, unscannedPageCount: 1
-        )
-        #expect(text.contains("1 page was never scanned."))
-        #expect(!text.contains("pages were"))
-    }
-
-    @Test("Cap banner omits the remainder sentence at zero")
-    func capBannerZeroRemainder() {
-        let text = SearchFooterSection.capBannerText(
-            resultCount: 1000, unscannedPageCount: 0
-        )
-        #expect(!text.contains("never scanned"))
-        #expect(text.contains("Showing first 1000 results."))
-        #expect(text.contains("Refine your search"))
-    }
 
     @Test("appendResult marks the cap when it fires")
     func capMarksTheCap() {

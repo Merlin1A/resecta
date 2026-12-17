@@ -8,8 +8,8 @@ import RedactionEngine
 // makes no region from it (`prepareApply`) and Select All does not count it.
 // Its guards elsewhere: `SearchState.setSelection` never selects it (the one
 // selection primitive), `toggleSelectAll` and `toggleSelection` skip it, the
-// Return pre-select passes over it, `deselectedCount` and the sweep's
-// deselection snapshot leave it out (nobody un-ticked it), an occurrence is
+// Return pre-select passes over it, the sweep's deselection snapshot
+// leaves it out (nobody un-ticked it), an occurrence is
 // decided by its first piece with a box, the canvas coordinator never hands it
 // to the overlay (no highlight, ring or VoiceOver frame), the walk shows its
 // whole page, and the draw nudge never offers it.

@@ -24,8 +24,6 @@ struct DeselectionSnapshotDerivationTests {
         let snapshot = state.deselectionSnapshotForRun()
         #expect(snapshot?.deselectedCount == 2)
         #expect(snapshot?.totalCount == 5)
-        // Same definition as the session's own counter.
-        #expect(snapshot?.deselectedCount == state.deselectedCount)
         // What the results screen reads from it: the row shows, with these counts.
         let shows = VerificationResultsView.shouldShowDeselectionRow(snapshot: snapshot)
         #expect(shows == true)

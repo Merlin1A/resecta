@@ -55,8 +55,10 @@ struct NoBoxRowTests {
     @Test("A result with no box is not a deselection, and it counts as found")
     func counts() {
         let state = SearchState()
+        state.searchModeType = .piiScan
         state.results = [Self.boxed(), Self.unboxed()]
-        #expect(state.deselectedCount == 1, "only the boxed result was left un-ticked")
+        state.markScanCompleted()
+        #expect(state.deselectionSnapshotForRun()?.deselectedCount == 1, "only the boxed result was left un-ticked")
         #expect(state.totalCount == 2, "both are found matches")
     }
 

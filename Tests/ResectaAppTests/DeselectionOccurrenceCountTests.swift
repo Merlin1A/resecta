@@ -52,8 +52,9 @@ struct DeselectionOccurrenceCountTests {
         let search = scanSession([wrappedLine(0, selected: false), wrappedLine(1, selected: false), ssn(0, selected: true)])
         #expect(search.totalCount == 2)
         #expect(search.selectedCount == 1)
-        #expect(search.deselectedCount == 1, "the wrapped match is one match, not two")
-        #expect(search.selectedCount + search.deselectedCount == search.totalCount)
+        let deselected = search.deselectionSnapshotForRun()?.deselectedCount
+        #expect(deselected == 1, "the wrapped match is one match, not two")
+        #expect(search.selectedCount + (deselected ?? 0) == search.totalCount)
     }
 
     @Test("The run's snapshot counts the wrapped match once and keeps both of its lines as items")

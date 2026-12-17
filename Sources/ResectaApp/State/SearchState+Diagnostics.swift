@@ -13,8 +13,8 @@ extension SearchState {
     /// captured by `PipelineCoordinator.runFullPipeline` at run entry and
     /// surfaced on the verification-results screen. Gated on a completed
     /// Scan (`scanCompletedSinceClear`) in `.piiScan` mode, and derived
-    /// from the live `isSelected` state by the same definition as
-    /// `deselectedCount`. Nil for plain-text sessions or before a scan
+    /// from the live `isSelected` state: the results left un-checked that
+    /// have a box. Nil for plain-text sessions or before a scan
     /// lands — the results screen renders nothing then.
     func deselectionSnapshotForRun() -> RedactionState.DeselectionSnapshot? {
         guard searchModeType == .piiScan, scanCompletedSinceClear else {

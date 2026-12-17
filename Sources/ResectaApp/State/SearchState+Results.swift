@@ -250,13 +250,6 @@ extension SearchState {
         return toApply ? .oneToApply : .allApplied
     }
 
-    /// Count of matches the user left un-checked in triage, by occurrence
-    /// (the complement of `selectedCount`). Derived from live `isSelected` state,
-    /// so it returns to 0 with `results` on `clear()` / `clearResults()`.
-    var deselectedCount: Int {
-        Self.occurrenceCount(results.filter { !$0.isSelected && $0.hasBox })
-    }
-
     /// Total match count (a match wrapped onto two lines counts once).
     var totalCount: Int { Self.occurrenceCount(results) }
 
