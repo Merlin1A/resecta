@@ -1,0 +1,18 @@
+Property: Each save of a saved list asks for complete protection on the saved file.
+Area: file protection: the requests for complete protection
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ProtectionRequestTests -only-testing:ResectaAppTests/FileJSONBlobTests
+Must go red: ResectaAppTests/ProtectionRequestTests savedListAsksForComplete; ResectaAppTests/FileJSONBlobTests savedAnswerPlacement (a source check)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/FileJSONBlob.swift b/Sources/ResectaApp/State/FileJSONBlob.swift
+index e7587f3d1..4bf679403 100644
+--- a/Sources/ResectaApp/State/FileJSONBlob.swift
++++ b/Sources/ResectaApp/State/FileJSONBlob.swift
+@@ -156,7 +156,6 @@ nonisolated struct FileJSONBlob<T: Codable & Sendable>: Sendable {
+             // Re-assert on the final URL — the engine-helper route does
+             // not read attributes back on every host, and the belt keeps
+             // the previous per-save re-application contract.
+-            try TempFileHardening.applyProtection(fileURL, level: .complete)
+             var values = URLResourceValues()
+             values.isExcludedFromBackup = true
+             var url = fileURL

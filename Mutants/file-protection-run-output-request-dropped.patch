@@ -1,0 +1,18 @@
+Property: A run asks for complete protection on its output once the output is placed.
+Area: file protection: the requests for complete protection
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ProtectionRequestTests
+Must go red: ResectaAppTests/ProtectionRequestTests runAsksForCompleteOnItsOutput
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+index 4746cd30c..8d7b201dc 100644
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -222,7 +222,6 @@ struct PipelineRunner {
+             // non-fatal — a failure here leaves the file at the
+             // filesystem default, which is no worse than the prior
+             // contract.
+-            try? TempFileHardening.applyProtection(outputURL, level: .complete)
+             // The size of the file this run made, read once, here.
+             let outputBytes = (try? FileManager.default.attributesOfItem(atPath: outputURL.path))?[.size]
+                 .flatMap { $0 as? NSNumber }?.int64Value

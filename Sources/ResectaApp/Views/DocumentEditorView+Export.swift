@@ -139,6 +139,9 @@ extension DocumentEditorView {
             try FileManager.default.removeItem(at: copy)
         }
         try FileManager.default.copyItem(at: output, to: copy)
+        // `.complete` on the copy: the session is still live (the user is
+        // sharing now). Best-effort, as on the output it was copied from.
+        try? TempFileHardening.applyProtection(copy, level: .complete)
         return copy
     }
 
@@ -246,11 +249,6 @@ struct DocumentEditorExportFlow {
             report: report, documentState: documentState,
             write: { try DocumentEditorView.makeShareCopy(of: outputURL, in: coordinator.tempExportDirectory) })
         else { return }
-
-        // Apply `.complete` protection to the export copy. The
-        // session is still live (user is sharing now). Best-effort —
-        // failures are non-fatal but logged via the system trace if any.
-        try? TempFileHardening.applyProtection(exportURL, level: .complete)
 
         let activityVC = UIActivityViewController(
             activityItems: [exportURL],
