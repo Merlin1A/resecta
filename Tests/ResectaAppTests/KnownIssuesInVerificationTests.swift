@@ -1,0 +1,182 @@
+import CoreGraphics
+import Foundation
+import PDFKit
+import Testing
+import UIKit
+@testable import RedactionEngine
+@testable import ResectaApp
+
+// KI-60 to KI-64 of KNOWN_ISSUES.md, as failing cases. Each runs the steps
+// the document publishes beside the same steps without the cause, which give
+// the right answer today, and asks for that answer. The expectation is marked
+// as a known issue only for the published wrong answer, by its words: any
+// other answer fails the test, and so does the right one, which says that the
+// mark can go.
+
+@Suite("Known issues in the checks: the published steps, and the answer they should give", .serialized, .tags(.coordination))
+@MainActor
+struct KnownIssuesInVerificationTests {
+
+    private typealias Controls = ExportControls
+
+    /// Expects `condition`, which the known issue `name` breaks today with
+    /// `wrong` in what is reported.
+    private static func stillWrong(_ name: Comment, _ condition: Bool, reported: String, today wrong: String,
+                                   sourceLocation: SourceLocation = #_sourceLocation) {
+        withKnownIssue(name, sourceLocation: sourceLocation) {
+            #expect(condition, "\(reported)", sourceLocation: sourceLocation)
+        } matching: { issue in
+            issue.comments.contains { $0.rawValue.contains(wrong) }
+        }
+    }
+
+    // MARK: - KI-60: a number read with a space beside a hyphen
+
+    /// How text recognition read a widely spaced number on an exported page:
+    /// a space after each hyphen, and spaces around the second one.
+    nonisolated static let spacedReadings = ["123- 45- 6789", "123-45 - 6789"]
+    nonisolated static let printed = "123-45-6789"
+
+    @Test("KI-60: the Detection Sweep's reader matches the number in each spaced reading", arguments: spacedReadings)
+    func spacedNumberIsDetected(_ reading: String) async {
+        let detector = PIIDetector()
+        let plain = await detector.detect(in: "SSN \(Self.printed) on file", categories: [.ssn])
+        #expect(plain.map(\.text) == [Self.printed], "the number read unbroken is found")
+        let spaced = await detector.detect(in: "SSN \(reading) on file", categories: [.ssn])
+        Self.stillWrong("KI-60", spaced.map(\.text) == [reading], reported: "found \(spaced.map(\.text))", today: "found []")
+    }
+
+    @Test("KI-60: Text Recognition of Each Page matches a covered number in each spaced reading", arguments: spacedReadings)
+    func spacedNumberIsTheTerm(_ reading: String) {
+        let term = SensitiveTerm(text: Self.printed, requiresTokenBoundary: true)
+        #expect(VerificationEngine.containsTerm("SSN \(Self.printed) on file", term), "the number read unbroken is found")
+        let found = VerificationEngine.containsTerm("SSN \(reading) on file", term)
+        Self.stillWrong("KI-60", found, reported: "found \(found)", today: "found false")
+    }
+
+    @Test("KI-60: a typed search run again matches the number in each spaced reading", arguments: spacedReadings)
+    func spacedNumberIsSearched(_ reading: String) async throws {
+        #expect(try await Self.typedHits("SSN \(Self.printed) on file") == 1, "the number read unbroken is found")
+        let hits = try await Self.typedHits("SSN \(reading) on file")
+        Self.stillWrong("KI-60", hits == 1, reported: "found \(hits) matches", today: "found 0 matches")
+    }
+
+    /// The matches of the printed number in one recognised line.
+    nonisolated private static func typedHits(_ line: String) async throws -> Int {
+        let blank = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { $0.beginPage() }
+        let page = try #require(PDFDocument(data: blank)?.page(at: 0))
+        let read = OCREngine.TextLine(text: line, normalizedRect: CGRect(x: 0.1, y: 0.8, width: 0.5, height: 0.03), confidence: 1)
+        return await DocumentSearcher().ocrLiteralMatches(
+            lines: [read], query: printed, options: SearchOptions(includeOCR: true), page: page, pageIndex: 0, term: printed).count
+    }
+
+    // MARK: - KI-61 and KI-62: a second Scan
+
+    private static func scan() -> SearchState {
+        let session = SearchState()
+        session.searchModeType = .piiScan
+        session.enabledPIICategories = [.email, .phone]
+        return session
+    }
+
+    private static let kept = "rowan.hale@example.com"
+    private static let left = "imogen.frye@example.com"
+
+    /// Scan, apply the address; for `twice`, Scan again and apply the phone
+    /// number from the second list, else apply it from the first.
+    private static func scanned(_ lines: [String], twice: Bool) async throws -> PipelineCoordinator {
+        let coord = try Controls.printed(lines)
+        let session = scan()
+        try await Controls.run(session, on: coord)
+        #expect(session.results.count == lines.count, "Scan lists each value once: \(session.results.map(\.matchedText))")
+        if twice {
+            try await Controls.apply(session, on: coord) { $0.matchedText == kept }
+            try await Controls.run(session, on: coord)
+            #expect(session.results.contains { $0.matchedText == kept && !$0.isSelected }, "the address is listed again, unticked")
+            try await Controls.apply(session, on: coord) { $0.piiCategory == .phone }
+        } else {
+            try await Controls.apply(session, on: coord) { $0.matchedText == kept || $0.piiCategory == .phone }
+        }
+        return coord
+    }
+
+    @Test("KI-61: a box from the first Scan deleted after a second is reported as after one Scan", .timeLimit(.minutes(5)))
+    func deletedBoxAfterASecondScan() async throws {
+        var reports: [Bool: VerificationReport] = [:]
+        for twice in [false, true] {
+            let coord = try await Self.scanned(["Write to \(Self.kept)", "Call 217-555-0142"], twice: twice)
+            let state = coord.redactionState
+            let box = try #require(state.regions[0]?.first { state.appliedMatchAudit[$0.id]?.matchedText == Self.kept },
+                                   "the address has its box")
+            state.removeRegion(box.id, page: 0, undoManager: nil)
+            reports[twice] = try await Controls.rowsAfterRedacting(coord)
+        }
+        for check in [VerificationLayer.searchRecheck, .detectionSweep] {
+            let once = try #require(reports[false]).row(check), twice = try #require(reports[true]).row(check)
+            #expect(once.shownWord != "Passed", "after one Scan the address left open is reported: \(once)")
+            Self.stillWrong("KI-61", twice.shownWord == once.shownWord && twice.shownCaption == once.shownCaption,
+                            reported: "\(twice)", today: "\(once.shownTitle): Passed")
+        }
+    }
+
+    @Test("KI-62: a second Scan leaves a correct export's Search Re-check as after one Scan", .timeLimit(.minutes(5)))
+    func secondScanOnACorrectExport() async throws {
+        var rows: [Bool: ResultRow] = [:]
+        for twice in [false, true] {
+            let coord = try await Self.scanned(
+                ["Write to \(Self.kept)", "Copy to \(Self.left)", "Call 217-555-0142"], twice: twice)
+            let report = try await Controls.rowsAfterRedacting(coord)
+            #expect(try report.row(.boxFill).shownWord == "Passed", "every box is painted")
+            rows[twice] = try report.row(.searchRecheck)
+        }
+        let once = try #require(rows[false]), twice = try #require(rows[true])
+        #expect(once.shownWord == "Passed", "after one Scan the export reads as it is: \(once)")
+        Self.stillWrong("KI-62", twice.shownWord == once.shownWord, reported: "\(twice)",
+                        today: "1 match is only partly covered by its redaction box on page 1")
+    }
+
+    // MARK: - KI-63: the field changed after the search
+
+    @Test("KI-63: Apply records the search whose results are shown, not the field's words", .timeLimit(.minutes(5)))
+    func fieldChangedBeforeApply() async throws {
+        var reports: [String: VerificationReport] = [:]
+        for field in ["Smith", "Jo"] {
+            let coord = try Controls.printed(["Account of Smith", "Branch in Jordan"])
+            let session = SearchState()
+            session.searchModeType = .text
+            session.queryText = "Smith"
+            try await Controls.run(session, on: coord)
+            session.queryText = field
+            try await Controls.apply(session, on: coord) { $0.matchedText == "Smith" }
+            reports[field] = try await Controls.rowsAfterRedacting(coord)
+        }
+        let kept = try #require(reports["Smith"]), changed = try #require(reports["Jo"])
+        #expect(try kept.row(.searchRecheck).shownWord == "Passed")
+        Self.stillWrong("KI-63", try changed.row(.searchRecheck) == kept.row(.searchRecheck),
+                        reported: "\(try changed.row(.searchRecheck))", today: "Needs review | Your search “Jo” still has 1 match")
+        Self.stillWrong("KI-63", try changed.row(.binaryStringSearch) == kept.row(.binaryStringSearch),
+                        reported: "\(try changed.row(.binaryStringSearch))", today: "1 term too short to check")
+    }
+
+    // MARK: - KI-64: all terms must match
+
+    @Test("KI-64: a term left printed is reported with All terms must match on, as with it off", .timeLimit(.minutes(5)))
+    func termLeftPrintedUnderAllTerms() async throws {
+        var rows: [Bool: ResultRow] = [:]
+        for allTerms in [false, true] {
+            let coord = try Controls.printed(["First name John", "Surname Smith"])
+            let session = SearchState()
+            session.searchModeType = .multiTerm
+            session.searchTerms = ["John", "Smith"]
+            session.options.multiTermConjunction = allTerms
+            try await Controls.run(session, on: coord)
+            #expect(session.results.count == 2, "both terms are listed: \(session.results.map(\.matchedText))")
+            try await Controls.apply(session, on: coord) { $0.matchedText == "Smith" }
+            rows[allTerms] = try await Controls.rowsAfterRedacting(coord).row(.searchRecheck)
+        }
+        let off = try #require(rows[false]), on = try #require(rows[true])
+        #expect(off.shownWord == "Needs review", "with the setting off the term is reported: \(off)")
+        Self.stillWrong("KI-64", on.shownWord == off.shownWord, reported: "\(on)",
+                        today: "no remaining matches in the text the app can read")
+    }
+}

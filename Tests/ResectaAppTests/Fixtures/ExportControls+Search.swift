@@ -1,0 +1,65 @@
+import CoreGraphics
+import Foundation
+import PDFKit
+import Testing
+import UIKit
+@testable import RedactionEngine
+@testable import ResectaApp
+
+// Search and Scan as the sheet runs them, with no view: the same run value
+// built from a coordinator's own objects, its results ticked by rule, and the
+// same Apply. A run made here lists its results from the document itself;
+// none is written by hand.
+
+extension ExportControls {
+
+    /// A coordinator editing one page that prints `lines`, one under another,
+    /// well apart.
+    static func printed(_ lines: [String]) throws -> PipelineCoordinator {
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: firstPage))
+        let data = renderer.pdfData { ctx in
+            ctx.beginPage()
+            for (i, line) in lines.enumerated() {
+                (line as NSString).draw(at: CGPoint(x: 72, y: 72 + CGFloat(i) * 60),
+                                        withAttributes: [.font: UIFont.systemFont(ofSize: 20)])
+            }
+        }
+        return makeLoadedCoordinator(document: try #require(PDFDocument(data: data), "the made page opens"))
+    }
+
+    /// Runs what `session` asks for over the coordinator's document and waits
+    /// for the run to end, as the sheet's own button does.
+    static func run(_ session: SearchState, on coord: PipelineCoordinator) async throws {
+        let terms = FileManager.default.temporaryDirectory.appendingPathComponent("export-controls-terms-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: terms) }
+        coord.redactionState.activeSearch = session
+        let before = session.runToken
+        SearchRun(searchState: session, redactionState: coord.redactionState, documentState: coord.documentState,
+                  toastManager: ToastQueueManager(), settingsState: coord.settingsState,
+                  userTermsStore: UserTermsStore(fileURL: terms, legacyDefaults: makeScratchDefaults().0),
+                  searcher: DocumentSearcher(), messageLayerID: nil).trigger()
+        let deadline = ContinuousClock.now + .seconds(90)
+        while session.runToken == before || session.isSearching || !session.hasCompletedRunSinceClear {
+            try #require(ContinuousClock.now < deadline, "the run did not end in 90 seconds")
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    /// Ticks the results `ticked` names and no other, then taps Apply.
+    static func apply(_ session: SearchState, on coord: PipelineCoordinator,
+                      where ticked: (SearchResult) -> Bool) async throws {
+        for i in session.results.indices { session.results[i].isSelected = ticked(session.results[i]) }
+        let some = session.results.contains { $0.isSelected }
+        try #require(some, "nothing to apply in \(session.results.map(\.matchedText))")
+        let outcome = await coord.redactionState.applyFindings(
+            .selectedSearchResults, undoManager: nil, documentState: coord.documentState)
+        #expect((outcome?.applied ?? 0) > 0, "the apply placed no box")
+    }
+
+    /// Closes the sheet, redacts, and reads the result rows.
+    static func rowsAfterRedacting(_ coord: PipelineCoordinator) async throws -> VerificationReport {
+        coord.redactionState.activeSearch = nil
+        try await redact(coord)
+        return try report(coord)
+    }
+}
