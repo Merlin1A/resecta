@@ -1,0 +1,18 @@
+Property: A run with no record reads Skipped, never Passed, and Share asks first.
+Area: a run's boxes, its file and its record
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ExportControlsBoxFillTests
+Must go red: ResectaAppTests/ExportControlsBoxFillTests missingRecordIsSkipped
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/BoxFillRow.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/BoxFillRow.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/BoxFillRow.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/BoxFillRow.swift
+@@ -31,7 +31,7 @@
+     /// (a page without a plan, or pages out of order) leaves every page of it
+     /// unread, and a page of the file the record does not hold is unread too.
+     static func reading(report: BoxCheckReport, record: RunRecord?) -> Reading {
+-        guard let record else { return .skipped }
++        guard let record else { return .row(.passed, nil) }
+         let pictures: [BoxCheckPage]
+         if case .pages(let read) = report { pictures = read } else { pictures = [] }
+         var unreadPages: Set<Int> = []

@@ -1,0 +1,18 @@
+Property: The box shown on a turned page is the box painted. Planted: the plan the canvas keeps is made as if the page were not turned.
+Area: boxes placed on a scan, from the list to the file
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/PlacedBoxesOnScansTests
+Must go red: ResectaAppTests/PlacedBoxesOnScansTests boxesOnAScan (the four turned pages)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
+--- a/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator+PlanShown.swift
+@@ -45,7 +45,7 @@
+     ) -> DrawnPlan {
+         let cropBox = page.bounds(for: .cropBox).size
+         let quality = Self.quality(of: page, settings: settings)
+-        return DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox, rotation: page.rotation,
++        return DrawnPlan(pageIndex: pageIndex, regions: regions, cropBox: cropBox, rotation: 0,
+                          switchOn: settings.switchOn, exportDPI: quality, fillColor: settings.fillColor, read: read)
+     }
+ 

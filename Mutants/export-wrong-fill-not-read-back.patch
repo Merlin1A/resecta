@@ -1,0 +1,18 @@
+Property: A box's fill is read back pixel for pixel before the page is kept, so a wrong fill stops the run.
+Area: a run's boxes, its file and its record
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ExportControlsBoxFillTests
+Must go red: ResectaAppTests/ExportControlsBoxFillTests wrongFillStopsTheExport (each argument: 3); ResectaAppTests/ExportControlsBoxFillTests wrongFillOnceIsDrawnAgain
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -529,7 +529,7 @@
+         let filled = rects.map(\.rect)
+             + strays.map { normalizedToFillPixels($0.normalizedRect, content: content).intersection(bitmap) }
+             + strayGrowth + strayShown
+-        for rect in filled where !rect.isEmpty {
++        for rect in filled.prefix(0) where !rect.isEmpty {
+             guard try verifyFill(context: ctx, rect: rect, expectedColor: page.fillColor.expectedPixel) else {
+                 throw PipelineError.redactionError(.fillVerificationFailed(pageIndex: page.pageIndex))
+             }

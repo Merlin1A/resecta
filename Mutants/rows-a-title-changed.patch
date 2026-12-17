@@ -1,0 +1,17 @@
+Property: Each check keeps its name on screen. Planted: the Detection Sweep is shown under another name.
+Area: the result rows, from the run to the screen
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ResultRowsTests
+Must go red: ResectaAppTests/ResultRowsTests rowsAreAsKept
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/VerificationRowModel.swift
++++ b/Sources/ResectaApp/Views/VerificationRowModel.swift
+@@ -237,7 +237,7 @@
+         case .operatorReExtraction: return "Boxed Text in Drawing Commands"
+         case .hiddenWordInk:        return "Hidden Words Under Boxes"
+         case .searchRecheck:        return "Search Re-check"
+-        case .detectionSweep:       return "Detection Sweep"
++        case .detectionSweep:       return "Final Scan"
+         case .boxFill:              return "Box Fill"
+         }
+     }

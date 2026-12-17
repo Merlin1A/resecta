@@ -1,0 +1,350 @@
+== two pages, a box drawn on each
+overall: pass
+- textExtraction: Text Extraction
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Leftover Text & Markup | Passed | Checks Rasterized-page text and markup.
+  explained: Checks Rasterized-page text and markup.
+  rule: Rasterized pages must have no text layer. Any annotation, bookmark, or form field fails.
+  spoken: Leftover Text & Markup, Passed. Checks Rasterized-page text and markup.
+- ocrCheck: OCR Check
+  status: pass
+  short: No issues found.
+  detail: OCR read every page; content outside every redacted region is the page's own and is not reported.
+  shown: Text Recognition of Each Page | Passed | Reads page images against redactions.
+  explained: Reads page images against redactions.
+  rule: Text recognition must read no text in a box and none of your boxed text outside one. Misread text is not seen.
+  spoken: Text Recognition of Each Page, Passed. Reads page images against redactions.
+- binaryStringSearch: Binary String Search
+  status: notApplicable("No sensitive terms were provided — string search did not run.")
+  short: No sensitive terms were provided — string search did not run.
+  detail: No term was captured from 2 manual regions: each covers the whole page, or its page has no text layer.
+  shown: Boxed Text in the File | Nothing to check | No captured text to search for.
+  explained: Searches text and bytes for your terms.
+  rule: No term may appear in page text, image EXIF, or the file's bytes. Bytes inside streams are not searched.
+  spoken: Boxed Text in the File, Nothing to check. No captured text to search for.
+- structureCheck: Structure Check
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Scripts & Attachments | Passed | Checks file structure for active content.
+  explained: Checks file structure for active content.
+  rule: Scripts, actions, attachments, forms, media, encryption, or appended saves fail. Links are only a warning.
+  spoken: Scripts & Attachments, Passed. Checks file structure for active content.
+- metadataCheck: Metadata Check
+  status: pass
+  short: No issues found.
+  detail: Producer and timestamps carry the writer's fixed values; the file ID is derived from the file.
+  shown: Author & File Details | Passed | Checks metadata for leftover fields.
+  explained: Checks metadata for leftover fields.
+  rule: Only producer, dates, and file ID may remain, each set by Resecta. Metadata in compressed data is not read.
+  spoken: Author & File Details, Passed. Checks metadata for leftover fields.
+- searchRecheck: Search Re-check
+  status: notApplicable("No searches were applied — the search re-check did not run.")
+  short: No searches were applied — the search re-check did not run.
+  detail: none
+  shown: Search Re-check | Nothing to check | No searches to re-run.
+  explained: Re-runs your searches on the redacted PDF.
+  rule: Each text, regex, or multi-term search is re-run with OCR on and must match nothing. Misread text is not seen.
+  spoken: Search Re-check, Nothing to check. No searches to re-run.
+- detectionSweep: Detection Sweep
+  status: pass
+  short: Ran the detectors on the output — nothing further remains; names and addresses are not swept.
+  detail: Detection Sweep ran every detector on the output. Text was read by OCR from the rendered pages. Names and addresses are not swept.
+  query: Scan (17 detectors), 0 found, 0 applied, 0 left, read by text recognition
+  shown: Detection Sweep | Passed | Runs the detectors on the redacted PDF.
+  explained: Runs the detectors on the redacted PDF.
+  rule: The detectors must report nothing beyond the items you chose to leave.
+  spoken: Detection Sweep, Passed. Runs the detectors on the redacted PDF.
+- boxFill: Box Fill
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Box Fill | Passed | Reads each box's fill from the page image.
+  explained: Reads each box's fill from the page image.
+  rule: Image blocks each box touches must be exactly the fill in brightness. Margin edges are not confirmed.
+  spoken: Box Fill, Passed. Reads each box's fill from the page image.
+
+== two pages, a box drawn on each, checked again with no record
+overall: warn("Some verification checks were skipped — results may be incomplete")
+- textExtraction: Text Extraction
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Leftover Text & Markup | Passed | Checks Rasterized-page text and markup.
+  explained: Checks Rasterized-page text and markup.
+  rule: Rasterized pages must have no text layer. Any annotation, bookmark, or form field fails.
+  spoken: Leftover Text & Markup, Passed. Checks Rasterized-page text and markup.
+- ocrCheck: OCR Check
+  status: pass
+  short: No issues found.
+  detail: OCR read every page; content outside every redacted region is the page's own and is not reported.
+  shown: Text Recognition of Each Page | Passed | Reads page images against redactions.
+  explained: Reads page images against redactions.
+  rule: Text recognition must read no text in a box and none of your boxed text outside one. Misread text is not seen.
+  spoken: Text Recognition of Each Page, Passed. Reads page images against redactions.
+- binaryStringSearch: Binary String Search
+  status: notApplicable("No sensitive terms were provided — string search did not run.")
+  short: No sensitive terms were provided — string search did not run.
+  detail: No term was captured from 2 manual regions: each covers the whole page, or its page has no text layer.
+  shown: Boxed Text in the File | Nothing to check | No captured text to search for.
+  explained: Searches text and bytes for your terms.
+  rule: No term may appear in page text, image EXIF, or the file's bytes. Bytes inside streams are not searched.
+  spoken: Boxed Text in the File, Nothing to check. No captured text to search for.
+- structureCheck: Structure Check
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Scripts & Attachments | Passed | Checks file structure for active content.
+  explained: Checks file structure for active content.
+  rule: Scripts, actions, attachments, forms, media, encryption, or appended saves fail. Links are only a warning.
+  spoken: Scripts & Attachments, Passed. Checks file structure for active content.
+- metadataCheck: Metadata Check
+  status: pass
+  short: No issues found.
+  detail: Producer and timestamps carry the writer's fixed values; the file ID is derived from the file.
+  shown: Author & File Details | Passed | Checks metadata for leftover fields.
+  explained: Checks metadata for leftover fields.
+  rule: Only producer, dates, and file ID may remain, each set by Resecta. Metadata in compressed data is not read.
+  spoken: Author & File Details, Passed. Checks metadata for leftover fields.
+- searchRecheck: Search Re-check
+  status: notApplicable("No searches were applied — the search re-check did not run.")
+  short: No searches were applied — the search re-check did not run.
+  detail: none
+  shown: Search Re-check | Nothing to check | No searches to re-run.
+  explained: Re-runs your searches on the redacted PDF.
+  rule: Each text, regex, or multi-term search is re-run with OCR on and must match nothing. Misread text is not seen.
+  spoken: Search Re-check, Nothing to check. No searches to re-run.
+- detectionSweep: Detection Sweep
+  status: pass
+  short: Ran the detectors on the output — nothing further remains; names and addresses are not swept.
+  detail: Detection Sweep ran every detector on the output. Text was read by OCR from the rendered pages. Names and addresses are not swept.
+  query: Scan (17 detectors), 0 found, 0 applied, 0 left, read by text recognition
+  shown: Detection Sweep | Passed | Runs the detectors on the redacted PDF.
+  explained: Runs the detectors on the redacted PDF.
+  rule: The detectors must report nothing beyond the items you chose to leave.
+  spoken: Detection Sweep, Passed. Runs the detectors on the redacted PDF.
+- boxFill: Box Fill
+  status: skipped
+  short: Skipped.
+  detail: Box Fill was not applicable for this pipeline mode.
+  shown: Box Fill | Could not verify | Skipped. This check needs a full Redact run.
+  explained: Reads each box's fill from the page image.
+  rule: Image blocks each box touches must be exactly the fill in brightness. Margin edges are not confirmed.
+  lead: A full run saves the record it compares with.
+  spoken: Box Fill, Could not verify. Skipped. This check needs a full Redact run.
+
+== a turned scan, one box placed by Search and one by Scan
+overall: pass
+- textExtraction: Text Extraction
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Leftover Text & Markup | Passed | Checks Rasterized-page text and markup.
+  explained: Checks Rasterized-page text and markup.
+  rule: Rasterized pages must have no text layer. Any annotation, bookmark, or form field fails.
+  spoken: Leftover Text & Markup, Passed. Checks Rasterized-page text and markup.
+- ocrCheck: OCR Check
+  status: pass
+  short: No issues found.
+  detail: OCR read every page; content outside every redacted region is the page's own and is not reported.
+  shown: Text Recognition of Each Page | Passed | Reads page images against redactions.
+  explained: Reads page images against redactions.
+  rule: Text recognition must read no text in a box and none of your boxed text outside one. Misread text is not seen.
+  spoken: Text Recognition of Each Page, Passed. Reads page images against redactions.
+- binaryStringSearch: Binary String Search
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Boxed Text in the File | Passed | Searches text and bytes for your terms.
+  explained: Searches text and bytes for your terms.
+  rule: No term may appear in page text, image EXIF, or the file's bytes. Bytes inside streams are not searched.
+  spoken: Boxed Text in the File, Passed. Searches text and bytes for your terms.
+- structureCheck: Structure Check
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Scripts & Attachments | Passed | Checks file structure for active content.
+  explained: Checks file structure for active content.
+  rule: Scripts, actions, attachments, forms, media, encryption, or appended saves fail. Links are only a warning.
+  spoken: Scripts & Attachments, Passed. Checks file structure for active content.
+- metadataCheck: Metadata Check
+  status: pass
+  short: No issues found.
+  detail: Producer and timestamps carry the writer's fixed values; the file ID is derived from the file.
+  shown: Author & File Details | Passed | Checks metadata for leftover fields.
+  explained: Checks metadata for leftover fields.
+  rule: Only producer, dates, and file ID may remain, each set by Resecta. Metadata in compressed data is not read.
+  spoken: Author & File Details, Passed. Checks metadata for leftover fields.
+- searchRecheck: Search Re-check
+  status: pass
+  short: Re-ran 1 search on the output — no remaining matches in the text the app can read.
+  detail: Search Re-check re-ran each applied search on the output through the search engine. Text was read by OCR from the rendered pages.
+  query: “Marisol”, 1 found, 1 applied, 0 left, read by text recognition
+  shown: Search Re-check | Passed | Re-runs your searches on the redacted PDF.
+  explained: Re-runs your searches on the redacted PDF.
+  rule: Each text, regex, or multi-term search is re-run with OCR on and must match nothing. Misread text is not seen.
+  spoken: Search Re-check, Passed. Re-runs your searches on the redacted PDF.
+- detectionSweep: Detection Sweep
+  status: pass
+  short: Re-ran your scan on the output — nothing further remains; names and addresses are not swept.
+  detail: Detection Sweep re-ran your scan on the output through the detectors and ran every detector for items outside its categories. Text was read by OCR from the rendered pages. Names and addresses are not swept.
+  query: Scan (1 detector), 1 found, 1 applied, 0 left, read by text recognition
+  query: Scan (17 detectors), 0 found, 0 applied, 0 left, read by text recognition
+  shown: Detection Sweep | Passed | Runs the detectors on the redacted PDF.
+  explained: Runs the detectors on the redacted PDF.
+  rule: The detectors must report nothing beyond the items you chose to leave.
+  spoken: Detection Sweep, Passed. Runs the detectors on the redacted PDF.
+- boxFill: Box Fill
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Box Fill | Passed | Reads each box's fill from the page image.
+  explained: Reads each box's fill from the page image.
+  rule: Image blocks each box touches must be exactly the fill in brightness. Margin edges are not confirmed.
+  spoken: Box Fill, Passed. Reads each box's fill from the page image.
+
+== typed text, Search, one of two matches left without a box
+overall: attention("Text matching your redactions is still readable on page 1 — read by OCR outside every redacted region")
+- textExtraction: Text Extraction
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Leftover Text & Markup | Passed | Checks Rasterized-page text and markup.
+  explained: Checks Rasterized-page text and markup.
+  rule: Rasterized pages must have no text layer. Any annotation, bookmark, or form field fails.
+  spoken: Leftover Text & Markup, Passed. Checks Rasterized-page text and markup.
+- ocrCheck: OCR Check
+  status: attention("Text matching your redactions is still readable on page 1 — read by OCR outside every redacted region")
+  short: Text matching your redactions is still readable on page 1 — read by OCR outside every redacted region
+  detail: none
+  pages: 1
+  lists: Smith
+  shown: Text Recognition of Each Page | Needs review | “Smith” is still readable on page 1.
+  explained: Reads page images against redactions.
+  rule: Text recognition must read no text in a box and none of your boxed text outside one. Misread text is not seen.
+  lead: It matches text you redacted. Use text search to redact the rest.
+  spoken: Text Recognition of Each Page, Needs review. “Smith” is still readable on page 1.
+- binaryStringSearch: Binary String Search
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Boxed Text in the File | Passed | Searches text and bytes for your terms.
+  explained: Searches text and bytes for your terms.
+  rule: No term may appear in page text, image EXIF, or the file's bytes. Bytes inside streams are not searched.
+  spoken: Boxed Text in the File, Passed. Searches text and bytes for your terms.
+- structureCheck: Structure Check
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Scripts & Attachments | Passed | Checks file structure for active content.
+  explained: Checks file structure for active content.
+  rule: Scripts, actions, attachments, forms, media, encryption, or appended saves fail. Links are only a warning.
+  spoken: Scripts & Attachments, Passed. Checks file structure for active content.
+- metadataCheck: Metadata Check
+  status: pass
+  short: No issues found.
+  detail: Producer and timestamps carry the writer's fixed values; the file ID is derived from the file.
+  shown: Author & File Details | Passed | Checks metadata for leftover fields.
+  explained: Checks metadata for leftover fields.
+  rule: Only producer, dates, and file ID may remain, each set by Resecta. Metadata in compressed data is not read.
+  spoken: Author & File Details, Passed. Checks metadata for leftover fields.
+- searchRecheck: Search Re-check
+  status: attention("Re-ran 1 search — 1 match remains on page 1")
+  short: Re-ran 1 search — 1 match remains on page 1
+  detail: Search Re-check re-ran each applied search on the output through the search engine. Text was read by OCR from the rendered pages. 1 match remains on page 1.
+  pages: 1
+  lists: Smith
+  query: “Smith”, 2 found, 1 applied, 1 left, read by text recognition
+  shown: Search Re-check | Needs review | Your search “Smith” still has 1 match on page 1.
+  explained: Re-runs your searches on the redacted PDF.
+  rule: Each text, regex, or multi-term search is re-run with OCR on and must match nothing. Misread text is not seen.
+  lead: Run it again with Include OCR Pages on to redact the rest.
+  spoken: Search Re-check, Needs review. Your search “Smith” still has 1 match on page 1.
+- detectionSweep: Detection Sweep
+  status: pass
+  short: Ran the detectors on the output — nothing further remains; names and addresses are not swept.
+  detail: Detection Sweep ran every detector on the output. Text was read by OCR from the rendered pages. Names and addresses are not swept.
+  query: Scan (17 detectors), 0 found, 0 applied, 0 left, read by text recognition
+  shown: Detection Sweep | Passed | Runs the detectors on the redacted PDF.
+  explained: Runs the detectors on the redacted PDF.
+  rule: The detectors must report nothing beyond the items you chose to leave.
+  spoken: Detection Sweep, Passed. Runs the detectors on the redacted PDF.
+- boxFill: Box Fill
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Box Fill | Passed | Reads each box's fill from the page image.
+  explained: Reads each box's fill from the page image.
+  rule: Image blocks each box touches must be exactly the fill in brightness. Margin edges are not confirmed.
+  spoken: Box Fill, Passed. Reads each box's fill from the page image.
+
+== typed text, Scan, the phone number left without a box
+overall: pass
+- textExtraction: Text Extraction
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Leftover Text & Markup | Passed | Checks Rasterized-page text and markup.
+  explained: Checks Rasterized-page text and markup.
+  rule: Rasterized pages must have no text layer. Any annotation, bookmark, or form field fails.
+  spoken: Leftover Text & Markup, Passed. Checks Rasterized-page text and markup.
+- ocrCheck: OCR Check
+  status: pass
+  short: No issues found.
+  detail: OCR read every page; content outside every redacted region is the page's own and is not reported.
+  shown: Text Recognition of Each Page | Passed | Reads page images against redactions.
+  explained: Reads page images against redactions.
+  rule: Text recognition must read no text in a box and none of your boxed text outside one. Misread text is not seen.
+  spoken: Text Recognition of Each Page, Passed. Reads page images against redactions.
+- binaryStringSearch: Binary String Search
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Boxed Text in the File | Passed | Searches text and bytes for your terms.
+  explained: Searches text and bytes for your terms.
+  rule: No term may appear in page text, image EXIF, or the file's bytes. Bytes inside streams are not searched.
+  spoken: Boxed Text in the File, Passed. Searches text and bytes for your terms.
+- structureCheck: Structure Check
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Scripts & Attachments | Passed | Checks file structure for active content.
+  explained: Checks file structure for active content.
+  rule: Scripts, actions, attachments, forms, media, encryption, or appended saves fail. Links are only a warning.
+  spoken: Scripts & Attachments, Passed. Checks file structure for active content.
+- metadataCheck: Metadata Check
+  status: pass
+  short: No issues found.
+  detail: Producer and timestamps carry the writer's fixed values; the file ID is derived from the file.
+  shown: Author & File Details | Passed | Checks metadata for leftover fields.
+  explained: Checks metadata for leftover fields.
+  rule: Only producer, dates, and file ID may remain, each set by Resecta. Metadata in compressed data is not read.
+  spoken: Author & File Details, Passed. Checks metadata for leftover fields.
+- searchRecheck: Search Re-check
+  status: pass
+  short: No typed searches to re-run; the applied scan's 1 match was compared with its box on the original pages — it is covered.
+  detail: Search Re-check re-ran each applied search on the output through the search engine. Each applied search and scan was also re-run on the original page by the same search engine that placed its boxes, and every match compared with the boxes applied over it; a box that leaves part of its match uncovered — moved, resized or placed by another path — is reported here. An error in that engine's own placement is outside this check. No typed searches to re-run; the applied scan's 1 match was compared with its box on the original pages — it is covered.
+  shown: Search Re-check | Passed | No typed searches to re-run; the applied scan's 1 match was compared with its box on the original pages — it is covered.
+  explained: Re-runs your searches on the redacted PDF.
+  rule: Each text, regex, or multi-term search is re-run with OCR on and must match nothing. Misread text is not seen.
+  spoken: Search Re-check, Passed. No typed searches to re-run; the applied scan's 1 match was compared with its box on the original pages — it is covered.
+- detectionSweep: Detection Sweep
+  status: pass
+  short: Re-ran your scan on the output — 1 remains, the 1 you left unredacted; nothing further remains; names and addresses are not swept.
+  detail: Detection Sweep re-ran your scan on the output through the detectors and ran every detector for items outside its categories. Text was read by OCR from the rendered pages. Names and addresses are not swept. 1 remains, the 1 you left unredacted.
+  query: Scan (2 detectors), 2 found, 1 applied, 1 left, read by text recognition, Phone 1 left
+  query: Scan (17 detectors), 0 found, 0 applied, 0 left, read by text recognition
+  shown: Detection Sweep | Passed | Runs the detectors on the redacted PDF.
+  explained: Runs the detectors on the redacted PDF.
+  rule: The detectors must report nothing beyond the items you chose to leave.
+  spoken: Detection Sweep, Passed. Runs the detectors on the redacted PDF.
+- boxFill: Box Fill
+  status: pass
+  short: No issues found.
+  detail: none
+  shown: Box Fill | Passed | Reads each box's fill from the page image.
+  explained: Reads each box's fill from the page image.
+  rule: Image blocks each box touches must be exactly the fill in brightness. Margin edges are not confirmed.
+  spoken: Box Fill, Passed. Reads each box's fill from the page image.
