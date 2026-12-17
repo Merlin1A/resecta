@@ -82,15 +82,20 @@ struct KnownIssuesInVerificationTests {
     private static let kept = "rowan.hale@example.com"
     private static let left = "imogen.frye@example.com"
 
-    /// Scan, apply the address; for `twice`, Scan again and apply the phone
-    /// number from the second list, else apply it from the first.
-    private static func scanned(_ lines: [String], twice: Bool) async throws -> PipelineCoordinator {
+    /// Where a second Scan is run: in the sheet left open after the first
+    /// Apply, or in one opened anew, which is another session to the app.
+    nonisolated enum SecondScan: CaseIterable, Sendable { case sameSheet, sheetOpenedAgain }
+
+    /// Scan, apply the address; with a second Scan, apply the phone number
+    /// from its list, else apply it from the first.
+    private static func scanned(_ lines: [String], again second: SecondScan?) async throws -> PipelineCoordinator {
         let coord = try Controls.printed(lines)
-        let session = scan()
+        var session = scan()
         try await Controls.run(session, on: coord)
         #expect(session.results.count == lines.count, "Scan lists each value once: \(session.results.map(\.matchedText))")
-        if twice {
+        if let second {
             try await Controls.apply(session, on: coord) { $0.matchedText == kept }
+            if second == .sheetOpenedAgain { session = scan() }
             try await Controls.run(session, on: coord)
             #expect(session.results.contains { $0.matchedText == kept && !$0.isSelected }, "the address is listed again, unticked")
             try await Controls.apply(session, on: coord) { $0.piiCategory == .phone }
@@ -100,11 +105,12 @@ struct KnownIssuesInVerificationTests {
         return coord
     }
 
-    @Test("KI-61: a box from the first Scan deleted after a second is reported as after one Scan", .timeLimit(.minutes(5)))
-    func deletedBoxAfterASecondScan() async throws {
+    @Test("KI-61: a box from the first Scan deleted after a second is reported as after one Scan",
+          .timeLimit(.minutes(5)), arguments: SecondScan.allCases)
+    func deletedBoxAfterASecondScan(_ second: SecondScan) async throws {
         var reports: [Bool: VerificationReport] = [:]
         for twice in [false, true] {
-            let coord = try await Self.scanned(["Write to \(Self.kept)", "Call 217-555-0142"], twice: twice)
+            let coord = try await Self.scanned(["Write to \(Self.kept)", "Call 217-555-0142"], again: twice ? second : nil)
             let state = coord.redactionState
             let box = try #require(state.regions[0]?.first { state.appliedMatchAudit[$0.id]?.matchedText == Self.kept },
                                    "the address has its box")
@@ -113,18 +119,39 @@ struct KnownIssuesInVerificationTests {
         }
         for check in [VerificationLayer.searchRecheck, .detectionSweep] {
             let once = try #require(reports[false]).row(check), twice = try #require(reports[true]).row(check)
-            #expect(once.shownWord != "Passed", "after one Scan the address left open is reported: \(once)")
+            #expect(once.shownWord == "Needs review", "after one Scan the address left open is reported: \(once)")
+            if check == .searchRecheck { #expect(once.shownCaption == "1 match has no redaction box on page 1", "\(once)") }
             Self.stillWrong("KI-61", twice.shownWord == once.shownWord && twice.shownCaption == once.shownCaption,
                             reported: "\(twice)", today: "\(once.shownTitle): Passed")
         }
     }
 
-    @Test("KI-62: a second Scan leaves a correct export's Search Re-check as after one Scan", .timeLimit(.minutes(5)))
-    func secondScanOnACorrectExport() async throws {
+    /// The same cause, met from the other side: the first Scan's list is what
+    /// holds the value as left unticked, and the second Scan is what boxes it.
+    @Test("KI-61's cause: an address left unticked in the first Scan, boxed from the second and then deleted, is reported",
+          .timeLimit(.minutes(5)))
+    func deletedBoxOfAnAddressFirstLeftUnticked() async throws {
+        let coord = try Controls.printed(["Write to \(Self.kept)", "Call 217-555-0142"])
+        try await Controls.scanAndApply([.email, .phone], on: coord) { $0.piiCategory == .phone }
+        try await Controls.scanAndApply([.email, .phone], on: coord) { $0.matchedText == Self.kept }
+        let state = coord.redactionState
+        let box = try #require(state.regions[0]?.first { state.appliedMatchAudit[$0.id]?.matchedText == Self.kept },
+                               "the address has its box")
+        state.removeRegion(box.id, page: 0, undoManager: nil)
+        let report = try await Controls.rowsAfterRedacting(coord)
+        for check in [VerificationLayer.searchRecheck, .detectionSweep] {
+            let row = try report.row(check)
+            Self.stillWrong("KI-61", row.shownWord != "Passed", reported: "\(row)", today: "\(row.shownTitle): Passed")
+        }
+    }
+
+    @Test("KI-62: a second Scan leaves a correct export's Search Re-check as after one Scan",
+          .timeLimit(.minutes(5)), arguments: SecondScan.allCases)
+    func secondScanOnACorrectExport(_ second: SecondScan) async throws {
         var rows: [Bool: ResultRow] = [:]
         for twice in [false, true] {
             let coord = try await Self.scanned(
-                ["Write to \(Self.kept)", "Copy to \(Self.left)", "Call 217-555-0142"], twice: twice)
+                ["Write to \(Self.kept)", "Copy to \(Self.left)", "Call 217-555-0142"], again: twice ? second : nil)
             let report = try await Controls.rowsAfterRedacting(coord)
             #expect(try report.row(.boxFill).shownWord == "Passed", "every box is painted")
             rows[twice] = try report.row(.searchRecheck)
