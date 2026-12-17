@@ -565,8 +565,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     }
 
     /// The quality a page's plan is made at: the quality a run started now
-    /// uses (`runQuality` under `qualityCap`). Where the run refuses the page
-    /// for its size, no run fills it, and the chosen quality under the cap.
+    /// uses (`runQuality` under `qualityCap`).
     private func keptQuality(of page: PDFPage, settings: SettingsState) -> Int {
         PlanShown.quality(chosenDPI: settings.exportDPI, qualityCap: qualityCap, of: page)
     }

@@ -258,15 +258,7 @@ public final class PageRasterizer: @unchecked Sendable {
         // Pre-extracted geometry (serial), not a live `page.page` read.
         let rawBounds = page.cropBoxBounds
         let effectiveSize = effectiveBounds(rawBounds, rotation: page.rotation).size
-        guard let dpi = runQuality(
-            chosenDPI: page.targetDPI, dpiCap: dpiCap, cropBox: rawBounds.size, rotation: page.rotation
-        ) else {
-            // runQuality never returns nil; were it to, no tier would serve
-            // the page under the cap — a memory/DPI-budget condition, never
-            // geometry (the geometry half above has already passed), so the
-            // memory case is the honest class here.
-            throw PipelineError.redactionError(.insufficientMemory(pageIndex: page.pageIndex))
-        }
+        let dpi = runQuality(chosenDPI: page.targetDPI, dpiCap: dpiCap)
         guard let pixels = Self.pagePixels(page, dpi: dpi) else {
             throw PipelineError.redactionError(.bitmapCreationFailed(pageIndex: page.pageIndex))
         }

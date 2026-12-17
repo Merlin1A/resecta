@@ -21,12 +21,11 @@ public func selectDPI(userMaxDPI: Int) -> Int {
 }
 
 /// The quality a run rasterizes a page at: the highest tier at or below the
-/// chosen quality under the cap (`dpiCap`, 150 after a memory warning). The
-/// page's sides do not change it, so a page's quality is the same whenever it
-/// is read. The run's pre-flight and the editor's kept plan (`DrawnPlan`)
-/// both read this one function. Never nil: the optional result and the
-/// page's sides are kept for the callers.
-public func runQuality(chosenDPI: Int, dpiCap: Int, cropBox: CGSize, rotation: Int) -> Int? {
+/// chosen quality under the cap (`dpiCap`, 150 after a memory warning). It
+/// reads nothing of the page, so a page's quality is the same whenever it is
+/// read. The run's pre-flight and the editor's kept plan (`DrawnPlan`) both
+/// read this one function.
+public func runQuality(chosenDPI: Int, dpiCap: Int) -> Int {
     selectDPI(userMaxDPI: min(chosenDPI, dpiCap))
 }
 

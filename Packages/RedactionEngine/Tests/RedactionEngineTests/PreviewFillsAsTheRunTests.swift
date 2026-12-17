@@ -105,8 +105,7 @@ struct PreviewFillsAsTheRunTests {
         for spec in Self.pages {
             let page = try Self.blankPage(width: spec.width, height: spec.height, rotate: spec.rotate)
             let regions = Self.regions()
-            let quality = try #require(runQuality(chosenDPI: dpi, dpiCap: defaultDPICap,
-                                                  cropBox: page.bounds(for: .cropBox).size, rotation: page.rotation))
+            let quality = runQuality(chosenDPI: dpi, dpiCap: defaultDPICap)
             #expect(quality == dpi)
             let kept = DrawnPlan(pageIndex: 0, regions: regions, cropBox: page.bounds(for: .cropBox).size,
                                  rotation: page.rotation, switchOn: false, exportDPI: quality, fillColor: .black)
@@ -217,7 +216,7 @@ struct PreviewFillsAsTheRunTests {
         // An edge off the 8-pixel grid at both qualities.
         let region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.20731, y: 0.33917, width: 0.41153, height: 0.02711),
                                      source: .manual)
-        let quality = try #require(runQuality(chosenDPI: 300, dpiCap: 150, cropBox: cropBox, rotation: page.rotation))
+        let quality = runQuality(chosenDPI: 300, dpiCap: 150)
         #expect(quality == 150)
         let kept = DrawnPlan(pageIndex: 0, regions: [region], cropBox: cropBox, rotation: page.rotation,
                              switchOn: false, exportDPI: quality, fillColor: .black)
@@ -235,16 +234,12 @@ struct PreviewFillsAsTheRunTests {
 
     @Test("The run's quality: the highest tier at or below the chosen quality under the cap")
     func runQualityTable() {
-        let letter = CGSize(width: 612, height: 792)
         let rows: [(chosen: Int, cap: Int, quality: Int)] = [
             (300, 300, 300), (300, 150, 150), (200, 300, 200), (200, 150, 150), (150, 300, 150), (150, 150, 150),
         ]
         for row in rows {
-            #expect(runQuality(chosenDPI: row.chosen, dpiCap: row.cap, cropBox: letter, rotation: 0) == row.quality,
-                    "\(row.chosen) under \(row.cap)")
+            #expect(runQuality(chosenDPI: row.chosen, dpiCap: row.cap) == row.quality, "\(row.chosen) under \(row.cap)")
         }
-        // The largest page the pre-flight admits keeps its quality: memory is not read.
-        #expect(runQuality(chosenDPI: 300, dpiCap: 300, cropBox: CGSize(width: 5000, height: 5000), rotation: 90) == 300)
     }
 
     @Test("Source pin: one rule, no copy: the run and the kept plan read the same functions")
@@ -255,8 +250,8 @@ struct PreviewFillsAsTheRunTests {
             try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
         }
         let rasterizer = try read("Pipeline/PageRasterizer.swift")
-        #expect(rasterizer.contains("guard let dpi = runQuality(\n"))
-        #expect(!rasterizer.contains("min(page.targetDPI, dpiCap)\n        guard let dpi = selectDPI("))
+        #expect(rasterizer.contains("let dpi = runQuality(chosenDPI: page.targetDPI, dpiCap: dpiCap)\n"))
+        #expect(!rasterizer.contains("let dpi = selectDPI("))
         let fills = try read("Pipeline/PixelOperations.swift")
         #expect(fills.contains("let pixelRect = normalizedToFillPixels(region.normalizedRect, content: basis)"))
         let painter = try read("Pipeline/PageRasterizer+Plan.swift")

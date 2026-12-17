@@ -166,8 +166,7 @@ struct OverlayDrawnPlanTests {
         let page = try #require(pdf.page(at: 0))
         let kept = try #require(state.drawnPlans[0])
         #expect(kept.exportDPI == 150)
-        #expect(kept.exportDPI == runQuality(chosenDPI: 300, dpiCap: 150, cropBox: page.bounds(for: .cropBox).size,
-                                             rotation: page.rotation))
+        #expect(kept.exportDPI == runQuality(chosenDPI: 300, dpiCap: 150))
         #expect(kept.filledPixels == DrawnPlan(pageIndex: 0, regions: regions, cropBox: page.bounds(for: .cropBox).size,
                                                rotation: page.rotation, switchOn: false, exportDPI: 150,
                                                fillColor: kept.fillColor).filledPixels)
