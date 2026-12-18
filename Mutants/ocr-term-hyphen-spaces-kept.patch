@@ -1,0 +1,17 @@
+Property: Text Recognition of Each Page matches a number read with a space after a hyphen. Planted: the line is asked only as it was read.
+Area: Text Recognition of Each Page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests; and DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KnownIssuesInVerificationTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphen; RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphenOnThePage; ResectaAppTests/KnownIssuesInVerificationTests spacedNumberIsTheTerm
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -477,7 +477,7 @@ extension VerificationEngine {
+     /// (`closingHyphenSpaces`). It only ever adds a match.
+     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
+         if containsTermAsRead(text, term) { return true }
+-        guard let number = closingHyphenSpaces(term.text), let line = closingHyphenSpaces(text) else { return false }
++        guard let number = closingHyphenSpaces(term.text), let line = Optional(text) else { return false }
+         return containsTermAsRead(line, SensitiveTerm(text: number, requiresTokenBoundary: term.requiresTokenBoundary))
+     }
+ 

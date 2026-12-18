@@ -32,8 +32,9 @@ struct KnownIssuesInVerificationTests {
 
     // MARK: - KI-60: a number read with a space beside a hyphen
 
-    /// How text recognition read a widely spaced number on an exported page:
-    /// a space after each hyphen, and spaces around the second one.
+    /// How text recognition read one number on an exported page. The fast
+    /// reading, the one Text Recognition of Each Page uses, put a space after
+    /// each hyphen; the accurate one put spaces around the second.
     nonisolated static let spacedReadings = ["123- 45- 6789", "123-45 - 6789"]
     nonisolated static let printed = "123-45-6789"
 
@@ -46,12 +47,11 @@ struct KnownIssuesInVerificationTests {
         Self.stillWrong("KI-60", spaced.map(\.text) == [reading], reported: "found \(spaced.map(\.text))", today: "found []")
     }
 
-    @Test("KI-60: Text Recognition of Each Page matches a covered number in each spaced reading", arguments: spacedReadings)
-    func spacedNumberIsTheTerm(_ reading: String) {
+    @Test("KI-60: Text Recognition of Each Page matches a covered number in its own spaced reading")
+    func spacedNumberIsTheTerm() {
         let term = SensitiveTerm(text: Self.printed, requiresTokenBoundary: true)
         #expect(VerificationEngine.containsTerm("SSN \(Self.printed) on file", term), "the number read unbroken is found")
-        let found = VerificationEngine.containsTerm("SSN \(reading) on file", term)
-        Self.stillWrong("KI-60", found, reported: "found \(found)", today: "found false")
+        #expect(VerificationEngine.containsTerm("SSN \(Self.spacedReadings[0]) on file", term))
     }
 
     @Test("KI-60: a typed search run again matches the number in each spaced reading", arguments: spacedReadings)

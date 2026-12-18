@@ -47,6 +47,64 @@ struct Layer2TermBoundaryTests {
         #expect(VerificationEngine.containsTerm("call 1-800-555-0199 now", phone))
     }
 
+    // MARK: - A space read after a hyphen (KI-60)
+
+    /// "123- 45- 6789" is how text recognition read "123-45-6789" on an
+    /// exported page.
+    @Test("a number matches with a space read after its hyphens, in the line or in the term")
+    func spaceAfterAHyphen() {
+        let readings = ["123-45-6789", "123- 45- 6789", "123- 45-6789", "123-45- 6789"]
+        for bounded in [true, false] {
+            for reading in readings {
+                for printed in readings {
+                    #expect(VerificationEngine.containsTerm("SSN \(reading) on file", SensitiveTerm(text: printed, requiresTokenBoundary: bounded)),
+                            "\(printed) in \(reading), boundary \(bounded)")
+                }
+            }
+        }
+        let dashed = SensitiveTerm(text: "123\u{2013}45\u{2013}6789", requiresTokenBoundary: true)
+        #expect(VerificationEngine.containsTerm("123\u{2013} 45\u{2013} 6789", dashed))
+    }
+
+    /// A space before a hyphen parts two numbers: amounts below zero in a row,
+    /// or the two ends of a range.
+    @Test("a space before a hyphen is kept, so two numbers never read as one")
+    func spaceBeforeAHyphenIsKept() {
+        for bounded in [true, false] {
+            for reading in ["-123 -45 -6789", "123 -45 -6789", "123-45 - 6789", "123 - 45 - 6789", "123 - 45- 6789"] {
+                #expect(!VerificationEngine.containsTerm("row \(reading) end", SensitiveTerm(text: "123-45-6789", requiresTokenBoundary: bounded)),
+                        "\(reading), boundary \(bounded)")
+            }
+        }
+        #expect(!VerificationEngine.containsTerm("pages 5 - 60", SensitiveTerm(text: "5-6")))
+        #expect(!VerificationEngine.containsTerm("05/01/2026 - 08/31/2026", SensitiveTerm(text: "2026-08")))
+    }
+
+    @Test("closing the space after a hyphen makes no other text match, and takes no match away")
+    func spaceAfterAHyphenAndNothingElse() {
+        let number = SensitiveTerm(text: "123-45-6789", requiresTokenBoundary: true)
+        for other in ["9123- 45- 6789", "123- 45- 67890", "123- 45- 678", "123 45 6789", "123-  45-6789", "123- 45- 6788"] {
+            #expect(!VerificationEngine.containsTerm(other, number), "\(other)")
+        }
+        // Only between two digits: a hyphen beside a letter keeps its space.
+        #expect(!VerificationEngine.containsTerm("Unit B- 12", SensitiveTerm(text: "B-12", requiresTokenBoundary: true)))
+        // A term the line holds as it was read, with no number of its own to close.
+        #expect(VerificationEngine.containsTerm("Suite 45- 6", SensitiveTerm(text: "Suite 45-")))
+    }
+
+    @Test("the spaced number is reported outside every box, and Failed inside one")
+    func spaceAfterAHyphenOnThePage() {
+        let terms = [SensitiveTerm(text: "123-45-6789", requiresTokenBoundary: true)]
+        func page(_ box: CGRect) -> VerificationEngine.PageOCRFinding {
+            VerificationEngine.classifyPageOCR(
+                hits: [Self.hit("123- 45- 6789", box: box)], pageRegions: [Self.pageRegion], sensitiveTerms: terms)
+        }
+        #expect(page(Self.outsideBox) == .sensitiveTermOutsideRegions)
+        #expect(page(Self.insideBox) == .sensitiveTermInRegion)
+        #expect(VerificationEngine.outsideRegionTermTexts(
+            hits: [Self.hit("123- 45- 6789", box: Self.outsideBox)], pageRegions: [Self.pageRegion], sensitiveTerms: terms) == ["123-45-6789"])
+    }
+
     @Test("out-of-region embedded match stays quiet; standalone still signals")
     func outOfRegion_boundaryGate() {
         let terms = [SensitiveTerm(text: "POS", requiresTokenBoundary: true)]

@@ -470,7 +470,42 @@ extension VerificationEngine {
     /// adjacent to it are non-alphanumeric ASCII or absent (whitespace,
     /// punctuation, text edges, and non-ASCII characters all bound a token).
     /// Substring terms keep `containsTermCaseInsensitive` semantics.
+    ///
+    /// Text recognition can put a space after a hyphen inside a number
+    /// ("123- 45- 6789"), so a line that does not hold the term as it stands
+    /// is asked again with those spaces closed, in the line and in the term
+    /// (`closingHyphenSpaces`). It only ever adds a match.
     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
+        if containsTermAsRead(text, term) { return true }
+        guard let number = closingHyphenSpaces(term.text), let line = closingHyphenSpaces(text) else { return false }
+        return containsTermAsRead(line, SensitiveTerm(text: number, requiresTokenBoundary: term.requiresTokenBoundary))
+    }
+
+    /// The normalized `text` without the one space after each hyphen or dash
+    /// that stands between two digits; nil when no hyphen stands so. A space
+    /// before a hyphen is kept: it parts two numbers, as in "-123 -45 -6789".
+    static func closingHyphenSpaces(_ text: String) -> String? {
+        let characters = Array(TextNormalizer.normalize(text))
+        func isDigit(_ index: Int) -> Bool {
+            characters.indices.contains(index) && ("0"..."9").contains(characters[index])
+        }
+        func isSpace(_ index: Int) -> Bool { characters.indices.contains(index) && characters[index] == " " }
+        var spaces = Set<Int>()
+        var found = false
+        for index in characters.indices where numberHyphens.contains(characters[index]) {
+            let after = isSpace(index + 1) ? index + 2 : index + 1
+            guard isDigit(index - 1), isDigit(after) else { continue }
+            found = true
+            spaces.formUnion((index + 1)..<after)
+        }
+        return found ? String(characters.indices.filter { !spaces.contains($0) }.map { characters[$0] }) : nil
+    }
+
+    private static let numberHyphens: Set<Character> = [
+        "-", "\u{2010}", "\u{2011}", "\u{2012}", "\u{2013}", "\u{2014}", "\u{2212}",
+    ]
+
+    private static func containsTermAsRead(_ text: String, _ term: SensitiveTerm) -> Bool {
         guard term.requiresTokenBoundary else {
             return containsTermCaseInsensitive(text, term.text)
         }
