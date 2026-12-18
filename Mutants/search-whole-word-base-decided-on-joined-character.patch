@@ -1,0 +1,19 @@
+Property: With Whole word on and separators stripped, Whole word is decided in base coordinates after the last character the term covers whole, as before matches were rounded out: a match whose joined last letter follows a stripped space is listed, as it was, and its box covers the joined character.
+Area: search (literal matching, Whole word in base coordinates)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter '^RedactionEngineTests\.JoinedLetterSearchTests/'
+Must go red: RedactionEngineTests/JoinedLetterSearchTests wholeWordAcrossAStrippedSpaceStaysListed()
+Decides Whole word in base coordinates on the joined character itself, past the stripped space, so that match is no longer listed. The text path and the rounding stay.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+@@ -620,7 +620,7 @@
+         _ range: Range<String.Index>, from first: Int, joinedAt joined: Int?, base: Range<Int>?, in page: PreparedPage
+     ) -> Bool {
+         if let baseChars = page.baseChars, let base, let map = page.offsetMap {
+-            let end = joined.map { $0 > first ? map[$0 - 1] + 1 : map[$0] } ?? base.upperBound
++            let end = joined.map { map[$0] } ?? base.upperBound  // mutant: decided on the joined character, past a stripped separator
+             return isWholeWordInBase(chars: baseChars, start: base.lowerBound, endExclusive: end)
+         }
+         let text = page.searchText

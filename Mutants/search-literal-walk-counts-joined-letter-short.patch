@@ -1,0 +1,19 @@
+Property: A typed match the native search ends inside one Character (the page's next vowel sign joined to the term's last letter) is listed by the walk over the page as read with that whole Character, so its box covers the letter.
+Area: search (literal matching, the walk over the page as read)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter '^RedactionEngineTests\.JoinedLetterSearchTests/'
+Must go red: RedactionEngineTests/JoinedLetterSearchTests typedSearchCoversTheJoinedLetter(_:) [Gujarati: the name with the next vowel sign on its last letter]; RedactionEngineTests/JoinedLetterSearchTests typedSearchCoversTheJoinedLetter(_:) [Marathi: the name with the next vowel sign on its last letter]; RedactionEngineTests/JoinedLetterSearchTests joinedMatchListedOnce(_:) [Gujarati: the name once on Character boundaries and once joined]; RedactionEngineTests/JoinedLetterSearchTests joinedMatchListedOnce(_:) [Gujarati: surname, given name joined, once spaced and once run together]; RedactionEngineTests/JoinedLetterSearchTests joinedMatchListedOnce(_:) [a cased word joined, once as read and once broken at a line-end hyphen]; RedactionEngineTests/JoinedLetterSearchTests livePreviewCoversTheJoinedLetter(_:) [Gujarati: the name with the next vowel sign on its last letter]; RedactionEngineTests/JoinedLetterSearchTests livePreviewCoversTheJoinedLetter(_:) [Marathi: the name with the next vowel sign on its last letter]; RedactionEngineTests/JoinedLetterSearchTests matchStartingInsideACharacterSpansIt(_:) [Korean, typed Search: the syllable searched where the page puts one more leading consonant before it]; RedactionEngineTests/JoinedLetterSearchTests matchStartingInsideACharacterSpansIt(_:) [Korean, typed Search: the same with the page's syllable spelled in letters]; RedactionEngineTests/JoinedLetterSearchTests matchStartingInsideACharacterSpansIt(_:) [typed Search: one person of a family emoji]; RedactionEngineTests/JoinedLetterSearchTests wholeWordOffCoversTheJoinedEnd(_:) [Gujarati, the walk as read: the name joined to the next vowel sign, then a space]; RedactionEngineTests/JoinedLetterSearchTests wholeWordOffCoversTheJoinedEnd(_:) [Gujarati, the walk as read with separators stripped (Whole word in base coordinates)]; RedactionEngineTests/JoinedLetterSearchTests wholeWordAcrossAStrippedSpaceStaysListed(); RedactionEngineTests/JoinedLetterSearchTests wholeWordInsideOneSymbolIsListed(_:) [one person of a family emoji, Whole word on]; RedactionEngineTests/JoinedLetterSearchTests wholeWordInsideOneSymbolIsListed(_:) [one person of a family emoji, Whole word on, separators stripped (Whole word in base coordinates)]
+Puts back the walk's count before the rounding at this place only: the match's end is counted down to the Character it falls in. The closed-spelling and optional-space walks keep the rounding.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+@@ -416,7 +416,7 @@
+             // walk goes on after that Character, so matches inside one
+             // Character are one match. A match on Character boundaries comes
+             // out as before.
+-            let indices = wholeCharacters(found, in: text)
++            let indices = found  // mutant: an end inside a Character counted down, as before the rounding
+             let searchedRange = indices == found ? matchRange : NSRange(indices, in: text)
+             let advance = max(matchRange.location + max(matchRange.length, 1), NSMaxRange(searchedRange))
+ 

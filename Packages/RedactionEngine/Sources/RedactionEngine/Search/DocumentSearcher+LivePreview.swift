@@ -220,10 +220,10 @@ extension DocumentSearcher {
             guard SearchCore.textLayerIsSearchable(textLayerStatus[pageIndex]) else { continue }
             guard let pageText = await pageTextProvider(pageIndex), !pageText.isEmpty else { continue }
 
-            // `findTextMatches`'s normalization and extensions, so the counts
-            // agree with the full search (the preview does not detect CJK);
-            // each visible match is emitted in base coordinates and, raw,
-            // through the full search's page map.
+            // `findTextMatches`'s normalization, extensions and comparison, so
+            // the counts agree with the full search (the preview does not
+            // detect CJK); each visible match is emitted in base coordinates
+            // and, raw, through the full search's page map.
             let page = SearchCore.preparePage(pageText, options: options)
             let isVisiblePage = (pageIndex == currentPageIndex)
 
@@ -240,7 +240,7 @@ extension DocumentSearcher {
                 if extTerm.isEmpty { everyTermMatched = false; continue }
 
                 let (spans, stoppedAtCap) = SearchCore.literalSpans(
-                    in: page, query: extTerm, comparison: [.literal],
+                    in: page, query: extTerm, comparison: [],
                     wholeWord: options.wholeWord,
                     cap: remaining
                 )
