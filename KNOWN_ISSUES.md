@@ -354,10 +354,14 @@ Scan can read part of a longer value, such as the letters of a license plate, as
 
 ---
 
-### KI-60: A Number Printed with Widely Spaced Digits Can Go Unreported on an Exported Page (Low–Medium)
-**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page, Detection Sweep, and the Search Re-check's re-run of a typed search on the exported page), on a page exported with Secure Rasterization that prints a number with hyphens, such as a Social Security number, in widely spaced digits. Earlier versions have not been tested.
+### KI-60: A Number with Hyphens Can Go Unreported on an Exported Page When Text Recognition Reads a Space in It (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page, Detection Sweep, and the Search Re-check's re-run of a typed search on the exported page), on a page exported with Secure Rasterization that prints a number with hyphens, such as a Social Security number. Earlier versions have not been tested.
 
-A page exported with Secure Rasterization holds only a picture, so these checks read it with text recognition. On a page whose Social Security number was printed with widely spaced digits, text recognition read the number with a space after each hyphen, and neither Text Recognition of Each Page nor the Detection Sweep matched the number in that form, so neither reported it while it was left uncovered. Read the way Search reads a page, which is how the Search Re-check re-runs a typed search on the exported page, the number did not come out unbroken either: each reading put a space beside a hyphen. This has been measured on one page of one document.
+A page exported with Secure Rasterization holds only a picture, so these checks read it with text recognition. Text recognition can read a space beside a hyphen inside a number, such as "123- 45- 6789" for "123-45-6789". The checks do not match the number in that form, so they do not report it where it was left uncovered. This happens with ordinary printing: we first saw it on a Social Security number in a 9-point font.
+
+Text Recognition of Each Page uses a fast text recognition. On 24 test pages, which print 45 numbers of seven digits or more with hyphens (a number printed more than once on a page is counted once), it read 16 of them with a space after a hyphen. The Detection Sweep and the Search Re-check use a more careful one, which read 1 of the 45 with a space beside a hyphen.
+
+A number printed with very wide spaces between its characters can be missed too, because text recognition may read only parts of it. In 12 test exports that left such a number uncovered on two pages, Text Recognition of Each Page read Passed every time. The Search Re-check reported the number in the six exports where its box came from a typed search for it, and not in the six where the box was drawn. The Detection Sweep read "2 possible items remain on pages 2 and 3" in all 12. In another test, with other type sizes, the more careful text recognition often did not read such a number whole either.
 
 **Workaround:** Before you share an export, open the exported file and look at each number with hyphens that you meant to cover, such as a Social Security number. Where one is still printed, draw a box over it with Rectangle and export again.
 
@@ -444,6 +448,38 @@ Checked by hand on an iPhone 17 with iOS 27.2.1 on 16 December 2026: with VoiceO
 If the app closes, the document is no longer open and the boxes placed in it are not kept.
 
 **Workaround:** None is known. If the app closes while VoiceOver reads a page, open the document again.
+
+---
+
+### KI-70: With Whole Word On, a Search Can Close the App When a Page Begins With Certain Letters (Medium)
+**Affects:** Resecta 1.4.0, Search with "Whole word" on, on pages whose text begins with a letter built from several characters, as in Hindi, Hebrew with vowel marks, and some Korean. Resecta 1.3.1 stopped in the same way in a test of its search code; the 1.3.1 app itself has not been tested. Resecta 1.2.0 has the same check; it has not been tested.
+
+Some letters are stored as several characters. The first letter of the Hindi title "श्री" is one: it holds the character "र". With "Whole word" on, when the search term matches from a point inside the first letter of a page's text, the app closes. On a page that begins with "श्री", entering only "र" is enough.
+
+It can happen while you enter the term, on the page you are viewing, and when you run the search, on any page of the document. "Whole word" is off until you turn it on. A page whose text begins with a plain letter or a digit is not affected.
+
+Seen on 18 December 2026 on the iOS 26.4.1 simulator, with pages made for the test in Hindi, Hebrew and Korean. With the same letters after another word, the app stayed open.
+
+If the app closes, the document is no longer open and the boxes placed in it are not kept.
+
+**Workaround:** Leave "Whole word" off when you search a document in one of these languages. If the app has closed, open the document again and place the boxes again.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-71: Many Very Thin Boxes Over One Word Can Leave It Readable While Checks Pass (Low)
+**Affects:** Resecta 1.4.0, Verification (Search Re-check), after a typed search was applied. Resecta 1.3.1 has the same rule; it has not been tested there.
+
+After a typed search, the Search Re-check compares each match with the boxes over it and reports a match that is only partly covered. It does not report one when every box over it covers less than 2 percent of it, even if those boxes together cover much more. Between the boxes, the word can still be readable in the exported file.
+
+In a test on a Mac with the 1.4.0 code, a surname was covered only by boxes about 1 mm wide. With 32 of them, a third of the word was covered, the whole name could be read by eye, and every check passed, so the app would show "Checks Passed". With 12 boxes, the Search Re-check did report the name.
+
+This takes dozens of very thin boxes, drawn by hand while zoomed in, over a word that has no box from the search. One ordinary box that covers only part of a word is still reported.
+
+**Workaround:** Cover a word with one box over the whole of it, not with several thin ones. Before you share, open the exported file and look at each box.
+
+**Fix:** Planned for 1.4.1.
 
 ---
 
