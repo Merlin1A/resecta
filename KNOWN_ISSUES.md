@@ -451,6 +451,25 @@ If the app closes, the document is no longer open and the boxes placed in it are
 
 ---
 
+### KI-69: A Search Term That Ends Inside a Joined Letter Can Leave Part of Its Last Letter Printed (Medium)
+**Affects:** Resecta 1.3.1 and 1.4.0, Search, on typed pages, when the page continues the searched word with a vowel sign that joins the term's last letter into one written character. Measured in Gujarati and in Marathi (Devanagari script). Measured for Secure Rasterization; Searchable Redaction exports have not been tested. Earlier versions have not been checked.
+
+In some scripts a letter and the vowel sign after it are written as one character: in Gujarati, શ and ે print as શે; in Marathi, म and ा print as मा. When you search for રમેશ on a page that reads રમેશે, or for राम on a page that reads रामाला, Search lists the match one letter short ("રમે", "रा"), and the box is placed over that shorter match. The term's last letter is outside the box.
+
+On the pages tested, with the word printed in 24-point type:
+- In 1.3.1, શ stayed printed whole in the export, with its vowel sign.
+- In 1.4.0, a box from Search grows over ink that crosses its edge, so part of the letter was covered. About half the ink of શે stayed printed (the right side of શ, with the vowel sign above it), and of म its upright stroke stayed.
+- On the Gujarati page every check after export passed. On the Marathi page the results read Some Checks Incomplete, because "रा" is too short for Boxed Text in the File to check; the Search Re-check passed.
+- The app on an iPhone simulator with 1.4.0 showed the same: typed Search listed one match for each word, and the exported page kept the right side of શ with its vowel sign, and the upright stroke of म, printed beside the box. The results read Checks Passed on the Gujarati page and Some Checks Incomplete on the Marathi page. A Latin word searched the same way was covered whole.
+
+The same words searched as a pattern were covered whole, as was a phone number found by Scan where a mark followed its last digit. Words in Latin script are not affected.
+
+**Workaround:** Before you share an export, open the exported file and look at the end of each boxed word. Where part of a letter is still printed next to a box, draw a box over it with Rectangle and export again.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
 ### KI-70: With Whole Word On, a Search Can Close the App When a Page Begins With Certain Letters (Medium)
 **Affects:** Resecta 1.4.0, Search with "Whole word" on, on pages whose text begins with a letter built from several characters, as in Hindi, Hebrew with vowel marks, and some Korean. Resecta 1.3.1 stopped in the same way in a test of its search code; the 1.3.1 app itself has not been tested. Resecta 1.2.0 has the same check; it has not been tested.
 
