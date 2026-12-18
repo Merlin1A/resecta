@@ -88,7 +88,8 @@ struct KnownIssuesInVerificationTests {
 
     /// Scan, apply the address; with a second Scan, apply the phone number
     /// from its list, else apply it from the first.
-    private static func scanned(_ lines: [String], again second: SecondScan?) async throws -> PipelineCoordinator {
+    /// With `listingWide`, the second Scan lists the address in the wide box.
+    private static func scanned(_ lines: [String], again second: SecondScan?, listingWide: Bool = false) async throws -> PipelineCoordinator {
         let coord = try Controls.printed(lines)
         var session = scan()
         try await Controls.run(session, on: coord)
@@ -98,11 +99,24 @@ struct KnownIssuesInVerificationTests {
             if second == .sheetOpenedAgain { session = scan() }
             try await Controls.run(session, on: coord)
             #expect(session.results.contains { $0.matchedText == kept && !$0.isSelected }, "the address is listed again, unticked")
+            if listingWide { session.results = session.results.map { $0.matchedText == kept ? inTheWideBox($0) : $0 } }
             try await Controls.apply(session, on: coord) { $0.piiCategory == .phone }
         } else {
             try await Controls.apply(session, on: coord) { $0.matchedText == kept || $0.piiCategory == .phone }
         }
         return coord
+    }
+
+    /// `result` listed in the box a word takes when its ink could not be read.
+    private static func inTheWideBox(_ result: SearchResult) -> SearchResult {
+        let box = result.normalizedRect
+        let wide = DocumentSearcher.driftBound(
+            around: CGRect(x: box.minX * 612, y: box.minY * 792, width: box.width * 612, height: box.height * 792))
+        return SearchResult(
+            id: result.id, pageIndex: result.pageIndex,
+            normalizedRect: CGRect(x: wide.minX / 612, y: wide.minY / 792, width: wide.width / 612, height: wide.height / 792),
+            matchedText: result.matchedText, contextSnippet: result.contextSnippet, source: result.source, term: result.term,
+            isSelected: result.isSelected, piiCategory: result.piiCategory, piiConfidence: result.piiConfidence, inkFitDegraded: true)
     }
 
     @Test("KI-61: a box from the first Scan deleted after a second is reported as after one Scan",
@@ -121,6 +135,30 @@ struct KnownIssuesInVerificationTests {
             let once = try #require(reports[false]).row(check), twice = try #require(reports[true]).row(check)
             #expect(once.shownWord == "Needs review", "after one Scan the address left open is reported: \(once)")
             if check == .searchRecheck { #expect(once.shownCaption == "1 match has no redaction box on page 1", "\(once)") }
+            #expect(twice.shownWord == once.shownWord && twice.shownCaption == once.shownCaption, "\(twice)")
+        }
+    }
+
+    /// The page stands for a scanned one on which the second Scan could not read
+    /// the ink in time, so that it lists the address in the wide box.
+    @Test("KI-61 and KI-62 when the second Scan lists the boxed address in a wide box: both rows read as after one Scan",
+          .timeLimit(.minutes(5)), arguments: SecondScan.allCases, [false, true])
+    func secondScanListsTheAddressWide(_ second: SecondScan, deleting: Bool) async throws {
+        let lines = ["Write to \(Self.kept)", "Call 217-555-0142"] + (deleting ? [] : ["Copy to \(Self.left)"])
+        var reports: [Bool: VerificationReport] = [:]
+        for twice in [false, true] {
+            let coord = try await Self.scanned(lines, again: twice ? second : nil, listingWide: true)
+            let state = coord.redactionState
+            if deleting {
+                let box = try #require(state.regions[0]?.first { state.appliedMatchAudit[$0.id]?.matchedText == Self.kept },
+                                       "the address has its box")
+                state.removeRegion(box.id, page: 0, undoManager: nil)
+            }
+            reports[twice] = try await Controls.rowsAfterRedacting(coord)
+        }
+        for check in [VerificationLayer.searchRecheck, .detectionSweep] {
+            let once = try #require(reports[false]).row(check), twice = try #require(reports[true]).row(check)
+            #expect(once.shownWord == (deleting ? "Needs review" : "Passed"), "after one Scan: \(once)")
             #expect(twice.shownWord == once.shownWord && twice.shownCaption == once.shownCaption, "\(twice)")
         }
     }

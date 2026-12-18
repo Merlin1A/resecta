@@ -36,13 +36,13 @@ extension RedactionState {
     func runDeselectionParts(after search: SearchState, applying taken: [SearchResult]) -> [RunDeselectionPart] {
         let takenValues = PrintedMatches(taken)
         let parts = pendingRunDeselectionParts.map { part in
-            (session: part.session, snapshot: part.snapshot.keeping { !takenValues.contains($0) })
+            (session: part.session, snapshot: part.snapshot.keeping { !takenValues.contains($0, halfOf: .smaller) })
         }
         guard let snapshot = search.deselectionSnapshotForRun() else { return parts }
         let leftOpen = PrintedMatches(parts.flatMap(\.snapshot.items))
         let (paints, strips) = coveringRectsByPage(regions)
         let own = snapshot.keeping { item in
-            leftOpen.contains(item)
+            leftOpen.contains(item, halfOf: .both)
                 || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [])
         }
         return parts.filter { $0.session != search.id } + [(search.id, own)]
@@ -68,7 +68,7 @@ extension RedactionState {
         let placed = appliedMatchAudit.values
         let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
         var named = PrintedMatches([])
-        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && named.insert($0) }
+        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .smaller) }
     }
 
     /// The sheet's markers, derived from the live document: the results
@@ -125,43 +125,59 @@ extension RedactionState.DeselectionSnapshot {
 }
 
 /// Results told apart by print, whichever run listed them: the same page and
-/// words, in boxes that overlap by half (the checks' own share,
-/// `DetectionSweep.subtractionOverlap`). The same words elsewhere on the page
-/// are another print.
+/// words, in boxes that share half. The same words elsewhere on the page are
+/// another print, and so are the lines of one match, each listed with its words.
 struct PrintedMatches {
+    /// What two boxes share half of when they are one print's.
+    enum Share {
+        /// All the two cover (the checks' own share, `DetectionSweep.subtractionOverlap`).
+        case both
+        /// The smaller of them. On a scanned page one Scan can list a print in
+        /// the box fitted to its ink and another in the wide box the ink must
+        /// lie in (`SearchResult.inkFitDegraded`), which holds the fitted one
+        /// and is many times its size. Asked where a print leaves the list: a
+        /// value taken off wrongly is reported, one kept wrongly goes unreported.
+        case smaller
+    }
+
     private struct Words: Hashable {
         let page: Int
         let text: String
     }
 
-    private var rects: [Words: [CGRect]] = [:]
+    private var listed: [Words: [(box: CGRect, match: UUID?)]] = [:]
 
     init(_ results: [SearchResult]) {
-        for result in results { insert(result) }
+        for result in results { insert(result, halfOf: .both) }
     }
 
     init(boxedIn audit: some Sequence<MatchAuditSnapshot>) {
         for record in audit {
             guard let text = record.matchedText, let rect = record.listedRect else { continue }
-            rects[Words(page: record.pageIndex, text: text), default: []].append(rect)
+            listed[Words(page: record.pageIndex, text: text), default: []].append((rect, nil))
         }
     }
 
-    func contains(_ result: SearchResult) -> Bool {
-        (rects[Words(page: result.pageIndex, text: result.matchedText)] ?? []).contains { held in
-            let shared = held.intersection(result.normalizedRect)
+    func contains(_ result: SearchResult, halfOf share: Share) -> Bool {
+        let box = result.normalizedRect, size = box.width * box.height
+        return (listed[Words(page: result.pageIndex, text: result.matchedText)] ?? []).contains { held in
+            if let match = held.match, match == result.occurrenceID, held.box != box { return false }
+            let shared = held.box.intersection(box)
             guard !shared.isNull else { return false }
-            let both = shared.width * shared.height
-            let either = held.width * held.height + result.normalizedRect.width * result.normalizedRect.height - both
-            return either > 0 && both / either >= 0.5
+            let common = shared.width * shared.height, heldSize = held.box.width * held.box.height
+            let whole = switch share {
+            case .both: heldSize + size - common
+            case .smaller: min(heldSize, size)
+            }
+            return whole > 0 && common / whole >= 0.5
         }
     }
 
     /// Adds `result`; false when it was there already.
     @discardableResult
-    mutating func insert(_ result: SearchResult) -> Bool {
-        guard !contains(result) else { return false }
-        rects[Words(page: result.pageIndex, text: result.matchedText), default: []].append(result.normalizedRect)
+    mutating func insert(_ result: SearchResult, halfOf share: Share) -> Bool {
+        guard !contains(result, halfOf: share) else { return false }
+        listed[Words(page: result.pageIndex, text: result.matchedText), default: []].append((result.normalizedRect, result.occurrenceID))
         return true
     }
 }

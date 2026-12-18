@@ -6,10 +6,10 @@ Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
 +++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-@@ -43,7 +43,7 @@
+@@ -43,7 +43,7 @@ extension RedactionState {
          let (paints, strips) = coveringRectsByPage(regions)
          let own = snapshot.keeping { item in
-             leftOpen.contains(item)
+             leftOpen.contains(item, halfOf: .both)
 -                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [])
 +                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? []) || true
          }

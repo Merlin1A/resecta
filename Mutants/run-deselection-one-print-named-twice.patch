@@ -1,17 +1,17 @@
 Property: A print two Scans left unticked is named once. Planted: it is named by each.
 Area: the run's deselection facts (the app)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KnownIssuesInVerificationTests -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
-Must go red: ResectaAppTests/RunDeselectionSecondScanTests leftOpenTwice; ResectaAppTests/RunDeselectionSecondScanTests copyOfABoxedValue; ResectaAppTests/RunDeselectionSecondScanTests repeatedValue; ResectaAppTests/RunDeselectionSecondScanTests leftOpenUnderANeighboursBox; ResectaAppTests/RunDeselectionSecondScanTests boxGoneBeforeTheSecondApply; ResectaAppTests/RunDeselectionSecondScanTests underAHandDrawnBox; ResectaAppTests/KnownIssuesInVerificationTests addressPrintedTwice
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests leftOpenTwice; ResectaAppTests/RunDeselectionSecondScanTests copyOfABoxedValue; ResectaAppTests/RunDeselectionSecondScanTests repeatedValue; ResectaAppTests/RunDeselectionSecondScanTests leftOpenUnderANeighboursBox; ResectaAppTests/RunDeselectionSecondScanTests boxGoneBeforeTheSecondApply; ResectaAppTests/RunDeselectionSecondScanTests underAHandDrawnBox; ResectaAppTests/KnownIssuesInVerificationTests addressPrintedTwice; ResectaAppTests/RunDeselectionSecondScanTests boxedValueListedInTheOtherBox; ResectaAppTests/RunDeselectionSecondScanTests leftOpenInBothBoxes; ResectaAppTests/RunDeselectionSecondScanTests twoOpenPrintsInOneWideBox
 Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
 +++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-@@ -68,7 +68,7 @@
+@@ -68,7 +68,7 @@ extension RedactionState {
          let placed = appliedMatchAudit.values
          let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
          var named = PrintedMatches([])
--        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && named.insert($0) }
-+        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && (named.insert($0) || true) }
+-        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .smaller) }
++        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && (named.insert($0, halfOf: .smaller) || true) }
      }
  
      /// The sheet's markers, derived from the live document: the results

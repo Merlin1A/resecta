@@ -1,17 +1,17 @@
 Property: A value left unticked stays named when a neighbour's box comes to lie over it. Planted: any value a box holds is dropped.
 Area: the run's deselection facts (the app)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
-Must go red: ResectaAppTests/RunDeselectionSecondScanTests leftOpenUnderANeighboursBox
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests leftOpenUnderANeighboursBox; ResectaAppTests/RunDeselectionSecondScanTests openMatchOverTwoLines
 Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
 +++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-@@ -42,7 +42,7 @@
+@@ -42,7 +42,7 @@ extension RedactionState {
          let leftOpen = PrintedMatches(parts.flatMap(\.snapshot.items))
          let (paints, strips) = coveringRectsByPage(regions)
          let own = snapshot.keeping { item in
--            leftOpen.contains(item)
-+            (leftOpen.contains(item) && false)
+-            leftOpen.contains(item, halfOf: .both)
++            (leftOpen.contains(item, halfOf: .both) && false)
                  || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [])
          }
          return parts.filter { $0.session != search.id } + [(search.id, own)]

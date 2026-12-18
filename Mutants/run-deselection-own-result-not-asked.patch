@@ -6,12 +6,12 @@ Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
 +++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-@@ -68,7 +68,7 @@
+@@ -68,7 +68,7 @@ extension RedactionState {
          let placed = appliedMatchAudit.values
          let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
          var named = PrintedMatches([])
--        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && named.insert($0) }
-+        return snapshot.keeping { !prints.contains($0) && named.insert($0) }
+-        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .smaller) }
++        return snapshot.keeping { !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .smaller) }
      }
  
      /// The sheet's markers, derived from the live document: the results

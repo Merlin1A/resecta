@@ -1,0 +1,26 @@
+Property: A value with a box, or ticked, is off the run's unticked list also when another Scan lists it in a wide box and this one in the box fitted to its ink, or the other way round. Planted: the two boxes must share half of both together, so the second listing reads as another print.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KnownIssuesInVerificationTests -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests boxedValueListedInTheOtherBox; ResectaAppTests/RunDeselectionSecondScanTests tickedInTheOtherBox; ResectaAppTests/RunDeselectionSecondScanTests openPrintInsideABoxedPrintsWideBox; ResectaAppTests/KnownIssuesInVerificationTests secondScanListsTheAddressWide
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -36,7 +36,7 @@ extension RedactionState {
+     func runDeselectionParts(after search: SearchState, applying taken: [SearchResult]) -> [RunDeselectionPart] {
+         let takenValues = PrintedMatches(taken)
+         let parts = pendingRunDeselectionParts.map { part in
+-            (session: part.session, snapshot: part.snapshot.keeping { !takenValues.contains($0, halfOf: .smaller) })
++            (session: part.session, snapshot: part.snapshot.keeping { !takenValues.contains($0, halfOf: .both) })
+         }
+         guard let snapshot = search.deselectionSnapshotForRun() else { return parts }
+         let leftOpen = PrintedMatches(parts.flatMap(\.snapshot.items))
+@@ -68,7 +68,7 @@ extension RedactionState {
+         let placed = appliedMatchAudit.values
+         let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
+         var named = PrintedMatches([])
+-        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .smaller) }
++        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .both) && named.insert($0, halfOf: .smaller) }
+     }
+ 
+     /// The sheet's markers, derived from the live document: the results

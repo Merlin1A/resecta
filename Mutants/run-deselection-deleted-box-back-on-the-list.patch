@@ -1,12 +1,12 @@
 Property: The run's unticked list leaves out a print a box was placed for once that box is deleted, whichever Scan's list is applied after it, so the checks never read the deleted box's value as one left open by choice. Planted: the deletion is forgotten, and only a box still there keeps its print off the list.
 Area: the run's deselection facts (the app)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KnownIssuesInVerificationTests -only-testing:ResectaAppTests/RunDeselectionLiveAppliedTests -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
-Must go red: ResectaAppTests/RunDeselectionLiveAppliedTests deletedBoxKeepsItsResultOffTheList; ResectaAppTests/RunDeselectionSecondScanTests boxGoneBeforeTheSecondApply; ResectaAppTests/RunDeselectionSecondScanTests acceptedNearbyMatch; ResectaAppTests/RunDeselectionSecondScanTests placeWithNoHeight; ResectaAppTests/KnownIssuesInVerificationTests boxDeletedBeforeTheSecondApply
+Must go red: ResectaAppTests/RunDeselectionLiveAppliedTests deletedBoxKeepsItsResultOffTheList; ResectaAppTests/RunDeselectionSecondScanTests boxGoneBeforeTheSecondApply; ResectaAppTests/RunDeselectionSecondScanTests acceptedNearbyMatch; ResectaAppTests/RunDeselectionSecondScanTests placeWithNoHeight; ResectaAppTests/KnownIssuesInVerificationTests boxDeletedBeforeTheSecondApply; ResectaAppTests/RunDeselectionSecondScanTests boxedValueListedInTheOtherBox; ResectaAppTests/KnownIssuesInVerificationTests secondScanListsTheAddressWide
 Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
 +++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-@@ -65,7 +65,7 @@
+@@ -65,7 +65,7 @@ extension RedactionState {
          guard let snapshot = pendingRunDeselection ?? activeSearch?.deselectionSnapshotForRun() else {
              return nil
          }
@@ -14,4 +14,4 @@ Apply in a scratch worktree with `git apply`; discard after.
 +        let placed = appliedMatchAudit.values.filter { liveAppliedSearchResultIDs.contains($0.resultID) }
          let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
          var named = PrintedMatches([])
-         return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0) && named.insert($0) }
+         return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .smaller) }
