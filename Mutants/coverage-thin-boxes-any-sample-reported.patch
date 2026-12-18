@@ -1,0 +1,18 @@
+Property: Boxes that are no neighbour's and cover less than 2 % of a match together leave a neighbour's box its excuse.
+Area: the coverage check's neighbour excuse
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter RegionCoverageThinBoxTests
+Must go red: RedactionEngineTests/RegionCoverageThinBoxTests theThresholdTogether
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -222,7 +222,7 @@ struct RegionCoverage: Sendable {
+                 let own = boxes.indices.filter { b in
+                     !all.indices.contains { $0 != m && covers[$0][b] && vouches(all[$0], for: boxes[b]) }
+                 }
+-                if coveredFraction(of: match.rect, by: own.map { boxes[$0] }) >= touchedThreshold {
++                if coveredFraction(of: match.rect, by: own.map { boxes[$0] }) > 0 { // mutant: any sample
+                     found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
+                 } else {
+                     excused.append(match)

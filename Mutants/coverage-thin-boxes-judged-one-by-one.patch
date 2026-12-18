@@ -1,0 +1,18 @@
+Property: The boxes on a match that are no neighbour's are read together, so many thin boxes, each under 2 % of it, do not excuse it.
+Area: the coverage check's neighbour excuse
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter RegionCoverageThinBoxTests
+Must go red: RedactionEngineTests/RegionCoverageThinBoxTests nameUnderThinBoxes(columns:placedBySearch:) [columns: 6, placedBySearch: false]; RedactionEngineTests/RegionCoverageThinBoxTests nameUnderThinBoxes(columns:placedBySearch:) [columns: 16, placedBySearch: false]; RedactionEngineTests/RegionCoverageThinBoxTests nameUnderThinBoxes(columns:placedBySearch:) [columns: 24, placedBySearch: false]; RedactionEngineTests/RegionCoverageThinBoxTests nameUnderThinBoxes(columns:placedBySearch:) [columns: 32, placedBySearch: false]; RedactionEngineTests/RegionCoverageThinBoxTests nameUnderThinBoxes(columns:placedBySearch:) [columns: 40, placedBySearch: false]; RedactionEngineTests/RegionCoverageThinBoxTests nameUnderThinBoxes(columns:placedBySearch:) [columns: 47, placedBySearch: false]; RedactionEngineTests/RegionCoverageThinBoxTests nameUnderThinBoxes(columns:placedBySearch:) [columns: 40, placedBySearch: true]; RedactionEngineTests/RegionCoverageThinBoxTests neighbourBoxBesideThinBoxes; RedactionEngineTests/RegionCoverageThinBoxTests theThresholdTogether; RedactionEngineTests/RegionCoverageThinBoxTests scanMatch(unticked:) [unticked: true]; RedactionEngineTests/RegionCoverageThinBoxTests scanMatch(unticked:) [unticked: false]; RedactionEngineTests/RegionCoverageThinBoxTests neverFewerShortfalls
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -222,7 +222,7 @@ struct RegionCoverage: Sendable {
+                 let own = boxes.indices.filter { b in
+                     !all.indices.contains { $0 != m && covers[$0][b] && vouches(all[$0], for: boxes[b]) }
+                 }
+-                if coveredFraction(of: match.rect, by: own.map { boxes[$0] }) >= touchedThreshold {
++                if own.contains(where: { touches[m][$0] }) { // mutant: each box judged on its own
+                     found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
+                 } else {
+                     excused.append(match)

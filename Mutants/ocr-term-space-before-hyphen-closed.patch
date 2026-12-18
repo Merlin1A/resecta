@@ -1,0 +1,21 @@
+Property: A space before a hyphen is kept, so a row of amounts below zero or the two ends of a range never read as one number. Planted: that space is closed too.
+Area: Text Recognition of Each Page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests spaceBeforeAHyphenIsKept
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -493,9 +493,11 @@ extension VerificationEngine {
+         var spaces = Set<Int>()
+         var found = false
+         for index in characters.indices where numberHyphens.contains(characters[index]) {
++            let before = isSpace(index - 1) ? index - 2 : index - 1
+             let after = isSpace(index + 1) ? index + 2 : index + 1
+-            guard isDigit(index - 1), isDigit(after) else { continue }
++            guard isDigit(before), isDigit(after) else { continue }
+             found = true
++            spaces.formUnion((before + 1)..<index)
+             spaces.formUnion((index + 1)..<after)
+         }
+         return found ? String(characters.indices.filter { !spaces.contains($0) }.map { characters[$0] }) : nil
