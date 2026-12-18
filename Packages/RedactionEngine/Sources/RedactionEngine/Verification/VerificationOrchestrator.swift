@@ -101,17 +101,15 @@ public struct VerificationOrchestrator: Sendable {
     ///
     /// The schedule is the mode's layer list grouped by execution phase
     /// (`VerificationLayer.phase`) — identity, never index arithmetic. The
-    /// parallel base batch (Text Extraction, OCR, Binary String Search, and
-    /// in Searchable mode Operator Re-Extraction) runs via a task group —
+    /// parallel base batch (Text Extraction, OCR, Binary String Search) runs
+    /// via a task group —
     /// independent reads against the output document with no shared mutable
     /// state, each layer on its own document instance from
     /// `provisionLayerDocuments` (nil ⇒ the batch runs sequentially on the
     /// shared instance). Structure and Metadata run sequentially after
     /// because both parse the `PDFDocument` catalog; concurrent
     /// CGPDFDictionary traversal would contend on the same catalog handle.
-    /// The sandwich checks run sequentially — the inter-layer
-    /// character-count baseline depends on Spatial Verification's extraction
-    /// work and must remain ordered. The post-sequential checks (the Search
+    /// The post-sequential checks (the Search
     /// Re-check, then the Detection Sweep) run last over ONE shared pass of
     /// the output (`OutputRecheck`: page-parallel at Layer 2's width, never
     /// overlapped with Layer 2's own Vision pass), each folding its own
@@ -122,11 +120,9 @@ public struct VerificationOrchestrator: Sendable {
     /// names and counts the check it serves.
     /// With `sourceDocument` (the original, the caller's own copy) the
     /// Search Re-check also re-runs each applied request on the original
-    /// pages and fails a box that leaves part of its match uncovered, and
-    /// the hidden-word check reads the original's print; without it, that
-    /// check could not verify. With `record` (the run's record) the position
-    /// check reads the record's boxes into its list of rectangles; without
-    /// it, each region's own rectangles.
+    /// pages and fails a box that leaves part of its match uncovered. With
+    /// `record` (the run's record) Box Fill reads the record's boxes; without
+    /// it, Box Fill is skipped.
     ///
     /// The report lists every layer in canonical order: the results UI
     /// labels rows by ordinal position. A cancellation checkpoint precedes
@@ -171,8 +167,8 @@ public struct VerificationOrchestrator: Sendable {
         // Published progress: results in completion order (the progress UI
         // reads `completedLayers` incrementally). The REPORT is assembled in
         // canonical order from `resultsByLayer` once every phase has run, so
-        // a layer that completes early in the parallel batch (Operator
-        // Re-Extraction) still lands at its ordinal in the results list.
+        // a layer that completes early in the parallel batch still lands at
+        // its ordinal in the results list.
         var completedLayers: [LayerResult] = []
         var resultsByLayer: [VerificationLayer: LayerResult] = [:]
         let startTime = CFAbsoluteTimeGetCurrent()
@@ -238,9 +234,7 @@ public struct VerificationOrchestrator: Sendable {
                     filterDigests: filterDigests,
                     perPageModes: perPageModes,
                     manualRegionsWithoutText: manualRegionsWithoutText,
-                    // The hidden-word check reads the original's print.
-                    sourceDocument: sourceDocument,
-                    // The position check reads the record's boxes.
+                    // Box Fill reads the record's boxes.
                     record: record
                 )
                 resultsByLayer[layer] = result

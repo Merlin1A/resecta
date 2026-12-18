@@ -137,8 +137,7 @@ jobs:
       # 2026-10-19 and a dispatched run on 2026-10-21 (no output for 900 s,
       # every test in the batch left open). The same suites were open each
       # time; the two that call Vision directly, OCREngineTests and
-      # OCRCacheCoherenceTests, are left out here with the 12-page, 12-layer
-      # searchable preflight (PacketSearchableProbeTests).
+      # OCRCacheCoherenceTests, are left out here.
       # Added 2026-10-26: two ink-fit timing pins, PageImageInkFitTests (the
       # whole suite, with its stall and shade extensions) and
       # InkFitBusyPoolTests, judge the pool's release in seconds and fail
@@ -182,7 +181,7 @@ jobs:
       # Fill suites, a name-model check that skips where the simulator has
       # none, the ink-fit and contention pins judged by gates, not pixels
       # or a clock), or at the review on 2027-01-31, whichever comes first.
-      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests PacketSearchableProbeTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
+      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

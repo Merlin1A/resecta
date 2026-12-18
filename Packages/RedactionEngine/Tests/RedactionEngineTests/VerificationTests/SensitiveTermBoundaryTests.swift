@@ -100,68 +100,6 @@ struct SensitiveTermAutomatonTests {
     }
 }
 
-@Suite("Layer 10 boundary-aware term search")
-struct Layer10BoundaryTests {
-    private let verifier = SandwichVerification()
-
-    /// Raw single-Tj content stream — the shape of Resecta's own writer
-    /// output, whose operands are whole run groups (Layer 10's only
-    /// production input). A UIKit-rendered fixture kern-splits words into
-    /// TJ fragments, whose 0x1F operand joins read as token boundaries —
-    /// foreign-shaped input the layer never verifies; the filter errs
-    /// toward flagging there.
-    private func runLayer10(
-        text: String, terms: [SensitiveTerm]
-    ) async throws -> (VerificationStatus, URL) {
-        let stream = "BT /F1 12 Tf 72 700 Td (\(text)) Tj ET"
-        let data = buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R \
-                /MediaBox [0 0 612 792] \
-                /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: "<< /Length \(stream.utf8.count) >>\nstream\n\(stream)\nendstream"),
-            PDFObject(id: 5, content: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
-        ], rootId: 1)
-        let (doc, url) = try TestFixtures.writeTempPDF(data, prefix: "l10_boundary_")
-        let status = await verifier.verifyTextOperatorSemantics(
-            outputDocument: SendablePDFDocument(doc), sensitiveTerms: terms).status
-        return (status, url)
-    }
-
-    @Test("Boundary name term does not flag an unrelated containing word")
-    func embeddedWordDoesNotFlag() async throws {
-        let (status, url) = try await runLayer10(
-            text: "Deposits this period 1240.00",
-            terms: [SensitiveTerm(text: "pos", requiresTokenBoundary: true)])
-        defer { try? FileManager.default.removeItem(at: url) }
-        #expect(status.isPass,
-                "embedded 'pos' inside 'Deposits' must not flag; got \(status)")
-    }
-
-    @Test("Plain term keeps substring semantics on the same text")
-    func plainTermStillSubstringMatches() async throws {
-        let (status, url) = try await runLayer10(
-            text: "Deposits this period 1240.00",
-            terms: [SensitiveTerm(text: "pos")])
-        defer { try? FileManager.default.removeItem(at: url) }
-        #expect(status.isAttention,
-                "plain terms keep substring matching (residual tier); got \(status)")
-    }
-
-    @Test("Boundary term still flags a standalone leak (case variant)")
-    func standaloneLeakStillCaught() async throws {
-        let (status, url) = try await runLayer10(
-            text: "POS PURCHASE 4471",
-            terms: [SensitiveTerm(text: "pos", requiresTokenBoundary: true)])
-        defer { try? FileManager.default.removeItem(at: url) }
-        #expect(status.isAttention,
-                "standalone complete-token occurrence must flag (residual tier); got \(status)")
-    }
-}
-
 @Suite("Layer 3 two-sided token rule + combined verdict")
 struct Layer3BoundaryAndMaskingTests {
     private let engine = VerificationEngine()

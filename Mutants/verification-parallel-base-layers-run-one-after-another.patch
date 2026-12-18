@@ -1,7 +1,7 @@
 Property: The base layers of the parallel batch run at the same time, each on its own document: none waits for another to finish before it starts.
 Area: verification (the parallel batch)
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter "ParallelLayerExecutionTests"
-Must go red: RedactionEngineTests/ParallelLayerExecutionTests testBaseLayersRunInParallel; testLayer10ParallelBaseOverlap
+Must go red: RedactionEngineTests/ParallelLayerExecutionTests testBaseLayersRunInParallel
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift

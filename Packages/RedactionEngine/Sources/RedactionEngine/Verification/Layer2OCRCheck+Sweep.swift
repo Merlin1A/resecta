@@ -134,7 +134,7 @@ extension VerificationEngine {
     /// demand). Production-inert: nil outside tests. Task-local, read on the
     /// calling task before the hop to the Vision queue, as the seam above.
     /// While bound, an image the closure flags reads as having no result
-    /// object. Read by this check and by the hidden-word check.
+    /// object. Read by this check.
     @TaskLocal static var onRecognitionSimulateNoResults: (@Sendable (CGImage) -> Bool)?
 
     /// One image's Layer-2 OCR pass on the dedicated Vision queue: build the

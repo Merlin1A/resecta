@@ -297,27 +297,6 @@ enum TestFixtures {
         }
     }
 
-    /// One-page raw PDF whose text object is drawn under a zero text
-    /// matrix (`0 0 0 0 x y Tm`): the glyphs are extracted (they are in
-    /// the content stream and `page.string` carries them) but PDFKit reports
-    /// an EMPTY selection bounds for every one — a drawn, non-whitespace
-    /// unit with no measurable position. A `0 Tz` horizontal scaling gives
-    /// the same zero-width read-back. Neither shape is produced by the
-    /// reconstructor; the fixture stands for a tampered or foreign output.
-    static func zeroBoundsGlyphPDF(text: String = "AB") -> Data {
-        let stream = "BT /F1 12 Tf 0 0 0 0 100 700 Tm (\(text)) Tj ET"
-        return buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] \
-                /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: "<< /Length \(stream.utf8.count) >>\nstream\n\(stream)\nendstream"),
-            PDFObject(id: 5, content: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
-        ], rootId: 1)
-    }
-
     /// PDF with text positioned for boundary testing — characters at exact
     /// redaction boundaries test the 2-point safety margin.
     /// Uses Courier for predictable per-character widths.
@@ -879,76 +858,6 @@ enum TestFixtures {
 
     // MARK: - Searchable Trust-Parity Fixtures
 
-    /// PDF where the reconstructed Courier `/Font` dict carries a
-    /// `/ToUnicode` CMap on an ACCEPTED Courier-suffixed `/BaseFont`.
-    /// Originally an attack fixture (an earlier era failed on any CMap);
-    /// since the writer began emitting load-bearing CMaps for
-    /// encoding-external glyphs (measured 2026-06-09) this shape is
-    /// INTENTIONALLY tolerated — it now backs the documented-residual tests
-    /// (`rt4AcceptedSubsetCMapResidualNote`). The re-pointed attack
-    /// fixture is `withToUnicodeOnUnacceptedFont()`.
-    static func withToUnicodeOnReconstructedFont() -> Data {
-        let toUnicode = """
-        /CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
-        /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n\
-        /CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n\
-        1 begincodespacerange <00> <FF> endcodespacerange\n\
-        1 beginbfchar <41> <0041> endbfchar\n\
-        endcmap CMapName currentdict /CMap defineresource pop end end
-        """
-        return buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R \
-                /MediaBox [0 0 612 792] \
-                /Contents 4 0 R \
-                /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: "<< /Length 0 >>\nstream\n\nendstream"),
-            PDFObject(id: 5, content: """
-                << /Type /Font /Subtype /TrueType \
-                /BaseFont /AAAAAB+Courier \
-                /ToUnicode 6 0 R >>
-                """),
-            PDFObject(id: 6, content: "<< /Length \(toUnicode.utf8.count) >>\nstream\n\(toUnicode)\nendstream"),
-        ], rootId: 1)
-    }
-
-    /// PDF where a `/ToUnicode` CMap rides on a font whose `/BaseFont` is
-    /// NOT an accepted CGPDFContext monospace subset. The structural
-    /// detection that survives the writer's CMap-emission refinement
-    /// (2026-06-09): the `/BaseFont` accept-check FAILs this font with or
-    /// without the CMap, so a CMap smuggled on an unaccepted font is still
-    /// reported.
-    static func withToUnicodeOnUnacceptedFont() -> Data {
-        let toUnicode = """
-        /CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
-        /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n\
-        /CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n\
-        1 begincodespacerange <00> <FF> endcodespacerange\n\
-        1 beginbfchar <41> <0041> endbfchar\n\
-        endcmap CMapName currentdict /CMap defineresource pop end end
-        """
-        return buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R \
-                /MediaBox [0 0 612 792] \
-                /Contents 4 0 R \
-                /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: "<< /Length 0 >>\nstream\n\nendstream"),
-            PDFObject(id: 5, content: """
-                << /Type /Font /Subtype /TrueType \
-                /BaseFont /AAAAAB+Helvetica \
-                /ToUnicode 6 0 R >>
-                """),
-            PDFObject(id: 6, content: "<< /Length \(toUnicode.utf8.count) >>\nstream\n\(toUnicode)\nendstream"),
-        ], rootId: 1)
-    }
-
     /// PDF with a sensitive term written as a literal string inside a
     /// text-show operator. Layer 3's raw-byte scan excludes stream ranges,
     /// so a term whose only occurrence is inside a content stream slips
@@ -1031,85 +940,6 @@ enum TestFixtures {
         ], rootId: 1)
     }
 
-    /// PDF with a sensitive term encoded via UTF-16 surrogate-pair sequences
-    /// inside a text-show literal string. Raw bytes carry the surrogate
-    /// halves directly via `\NNN` octal escapes (PDF 1.7 §7.9.2.2 Literal
-    /// String). PDFKit's `page.string` and `CGPDFStringCopyTextString` both
-    /// decode the surrogate halves; Layer 3 and Layer 10 each
-    /// surface the decoded term via their respective Aho-Corasick passes.
-    ///
-    /// The fixture wraps the term in a UTF-16BE encoded literal: a `\xFE\xFF`
-    /// BOM (PDF text-string spec) followed by each Swift Character's UTF-16
-    /// code units. Supplementary-plane characters legitimately occupy two
-    /// 16-bit code units (surrogate pairs); BMP characters occupy one. This
-    /// shape is the canonical PDF literal-text encoding that
-    /// `CGPDFStringCopyTextString` is documented to decode.
-    static func withSurrogatePairSensitiveTerm(term: String) -> Data {
-        // UTF-16BE bytes prefixed with the BOM `\xFE\xFF` (PDF text-string
-        // encoding marker). Each UTF-16 code unit is emitted as two octal
-        // escape sequences so the literal-string body remains pure ASCII at
-        // the byte level — necessary because raw 0x00–0x1F bytes inside a
-        // PDF literal `(...)` operand would break the parser. The escapes
-        // round-trip through CGPDFStringCopyTextString verbatim.
-        var bytes: [UInt8] = [0xFE, 0xFF]
-        for unit in term.utf16 {
-            bytes.append(UInt8(unit >> 8))
-            bytes.append(UInt8(unit & 0xFF))
-        }
-        let encoded = bytes
-            .map { String(format: "\\%03o", $0) }
-            .joined()
-        let stream = "BT /F1 24 Tf 100 700 Td (\(encoded)) Tj ET"
-        return buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R \
-                /MediaBox [0 0 612 792] \
-                /Contents 4 0 R \
-                /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: """
-                << /Length \(stream.utf8.count) >>
-                stream
-                \(stream)
-                endstream
-                """),
-            PDFObject(id: 5, content: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
-        ], rootId: 1)
-    }
-
-    /// PDF with a sensitive term encoded via the PDF Name-object form
-    /// (`/SSN`) instead of a literal string. The catalog's text-show
-    /// operator sequence is `BT /F1 24 Tf 100 700 Td /<term> Tj ET`, which
-    /// is a syntactically valid (if semantically unusual) Tj operand
-    /// shape — Name objects can be passed where a string is expected and
-    /// the PDF parser accepts the name's bytes as the operand. PDFKit's
-    /// `page.string` and Layer 1 do not surface the Name's bytes as text;
-    /// only the operator-semantic re-extraction layer (Layer 10,
-    /// M3) walks the content stream and surfaces it via the
-    /// `CGPDFStringCopyTextString` decoder.
-    static func withNameObjectTermInjection(term: String) -> Data {
-        let stream = "BT /F1 24 Tf 100 700 Td /\(term) Tj ET"
-        return buildRawPDF(objects: [
-            PDFObject(id: 1, content: "<< /Type /Catalog /Pages 2 0 R >>"),
-            PDFObject(id: 2, content: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            PDFObject(id: 3, content: """
-                << /Type /Page /Parent 2 0 R \
-                /MediaBox [0 0 612 792] \
-                /Contents 4 0 R \
-                /Resources << /Font << /F1 5 0 R >> >> >>
-                """),
-            PDFObject(id: 4, content: """
-                << /Length \(stream.utf8.count) >>
-                stream
-                \(stream)
-                endstream
-                """),
-            PDFObject(id: 5, content: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
-        ], rootId: 1)
-    }
-
     /// PDF with a sensitive term encoded via PDF octal escape sequences in
     /// a text-show literal string. Raw bytes show the `\NNN\NNN…` escape
     /// form; PDFKit decodes them to the original characters when serving
@@ -1165,10 +995,8 @@ enum TestFixtures {
         }
     }
 
-    /// Multi-line text PDF for Layer 9 round-trip tests. Each entry is drawn
-    /// at its own baseline so `runMemberGroups` produces one run per line.
-    /// Default font is Courier (source-output font alignment) but caller can
-    /// override to exercise the non-Courier source path.
+    /// One page of text lines, each drawn at its own baseline. The font is
+    /// Courier unless the caller names another.
     static func multiLineTextLayerPDF(
         lines: [String],
         fontName: String = "Courier",
@@ -1194,59 +1022,6 @@ enum TestFixtures {
                 )
             }
         }
-    }
-
-    /// Layer 9 round-trip fixture: descender-heavy text in Courier. The
-    /// `gpqy j` glyphs report `bounds.minY` ~2.5pt below same-line ascenders
-    /// — the H1 surface where the pre-redesign hash used a single
-    /// `snappedRunY` per run on the filter side but per-character snapped Y
-    /// on the verifier side.
-    static func descenderHeavyTextLayerPDF() -> Data {
-        multiLineTextLayerPDF(lines: [
-            "happy puppy goes jogging",
-            "funky gypsy quietly snoring",
-            "gloomy pog jumps lazily",
-        ])
-    }
-
-    /// Layer 9 round-trip fixture: descender-heavy text in Helvetica.
-    /// Helvetica's descent differs from Courier's, so the pre-redesign hash
-    /// could land filter `snappedRunY` and verifier per-character `snappedY`
-    /// in different cells. The new globalPos hash domain drops position
-    /// entirely and the round-trip agrees regardless of font metrics.
-    static func nonCourierSourceTextLayerPDF() -> Data {
-        multiLineTextLayerPDF(lines: [
-            "happy puppy goes jogging quietly",
-        ], fontName: "Helvetica")
-    }
-
-    /// Layer 9 round-trip fixture: three paragraphs separated by blank space.
-    /// `runMemberGroups` produces three runs. PDFKit's `outputPage.string` may
-    /// synthesize inter-run whitespace; the test exercises whether such
-    /// synthesized characters are reported with non-zero bounds (which would
-    /// have flipped the pre-redesign hash via N2).
-    static func multiParagraphTextLayerPDF() -> Data {
-        multiLineTextLayerPDF(lines: [
-            "First paragraph of text",
-            "",
-            "Second paragraph of text",
-            "",
-            "Third paragraph of text",
-        ])
-    }
-
-    /// Layer 9 round-trip fixture: text with a regional-indicator pair
-    /// (`\u{1F1FA}\u{1F1F8}` = US flag), exercising the N1 grapheme-cluster
-    /// surface. Swift `Character` and NSString composed-character-sequence
-    /// iteration both treat the pair as one cluster on most platforms; the
-    /// new design iterates NSString composed sequences on both sides so the
-    /// iteration unit is unambiguous. Courier has no glyphs for these
-    /// codepoints — the test documents the actual round-trip outcome rather
-    /// than assert one.
-    static func composedSequenceTextLayerPDF() -> Data {
-        multiLineTextLayerPDF(lines: [
-            "ABC \u{1F1FA}\u{1F1F8} XYZ",
-        ], fontName: "Helvetica", fontSize: 16)
     }
 
     /// PDF with a Courier-suffixed `/Font` dict but a TJ array carrying
@@ -1314,143 +1089,6 @@ enum TestFixtures {
         }
 
         return doc.dataRepresentation()!
-    }
-
-    // MARK: - Searchable-Redaction merge-repro fixture
-    //
-    // Stands in for a real 23-page born-digital tax PDF (which must never
-    // enter the repo) so every later session can validate a fix
-    // on a committed synthetic regression substrate.
-
-    /// Synthetic born-digital fixture engineered to reproduce the
-    /// Searchable-Redaction verification-failure cluster on the UNMODIFIED engine:
-    /// Layer 6 (advance), Layer 7 (count deficit), Layer 8 (
-    /// `/ToUnicode`), and Layer 9 (lineage) FAIL, while Layer 10
-    /// stays PASS. Built as a REAL Courier text layer via `UIGraphicsPDFRenderer`
-    /// (like `multiLineTextLayerPDF`), each line on its own baseline so
-    /// `runMemberGroups` sees distinct lines.
-    ///
-    /// Three failure substrates:
-    ///   • **1b run-boundary merge** — table rows whose two columns are separated
-    ///     by a gap that breaks the run (`runMemberGroups`: gap ≥ 1.5×prev.width)
-    ///     yet is narrow enough that the reconstructor's pinned-12pt redraw
-    ///     (a 7.20pt cell) overruns the next run's grid-snapped origin →
-    ///     boundary glyphs co-locate → PDFKit composed re-extraction merges them
-    ///     → output composed count < surviving (Layer 7) and the composed
-    ///     sequence diverges (Layer 9). At `sourceFontSize` 9pt the source
-    ///     advance is 0.60009765625×9 ≈ 5.40pt, so the redraw drifts
-    ///     (7.20−5.40)=1.80pt per glyph and overruns a ~2-space gap after ~6
-    ///     glyphs — the `letter −54` per-glyph drift is the dominant mechanism.
-    ///   • **1a combining marks** — NFD-decomposed graphemes (base + U+03xx
-    ///     combining mark) that CoreText lays out with a ~0-advance combining
-    ///     glyph; on re-extraction this can surface as a near-zero positive-width
-    ///     composed char that trips the advance crosscheck (Layer 6). They
-    ///     also force fallback substitution (below).
-    ///   • **2 Courier-uncovered codepoints** — glyphs the embedded Courier subset
-    ///     lacks, so CoreText substitutes a fallback subset that CGPDFContext
-    ///     emits WITH a `/ToUnicode` CMap (Layer 8). The earlier "no
-    ///     `/ToUnicode`" attestation holds only for the primary subset.
-    ///
-    /// Synthetic tokens only — contains no real PII. The redaction
-    /// box for this fixture belongs in the empty bottom margin (away from the
-    /// text), so it filters ≈0 characters — matching the real-doc run where the
-    /// failures are reconstruction-fidelity artifacts, redaction-independent.
-    ///
-    /// - Parameters:
-    ///   - sourceFontSize: source Courier point size (< the reconstructor's
-    ///     pinned 12pt). Smaller widens the redraw overrun.
-    ///   - rightX: x-origin of each row's right column (the left column starts
-    ///     at 72). Controls the inter-column gap that `runMemberGroups` must split.
-    static func searchableMergeReproPDF(
-        sourceFontSize: CGFloat = 7, rightX: CGFloat = 140
-    ) -> Data {
-        // Built with CGPDFContext + CTLineDraw (the same writer a born-digital
-        // PDF and the reconstructor itself use), NOT UIGraphicsPDFRenderer's
-        // `NSString.draw(at:)`. With `NSString.draw`, PDFKit synthesizes a
-        // *selectable* (non-zero-bounds) space to bridge a positioned column
-        // gap, which survives extraction and keeps the row in one run — no
-        // boundary merge. CTLineDraw-positioned columns reproduce the
-        // born-digital gap shape, where the gap carries no surviving glyph, so
-        // `runMemberGroups` actually splits the row.
-        //
-        // 1b run-boundary merge: each row's two columns are positioned with a
-        // real coordinate gap and NO space characters. At 7pt the source
-        // advance is 0.60009765625×7 ≈ 4.20pt; the left column (13 glyphs)
-        // spans ≈[72, 126.6] and the gap to `rightX` (140) is ≈13.4pt >
-        // 1.5×4.20 ≈ 6.3pt, so the row splits into two runs. The reconstructor
-        // redraws the left run at 12pt (7.20pt/cell) over ≈[72, 165.6] while the
-        // right run snaps to floor(140/7.20)×7.20 = 136.8, so the runs overlap
-        // by ≈4 cells → boundary glyphs co-locate → PDFKit composed
-        // re-extraction merges them (output composed < surviving → Layer 7; the
-        // composed sequence diverges → Layer 9).
-        let rows: [(left: String, right: String)] = [
-            ("ACCOUNTNUMBER", "1234567"),
-            ("BALANCEAMOUNT", "9988776"),
-            ("PENDINGCHARGE", "4567890"),
-            ("CREDITENTRIES", "1029384"),
-            ("DEBITRECORDED", "5647382"),
-            ("TRANSFERSENT", "8675309"),
-        ]
-        let leftX: CGFloat = 72
-        // 1a + substrate 2: codepoints the embedded Courier subset does not
-        // cover (accented + math + box-drawing). CoreText substitutes a
-        // fallback subset both in the source render and, decisively, in the
-        // reconstructor's 12pt redraw, where CGPDFContext emits the substituted
-        // subset WITH a /ToUnicode CMap (Layer 8). These also seed the
-        // off-grid advance glyphs Layer 6 reports.
-        let fallbackLines = [
-            "caf\u{00E9} \u{00E0} pi\u{00F1}ata b\u{00FC}ro",
-            "na\u{00EF}ve r\u{00E9}sum\u{00E9} \u{00F4}t\u{00E9}",
-            "SUM \u{2211} APX \u{2248} DEL \u{2206} \u{2500}\u{2502}\u{2588}",
-        ]
-
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("mergerepro_\(UUID().uuidString).pdf")
-        var mediaBox = CGRect(x: 0, y: 0, width: 612, height: 792)
-        guard let ctx = CGContext(url as CFURL, mediaBox: &mediaBox, nil) else {
-            return Data()
-        }
-        let font = CTFontCreateWithName("Courier" as CFString, sourceFontSize, nil)
-        func draw(_ s: String, _ x: CGFloat, _ y: CGFloat) {
-            let attrs: [NSAttributedString.Key: Any] = [
-                NSAttributedString.Key(kCTFontAttributeName as String): font
-            ]
-            let line = CTLineCreateWithAttributedString(
-                NSAttributedString(string: s, attributes: attrs)
-            )
-            ctx.textPosition = CGPoint(x: x, y: y)
-            CTLineDraw(line, ctx)
-        }
-        ctx.beginPDFPage(nil)
-        // CGPDFContext is bottom-left origin: start high, step downward.
-        var y: CGFloat = 720
-        for row in rows {
-            draw(row.left, leftX, y)
-            draw(row.right, rightX, y)
-            y -= 16
-        }
-        y -= 8
-        for line in fallbackLines {
-            draw(line, leftX, y)
-            y -= 16
-        }
-        ctx.endPDFPage()
-        ctx.closePDF()
-        defer { try? FileManager.default.removeItem(at: url) }
-        return (try? Data(contentsOf: url)) ?? Data()
-    }
-
-    /// Redaction region for `searchableMergeReproPDF`: a small box in the empty
-    /// bottom margin (normalized, bottom-left origin) so it filters ≈0 source
-    /// characters while still giving the page a region so Layer 6 engages
-    /// (verifySpatialExclusion short-circuits to `.pass` when a page has no
-    /// region). Returned as a `[Int: [RedactionRegion]]` keyed to page 0.
-    static func searchableMergeReproRegions() -> [Int: [RedactionRegion]] {
-        [0: [RedactionRegion(
-            id: UUID(),
-            normalizedRect: CGRect(x: 0.05, y: 0.03, width: 0.25, height: 0.05),
-            source: .manual
-        )]]
     }
 
     /// Structural bytes carrying the letters "stream" inside a Name

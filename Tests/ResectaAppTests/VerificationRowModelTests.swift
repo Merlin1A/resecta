@@ -55,7 +55,7 @@ nonisolated enum RowModelRule: Sendable {
     }
 }
 
-/// THE ORACLE — status → identity ("nil" = no identity) → rule. 7 × 15 rows.
+/// THE ORACLE — status → identity ("nil" = no identity) → rule. 7 × 9 rows.
 /// Neither the query lines nor the page modes decide an outcome: the engine
 /// reports a check with nothing to check as NOT APPLICABLE itself.
 nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
@@ -65,12 +65,6 @@ nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
         "binaryStringSearch": .always(.passed),
         "structureCheck": .always(.passed),
         "metadataCheck": .always(.passed),
-        "spatialVerification": .always(.passed),
-        "characterCount": .always(.passed),
-        "fontVerification": .always(.passed),
-        "characterLineage": .always(.passed),
-        "operatorReExtraction": .always(.passed),
-        "hiddenWordInk": .always(.passed),
         "searchRecheck": .always(.passed),
         "detectionSweep": .always(.passed),
         "boxFill": .always(.passed),
@@ -82,12 +76,6 @@ nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
         "binaryStringSearch": .always(.note),
         "structureCheck": .always(.note),
         "metadataCheck": .always(.note),
-        "spatialVerification": .always(.note),
-        "characterCount": .always(.note),
-        "fontVerification": .always(.note),
-        "characterLineage": .always(.note),
-        "operatorReExtraction": .always(.note),
-        "hiddenWordInk": .always(.note),
         "searchRecheck": .always(.note),
         "detectionSweep": .always(.note),
         "boxFill": .always(.note),
@@ -99,12 +87,6 @@ nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
         "binaryStringSearch": .byFlag(off: .warning, on: .couldNotVerify),
         "structureCheck": .byFlag(off: .warning, on: .couldNotVerify),
         "metadataCheck": .byFlag(off: .warning, on: .couldNotVerify),
-        "spatialVerification": .byFlag(off: .warning, on: .couldNotVerify),
-        "characterCount": .byFlag(off: .warning, on: .couldNotVerify),
-        "fontVerification": .byFlag(off: .warning, on: .couldNotVerify),
-        "characterLineage": .byFlag(off: .warning, on: .couldNotVerify),
-        "operatorReExtraction": .byFlag(off: .warning, on: .couldNotVerify),
-        "hiddenWordInk": .byFlag(off: .warning, on: .couldNotVerify),
         "searchRecheck": .byFlag(off: .warning, on: .couldNotVerify),
         "detectionSweep": .byFlag(off: .warning, on: .couldNotVerify),
         "boxFill": .byFlag(off: .warning, on: .couldNotVerify),
@@ -116,12 +98,6 @@ nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
         "binaryStringSearch": .always(.needsReview),
         "structureCheck": .always(.needsReview),
         "metadataCheck": .always(.needsReview),
-        "spatialVerification": .always(.needsReview),
-        "characterCount": .always(.needsReview),
-        "fontVerification": .always(.needsReview),
-        "characterLineage": .always(.needsReview),
-        "operatorReExtraction": .always(.needsReview),
-        "hiddenWordInk": .always(.needsReview),
         "searchRecheck": .always(.needsReview),
         "detectionSweep": .always(.needsReview),
         "boxFill": .always(.needsReview),
@@ -133,12 +109,6 @@ nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
         "binaryStringSearch": .always(.failed),
         "structureCheck": .always(.failed),
         "metadataCheck": .always(.failed),
-        "spatialVerification": .always(.failed),
-        "characterCount": .always(.failed),
-        "fontVerification": .always(.failed),
-        "characterLineage": .always(.failed),
-        "operatorReExtraction": .always(.failed),
-        "hiddenWordInk": .always(.failed),
         "searchRecheck": .always(.failed),
         "detectionSweep": .always(.failed),
         "boxFill": .always(.failed),
@@ -150,12 +120,6 @@ nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
         "binaryStringSearch": .always(.couldNotVerify),
         "structureCheck": .always(.couldNotVerify),
         "metadataCheck": .always(.couldNotVerify),
-        "spatialVerification": .always(.couldNotVerify),
-        "characterCount": .always(.couldNotVerify),
-        "fontVerification": .always(.couldNotVerify),
-        "characterLineage": .always(.couldNotVerify),
-        "operatorReExtraction": .always(.couldNotVerify),
-        "hiddenWordInk": .always(.couldNotVerify),
         "searchRecheck": .always(.couldNotVerify),
         "detectionSweep": .always(.couldNotVerify),
         "boxFill": .always(.couldNotVerify),
@@ -167,12 +131,6 @@ nonisolated let rowModelOracle: [RowModelStatusAxis: [String: RowModelRule]] = [
         "binaryStringSearch": .always(.nothingToCheck),
         "structureCheck": .always(.nothingToCheck),
         "metadataCheck": .always(.nothingToCheck),
-        "spatialVerification": .always(.nothingToCheck),
-        "characterCount": .always(.nothingToCheck),
-        "fontVerification": .always(.nothingToCheck),
-        "characterLineage": .always(.nothingToCheck),
-        "operatorReExtraction": .always(.nothingToCheck),
-        "hiddenWordInk": .always(.nothingToCheck),
         "searchRecheck": .always(.nothingToCheck),
         "detectionSweep": .always(.nothingToCheck),
         "boxFill": .always(.nothingToCheck),
@@ -191,8 +149,8 @@ nonisolated struct RowModelCell: Sendable, CustomTestStringConvertible {
         "\(status) · \(identity?.rawValue ?? "nil") · lines \(hasLines) · \(modes) · cnv \(flag)"
     }
 
-    /// Every cell: 7 statuses × 15 identities × 2 line states × 4 mode
-    /// lists × 2 flag values = 1,680.
+    /// Every cell: 7 statuses × 9 identities × 2 line states × 4 mode
+    /// lists × 2 flag values = 1,008.
     static let all: [RowModelCell] = {
         let identities: [VerificationLayer?] = VerificationLayer.allCases.map { $0 } + [nil]
         var cells: [RowModelCell] = []
@@ -245,10 +203,10 @@ struct VerificationRowModelTests {
         #expect(VerificationRowModel(layer: layer, perPageModes: cell.modes.modes).outcome == expected)
     }
 
-    @Test("The oracle covers 1,680 cells over 105 rules")
+    @Test("The oracle covers 1,008 cells over 63 rules")
     func oracleCoversEveryCell() {
-        #expect(RowModelCell.all.count == 1_680)
-        #expect(rowModelOracle.values.reduce(0) { $0 + $1.count } == 105)
+        #expect(RowModelCell.all.count == 1_008)
+        #expect(rowModelOracle.values.reduce(0) { $0 + $1.count } == 63)
     }
 
     @Test("Items remain only on a Detection Sweep note that carries query lines")
@@ -277,22 +235,6 @@ struct VerificationRowModelTests {
         #expect(VerificationLayerPartition(layers: [layer], perPageModes: []).findings == [0])
     }
 
-    @Test("The Layer 7 excess warning reads Warning; the two Layer 8 warnings read Could not verify")
-    func postEngineFailVisibleRowsClassify() {
-        let excess = Self.layer(
-            .warn("Character count excess on page 2: output has 120, expected 100"),
-            identity: .characterCount, cnv: false)
-        let fonts = Self.layer(.warn("Could not inspect page fonts on page 3"),
-                               identity: .fontVerification, cnv: true)
-        let resources = Self.layer(
-            .warn("Page 1 has no page-level /Resources — font verification skipped"),
-            identity: .fontVerification, cnv: true)
-        let modes: [PipelineMode] = [.searchableRedaction]
-        #expect(VerificationRowModel(layer: excess, perPageModes: modes).outcome == .warning)
-        #expect(VerificationRowModel(layer: fonts, perPageModes: modes).outcome == .couldNotVerify)
-        #expect(VerificationRowModel(layer: resources, perPageModes: modes).outcome == .couldNotVerify)
-    }
-
     // MARK: - The copy
 
     static let titles: [(VerificationLayer?, String)] = [
@@ -301,12 +243,6 @@ struct VerificationRowModelTests {
         (.binaryStringSearch, "Boxed Text in the File"),
         (.structureCheck, "Scripts & Attachments"),
         (.metadataCheck, "Author & File Details"),
-        (.spatialVerification, "Kept Text Clear of Boxes"),
-        (.characterCount, "Character Count"),
-        (.fontVerification, "Fonts in the Searchable Copy"),
-        (.characterLineage, "Kept Text Unchanged"),
-        (.operatorReExtraction, "Boxed Text in Drawing Commands"),
-        (.hiddenWordInk, "Hidden Words Under Boxes"),
         (.searchRecheck, "Search Re-check"),
         (.detectionSweep, "Detection Sweep"),
         (.boxFill, "Box Fill"),
@@ -354,8 +290,7 @@ struct VerificationRowModelTests {
     func engineNamesUnchanged() {
         #expect(VerificationLayer.allCases.map(\.name) == [
             "Text Extraction", "OCR Check", "Binary String Search", "Structure Check", "Metadata Check",
-            "Spatial Verification", "Character Count", "Font Verification", "Character Lineage",
-            "Operator Re-Extraction", "Hidden Words Under Boxes", "Search Re-check", "Detection Sweep", "Box Fill",
+            "Search Re-check", "Detection Sweep", "Box Fill",
         ])
     }
 
@@ -374,12 +309,6 @@ struct VerificationRowModelTests {
         .binaryStringSearch: "Searches text and bytes for your terms.",
         .structureCheck: "Checks file structure for active content.",
         .metadataCheck: "Checks metadata for leftover fields.",
-        .spatialVerification: "Measures kept letters against the boxes.",
-        .characterCount: "Compares character counts with the record.",
-        .fontVerification: "Checks fonts against Courier and Menlo.",
-        .characterLineage: "Compares kept characters with the record.",
-        .operatorReExtraction: "Searches text commands for your terms.",
-        .hiddenWordInk: "Looks for hidden copies of boxed words.",
         .searchRecheck: "Re-runs your searches on the redacted PDF.",
         .detectionSweep: "Runs the detectors on the redacted PDF.",
         .boxFill: "Reads each box's fill from the page image.",
@@ -393,8 +322,6 @@ struct VerificationRowModelTests {
             #expect(!line.isEmpty && line.count <= 42, "\(identity): \(line.count)")
             #expect(line.hasSuffix("."))
         }
-        #expect(VerificationRowModel.explainer(for: .spatialVerification, perPageModes: [.secureRasterization])
-                == "Checks Rasterized pages for a text layer.")
     }
 
     @Test("Every rule is at most 110 characters; the sweep's carries no limit sentence")
@@ -407,23 +334,16 @@ struct VerificationRowModelTests {
                 == "The detectors must report nothing beyond the items you chose to leave.")
         #expect(VerificationRowModel.rule(for: .boxFill)
                 == "Image blocks each box touches must be exactly the fill in brightness. Margin edges are not confirmed.")
-        #expect(VerificationRowModel.rule(for: .fontVerification)
-                == "Fonts on Searchable pages must be Courier or Menlo, both fixed-width. Any other font fails.")
         #expect(VerificationRowModel.rule(for: Self.layer(.fail("x"), identity: nil))
                 == "Compares the PDF's page count with the original's. The other checks run only when they match.")
     }
 
-    @Test("The six checks that can have nothing to check say why")
+    @Test("The three checks that can have nothing to check say why")
     func nothingToCheckReasons() {
         let expected: [VerificationLayer: String] = [
             .searchRecheck: "No searches to re-run.",
             .detectionSweep: "No scan to re-run.",
             .binaryStringSearch: "No captured text to search for.",
-            .operatorReExtraction: "No captured text to search for.",
-            .characterCount: "No Searchable pages to check.",
-            .fontVerification: "No Searchable pages to check.",
-            .characterLineage: "No Searchable pages to check.",
-            .hiddenWordInk: "No page keeps hidden text over a picture of the page.",
         ]
         for identity in VerificationLayer.allCases {
             #expect(VerificationRowModel.nothingToCheckReason(for: identity) == expected[identity])
@@ -450,7 +370,7 @@ struct VerificationRowModelTests {
                     FindingRowModel.couldNotRunInFull(checks: 2, pages: [2, 6]),
                     FindingRowModel.skippedChecks(1), FindingRowModel.skippedChecks(2),
                     FindingRowModel.lookAtThatPage, FindingRowModel.lookAtThosePages,
-                    FindingRowModel.secureAvoidsThis, VerificationRowModel.adjustTheBoxRemedy,
+                    VerificationRowModel.adjustTheBoxRemedy,
                     VerificationRowModel.adjustTheBoxesRemedy]
         return strings.filter { !$0.isEmpty }
     }
@@ -481,7 +401,7 @@ struct VerificationRowModelTests {
 
     @Test("A skipped check reads Could not verify, captions its state, leads with its cause, hides the engine detail")
     func skippedRow() {
-        for identity in [VerificationLayer.characterCount, .characterLineage] {
+        for identity in [VerificationLayer.boxFill] {
             let model = VerificationRowModel(layer: Self.layer(.skipped, identity: identity), perPageModes: [])
             #expect(model.outcome == .couldNotVerify)
             #expect(model.caption == "Skipped. This check needs a full Redact run.")
@@ -592,12 +512,6 @@ struct VerificationRowModelTests {
             #expect(VerificationRowModel(layer: layer, perPageModes: []).lead == [expected])
             for items in opened(layer) { #expect(items.first == .lead(expected), "\(count) word(s)") }
         }
-
-        // The drawing-commands check with the flag: only the whole-word line goes; its stop line stays.
-        let modes: [PipelineMode] = [.searchableRedaction, .searchableRedaction, .searchableRedaction]
-        let stream = result(["Delia"], pages: [0], fragment: true, check: .operatorReExtraction)
-        let stop = try #require(VerificationRowModel.contentStreamStopLine(pages: [0], pageCount: modes.count))
-        #expect(VerificationRowModel(layer: stream, perPageModes: modes).lead == [stop])
     }
 
     @Test("A Search Re-check that re-ran no typed search (a scan-only run) captions its passed row with the check's own compare line; a typed re-run keeps the explainer")
@@ -621,8 +535,8 @@ struct VerificationRowModelTests {
         let cases: [(LayerResult, [PipelineMode], String)] = [
             (Self.layer(.pass, identity: .ocrCheck), [],
              "Text Recognition of Each Page, Passed. Reads page images against redactions."),
-            (Self.layer(.notApplicable("x"), identity: .characterCount), [.secureRasterization],
-             "Character Count, Nothing to check. No Searchable pages to check."),
+            (Self.layer(.notApplicable("x"), identity: .binaryStringSearch), [.secureRasterization],
+             "Boxed Text in the File, Nothing to check. No captured text to search for."),
             (Self.layer(.info("x"), identity: .ocrCheck, short: "Fill artifact on page 1."), [],
              "Text Recognition of Each Page, Note. Fill artifact on page 1."),
             (Self.layer(.warn("x"), identity: .structureCheck, short: "A second %%EOF."), [],
@@ -663,43 +577,35 @@ struct VerificationRowModelTests {
 
     static let sweepNote = layer(.info("x"), identity: .detectionSweep, pages: [0, 2], lines: [sweepLine])
     static let idleRecheck = layer(.notApplicable("x"), identity: .searchRecheck)
-    /// The three text-layer checks on a run where every page rasterized.
-    static let noTextLayer: [VerificationLayer: LayerResult] = [
-        .characterCount: layer(.notApplicable("x"), identity: .characterCount),
-        .fontVerification: layer(.notApplicable("x"), identity: .fontVerification),
-        .characterLineage: layer(.notApplicable("x"), identity: .characterLineage),
-    ]
     static let all = VerificationLayer.allCases
 
-    /// The eleven summary lines of the merged design, one per report shape.
+    /// The nine summary lines of the merged design, one per report shape.
     static let summaries: [(VerificationReport, String)] = [
         (report(secureChecks, secure), "8 of 8 checks passed"),
         (report(secureChecks, secure, .pass, [.detectionSweep: sweepNote]), "7 of 8 checks passed · 1\u{00A0}note"),
         (report(secureChecks, secure, .pass, [.detectionSweep: sweepNote, .searchRecheck: idleRecheck]),
          "6 of 7 checks passed · 1\u{00A0}note · 1\u{00A0}had nothing to check"),
-        (report(all, searchable), "14 of 14 checks passed"),
-        (report(all, secure, .pass, noTextLayer), "11 of 11 checks passed · 3\u{00A0}had nothing to check"),
         (report(all, searchable, .warn("x"), [
-            .spatialVerification: layer(.warn("x"), identity: .spatialVerification),
+            .structureCheck: layer(.warn("x"), identity: .structureCheck),
             .ocrCheck: layer(.info("x"), identity: .ocrCheck)]),
-         "12 of 14 checks passed · 1\u{00A0}warning · 1\u{00A0}note"),
+         "6 of 8 checks passed · 1\u{00A0}warning · 1\u{00A0}note"),
         (report(all, searchable, .warn("x"), [
             .ocrCheck: layer(.warn("x"), identity: .ocrCheck, cnv: true), .searchRecheck: idleRecheck]),
-         "12 of 13 checks passed · 1\u{00A0}could not verify · 1\u{00A0}had nothing to check"),
+         "6 of 7 checks passed · 1\u{00A0}could not verify · 1\u{00A0}had nothing to check"),
         (report(all, searchable, .attention("x"), [
             .binaryStringSearch: layer(.attention("x"), identity: .binaryStringSearch, terms: ["Delia"]),
             .ocrCheck: layer(.warn("x"), identity: .ocrCheck, cnv: true),
-            .spatialVerification: layer(.warn("x"), identity: .spatialVerification),
+            .structureCheck: layer(.warn("x"), identity: .structureCheck),
             .searchRecheck: idleRecheck]),
-         "10 of 13 checks passed · 1\u{00A0}needs review · 1\u{00A0}warning · 1\u{00A0}could not verify"
+         "4 of 7 checks passed · 1\u{00A0}needs review · 1\u{00A0}warning · 1\u{00A0}could not verify"
             + " · 1\u{00A0}had nothing to check"),
         (report(secureChecks, secure, .fail("x"), [.metadataCheck: layer(.fail("x"), identity: .metadataCheck)]),
          "7 of 8 checks passed · 1\u{00A0}failed"),
         (report(all, searchable, .warn("x"), [
-            .characterCount: layer(.skipped, identity: .characterCount),
-            .characterLineage: layer(.skipped, identity: .characterLineage),
+            .boxFill: layer(.skipped, identity: .boxFill),
+            .binaryStringSearch: layer(.skipped, identity: .binaryStringSearch),
             .ocrCheck: layer(.info("x"), identity: .ocrCheck)]),
-         "11 of 14 checks passed · 2\u{00A0}could not verify · 1\u{00A0}note"),
+         "5 of 8 checks passed · 2\u{00A0}could not verify · 1\u{00A0}note"),
         (VerificationReport(layers: [layer(.fail("x"), identity: nil)], overallStatus: .fail("x"),
                             durationSeconds: 0),
          "0 of 1 check passed · 1\u{00A0}failed"),
@@ -707,7 +613,7 @@ struct VerificationRowModelTests {
 
     @Test("The summary line counts only passing checks and names every other outcome")
     func elevenSummaryLines() {
-        #expect(Self.summaries.count == 11)
+        #expect(Self.summaries.count == 9)
         for (report, expected) in Self.summaries {
             #expect(VerificationResultsView.detailsSummaryText(for: report) == expected)
         }
@@ -727,36 +633,36 @@ struct VerificationRowModelTests {
                                                                             .fail("x"), one))
                 == "2 of 7 checks passed · 1\u{00A0}failed · 1\u{00A0}needs review · 1\u{00A0}warning"
                 + " · 1\u{00A0}could not verify · 1\u{00A0}note · 1\u{00A0}had nothing to check")
+        // Two of every outcome needs more rows than there are checks: the
+        // eight checks, then six repeated rows, one more of each outcome the
+        // eight leave single.
         let pairs: [VerificationLayer: LayerResult] = [
             .textExtraction: Self.layer(.fail("x"), identity: .textExtraction),
             .ocrCheck: Self.layer(.fail("x"), identity: .ocrCheck),
             .binaryStringSearch: Self.layer(.attention("x"), identity: .binaryStringSearch),
-            .operatorReExtraction: Self.layer(.attention("x"), identity: .operatorReExtraction),
             .structureCheck: Self.layer(.warn("x"), identity: .structureCheck, cnv: true),
-            .characterLineage: Self.layer(.skipped, identity: .characterLineage),
             .metadataCheck: Self.layer(.warn("x"), identity: .metadataCheck),
-            .spatialVerification: Self.layer(.warn("x"), identity: .spatialVerification),
-            .characterCount: Self.layer(.info("x"), identity: .characterCount),
-            .fontVerification: Self.layer(.notApplicable("x"), identity: .fontVerification),
             .detectionSweep: Self.sweepNote,
             .searchRecheck: Self.idleRecheck,
         ]
-        #expect(VerificationResultsView.detailsSummaryText(for: Self.report(Self.all, Self.secure, .fail("x"), pairs))
+        let repeated = [
+            Self.layer(.attention("x"), identity: .ocrCheck),
+            Self.layer(.skipped, identity: .boxFill),
+            Self.layer(.warn("x"), identity: .structureCheck),
+            Self.layer(.info("x"), identity: .metadataCheck),
+            Self.layer(.notApplicable("x"), identity: .binaryStringSearch),
+            Self.layer(.pass, identity: .textExtraction),
+        ]
+        let base = Self.report(Self.all, Self.secure, .fail("x"), pairs)
+        let fourteen = VerificationReport(layers: base.layers + repeated, overallStatus: base.overallStatus,
+                                          durationSeconds: base.durationSeconds, perPageModes: base.perPageModes)
+        #expect(fourteen.layers.count == 14)
+        #expect(VerificationResultsView.detailsSummaryText(for: fourteen)
                 == "2 of 12 checks passed · 2\u{00A0}failed · 2\u{00A0}need review · 2\u{00A0}warnings"
                 + " · 2\u{00A0}could not verify · 2\u{00A0}notes · 2\u{00A0}had nothing to check")
     }
 
     // MARK: - The expanded block
-
-    @Test("Boxed Text in Drawing Commands says where its scan stopped when later pages exist")
-    func contentStreamStopLine() {
-        let row = Self.layer(.attention("x"), identity: .operatorReExtraction, pages: [1], terms: ["Delia"])
-        let modes: [PipelineMode] = [.searchableRedaction, .searchableRedaction, .searchableRedaction]
-        #expect(VerificationRowModel(layer: row, perPageModes: modes).lead
-                == ["It matches text you redacted. Use text\u{00A0}search to redact the rest.", "Scanning stopped at page 2. Later pages were not searched."])
-        #expect(VerificationRowModel(layer: row, perPageModes: Array(modes.prefix(2))).lead == ["It matches text you redacted. Use text\u{00A0}search to redact the rest."])
-        #expect(VerificationRowModel(layer: row, perPageModes: []).lead == ["It matches text you redacted. Use text\u{00A0}search to redact the rest."])
-    }
 
     @Test("Review terms are normalised: whitespace collapsed, case duplicates dropped")
     func reviewTermsNormalised() {

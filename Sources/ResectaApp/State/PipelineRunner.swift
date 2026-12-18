@@ -438,12 +438,7 @@ struct PipelineRunner {
 
     /// Re-run verification against the existing `outputURL` without
     /// re-rasterizing. Per-page rasterize artifacts (`filterDigests`)
-    /// cannot be reconstructed from the output PDF alone, so the layers
-    /// that consume them (Layers 7 and 9 — the character-count and
-    /// character-lineage cross-checks; Layer 8 is font verification and
-    /// needs no digest) report `.skipped` rather than a silent `.pass`,
-    /// and the overall verdict degrades to WARN rather than re-running the
-    /// rasterize pipeline.
+    /// cannot be reconstructed from the output PDF alone.
     private func runVerifyOnly(
         outputURL: URL, effectiveMode: PipelineMode
     ) async throws -> PipelineRunOutcome {
@@ -480,7 +475,7 @@ struct PipelineRunner {
         }
         let pageCount = coordinator.documentState.pageCount
         // Per-page rasterize artifacts are not available on this
-        // path; sandwich layers detect missing entries and skip.
+        // path.
         // Digests stay all-nil even with retained inputs — they
         // cannot be rebuilt from the output PDF, by design.
         let filterDigests: [PageFilterDigest?] = Array(
@@ -539,7 +534,7 @@ struct PipelineRunner {
     /// adapts the orchestrator's events to the `.verifying` transitions and
     /// the VoiceOver announcements, and publishes the report.
     ///
-    /// `record` is the run's record, handed to the position check.
+    /// `record` is the run's record, handed to Box Fill.
     private func verify(
         runContext: PipelineCoordinator.PipelineRunContext, effectiveMode: PipelineMode,
         burnedRegionVersion: Int, record: RunRecord?

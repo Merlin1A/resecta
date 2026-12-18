@@ -49,7 +49,7 @@ Status: Open (S1 covered). What you meant to hide is not an input of any check.
 
 ## 2. What each check reads
 
-On a file this release makes, the pass compares the page count (2.6) and then runs the eight checks named in 2.1 to 2.3. Six more in the app's source judge only a file with a text layer, which 1.3.1's Searchable Redaction can make and this release does not: none of them runs.
+On a file this release makes, the pass compares the page count (2.6) and then runs the eight checks named in 2.1 to 2.3.
 
 **2.1 Nothing else of the original in the file** (S2 removed). The exported file is made new: one picture a page, and nothing copied from the original but each page's size (by construction: the threat model, 4.2). The checks look for what such a file should not hold:
 - *Leftover Text & Markup,* through Apple's PDF reader: text the reader extracts from a page, an annotation, a bookmark, a form.

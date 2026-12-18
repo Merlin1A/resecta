@@ -8,9 +8,9 @@ import CoreGraphics
 // stopped: Terms in Text & Bytes, Text & Annotations, Active Content &
 // Structure and Document Metadata each give their row the place they stopped
 // at, and leave it nil where nothing was left unread. One table of
-// seventeen made files, each run through the engine's own check; the
+// sixteen made files, each run through the engine's own check; the
 // results screen's table (the app's `CheckStopLineTests`) holds the same
-// seventeen rows and the line each shows.
+// sixteen rows and the line each shows.
 
 @Suite("A check that stops early says where it stopped")
 struct CheckStopTests {
@@ -190,10 +190,6 @@ struct CheckStopTests {
              data: { pdf(blank(1), info: fixedFields, trailer: wrongID) },
              status: "attention", message: "File identifier was not derived from the file contents", pages: nil,
              stopped: nil),
-        Case(id: "S-17", layer: .operatorReExtraction, mode: .searchableRedaction, terms: [term],
-             data: { var p = blank(5); p[2] = text; return pdf(p) },
-             status: "attention", message: "", pages: [2],
-             stopped: nil),
     ]
 
     // MARK: - Running a case
@@ -222,10 +218,10 @@ struct CheckStopTests {
             filterDigests: Array(repeating: nil, count: n), perPageModes: Array(repeating: c.mode, count: n))
     }
 
-    @Test("The table holds seventeen cases")
+    @Test("The table holds sixteen cases")
     func tableLength() {
-        #expect(Self.cases.count == 17)
-        #expect(Set(Self.cases.map(\.id)).count == 17)
+        #expect(Self.cases.count == 16)
+        #expect(Set(Self.cases.map(\.id)).count == 16)
     }
 
     @Test("Each check's own row: its status, its pages, and where it stopped", arguments: Self.cases)

@@ -31,4 +31,4 @@ index 37f3ff63..f85339d0 100644
 +        layer.layer == .detectionSweep && (layer.status.isInfo || layer.status.isAttention) && layer.queryLines != nil
      }
  
-     /// Every page of a known run rasterized; an empty list is unknown.
+     // MARK: - The copy

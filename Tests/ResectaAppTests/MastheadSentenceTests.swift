@@ -52,9 +52,9 @@ struct MastheadSentenceTests {
 
     @Test("A WARN with a skipped check says to run Redact again with verification on, as approved")
     func skippedWarnSaysRunAgainWithVerification() {
-        let skipped = LayerResult(name: "Character Count", symbolName: "number", status: .skipped,
+        let skipped = LayerResult(name: "Box Fill", symbolName: "rectangle.inset.filled", status: .skipped,
                                   shortDescription: "", detailDescription: "", pageReferences: nil,
-                                  durationSeconds: 0, layer: .characterCount)
+                                  durationSeconds: 0, layer: .boxFill)
         let report = VerificationReport(layers: [skipped], overallStatus: .warn("w"), durationSeconds: 0)
         let sentence = Results.mastheadSubtitle(report: report) ?? ""
         #expect(sentence == "To include the skipped check, run Redact again with verification on.", "\(sentence)")

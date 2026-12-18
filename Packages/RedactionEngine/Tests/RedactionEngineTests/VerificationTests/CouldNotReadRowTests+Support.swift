@@ -19,12 +19,6 @@ extension CouldNotReadRowTests {
         }
     }
 
-    /// A page whose text read returns nothing, or the empty string.
-    final class TextReadPage: PDFPage {
-        nonisolated(unsafe) var empty = false
-        override var string: String? { empty ? "" : nil }
-    }
-
     /// One page of a hand-built file: its content stream, any entries added
     /// to its dictionary, whether it has resources, and an optional picture
     /// (raw JPEG bytes, drawn through `/Im0`).
@@ -190,26 +184,4 @@ extension CouldNotReadRowTests {
     static func exif(page: Int) -> String { "Sensitive term found in embedded JPEG EXIF metadata on page \(page)" }
     static let short = "1 term too short to check"
     static func unread(_ page: Int) -> String { "Page \(page) could not be read for this check" }
-    static let notCrossChecked = "Cross-checked 1 of 2 pages — remaining pages lacked rasterization data"
-
-    /// A box over the left fifth of `page`'s first character: the glyph box
-    /// crosses the box's edge while its centre stays outside (an edge graze).
-    static func grazeRegion(on page: PDFPage) throws -> RedactionRegion {
-        let bounds = try #require(page.selection(for: NSRange(location: 0, length: 1))).bounds(for: page)
-        try #require(bounds.width > 0 && bounds.height > 0)
-        let p = page.bounds(for: .cropBox)
-        let r = CGRect(x: bounds.minX - 10, y: bounds.minY, width: 10 + bounds.width * 0.2, height: bounds.height)
-        return RedactionRegion(id: UUID(), normalizedRect: CGRect(x: r.minX / p.width, y: r.minY / p.height,
-                                                                  width: r.width / p.width, height: r.height / p.height),
-                               source: .manual)
-    }
-
-    /// A box well over the first `count` characters of `page`.
-    static func coverRegion(on page: PDFPage, count: Int) throws -> RedactionRegion {
-        let bounds = try #require(page.selection(for: NSRange(location: 0, length: count))).bounds(for: page).insetBy(dx: -4, dy: -4)
-        let p = page.bounds(for: .cropBox)
-        return RedactionRegion(id: UUID(), normalizedRect: CGRect(x: bounds.minX / p.width, y: bounds.minY / p.height,
-                                                                  width: bounds.width / p.width, height: bounds.height / p.height),
-                               source: .manual)
-    }
 }

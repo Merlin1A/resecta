@@ -13,8 +13,8 @@ struct ResultsOrderAndSentenceTests {
     typealias Fixtures = VerificationDebugFixtures
 
     static let passReport = VerificationReport(
-        layers: [LayerResult(name: "Character Count", symbolName: "number", status: .pass, shortDescription: "",
-                             detailDescription: "", pageReferences: nil, durationSeconds: 0, layer: .characterCount)],
+        layers: [LayerResult(name: "Box Fill", symbolName: "rectangle.inset.filled", status: .pass, shortDescription: "",
+                             detailDescription: "", pageReferences: nil, durationSeconds: 0, layer: .boxFill)],
         overallStatus: .pass, durationSeconds: 0)
 
     static func source(_ file: String) throws -> String {

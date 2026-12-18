@@ -5,13 +5,13 @@ Must go red: RedactionEngineTests/BoxFillOwnRecordTests checksHandTheRecord
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
-index 0d0550795..7ee38265b 100644
+index 5bca4ad93..4171f3d36 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
-@@ -241,7 +241,7 @@ public struct VerificationOrchestrator: Sendable {
-                     // The hidden-word check reads the original's print.
-                     sourceDocument: sourceDocument,
-                     // The position check reads the record's boxes.
+@@ -235,7 +235,7 @@ public struct VerificationOrchestrator: Sendable {
+                     perPageModes: perPageModes,
+                     manualRegionsWithoutText: manualRegionsWithoutText,
+                     // Box Fill reads the record's boxes.
 -                    record: record
 +                    record: nil
                  )

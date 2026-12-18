@@ -7,8 +7,7 @@ import CoreGraphics
 // `LayerResult.hasDetail` — the consumer's seam for the expanded row — and
 // the layer template's detail line: a check that has nothing to add to
 // its short line emits an EMPTY detail (pass / warn / info / attention /
-// fail, and the Layer 7 boundary promotion, whose short line carries the
-// count); the skipped arm keeps its sentence (it adds the why); a PASS
+// fail); the skipped arm keeps its sentence (it adds the why); a PASS
 // whose check read something and reports nothing (Layer 5's fixed writer
 // fields, Layer 2's outside-region text) carries one detail sentence
 // behind the generic short line. The app never string-sniffs engine copy.
@@ -144,24 +143,6 @@ struct LayerResultHasDetailTests {
         #expect(r.detailDescription == "Box Fill was not applicable for this pipeline mode.",
                 "got: \(r.detailDescription)")
         #expect(r.hasDetail == true)
-    }
-
-    @Test("Layer 7's boundary promotion: the short line carries the count; no detail")
-    func layer7BoundaryCharacterPromotionDetailIsEmpty() async throws {
-        let (doc, url) = try blankPDF(pageCount: 1)
-        defer { try? FileManager.default.removeItem(at: url) }
-        // A digest whose counts match the empty output page and that
-        // records one character near a redaction boundary: the count check
-        // passes and is promoted to INFO.
-        let digest = PageFilterDigest(
-            pageIndex: 0, extractedCount: 0, excludedCount: 0, survivingCount: 0,
-            boundaryCharacters: [BoundaryCharacterInfo()])
-        let r = await run(6, doc, mode: .searchableRedaction, digests: [digest])
-        #expect(r.status.isInfo, "got \(r.status)")
-        #expect(r.shortDescription == "1 character near redaction boundaries.",
-                "got: \(r.shortDescription)")
-        #expect(r.detailDescription == "", "got: \(r.detailDescription)")
-        #expect(r.hasDetail == false)
     }
 
     // MARK: - Layer 3: manual regions on pages with no text layer

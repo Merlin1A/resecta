@@ -244,18 +244,6 @@ struct PageContentFactsTests {
         #expect(PageContentFacts.keepsTextLayer(regions: [Self.region()], facts: { withoutPicture }), "a hand box keeps its text layer")
     }
 
-    @Test("a picture in a tiling pattern is read: the hidden-word check reads the source page", .timeLimit(.minutes(3)))
-    func pictureInPatternIsChecked() async throws {
-        for (picture, reads) in [(true, true), (false, false)] {
-            let document = try Self.patternPage(picture: picture)
-            let reader = InkCaseReader()
-            let row = await HiddenWordInkSeam.runLayer(output: document, source: document, regions: [0: [Self.region()]],
-                                                       mode: .searchableRedaction, reader: reader)
-            _ = try #require(row, "the check is built")
-            #expect((reader.calls > 0) == reads, "picture \(picture): the source read \(reader.calls) times")
-        }
-    }
-
     @Test("a picture held deeper in a pattern is read: a box drawn by hand flattens the page")
     func pictureInNestedPatternIsRead() throws {
         for nested in PageImageCensusPiecesTests.Nested.allCases {

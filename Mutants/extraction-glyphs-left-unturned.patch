@@ -1,0 +1,22 @@
+Property: The text extractor turns each glyph's box into the displayed page's frame, so the region drawn over a word on a turned page holds exactly that word's glyphs.
+Area: text extraction (turned pages)
+Test command: cd Packages/RedactionEngine && swift test --skip-build --no-parallel --filter RotatedPageCoordinateTests (after swift build --build-tests)
+Must go red: RedactionEngineTests/RotatedPageCoordinateTests redactionCorrectForRotation(rotation:origin:) [rotation: 90, origin: (0.0, 0.0)]; RedactionEngineTests/RotatedPageCoordinateTests redactionCorrectForRotation(rotation:origin:) [rotation: 90, origin: (200.0, 150.0)]; RedactionEngineTests/RotatedPageCoordinateTests redactionCorrectForRotation(rotation:origin:) [rotation: 180, origin: (0.0, 0.0)]; RedactionEngineTests/RotatedPageCoordinateTests redactionCorrectForRotation(rotation:origin:) [rotation: 180, origin: (200.0, 150.0)]; RedactionEngineTests/RotatedPageCoordinateTests redactionCorrectForRotation(rotation:origin:) [rotation: 270, origin: (0.0, 0.0)]; RedactionEngineTests/RotatedPageCoordinateTests redactionCorrectForRotation(rotation:origin:) [rotation: 270, origin: (200.0, 150.0)]
+Note: limit: the two rotation-0 cases, RedactionEngineTests/RotatedPageCoordinateTests redactionCorrectForRotation(rotation:origin:) [rotation: 0, origin: (0.0, 0.0)] and [rotation: 0, origin: (200.0, 150.0)], stay green under this fault: rotation 0 is the identity, so dropping the turn changes nothing there and they cannot go red.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/TextLayerExtractor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/TextLayerExtractor.swift
+index 864089202..6c66fb505 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/TextLayerExtractor.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/TextLayerExtractor.swift
+@@ -122,9 +122,7 @@ public struct TextLayerExtractor: Sendable {
+             }
+             let localBounds = sel.bounds(for: page)
+                 .offsetBy(dx: -cropBox.origin.x, dy: -cropBox.origin.y)  // cropBox-local translation
+-            let bounds = Self.rotateRectIntoOutputSpace(
+-                localBounds, sourceCropSize: cropBox.size, rotation: rotation
+-            )  // T_rot
++            let bounds = localBounds
+             // Skip zero-size bounds (whitespace, control characters)
+             guard bounds.width > 0, bounds.height > 0 else {
+                 utf16Offset += max(composedRange.length, 1)

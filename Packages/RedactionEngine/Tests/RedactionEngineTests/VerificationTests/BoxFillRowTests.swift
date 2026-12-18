@@ -250,12 +250,12 @@ struct BoxFillRowTests {
 
     // MARK: - the check's place, and one export through the engine
 
-    @Test("Box Fill is declared last, numbered eighth in Secure and fourteenth in Searchable, and runs with the catalog readers")
+    @Test("Box Fill is declared last, numbered eighth in Secure and in Searchable, and runs with the catalog readers")
     func place() {
         let engine = VerificationEngine()
         #expect(VerificationLayer.allCases.last == .boxFill)
         #expect(engine.layers(for: .secureRasterization).count == 8)
-        #expect(engine.layers(for: .searchableRedaction).count == 14)
+        #expect(engine.layers(for: .searchableRedaction).count == 8)
         #expect(engine.layers(for: .secureRasterization).last == .boxFill)
         #expect(engine.layers(for: .searchableRedaction).last == .boxFill)
         #expect(VerificationLayer.boxFill.phase == .catalogSequential)

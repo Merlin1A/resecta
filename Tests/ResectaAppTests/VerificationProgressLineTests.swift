@@ -157,12 +157,8 @@ struct VerificationProgressLineTests {
         var runs = 0, named = 0
         for index in 0..<500 {
             let typed = index % 2 == 0
-            let searchable = index % 3 == 0
-            let singles: [VerificationLayer] = searchable
-                ? [.structureCheck, .metadataCheck, .spatialVerification, .characterCount, .fontVerification,
-                   .characterLineage, .hiddenWordInk, .searchRecheck, .detectionSweep]
-                : [.structureCheck, .metadataCheck, .searchRecheck, .detectionSweep]
-            let firstGroup: [VerificationLayer] = searchable ? Self.group + [.operatorReExtraction] : Self.group
+            let singles: [VerificationLayer] = [.structureCheck, .metadataCheck, .searchRecheck, .detectionSweep]
+            let firstGroup: [VerificationLayer] = Self.group
             let total = firstGroup.count + singles.count
             var progress = Progress(currentLayer: 0, totalLayers: 0, layerName: "", completedLayers: [],
                                     typedSearchApplied: typed, checksBegan: Self.t0, lastChange: Self.t0)

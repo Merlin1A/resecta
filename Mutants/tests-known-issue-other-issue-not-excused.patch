@@ -1,7 +1,7 @@
 Property: A known-issue block excuses only the issue it names; any other issue inside it fails the test. Here a planted failure inside each engine block that runs on the Mac host, and inside the paint-height block, whose guard is forced on as on a run whose running head was fitted (that block's guard is false on the Mac host and on the simulators, so only the forced guard shows its matcher).
 Area: Tests, the known-issue blocks
-Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.(AddressComponentsRecallTests|HiddenGlyphStripTests|PacketSearchableProbeTests|InkFitBusyPoolTests|PageImageInkFitTests)/'
-Must go red: RedactionEngineTests/AddressComponentsRecallTests aggregateAddressRecall; RedactionEngineTests/AddressComponentsRecallTests perStratumAddressRecall; RedactionEngineTests/HiddenGlyphStripTests stalledFitMarksResultsDegraded; RedactionEngineTests/PacketSearchableProbeTests g3Preflight; RedactionEngineTests/InkFitBusyPoolTests timedOutReadIsReadAgainNextSearch; RedactionEngineTests/PageImageInkFitTests shadedTextPaintHoldsItsGlyphs; RedactionEngineTests/PageImageInkFitTests paintHeightIsTheInkRows
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.(AddressComponentsRecallTests|HiddenGlyphStripTests|InkFitBusyPoolTests|PageImageInkFitTests)/'
+Must go red: RedactionEngineTests/AddressComponentsRecallTests aggregateAddressRecall; RedactionEngineTests/AddressComponentsRecallTests perStratumAddressRecall; RedactionEngineTests/HiddenGlyphStripTests stalledFitMarksResultsDegraded; RedactionEngineTests/InkFitBusyPoolTests timedOutReadIsReadAgainNextSearch; RedactionEngineTests/PageImageInkFitTests shadedTextPaintHoldsItsGlyphs; RedactionEngineTests/PageImageInkFitTests paintHeightIsTheInkRows
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Tests/RedactionEngineTests/GazetteerTests/AddressComponentsRecallTests.swift b/Packages/RedactionEngine/Tests/RedactionEngineTests/GazetteerTests/AddressComponentsRecallTests.swift
@@ -36,18 +36,6 @@ index bf830225..fd959fab 100644
                  #expect(fitted.allSatisfy { !$0.inkFitDegraded }, "a degraded box was served from a cache")
              } when: { HostRun.isMac } matching: { issue in
                  issue.comments.contains { $0.rawValue == "a degraded box was served from a cache" }
-diff --git a/Packages/RedactionEngine/Tests/RedactionEngineTests/SandwichTests/PacketSearchableProbeTests.swift b/Packages/RedactionEngine/Tests/RedactionEngineTests/SandwichTests/PacketSearchableProbeTests.swift
-index 3749bed4..5e36b8f7 100644
---- a/Packages/RedactionEngine/Tests/RedactionEngineTests/SandwichTests/PacketSearchableProbeTests.swift
-+++ b/Packages/RedactionEngine/Tests/RedactionEngineTests/SandwichTests/PacketSearchableProbeTests.swift
-@@ -171,6 +171,7 @@ struct PacketSearchableProbeTests {
-                 "Non-uniform glyph advance on the dense packet page 1 -- engine-improvement item, out of scope here. Production routes this packet to secure rasterization (no Layer 5).",
-                 isIntermittent: true
-             ) {
-+                #expect(Bool(false), "a planted issue that no known issue names")
-                 #expect(run.layers[5]?.status.isFail == false, "Layer 5 fails on the dense packet page 1")
-             } matching: { issue in
-                 issue.comments.contains { $0.rawValue == "Layer 5 fails on the dense packet page 1" }
 diff --git a/Packages/RedactionEngine/Tests/RedactionEngineTests/SearchTests/InkFitBusyPoolTests.swift b/Packages/RedactionEngine/Tests/RedactionEngineTests/SearchTests/InkFitBusyPoolTests.swift
 index b7974520..1a9ed983 100644
 --- a/Packages/RedactionEngine/Tests/RedactionEngineTests/SearchTests/InkFitBusyPoolTests.swift

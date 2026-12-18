@@ -99,64 +99,6 @@ struct VerificationOrchestratorTests {
         }
     }
 
-    @Test("Searchable mode: the four-layer batch starts once and publishes in canonical order, Operator Re-Extraction last; then each sequential layer starts and finishes in order")
-    func searchableEventsFollowTheSchedule() async throws {
-        let (doc, url) = try await makeGrayOutput(pages: 2)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let modes: [PipelineMode] = [.searchableRedaction, .searchableRedaction]
-        var events: [VerificationRunEvent] = []
-        let report = try await VerificationOrchestrator().run(
-            outputDocument: SendablePDFDocument(doc),
-            sourcePageCount: 2,
-            regions: [:],
-            sensitiveTerms: [],
-            pipelineMode: .searchableRedaction,
-            filterDigests: [nil, nil],
-            perPageModes: modes,
-            perPageFallbackReasons: [nil, nil],
-            appliedSearches: [],
-            provisionLayerDocuments: { layers in
-                var docs: [VerificationLayer: SendablePDFDocument] = [:]
-                for layer in layers {
-                    guard let d = PDFDocument(url: url) else { return nil }
-                    docs[layer] = SendablePDFDocument(d)
-                }
-                return docs
-            },
-            events: { events.append($0) }
-        )
-
-        let layers = VerificationEngine().layers(for: .searchableRedaction)
-        #expect(layers.count == 14)
-        #expect(report.layers.map(\.name) == layers.map(\.name),
-                "the report lists every layer in canonical order")
-        #expect(events.map(shape) == [
-            "S1/14 textExtraction after:0",
-            "F1 textExtraction", "F2 ocrCheck", "F3 binaryStringSearch", "F10 operatorReExtraction",
-            "S4/14 structureCheck after:4", "F4 structureCheck",
-            "S5/14 metadataCheck after:5", "F5 metadataCheck",
-            "S14/14 boxFill after:6", "F14 boxFill",
-            "S6/14 spatialVerification after:7", "F6 spatialVerification",
-            "S7/14 characterCount after:8", "F7 characterCount",
-            "S8/14 fontVerification after:9", "F8 fontVerification",
-            "S9/14 characterLineage after:10", "F9 characterLineage",
-            "S11/14 hiddenWordInk after:11", "F11 hiddenWordInk",
-            "S12/14 searchRecheck after:12", "F12 searchRecheck",
-            "S13/14 detectionSweep after:13", "F13 detectionSweep",
-        ], "the batch publishes in canonical order, then the catalog readers, the sandwich checks and the post batch each start and finish in order")
-        // The results a `.layerStarted` carries are exactly the ones
-        // published before it, in publication order.
-        var published: [String] = []
-        for event in events {
-            switch event {
-            case .layerStarted(_, _, _, let completed):
-                #expect(completed.map(\.name) == published)
-            case .layerFinished(_, _, let result):
-                published.append(result.name)
-            }
-        }
-    }
-
     @Test("Page-count mismatch: one FAIL layer, an overall FAIL, and no layer events")
     func pageCountGateShortCircuits() async throws {
         let (doc, url) = try await makeGrayOutput(pages: 2)
@@ -280,28 +222,17 @@ struct VerificationOrchestratorTests {
 
     private static func postLines(_ mode: PipelineMode) -> PostLines {
         switch mode {
-        case .secureRasterization:
+        case .secureRasterization, .searchableRedaction:
             // Eight checks; Box Fill (catalog-sequential) finishes before
             // the two post checks start.
             PostLines(after: "F8 boxFill", reCheckStarts: "S6/8 searchRecheck after:6", reCheckEnds: "F6 searchRecheck",
                       sweepStarts: "S7/8 detectionSweep after:7", sweepEnds: "F7 detectionSweep")
-        case .searchableRedaction:
-            // Fourteen checks; the sandwich checks end with Hidden Words
-            // Under Boxes, then the two post checks start.
-            PostLines(after: "F11 hiddenWordInk", reCheckStarts: "S12/14 searchRecheck after:12",
-                      reCheckEnds: "F12 searchRecheck", sweepStarts: "S13/14 detectionSweep after:13",
-                      sweepEnds: "F13 detectionSweep")
         }
     }
 
     @Test("The shared output pass runs once, after the start of the first check that reads it; its seconds ride that check's row, and no result changes", arguments: PassRun.allCases)
     func sharedPassIsAnnouncedUnderTheCheckItServes(_ run: PassRun) async throws {
         try await checkSharedPass(run, in: .secureRasterization)
-    }
-
-    @Test("Searchable mode: the shared output pass runs once, after the start of the first check that reads it; its seconds ride that check's row, and no result changes", arguments: PassRun.allCases)
-    func searchableSharedPassIsAnnouncedUnderTheCheckItServes(_ run: PassRun) async throws {
-        try await checkSharedPass(run, in: .searchableRedaction)
     }
 
     private func checkSharedPass(_ run: PassRun, in mode: PipelineMode) async throws {

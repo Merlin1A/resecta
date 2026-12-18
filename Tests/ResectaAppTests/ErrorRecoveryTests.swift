@@ -200,11 +200,11 @@ struct ErrorRecoveryTests {
         let secure = VerificationEngine().layers(for: .secureRasterization)
         let searchable = VerificationEngine().layers(for: .searchableRedaction)
         #expect(secure.contains(.ocrCheck))
-        #expect(searchable.contains(.characterLineage))
+        #expect(searchable.contains(.searchRecheck))
         #expect(PipelineError.verificationError(.engineCrash(check: .ocrCheck)).localizedRecovery
             == "Text Recognition of Each Page could not finish, so this PDF has no verification result. Run Verification again, or share it without verification.")
-        #expect(PipelineError.verificationError(.engineCrash(check: .characterLineage)).localizedRecovery
-            == "Kept Text Unchanged could not finish, so this PDF has no verification result. Run Verification again, or share it without verification.")
+        #expect(PipelineError.verificationError(.engineCrash(check: .searchRecheck)).localizedRecovery
+            == "Search Re-check could not finish, so this PDF has no verification result. Run Verification again, or share it without verification.")
         for check in secure + searchable {
             let error = PipelineError.verificationError(.engineCrash(check: check))
             #expect(error.localizedRecovery == VerificationRowModel.title(for: check) + Self.cardTail, "\(check)")

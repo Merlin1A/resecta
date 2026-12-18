@@ -107,6 +107,10 @@ enum VerificationDebugFixtures {
         .searchRecheck, .notApplicable("No searches were applied — the search re-check did not run."),
         short: "No searches were applied — the search re-check did not run.")
 
+    private static let sweepIdle = row(
+        .detectionSweep, .notApplicable("No scan was applied — the detection sweep did not run."),
+        short: "No scan was applied — the detection sweep did not run.")
+
     private static let sweepPass = row(
         .detectionSweep,
         short: "Ran the detectors on the output — nothing further remains; names and addresses are not swept.",
@@ -146,16 +150,6 @@ enum VerificationDebugFixtures {
     private static let coreSecure: [VerificationLayer] = [
         .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
     ]
-    private static func noTextLayerRow(_ identity: VerificationLayer) -> LayerResult {
-        let message = "No page kept a text layer — every page was rasterized, so this check had nothing to check."
-        return row(identity, .notApplicable(message), short: message)
-    }
-
-    private static let coreSearchable: [VerificationLayer] = [
-        .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
-        .spatialVerification, .characterCount, .fontVerification, .characterLineage, .operatorReExtraction,
-        .hiddenWordInk,
-    ]
 
     /// The run's rows in engine order, each passing unless `overrides` names it.
     private static func rows(_ core: [VerificationLayer], recheck: LayerResult, sweep: LayerResult,
@@ -188,37 +182,44 @@ enum VerificationDebugFixtures {
         overallStatus: .pass, durationSeconds: 4.0, perPageModes: secure)
 
     static let searchableAllPass = VerificationReport(
-        layers: rows(coreSearchable, recheck: recheckPassBothLegs, sweep: sweepPassBothLegs),
+        layers: rows(coreSecure, recheck: recheckPassBothLegs, sweep: sweepPassBothLegs),
         overallStatus: .pass, durationSeconds: 6.2, perPageModes: searchable)
 
-    /// Searchable, every page rasterized: the three text-layer checks read
-    /// no page.
-    static let searchableAllRasterized = VerificationReport(
-        layers: rows(coreSearchable, recheck: recheckPass, sweep: sweepPass, [
-            .characterCount: noTextLayerRow(.characterCount),
-            .fontVerification: noTextLayerRow(.fontVerification),
-            .characterLineage: noTextLayerRow(.characterLineage),
-        ]),
-        overallStatus: .pass, durationSeconds: 5.1, perPageModes: secure)
+    /// Every page rasterized, boxes drawn by hand only: no term, search or
+    /// scan, so three checks had nothing to check.
+    static let searchableAllRasterized: VerificationReport = {
+        let noTerms = "No sensitive terms were provided — string search did not run."
+        return VerificationReport(
+            layers: rows(coreSecure, recheck: recheckIdle, sweep: sweepIdle, [
+                .binaryStringSearch: row(.binaryStringSearch, .notApplicable(noTerms), short: noTerms),
+            ]),
+            overallStatus: .pass, durationSeconds: 5.1, perPageModes: secure)
+    }()
 
     /// Needs review · could not verify · a warning · an idle re-check.
     static let searchableAttentionMixed = VerificationReport(
-        layers: rows(coreSearchable, recheck: recheckIdle, sweep: sweepPass, [
+        layers: rows(coreSecure, recheck: recheckIdle, sweep: sweepPass, [
             .binaryStringSearch: row(
                 .binaryStringSearch, .attention(bytesAttention),
                 short: bytesAttention, pages: [1], terms: ["Delia"]),
             .ocrCheck: row(.ocrCheck, .warn("OCR could not be run on 1 page"),
                            short: "OCR could not be run on 1 page", pages: [2], cnv: true, seconds: 1.2),
-            .spatialVerification: row(.spatialVerification, .warn(graze), short: graze, pages: [1]),
-            .fontVerification: row(.fontVerification, .warn("Could not inspect page fonts on page 3"),
-                                   short: "Could not inspect page fonts on page 3", pages: [2], cnv: true),
+            .structureCheck: structureUnreadPage3,
+            .metadataCheck: metadataWarning,
         ]),
         overallStatus: .attention(bytesAttention),
         durationSeconds: 7.4, perPageModes: mixed)
 
     private static let bytesAttention = "Text matching your redactions is still readable on page 2 (1 instance)"
-    private static let graze =
-        "A character touches the edge of a redacted area on page 2. Its content is outside the redacted area."
+
+    /// Could not verify on page 3: the structure check could not read it.
+    private static let structureUnreadPage3 = row(
+        .structureCheck, .warn("Page 3 could not be read for this check"),
+        short: "Page 3 could not be read for this check", pages: [2], cnv: true)
+
+    /// A routine warning: what the metadata check saw.
+    private static let metadataWarning = row(
+        .metadataCheck, .warn("Metadata present: /Trapped"), short: "Metadata present: /Trapped")
 
     static let secureFail = VerificationReport(
         layers: rows(coreSecure, recheck: recheckPass, sweep: sweepPass, [
@@ -227,14 +228,14 @@ enum VerificationDebugFixtures {
         ]),
         overallStatus: .fail("Selectable text found on page 1"), durationSeconds: 3.9, perPageModes: secure)
 
-    /// A verify-only run without the redaction run's per-page data: two
-    /// checks skipped beside one note.
+    /// A verify-only run without the redaction run's per-page data and
+    /// record: two checks skipped beside one note.
     static let searchableSkipInduced = VerificationReport(
-        layers: rows(coreSearchable, recheck: recheckPass, sweep: sweepPass, [
-            .characterCount: row(.characterCount, .skipped, short: "Skipped.",
-                                 detail: "Character Count was not applicable for this pipeline mode."),
-            .characterLineage: row(.characterLineage, .skipped, short: "Skipped.",
-                                   detail: "Character Lineage was not applicable for this pipeline mode."),
+        layers: rows(coreSecure, recheck: recheckPass, sweep: sweepPass, [
+            .textExtraction: row(.textExtraction, .skipped, short: "Skipped.",
+                                 detail: "Text Extraction was not applicable for this pipeline mode."),
+            .boxFill: row(.boxFill, .skipped, short: "Skipped.",
+                          detail: "Box Fill was not applicable for this pipeline mode."),
             .ocrCheck: row(.ocrCheck, .info(fillArtifact), short: fillArtifact, pages: [0]),
         ]),
         overallStatus: .warn("Some verification checks were skipped — results may be incomplete"),
@@ -283,7 +284,7 @@ enum VerificationDebugFixtures {
             ],
             seconds: 0.8)
         return VerificationReport(
-            layers: rows(coreSearchable, recheck: recheck, sweep: sweepPass),
+            layers: rows(coreSecure, recheck: recheck, sweep: sweepPass),
             overallStatus: .attention(message), durationSeconds: 6.8,
             perPageModes: [.searchableRedaction, .searchableRedaction, .searchableRedaction, .searchableRedaction])
     }()
@@ -303,26 +304,21 @@ enum VerificationDebugFixtures {
                 perTerm: [.init(term: "Social Security number", found: nil, applied: nil, remaining: 2)])],
             seconds: 2.1)
         return VerificationReport(
-            layers: rows(coreSearchable, recheck: recheckIdle, sweep: sweep),
+            layers: rows(coreSecure, recheck: recheckIdle, sweep: sweep),
             overallStatus: .attention(message), durationSeconds: 6.2, perPageModes: searchable)
     }()
 
-    /// The mixed report, fuller: two terms on two pages, the content
-    /// stream search stopping at page 2 of 3, a fallback page.
+    /// The mixed report, fuller: two terms on two pages, a fallback page.
     static let searchableAttentionFull: VerificationReport = {
         let twoTerms = "Text matching your redactions is still readable on pages 2, 3 (2 instances)"
-        let inContent = "Text matching your redactions is still readable in page 2 content"
         return VerificationReport(
-            layers: rows(coreSearchable, recheck: recheckIdle, sweep: sweepPass, [
+            layers: rows(coreSecure, recheck: recheckIdle, sweep: sweepPass, [
                 .binaryStringSearch: row(.binaryStringSearch, .attention(twoTerms), short: twoTerms,
                                          pages: [1, 2], terms: ["Delia", "Marco"]),
-                .operatorReExtraction: row(.operatorReExtraction, .attention(inContent), short: inContent,
-                                           pages: [1], terms: ["Delia"]),
                 .ocrCheck: row(.ocrCheck, .warn("OCR could not be run on 1 page"),
                                short: "OCR could not be run on 1 page", pages: [2], cnv: true, seconds: 1.2),
-                .spatialVerification: row(.spatialVerification, .warn(graze), short: graze, pages: [1]),
-                .fontVerification: row(.fontVerification, .warn("Could not inspect page fonts on page 3"),
-                                       short: "Could not inspect page fonts on page 3", pages: [2], cnv: true),
+                .structureCheck: structureUnreadPage3,
+                .metadataCheck: metadataWarning,
             ]),
             overallStatus: .attention(twoTerms), durationSeconds: 7.4,
             perPageModes: mixed, perPageFallbackReasons: mixedReasons)
@@ -338,16 +334,15 @@ enum VerificationDebugFixtures {
         let ocrMessage = "Text matching your redactions is still readable on page 3 — read by OCR outside every redacted region"
         let bytesMessage = "Text matching your redactions is still readable on pages 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 (14 instances)"
         return VerificationReport(
-            layers: rows(coreSearchable, recheck: recheckIdle, sweep: sweepPass, [
+            layers: rows(coreSecure, recheck: recheckIdle, sweep: sweepPass, [
                 .ocrCheck: row(.ocrCheck, .attention(ocrMessage), short: ocrMessage, pages: [2],
                                terms: ["Northwest Regional Office"], seconds: 296.2),
                 .binaryStringSearch: row(.binaryStringSearch, .attention(bytesMessage), short: bytesMessage,
                                          pages: Array(1...12),
                                          terms: ["Margaret  Thompson-Rivera", "O'Brien-Castellanos Ltd",
                                                  "margaret thompson-rivera"]),
-                .spatialVerification: row(.spatialVerification, .warn(graze), short: graze, pages: [1]),
-                .fontVerification: row(.fontVerification, .warn("Could not inspect page fonts on page 3"),
-                                       short: "Could not inspect page fonts on page 3", pages: [2], cnv: true),
+                .structureCheck: structureUnreadPage3,
+                .metadataCheck: metadataWarning,
             ]),
             overallStatus: .attention(ocrMessage), durationSeconds: 312.4,
             perPageModes: modes, perPageFallbackReasons: reasons)
@@ -391,12 +386,11 @@ enum VerificationDebugFixtures {
             overallStatus: .fail("Selectable text found on page 1"), durationSeconds: 4.4, perPageModes: secure)
     }()
 
-    /// PASS with one note riding in the pass cluster — a twelve-check
-    /// Searchable run (Character Count reads only Searchable pages).
+    /// PASS with one note riding in the pass cluster: OCR's fill-artifact
+    /// note, nothing remaining.
     static let securePassRidingNote = VerificationReport(
-        layers: rows(coreSearchable, recheck: recheckPass, sweep: sweepPass, [
-            .characterCount: row(.characterCount, .info("3 character(s) near redaction boundaries."),
-                                 short: "3 character(s) near redaction boundaries."),
+        layers: rows(coreSecure, recheck: recheckPass, sweep: sweepPass, [
+            .ocrCheck: row(.ocrCheck, .info(fillArtifact), short: fillArtifact, pages: [0]),
         ]),
         overallStatus: .pass, durationSeconds: 6.0, perPageModes: searchable)
 
