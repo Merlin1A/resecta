@@ -10,7 +10,7 @@ git clone https://github.com/Merlin1A/resecta.git && cd resecta
 ./regenerate.sh              # ResectaApp.xcodeproj from project.yml via XcodeGen
 ```
 
-`project.pbxproj` is generated — never edit it by hand; re-run `./regenerate.sh` after adding Swift files. Never bypass a hook with `--no-verify`. Changes land on `main` through pull requests; releases are tagged from it.
+`regenerate.sh` needs [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`); the pull-request gate (`ci.yml`) builds with Xcode 26.6. `project.pbxproj` is generated — never edit it by hand; re-run `./regenerate.sh` after adding Swift files. Never bypass a hook with `--no-verify`. Changes land on `main` through pull requests; releases are tagged from it.
 
 ## What every change passes
 
@@ -53,7 +53,8 @@ git clone https://github.com/Merlin1A/resecta.git && cd resecta
    - `sim-suite.yml` runs the app's unit suite on a hosted iPhone 17 simulator for every pull request to `main`, as the required check `sim-suite (ResectaApp)` beside `pr-gate` (for a documents-only pull request, as defined above, it runs the documents' claim checks on a Linux runner instead of the suite); it runs both schemes through the batched runner every Monday and on `v*` tag pushes, and one chosen scheme on manual dispatch (GitHub disables the schedule after sixty days without repository activity).
    - On the weekly and tag runs the ResectaApp job also runs the editor's link-policy UI tests (`DocumentLinkUITests`) against the bundles it built, and a failed weekly or tag run is reported by an error annotation and a step summary.
    - On the hosted runner sixteen suites are left out by name (`TEST_BATCHED_EXCLUDE`): the eight whose verification pass, OCR sweep, OCR re-check or direct text recognition hangs there (two app suites, six engine suites), three engine timing pins on the ink-fit pool that judge in seconds and miss their limits on the hosted machine, four engine suites that fail on any simulator while the Mac host passes them (the simulator has no name model, cannot read a data-backed document's copy for the box-fill check, and renders the ink-fit band differently), and the search contention suite, whose cancelled-scan time limit the hosted machine misses on some runs. They are counted on the totals line in the job summary and named in the run's log. Local runs of the runner run them, as does the pre-push hook in its simulator mode (`PREPUSH_SCHEME_BY_DIFF=0`); the engine suites among them also run in the Mac host run of the whole engine suite that the hook asks for on any engine change.
-   - The engine package has no separate host run: the simulator suite's engine job is its hosted run.
+   - Apart from its Foundation-only core (next item), the engine package has no separate host run: the simulator suite's engine job is its hosted run.
+   - Three more workflows run beside these. `core-linux.yml` builds and tests the engine's Foundation-only core (`RedactionCore`) on Linux, for every pull request and every push to `main`. `codeql.yml` runs CodeQL over the workflows and the Python scripts for every pull request to `main`, every push to `main`, weekly and by hand, and over the Swift code weekly and by hand. `pr-closed.yml` cancels the runs still going for a pull request that is closed without being merged.
 
 Alongside the hooks, every change keeps three floors: tests green on the iPhone 17 simulator for both schemes; no document-derived data persisted; no new dependency, not even an Apple one beyond the current set.
 
