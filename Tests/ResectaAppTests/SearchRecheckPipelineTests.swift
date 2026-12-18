@@ -201,7 +201,7 @@ struct SearchRecheckPipelineTests {
         SearchRecheckRequest(
             record: AppliedSearchRecord(
                 query: AppliedSearchQuery(kind: .text(Self.term), options: SearchOptions()),
-                foundCount: 2),
+                foundCount: 2, listedPages: [0, 1]),
             appliedCount: 2,
             appliedPages: [0, 1])
     }

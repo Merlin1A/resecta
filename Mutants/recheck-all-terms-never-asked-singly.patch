@@ -1,0 +1,17 @@
+Property: On a page an all-terms search listed, the re-check asks for each term by itself. Planted: it asks for all of them together.
+Area: the Search Re-check
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter SearchRecheckAllTermsTests
+Must go red: RedactionEngineTests/SearchRecheckAllTermsTests eachTermOnListedPages; ResectaAppTests/KnownIssuesInVerificationTests termLeftPrintedUnderAllTerms; ResectaAppTests/KnownIssuesInVerificationTests listedPagesUnderAllTerms
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/AppliedSearchQuery.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/AppliedSearchQuery.swift
+@@ -148,7 +148,7 @@
+     /// may hold one of them alone, which the search never listed.
+     func asksTermsSingly(onPage page: Int) -> Bool {
+         guard case .multiTerm = query.kind else { return false }
+-        return query.options.multiTermConjunction && listedPages.contains(page)
++        return false
+     }
+ }
+ 

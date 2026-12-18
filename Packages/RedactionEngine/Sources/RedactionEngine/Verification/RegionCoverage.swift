@@ -160,13 +160,15 @@ struct RegionCoverage: Sendable {
     /// The shortfalls on one page, from every applied request's matches
     /// there and the boxes on the page. A match the boxes cover at least
     /// `coveredThreshold` is covered. A match touched between the two
-    /// thresholds is a shortfall — unless every box touching it covers
-    /// another match on the page at `coveredThreshold` that `vouches` for it
-    /// (a neighbour's box grazing a match left unselected is not a box
-    /// placed for it). A match no box touches is not a shortfall — unless
-    /// the page also carries a search-placed box that touches no match of
-    /// its own term or category (`vouches`): a box
-    /// placed for a match and drifted clear of it; each such box pairs with
+    /// thresholds is a shortfall — unless the boxes on it that are not
+    /// neighbours' boxes cover, read together, less than `touchedThreshold`
+    /// of it, so many thin boxes drawn over one match count as one. A
+    /// neighbour's box covers another match on the page at
+    /// `coveredThreshold` that `vouches` for it (grazing a match left
+    /// unselected, it is not a box placed for it). A match no box touches
+    /// is not a shortfall — unless the page also carries a search-placed
+    /// box that touches no match of its own term or category (`vouches`): a
+    /// box placed for a match and drifted clear of it; each such box pairs with
     /// one untouched match OF THE TERM IT RECORDS, in request then page
     /// order, as a shortfall — a box placed for one term never vouches for
     /// another term's match left unselected. The `settled` line pieces of
@@ -189,8 +191,9 @@ struct RegionCoverage: Sendable {
         /// Those matches: a wrapped match, and one both of two scans' re-runs return,
         /// is counted once (`tallyUnboxed`).
         var unboxedScanMatches: [PageMatch] = []
-        /// Matches a box grazes that only neighbours' boxes touch: excused
-        /// as no shortfall, never counted as covered.
+        /// Matches the boxes graze that only neighbours' boxes touch (any
+        /// others under `touchedThreshold` together): excused as no
+        /// shortfall, never counted as covered.
         var excused = 0
     }
 
@@ -216,11 +219,10 @@ struct RegionCoverage: Sendable {
                 continue
             }
             if fraction >= touchedThreshold {
-                let touching = boxes.indices.filter { touches[m][$0] }
-                let onlyNeighbours = touching.allSatisfy { b in
-                    all.indices.contains { $0 != m && covers[$0][b] && vouches(all[$0], for: boxes[b]) }
+                let own = boxes.indices.filter { b in
+                    !all.indices.contains { $0 != m && covers[$0][b] && vouches(all[$0], for: boxes[b]) }
                 }
-                if !onlyNeighbours {
+                if coveredFraction(of: match.rect, by: own.map { boxes[$0] }) >= touchedThreshold {
                     found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))
                 } else {
                     excused.append(match)

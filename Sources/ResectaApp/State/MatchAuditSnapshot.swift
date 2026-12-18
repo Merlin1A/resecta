@@ -70,6 +70,9 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
     /// the rect back leaves it out again. Any other difference falls back
     /// to checking the box.
     let additionPlacedRect: CGRect?
+    /// Where the result was listed, whatever box it was given: with its page
+    /// and words, the print a later Scan lists under another id.
+    let listedRect: CGRect?
 
     /// Search-origin memberwise shape (field-for-field what
     /// `prepareApply` always recorded).
@@ -88,7 +91,8 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
         searchRecord: AppliedSearchRecord? = nil,
         inkFitDegraded: Bool = false,
         uncorrectedReadingAddition: Bool = false,
-        additionPlacedRect: CGRect? = nil
+        additionPlacedRect: CGRect? = nil,
+        listedRect: CGRect? = nil
     ) {
         self.origin = origin
         self.resultID = resultID
@@ -105,5 +109,6 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
         self.inkFitDegraded = inkFitDegraded
         self.uncorrectedReadingAddition = uncorrectedReadingAddition
         self.additionPlacedRect = uncorrectedReadingAddition ? additionPlacedRect : nil
+        self.listedRect = listedRect
     }
 }

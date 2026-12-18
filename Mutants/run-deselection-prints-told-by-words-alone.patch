@@ -1,0 +1,17 @@
+Property: Two prints of the same words are two values. Planted: they are told apart by their words alone, not their place.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedMarkerDerivationTests -only-testing:ResectaAppTests/DeselectionOccurrenceCountTests -only-testing:ResectaAppTests/KnownIssuesInVerificationTests -only-testing:ResectaAppTests/RunDeselectionSecondScanTests -only-testing:ResectaAppTests/PrepareApplyWithinRunTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests leftOpenTwice; ResectaAppTests/RunDeselectionSecondScanTests repeatedValue; ResectaAppTests/KnownIssuesInVerificationTests addressPrintedTwice; ResectaAppTests/RunDeselectionSecondScanTests leftOpenInBothBoxes; ResectaAppTests/RunDeselectionSecondScanTests openPrintInsideABoxedPrintsWideBox; ResectaAppTests/RunDeselectionSecondScanTests openPrintOnTheNextLine; ResectaAppTests/RunDeselectionSecondScanTests openMatchOverTwoLines; ResectaAppTests/AppliedMarkerDerivationTests theGatesStillCountItApplied; ResectaAppTests/DeselectionOccurrenceCountTests applyCommitLineReadsOneOfTwo; ResectaAppTests/PrepareApplyWithinRunTests aLaterApplyKeepsAnEarlierScansUncheckedSet; ResectaAppTests/PrepareApplyWithinRunTests twoScanAppliesUnionTheirUncheckedSets
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -160,7 +160,7 @@ struct PrintedMatches {
+ 
+     func contains(_ result: SearchResult, halfOf share: Share) -> Bool {
+         let box = result.normalizedRect, size = box.width * box.height
+-        return (listed[Words(page: result.pageIndex, text: result.matchedText)] ?? []).contains { held in
++        return (listed[Words(page: result.pageIndex, text: result.matchedText)] ?? []).contains { held in if !held.box.isNull { return true }
+             if let match = held.match, match == result.occurrenceID, held.box != box { return false }
+             let shared = held.box.intersection(box)
+             guard !shared.isNull else { return false }

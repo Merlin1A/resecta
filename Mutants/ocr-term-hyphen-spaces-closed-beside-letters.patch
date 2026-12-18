@@ -1,0 +1,17 @@
+Property: Only a hyphen between two digits has the space after it closed. Planted: every hyphen does.
+Area: Text Recognition of Each Page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphenAndNothingElse
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -494,7 +494,7 @@ extension VerificationEngine {
+         var found = false
+         for index in characters.indices where numberHyphens.contains(characters[index]) {
+             let after = isSpace(index + 1) ? index + 2 : index + 1
+-            guard isDigit(index - 1), isDigit(after) else { continue }
++            guard index > 0, after < characters.count else { continue }
+             found = true
+             spaces.formUnion((index + 1)..<after)
+         }

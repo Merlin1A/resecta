@@ -1,0 +1,17 @@
+Property: A print two Scans left unticked is named once also when one lists it in a wide box and the other in the box fitted to its ink, so that no spare name excuses another print of its words. Planted: the two boxes must share half of both together, so it is named by each.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests leftOpenInBothBoxes; ResectaAppTests/RunDeselectionSecondScanTests twoOpenPrintsInOneWideBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -68,7 +68,7 @@ extension RedactionState {
+         let placed = appliedMatchAudit.values
+         let ids = Set(placed.map(\.resultID)), prints = PrintedMatches(boxedIn: placed)
+         var named = PrintedMatches([])
+-        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .smaller) }
++        return snapshot.keeping { !ids.contains($0.id) && !prints.contains($0, halfOf: .smaller) && named.insert($0, halfOf: .both) }
+     }
+ 
+     /// The sheet's markers, derived from the live document: the results

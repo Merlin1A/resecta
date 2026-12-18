@@ -1,7 +1,7 @@
 Property: Redact Anyway answers the pages the sheet named and no other.
 Area: the stop at Redact
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactStopRefusalTests
-Must go red: ResectaAppTests/RedactStopRefusalTests answersWhatWasShown
+Must go red: ResectaAppTests/RedactStopRefusalTests answersWhatWasShown; ResectaAppTests/RedactStopRefusalTests twoCasesInTurn
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionState.swift b/Sources/ResectaApp/State/RedactionState.swift

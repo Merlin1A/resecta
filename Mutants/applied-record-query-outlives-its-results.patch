@@ -1,0 +1,16 @@
+Property: The kept query goes with the results it describes. Planted: a clear leaves it.
+Area: the applied search record (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedRecordOfTheRunTests
+Must go red: ResectaAppTests/AppliedRecordOfTheRunTests clearedWithTheResults
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/SearchState.swift
++++ b/Sources/ResectaApp/State/SearchState.swift
+@@ -628,7 +628,6 @@
+         runToken += 1
+         pendingResults.removeAll()
+         results = []
+-        runInHandQuery = nil
+         additionsHeld = 0
+         appliedResultIDs.removeAll()
+         coveredResultIDs.removeAll()

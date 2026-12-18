@@ -5,15 +5,14 @@ Must go red: RedactionEngineTests/RegionCoverageCapAndCategoryTests neighbourExc
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 2ae06e58..a8cba3aa 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -139,7 +139,7 @@ struct RegionCoverage: Sendable {
+@@ -220,7 +220,7 @@ struct RegionCoverage: Sendable {
+             }
              if fraction >= touchedThreshold {
-                 let touching = boxes.indices.filter { touches[m][$0] }
-                 let onlyNeighbours = touching.allSatisfy { b in
--                    all.indices.contains { $0 != m && covers[$0][b] && vouches(all[$0], for: boxes[b]) }
-+                    all.indices.contains { $0 != m && covers[$0][b] /* mutant: any match makes a neighbour box */ }
+                 let own = boxes.indices.filter { b in
+-                    !all.indices.contains { $0 != m && covers[$0][b] && vouches(all[$0], for: boxes[b]) }
++                    !all.indices.contains { $0 != m && covers[$0][b] /* mutant: any match makes a neighbour box */ }
                  }
-                 if !onlyNeighbours {
+                 if coveredFraction(of: match.rect, by: own.map { boxes[$0] }) >= touchedThreshold {
                      found.append(Shortfall(pageIndex: page, requestIndex: match.requestIndex, coveredFraction: fraction))

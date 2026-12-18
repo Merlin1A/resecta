@@ -5,15 +5,14 @@ Must go red: RedactionEngineTests/OptionalSpaceMatchTests "Each row's search ove
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
-index e22022ef..7ca3c485 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
-@@ -464,7 +464,7 @@ extension SearchCore {
-                 } else {
-                     isBoundaried = isWholeWord(lower..<upper, in: text)
-                 }
--                if !isBoundaried {
-+                if !isBoundaried && false {
+@@ -465,7 +465,7 @@
+                 // Decided on the term's own end (`isWholeWord(_:from:joinedAt:base:in:)`),
+                 // the Character before any trailing space.
+                 let joined = indices.upperBound == found.upperBound ? nil : searchedOffset[start + count - 1]
+-                if !isWholeWord(lower..<upper, from: first, joinedAt: joined, base: base, in: page) {
++                if !isWholeWord(lower..<upper, from: first, joinedAt: joined, base: base, in: page) && false {
                      cursor = past
                      continue
                  }

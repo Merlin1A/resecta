@@ -168,6 +168,7 @@ extension SearchState {
             }
             additionsHeld += 1
             pendingResults.append((run: runToken, result: result))
+            recordListed(page: result.pageIndex)
             // A match with no box is a row of the stop at Redact: the account keeps its text.
             if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
             if additionsHeld >= DocumentSearcher.maxResults,
@@ -185,6 +186,7 @@ extension SearchState {
                 }
             }
             pendingResults.append((run: runToken, result: result))
+            recordListed(page: result.pageIndex)
             // A match with no box is a row of the stop at Redact: the account keeps its text.
             if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
             if !resultsAtCap, results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults,

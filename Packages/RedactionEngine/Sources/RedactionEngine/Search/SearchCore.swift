@@ -372,9 +372,10 @@ enum SearchCore {
 
     /// The literal cursor walk over the page as read (`literalSpans` adds the
     /// alternate readings to it). Locates `query` in `page.searchText` with
-    /// `comparison` (the preview passes `.literal`, the full tier the
-    /// composed-character-sequence default — both are the same NSString
-    /// search; the comparison is a parameter so neither tier's count moves),
+    /// `comparison` (typed Search and the live preview both pass the
+    /// composed-character-sequence default, so the preview counts what typed
+    /// Search lists; a scalar comparison would count a match inside a joined
+    /// letter that typed Search does not list),
     /// remaps every match through the offset map when one is active (a span
     /// the map cannot cover is refused rather than risk a bad rect), applies
     /// the whole-word check — in base coordinates under a map, since the
@@ -405,8 +406,20 @@ enum SearchCore {
             // A well-formed query never matches off a scalar boundary; a range
             // that still fails to convert ends the walk (the full tier's
             // `String.range(of:)` returned nil in exactly that case).
-            guard let indices = Range(matchRange, in: text) else { break }
-            let advance = matchRange.location + max(matchRange.length, 1)
+            guard let found = Range(matchRange, in: text) else { break }
+            // A match the native search ends (or starts) inside one Character
+            // is rounded out to whole Characters, its start down and its end
+            // up: "\u{0AB0}\u{0AAE}\u{0AC7}\u{0AB6}" on a page reading
+            // "\u{0AB0}\u{0AAE}\u{0AC7}\u{0AB6}\u{0AC7}", where the page's
+            // vowel sign joins the term's last letter into one written
+            // character, covers that character. Counted down to the Character
+            // before, the match would leave the letter out of its box. The
+            // walk goes on after that Character, so matches inside one
+            // Character are one match. A match on Character boundaries comes
+            // out as before.
+            let indices = wholeCharacters(found, in: text)
+            let searchedRange = indices == found ? matchRange : NSRange(indices, in: text)
+            let advance = max(matchRange.location + max(matchRange.length, 1), NSMaxRange(searchedRange))
 
             let start = measuredOffset + text.distance(from: measuredIndex, to: indices.lowerBound)
             let length = text.distance(from: indices.lowerBound, to: indices.upperBound)
@@ -431,24 +444,17 @@ enum SearchCore {
             // Whole-word check: verify word boundaries around the match. With
             // an offset map active the predicate evaluates in base coordinates
             // (separators are gone from the searched text, so boundaries are
-            // only meaningful there).
+            // only meaningful there). It is decided on the term's own end.
             if wholeWord {
-                let isBoundaried: Bool
-                if let baseChars = page.baseChars, let base {
-                    isBoundaried = isWholeWordInBase(
-                        chars: baseChars, start: base.lowerBound, endExclusive: base.upperBound
-                    )
-                } else {
-                    isBoundaried = isWholeWord(indices, in: text)
-                }
-                if !isBoundaried {
+                let joined = indices.upperBound == found.upperBound ? nil : start + length - 1
+                if !isWholeWord(indices, from: start, joinedAt: joined, base: base, in: page) {
                     cursor = advance
                     continue
                 }
             }
 
             spans.append(MatchSpan(
-                searchedRange: matchRange,
+                searchedRange: searchedRange,
                 searchedIndices: indices,
                 searchedCharacters: start ..< start + length,
                 base: base
@@ -458,6 +464,22 @@ enum SearchCore {
         }
 
         return (spans, false)
+    }
+
+    /// `range` widened to whole Characters of `text`: its lower bound moved
+    /// down to the start of the Character it falls in, its upper bound up to
+    /// the end of the Character it falls in. A range on Character boundaries
+    /// comes back as it is.
+    static func wholeCharacters(_ range: Range<String.Index>, in text: String) -> Range<String.Index> {
+        var lower = range.lowerBound
+        while lower > text.startIndex, String.Index(lower, within: text) == nil {
+            lower = text.unicodeScalars.index(before: lower)
+        }
+        var upper = range.upperBound
+        while upper < text.endIndex, String.Index(upper, within: text) == nil {
+            upper = text.unicodeScalars.index(after: upper)
+        }
+        return lower ..< upper
     }
 
     // MARK: - The regex enumeration
@@ -579,5 +601,31 @@ enum SearchCore {
             }
         }
         return true
+    }
+
+    /// Whole word for a match rounded out to whole Characters
+    /// (`wholeCharacters`), decided on the term's own end, where it was
+    /// decided before matches were rounded out. When the native search ended
+    /// the term inside a Character, `joined` is that Character's offset in
+    /// the searched text (`first` is the match's first). On the searched text
+    /// the check after the term looks at that Character, which holds the
+    /// term's last letter and the page's next letter or sign:
+    /// "\u{0AB0}\u{0AAE}\u{0AC7}\u{0AB6}" on a page reading
+    /// "\u{0AB0}\u{0AAE}\u{0AC7}\u{0AB6}\u{0AC7}" is not a whole word. With
+    /// an offset map the check runs in base coordinates, as
+    /// `isWholeWordInBase`, after the last Character the term covers whole, so
+    /// a separator the search strips just before the joined Character ends
+    /// the word, as it did before. Only the box of an accepted match takes
+    /// the whole Character.
+    static func isWholeWord(
+        _ range: Range<String.Index>, from first: Int, joinedAt joined: Int?, base: Range<Int>?, in page: PreparedPage
+    ) -> Bool {
+        if let baseChars = page.baseChars, let base, let map = page.offsetMap {
+            let end = joined.map { $0 > first ? map[$0 - 1] + 1 : map[$0] } ?? base.upperBound
+            return isWholeWordInBase(chars: baseChars, start: base.lowerBound, endExclusive: end)
+        }
+        let text = page.searchText
+        let upper = joined.map { text.index(range.lowerBound, offsetBy: $0 - first) } ?? range.upperBound
+        return isWholeWord(range.lowerBound ..< upper, in: text)
     }
 }

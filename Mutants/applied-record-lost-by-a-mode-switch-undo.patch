@@ -1,0 +1,16 @@
+Property: Undo of a mode switch brings the results back with their own query. Planted: the query is left behind.
+Area: the applied search record (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedRecordOfTheRunTests
+Must go red: ResectaAppTests/AppliedRecordOfTheRunTests modeSwitchUndone; ResectaAppTests/ModeSwitchUndoneRunTests everyRoute
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ModeSwitch.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ModeSwitch.swift
+@@ -295,7 +295,6 @@ extension SearchAndRedactSheet {
+         searchState.isProgrammaticModeChange = searchState.searchModeType != snapshot.mode
+         searchState.searchModeType = snapshot.mode
+         searchState.results = snapshot.results
+-        searchState.runInHandQuery = snapshot.query
+         searchState.lastRunScanConfiguration = snapshot.scanConfiguration
+         searchState.restoreScanCompleted(snapshot.scanCompleted)
+         searchState.appliedResultIDs = snapshot.appliedResultIDs
