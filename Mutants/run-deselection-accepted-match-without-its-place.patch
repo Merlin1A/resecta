@@ -1,0 +1,17 @@
+Property: A nearby match accepted from the offer is boxed, so the run's list leaves it out. Planted: its record does not say where it was listed.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests acceptedNearbyMatch
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
++++ b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
+@@ -105,7 +105,7 @@
+             // as an applied one is, and every request leaves it out.
+             searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded,
+             uncorrectedReadingAddition: nudge.isUncorrectedReadingAddition,
+-            additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect
++            additionPlacedRect: region.normalizedRect, listedRect: nil
+         )
+         addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
+         regionMetadata[region.id] = metadata

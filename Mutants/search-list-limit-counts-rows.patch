@@ -1,14 +1,12 @@
 Property: The search list's limit counts matches, not rows: a match over two lines is listed whole, the match that reaches the limit keeps its later lines, and only a new match past the limit is dropped.
 Area: the Search sheet's result list (SearchState.appendResult)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild build-for-testing -scheme ResectaApp -destination id=<simulator>, then DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test-without-building -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchListLimitOccurrenceTests
-Must go red: ResectaAppTests/SearchListLimitOccurrenceTests listLimit (the rows "under the limit: 998 one-line matches…", "999 one-line matches, then one over two lines…", "the 1000th match's second line arrives…"); runEnd (the rows "Search, stopped at the limit: it ends…", "Scan, stopped at the limit: it ends…", "Scan, stopped at the limit, its task cancelled by a successor…", "Search, stopped at the limit with its last match's second line not yet listed…")
+Must go red: ResectaAppTests/SearchListLimitOccurrenceTests listLimit (the rows "under the limit: 998 one-line matches…", "999 one-line matches, then one over two lines…", "the 1000th match's second line arrives…"); ResectaAppTests/SearchListLimitOccurrenceTests runEnd (the rows "Search, stopped at the limit: it ends…", "Scan, stopped at the limit: it ends…", "Scan, stopped at the limit, its task cancelled by a successor…", "Search, stopped at the limit with its last match's second line not yet listed…"); ResectaAppTests/SearchStateAdditionsCapTests countedMatchesReachTheLimitWithAdditions
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-index 19d8652c..2e5ed923 100644
 --- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
 +++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-@@ -178,18 +178,15 @@ extension SearchState {
+@@ -179,19 +179,16 @@
              // Matches never outnumber rows, so they are counted only once
              // the rows reach the limit.
              if results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults {
@@ -21,6 +19,7 @@ index 19d8652c..2e5ed923 100644
 +                return
              }
              pendingResults.append((run: runToken, result: result))
+             recordListed(page: result.pageIndex)
              // A match with no box is a row of the stop at Redact: the account keeps its text.
              if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
 -            if !resultsAtCap, results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults,

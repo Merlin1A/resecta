@@ -4,21 +4,19 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/SearchAccountLifecycleTests unboxedMatchReachesTheRecord
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-index 19d8652c..9a355bb4 100644
 --- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
 +++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-@@ -169,7 +169,6 @@ extension SearchState {
-             additionsHeld += 1
+@@ -170,7 +170,6 @@
              pendingResults.append((run: runToken, result: result))
+             recordListed(page: result.pageIndex)
              // A match with no box is a row of the stop at Redact: the account keeps its text.
 -            if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
              if additionsHeld >= DocumentSearcher.maxResults,
                 listedMatchKeys(additions: true).count >= DocumentSearcher.maxResults {
                  resultsAtCap = true
-@@ -186,7 +185,6 @@ extension SearchState {
-             }
+@@ -188,7 +187,6 @@
              pendingResults.append((run: runToken, result: result))
+             recordListed(page: result.pageIndex)
              // A match with no box is a row of the stop at Redact: the account keeps its text.
 -            if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
              if !resultsAtCap, results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults,

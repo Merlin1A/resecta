@@ -207,6 +207,7 @@ import RedactionEngine
 
         let mode = buildSearchMode()
         searchState.lastRunShape = searchState.currentRunShape  // read in the same stretch as the query above
+        searchState.runInHandQuery = searchState.queryInFields(options: searchState.options)  // likewise
         searchState.totalPages = liveDoc.pageCount
         searchState.accountReplacedSink = { [weak redactionState] token in
             redactionState?.recordSearchRunReplaced(token: token)

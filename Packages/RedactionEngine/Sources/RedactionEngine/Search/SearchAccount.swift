@@ -41,6 +41,8 @@ public struct SearchAccount: Sendable, Hashable {
     public private(set) var patternTimedOutTexts: [Int: Set<String>] = [:]
     /// Per page, the texts of matches found there that could not be given a box.
     public private(set) var unboxedMatchTexts: [Int: Set<String>] = [:]
+    /// The pages a match was listed on.
+    public private(set) var listedPages: Set<Int> = []
 
     public init(pageCount: Int) { account = AccountOfWhatWasRead(pageCount: pageCount) }
 
@@ -57,6 +59,8 @@ public struct SearchAccount: Sendable, Hashable {
     }
 
     public mutating func recordUnboxedMatch(page: Int, text: String) { unboxedMatchTexts[page, default: []].insert(text) }
+
+    public mutating func recordListed(page: Int) { listedPages.insert(page) }
 
     public mutating func end(_ ending: Ending) {
         switch ending {
@@ -132,6 +136,7 @@ public struct SearchAccount: Sendable, Hashable {
         joined.account = AccountOfWhatWasRead(facts: facts, ending: latest.ending, settled: settled)
         for run in runs.dropLast() {
             joined.unboxedMatchTexts.merge(run.unboxedMatchTexts) { $0.union($1) }
+            joined.listedPages.formUnion(run.listedPages)
         }
         return joined
     }

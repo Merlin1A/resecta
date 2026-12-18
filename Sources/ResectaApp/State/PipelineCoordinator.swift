@@ -684,7 +684,7 @@ final class PipelineCoordinator: @unchecked Sendable {
             fromRegions: redactionState.regions,
             audit: redactionState.appliedMatchAudit,
             deselected: deselected,
-            covered: redactionState.coveredSearchRecords
+            covered: redactionState.coveredSearchRecords, accounts: redactionState.searchAccounts
         )
     }
 

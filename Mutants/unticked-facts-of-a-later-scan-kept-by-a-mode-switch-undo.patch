@@ -1,0 +1,17 @@
+Property: Undo of a switch made while a Scan was still listing leaves the run told nothing of what was left unticked, also after a later Scan ended. Planted: the Undo only raises the mark, never lowers it.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedRecordOfTheRunTests -only-testing:ResectaAppTests/ModeSwitchUndoneRunTests
+Must go red: ResectaAppTests/AppliedRecordOfTheRunTests modeSwitchUndoneAfterAStoppedScan
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ModeSwitch.swift
++++ b/Sources/ResectaApp/Views/Search/SearchAndRedactSheet+ModeSwitch.swift
+@@ -297,7 +297,7 @@ extension SearchAndRedactSheet {
+         searchState.results = snapshot.results
+         searchState.runInHandQuery = snapshot.query
+         searchState.lastRunScanConfiguration = snapshot.scanConfiguration
+-        searchState.restoreScanCompleted(snapshot.scanCompleted)
++        if snapshot.scanCompleted { searchState.markScanCompleted() }
+         searchState.appliedResultIDs = snapshot.appliedResultIDs
+         searchState.piiCategoryFilter = snapshot.piiCategoryFilter
+         searchState.sortOrder = snapshot.sortOrder

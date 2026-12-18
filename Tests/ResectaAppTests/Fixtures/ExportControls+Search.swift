@@ -15,13 +15,18 @@ extension ExportControls {
 
     /// A coordinator editing one page that prints `lines`, one under another,
     /// well apart.
-    static func printed(_ lines: [String]) throws -> PipelineCoordinator {
+    static func printed(_ lines: [String]) throws -> PipelineCoordinator { try printed(pages: [lines]) }
+
+    /// The same over several pages, each with its own lines.
+    static func printed(pages: [[String]]) throws -> PipelineCoordinator {
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: firstPage))
         let data = renderer.pdfData { ctx in
-            ctx.beginPage()
-            for (i, line) in lines.enumerated() {
-                (line as NSString).draw(at: CGPoint(x: 72, y: 72 + CGFloat(i) * 60),
-                                        withAttributes: [.font: UIFont.systemFont(ofSize: 20)])
+            for lines in pages {
+                ctx.beginPage()
+                for (i, line) in lines.enumerated() {
+                    (line as NSString).draw(at: CGPoint(x: 72, y: 72 + CGFloat(i) * 60),
+                                            withAttributes: [.font: UIFont.systemFont(ofSize: 20)])
+                }
             }
         }
         return makeLoadedCoordinator(document: try #require(PDFDocument(data: data), "the made page opens"))

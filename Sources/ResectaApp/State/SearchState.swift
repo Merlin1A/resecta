@@ -189,13 +189,19 @@ final class SearchState: Identifiable {
     /// True once a Scan run has completed (not cancelled) since the
     /// results were last cleared. Raised at the run's end
     /// (`SearchAndRedactSheet.endRunState`); lowered in both `clear()` and
-    /// `clearResults()`. The deselection facts a run reads at entry are
-    /// gated on it (`deselectionSnapshotForRun`).
+    /// `clearResults()`; set back by a mode switch's Undo. The deselection
+    /// facts a run reads at entry are gated on it (`deselectionSnapshotForRun`).
     private(set) var scanCompletedSinceClear = false
 
     /// Raise `scanCompletedSinceClear`. Called by a Scan run's end.
     func markScanCompleted() {
         scanCompletedSinceClear = true
+    }
+
+    /// Put back the value a mode switch found: its Undo brings the results
+    /// back, and with them whether their Scan had ended.
+    func restoreScanCompleted(_ completed: Bool) {
+        scanCompletedSinceClear = completed
     }
 
     // MARK: - Results
@@ -387,9 +393,15 @@ final class SearchState: Identifiable {
     /// Where a replaced run's kept account is named: it counts at the stop only while its boxes remain.
     @ObservationIgnored var accountReplacedSink: (@MainActor (UUID) -> Void)?
 
-    /// The options the current run started with, which the applied
-    /// record names (`appliedSearchRecord()`); nil before any run.
+    /// The options the current run started with; nil before any run. The
+    /// applied record names them until the engine has taken its query.
     var lastRunOptions: SearchOptions?
+    /// The query the results in hand came from, as the engine took it. The
+    /// fields can change after the run while its results stay listed, so an
+    /// Apply records this, never the fields (`runQuery()`). It goes with the
+    /// results (`clearResults()`) and comes back with them (the mode
+    /// switch's Undo).
+    var runInHandQuery: AppliedSearchQuery?
 
     // MARK: - Result Navigation
 
@@ -497,6 +509,7 @@ final class SearchState: Identifiable {
         runToken += 1
         pendingResults.removeAll()
         results = []
+        runInHandQuery = nil
         additionsHeld = 0
         appliedResultIDs.removeAll()
         coveredResultIDs.removeAll()

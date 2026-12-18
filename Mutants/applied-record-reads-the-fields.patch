@@ -1,0 +1,17 @@
+Property: An Apply records the search its results came from. Planted: it records what the fields hold at the tap.
+Area: the applied search record (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AppliedRecordOfTheRunTests -only-testing:ResectaAppTests/KnownIssuesInVerificationTests
+Must go red: ResectaAppTests/AppliedRecordOfTheRunTests typedSearch; ResectaAppTests/AppliedRecordOfTheRunTests multiTerm; ResectaAppTests/AppliedRecordOfTheRunTests scan; ResectaAppTests/AppliedRecordOfTheRunTests modeSwitchUndone; ResectaAppTests/KnownIssuesInVerificationTests fieldChangedBeforeApply
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/SearchState+RunLog.swift
++++ b/Sources/ResectaApp/State/SearchState+RunLog.swift
+@@ -6,7 +6,7 @@
+     /// The query of the run in hand, as the engine took it, whatever the
+     /// fields have come to hold since. Before any run it is the fields'.
+     func runQuery() -> AppliedSearchQuery? {
+-        runInHandQuery ?? queryInFields(options: lastRunOptions ?? options)
++        queryInFields(options: lastRunOptions ?? options)
+     }
+ 
+     /// The query the fields hold: the mode's text or terms, or the Scan's

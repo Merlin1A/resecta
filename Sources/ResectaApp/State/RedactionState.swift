@@ -588,7 +588,7 @@ class RedactionState {
         // commits nothing: no version bump, no empty undo step. Its
         // deselection facts still join the run's, as an apply's always do.
         guard prepared.appliedCount > 0 else {
-            pendingRunDeselectionParts = runDeselectionParts(after: search)
+            pendingRunDeselectionParts = runDeselectionParts(after: search, applying: selected)
             noteCoveredSearch(searchRecord, selected: selected, covered: prepared.coveredResultIDs, at: appliedAt)
             return outcome
         }
@@ -604,7 +604,7 @@ class RedactionState {
             createdMetadata: prepared.createdMetadata,
             createdAudit: prepared.createdAudit,
             actionName: UndoName.mark(search.countingOccurrences(prepared.appliedCount, ids: prepared.appliedResultIDs)),
-            runDeselectionParts: runDeselectionParts(after: search),
+            runDeselectionParts: runDeselectionParts(after: search, applying: selected),
             undoManager: undoManager
         )
         // Caller is responsible for clearing activeSearch after showing feedback.
@@ -667,7 +667,7 @@ class RedactionState {
             createdMetadata: prepared.createdMetadata,
             createdAudit: prepared.createdAudit,
             actionName: UndoName.mark(1),
-            runDeselectionParts: runDeselectionParts(after: search),
+            runDeselectionParts: runDeselectionParts(after: search, applying: search.pieces(of: result.id)),
             undoManager: undoManager
         )
         return outcome

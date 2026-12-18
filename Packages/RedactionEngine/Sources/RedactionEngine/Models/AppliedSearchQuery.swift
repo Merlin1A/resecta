@@ -117,6 +117,11 @@ public struct AppliedSearchRecord: Sendable, Hashable {
     /// What the run had read when the record was made. The fields above
     /// agree with it.
     public let account: SearchAccount?
+    /// The pages the search listed a match on, 0-based, applied or not. A
+    /// page the run never searched, or never reached after its result limit,
+    /// is not among them. Read for a search whose terms must all match
+    /// (`asksTermsSingly(onPage:)`).
+    public var listedPages: Set<Int>
 
     public init(
         query: AppliedSearchQuery,
@@ -124,7 +129,8 @@ public struct AppliedSearchRecord: Sendable, Hashable {
         foundHitCap: Bool = false,
         scanConfiguration: ScanRunConfiguration? = nil,
         accountToken: UUID? = nil,
-        account: SearchAccount? = nil
+        account: SearchAccount? = nil,
+        listedPages: Set<Int> = []
     ) {
         self.query = query
         self.foundCount = foundCount
@@ -132,6 +138,17 @@ public struct AppliedSearchRecord: Sendable, Hashable {
         self.scanConfiguration = scanConfiguration
         self.accountToken = accountToken
         self.account = account
+        self.listedPages = listedPages
+    }
+
+    /// Whether the re-run on this page of the output asks for each term by
+    /// itself. On a page the search listed, every term was there, so any one
+    /// still printed is reported though the others are covered. Any other
+    /// page is asked as the search asked it, for all the terms together: it
+    /// may hold one of them alone, which the search never listed.
+    func asksTermsSingly(onPage page: Int) -> Bool {
+        guard case .multiTerm = query.kind else { return false }
+        return query.options.multiTermConjunction && listedPages.contains(page)
     }
 }
 
