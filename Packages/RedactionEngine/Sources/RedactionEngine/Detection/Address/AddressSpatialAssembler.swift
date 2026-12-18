@@ -115,6 +115,8 @@ struct AddressSpatialAssembler: Sendable {
         /// has one (`OCREngine.TextLine.identityRect`): what a hybrid page tells
         /// the address's OCR repeat by. Nil otherwise.
         var identityUnionRect: CGRect? = nil
+        /// The participating lines, by their index in the lines given.
+        var lineIndexes: [Int] = []
     }
 
     func assemble(lines: [OCREngine.TextLine]) -> [Assembled] {
@@ -153,6 +155,7 @@ struct AddressSpatialAssembler: Sendable {
 
             // Walk up to 3 lines upward.
             var participants: [OCREngine.TextLine] = [hit.element]
+            var lineIndexes = [hit.offset]
             var streetLineFound = false
             if Self.streetLinePattern.firstMatch(
                 in: hit.element.text,
@@ -173,6 +176,7 @@ struct AddressSpatialAssembler: Sendable {
                 guard dx <= 0.05 else { break }
 
                 participants.insert(candidate, at: 0)
+                lineIndexes.insert(sorted[back].offset, at: 0)
                 if state == nil, let found = Self.findState(in: candidate.text) {
                     state = found
                 }
@@ -226,7 +230,8 @@ struct AddressSpatialAssembler: Sendable {
                     ? participants.dropFirst().reduce(participants[0].identityRect ?? participants[0].normalizedRect) {
                         $0.union($1.identityRect ?? $1.normalizedRect)
                     }
-                    : nil
+                    : nil,
+                lineIndexes: lineIndexes
             ))
         }
         return results

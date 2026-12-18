@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests laterPageMatchPas
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-index 0468e7cd..3e48e596 100644
+index 091c5c9b1..fd647ecd2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-@@ -102,7 +102,7 @@ extension DocumentSearcher {
+@@ -211,7 +211,7 @@ extension DocumentSearcher {
          for result in results {
              let key = Self.occurrenceKey(result)
              if !begun.contains(key) {
--                if result.isUncorrectedReadingAddition {
-+                if false {  // mutant: an addition counts toward the limit
-                     if additions >= Self.resultCap { continue }
-                     additions += 1
-                 } else {
+-                switch result.scanLimit {
++                switch result.scanLimit == .uncorrectedReading ? .listed : result.scanLimit {  // mutant: an addition counts toward the limit
+                 case .listed:
+                     if total >= Self.resultCap { continue }
+                     total += 1

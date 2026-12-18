@@ -310,6 +310,11 @@ struct PreparedApply: Sendable {
 /// Re-check can re-run the query on the output; nil for a `.piiScan`
 /// session. It rides the snapshot through `commitApply`'s two-leg undo
 /// untouched — the snapshot is the undo unit.
+///
+/// The results go in their order, those Scan lists beside the rest
+/// (`SearchResult.isAddedBeside`) after all the others: a result an earlier
+/// box covers is skipped and its text never recorded, so a wide address
+/// listed beside a phone number must not come before it.
 nonisolated func prepareApply(
     selected: [SearchResult],
     existingRectsByPage: [Int: [CGRect]],
@@ -331,7 +336,8 @@ nonisolated func prepareApply(
     var coveringStripRectsByPage = existingStripRectsByPage
 
     // A match with no box never becomes a region (it is listed, not applied).
-    for result in selected where result.hasBox {
+    let inOrder = selected.filter { !$0.isAddedBeside } + selected.filter(\.isAddedBeside)
+    for result in inOrder where result.hasBox {
         // Skip results an existing or just-created region already covers.
         if resultIsCovered(result, paints: coveringRectsByPage[result.pageIndex] ?? [],
                            strips: coveringStripRectsByPage[result.pageIndex] ?? []) {

@@ -1,0 +1,19 @@
+Property: A typed row that reaches onto another line holds a recognised row's words only where it covers that row's box, as its copy can stand on the other line. Planted: it holds them wherever the two meet.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; RedactionEngineTests/ScanPageReadBothWaysTests tallTypedRow
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index 091c5c9b1..ab2a6f084 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -133,7 +133,7 @@ extension DocumentSearcher {
+     private static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
+         var apart: [CGRect] = [], sum = 0, most = 0
+         for typed in textLayer.sorted(by: { $0.rect.width < $1.rect.width }) where repeatsBox(typed.rect, box) {
+-            guard typed.rect.contains(box) || typed.rect.intersection(box).height >= 0.75 * typed.rect.height else { continue }
++            guard typed.rect.intersects(box) else { continue }
+             let copies = words.isEmpty ? 1 : copies(of: words, in: typed.words)
+             most = max(most, copies)
+             if copies > 0, !apart.contains(where: { $0.intersects(typed.rect) }) {

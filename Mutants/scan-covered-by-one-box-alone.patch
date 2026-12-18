@@ -1,0 +1,19 @@
+Property: A row's box is covered where the others of its kind cover it together. Planted: one of them has to cover it alone.
+Area: Search, Scan's uncorrected and fast readings
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanMergedReadingsTests'
+Must go red: RedactionEngineTests/ScanMergedReadingsTests coveredWhole; RedactionEngineTests/ScanMergedReadingsTests coveredWholeOnAGrid
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 491311207..fc5c13258 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -156,7 +156,7 @@ extension DocumentSearcher {
+                 ].filter { $0.width > 1e-9 && $0.height > 1e-9 }
+             }
+         }
+-        return open.isEmpty
++        return same.contains { $0.normalizedRect.contains(result.normalizedRect) }
+     }
+ 
+     /// The uncorrected reading's results that lie on none of the corrected

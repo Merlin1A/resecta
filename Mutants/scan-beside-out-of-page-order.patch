@@ -1,0 +1,18 @@
+Property: The rows beside the list stand among the listed ones in page order. Planted: they come after all of the page's.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests pageOrder
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 511726681..3a6cec359 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -332,7 +332,6 @@ extension DocumentSearcher {
+         _ listed: [PIIDetector.PIIMatch], beside added: [PIIDetector.PIIMatch]
+     ) -> [(match: PIIDetector.PIIMatch, isAdded: Bool)] {
+         (listed.map { (match: $0, isAdded: false) } + added.map { (match: $0, isAdded: true) })
+-            .sorted { $0.match.range.location < $1.match.range.location }
+     }
+ 
+     /// Install the threshold vector to apply on future PII scans.

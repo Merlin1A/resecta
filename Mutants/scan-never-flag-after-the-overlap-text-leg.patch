@@ -5,18 +5,18 @@ Must go red: RedactionEngineTests/ScanNeverFlagOverlapTests earlierLineBoxedWhen
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index aa6142b78..0f80af472 100644
+index 7a4ea742d..d284753f8 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -59,11 +59,6 @@ extension DocumentSearcher {
-                     spatialRectByText = assembly.spatialRectByText
-                     boxesByPlace = assembly.boxesByPlace
+@@ -57,11 +57,6 @@ extension DocumentSearcher {
+                         boxOf: { [self] in textLayerBox(for: $0, page: page)?.rect })
+                     rawMatches.append(contentsOf: assembly.matches)
                  }
 -                // The user's never-flag terms drop their own matches before
 -                // the overlap step: a match whose text equals a term is
 -                // dropped, and it never wins a group and takes the other
 -                // matches of that group with it.
--                rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
+-                rawMatches = notNeverFlagged(rawMatches)
                  // Cross-category overlap resolution before the threshold filter.
                  let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
                  if !resolution.suppressedCountByCategory.isEmpty {

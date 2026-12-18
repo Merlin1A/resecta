@@ -5,28 +5,28 @@ Must go red: ResectaAppTests/SearchStateAdditionsCapTests additionsTakeNoPlace; 
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-index c107d13f..f0d57650 100644
+index dc58aceb0..e52b0c7c5 100644
 --- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
 +++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-@@ -151,7 +151,7 @@ extension SearchState {
+@@ -154,7 +154,7 @@ extension SearchState {
      /// holds no token — a direct seed — appends to the current run.
      func appendResult(_ result: SearchResult, run: Int? = nil) {
          if let run, run != runToken { return }
--        if result.isUncorrectedReadingAddition {
-+        if false {  // mutant: an addition counts toward the cap
-             // Scan's addition from a line read as Vision read it: counted
-             // apart from the limit, by match as the limit counts, under a
-             // limit of its own, so it never takes a corrected-reading
-@@ -202,10 +202,10 @@ extension SearchState {
-     /// uncorrected reading's additions, or every other result.
-     private func listedMatchKeys(additions: Bool) -> Set<UUID> {
+-        let limit = result.scanLimit
++        let limit = result.scanLimit == .uncorrectedReading ? .listed : result.scanLimit  // mutant: an addition counts toward the cap
+         if limit != .listed {
+             // Scan's addition from a line read as Vision read it, or a match
+             // it lists beside the rest: counted apart from the limit, by
+@@ -217,10 +217,10 @@ extension SearchState {
+     /// one limit.
+     private func listedMatchKeys(_ limit: SearchResult.ScanLimit) -> Set<UUID> {
          var keys = Set<UUID>()
--        for result in results where result.isUncorrectedReadingAddition == additions {
-+        for result in results where additions || !additions {
+-        for result in results where result.scanLimit == limit {
++        for result in results where result.scanLimit == limit || (limit == .listed && result.scanLimit == .uncorrectedReading) {
              keys.insert(Self.occurrenceKey(result))
          }
--        for entry in pendingResults where entry.result.isUncorrectedReadingAddition == additions {
-+        for entry in pendingResults where additions || !additions {
+-        for entry in pendingResults where entry.result.scanLimit == limit {
++        for entry in pendingResults where entry.result.scanLimit == limit || (limit == .listed && entry.result.scanLimit == .uncorrectedReading) {
              keys.insert(Self.occurrenceKey(entry.result))
          }
          return keys

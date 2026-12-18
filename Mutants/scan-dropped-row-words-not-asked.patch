@@ -1,0 +1,19 @@
+Property: A recognised row the merge drops as a typed one's repeat is listed again unless typed rows hold its words. Planted: the merge's word is final.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; RedactionEngineTests/ScanPageReadBothWaysTests randomPages
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index 7a4ea742d..fdbf2bd75 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -244,7 +244,7 @@ extension DocumentSearcher {
+                         page: page, pageIndex: pageIndex, categories: categories, besideTextLayer: true)
+                     return read.results
+                 }
+-                emitCappedScan(Self.withWordsNotHeld(ocrResults, of: read, by: pageWords), into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
++                emitCappedScan(ocrResults, into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
+             } else if options.includeOCR {
+                 // OCR fallback: render page, OCR, then run PIIDetector on OCR text.
+                 let ocrResults = await scanPagePIIViaOCR(

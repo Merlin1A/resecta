@@ -1,0 +1,19 @@
+Property: On the typed lines a row beside the list is counted apart too. Planted: it counts toward the limit of the list.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests typedLimit
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index 7a4ea742d..7c55e5f37 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -143,7 +143,7 @@ extension DocumentSearcher {
+                         rationale: match.rationale,
+                         matchRangeInSnippet: window.matchRange, textLayerRect: box.textLayerRect, inkFitDegraded: box.degraded
+                     ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded))
+-                    if isAdded { addedYielded += 1 } else { totalYielded += 1 }
++                    totalYielded += 1
+ 
+                     for tail in tails {
+                         if Task.isCancelled || totalYielded >= Self.maxResults { break }

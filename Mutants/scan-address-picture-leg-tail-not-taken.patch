@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanOverlapTailTests widenedAddressTailIsBoxed
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index b4e29fe4..4ae60c87 100644
+index 7a4ea742d..4b2e21113 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -399,7 +399,7 @@ extension DocumentSearcher {
+@@ -473,7 +473,7 @@ extension DocumentSearcher {
          ) -> (rect: CGRect, window: ContextWindow, ocrConfidence: Float)? {
              tails = []
-             let taken = match.kind == .address ? Self.takePlaced(for: match, from: &boxesByPlace) : nil
+             let taken = assembly.takePlaced(for: match, isAdded: isAdded)
 -            if let taken { tails = Self.tails(of: match.range, outside: taken.places, in: concatenated as NSString) }
 +            if taken != nil { tails = Self.tails(of: match.range, outside: [match.range], in: concatenated as NSString) }
              guard let spatialRect =
                  (match.kind == .address
-                     ? (taken?.box ?? spatialRectByText[match.text])?.rect : nil) else {
+                     ? (taken?.box ?? (isAdded ? nil : assembly.spatialRectByText[match.text]))?.rect : nil) else {

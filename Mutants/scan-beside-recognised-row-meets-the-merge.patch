@@ -1,0 +1,21 @@
+Property: A recognised row beside the list takes no typed row's box from another recognised one. Planted: the merge compares it like the rest.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests besideIsNotCompared
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index 091c5c9b1..f385360a5 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -44,8 +44,8 @@ extension DocumentSearcher {
+             return []
+         }
+         let read = await ocr()
+-        let merged = Self.mergeHybridResults(textLayerRects: textLayerRects, ocr: read.filter { !$0.isAddedBeside })
+-        return read.filter(\.isAddedBeside).reduce(into: merged) { Self.insertInPageOrder($1, into: &$0) }
++        let merged = Self.mergeHybridResults(textLayerRects: textLayerRects, ocr: read)
++        return [SearchResult]().reduce(into: merged) { Self.insertInPageOrder($1, into: &$0) }
+     }
+ 
+     /// The OCR leg's results less those that repeat a text-layer result. An

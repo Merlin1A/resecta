@@ -1,0 +1,19 @@
+Property: A match that clears its own cutoff and holds a letter or digit no listed match holds is listed beside the rest. Planted: no match is asked about a second time.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests|ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; RedactionEngineTests/ScanPageReadBothWaysTests randomPages; RedactionEngineTests/ScanRowsBesideTests addressOnItsFirstCopysLine; RedactionEngineTests/ScanRowsBesideTests longRun; RedactionEngineTests/ScanRowsBesideTests randomMatches; RedactionEngineTests/ScanRowsBesideTests recordedPagesLeaveNothingOpen; RedactionEngineTests/ScanRowsBesideTests signsAndSpacesAddNothing; RedactionEngineTests/ScanRowsBesideTests touchedLines; RedactionEngineTests/ScanRowsBesideTests typedLimit; RedactionEngineTests/ScanRowsBesideTests winnerLeftOut
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 511726681..3702d8a36 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -298,7 +298,7 @@ extension DocumentSearcher {
+             if own.isEmpty { return !listed.contains { $0.kind == match.kind && $0.text == match.text } }
+             return !(match.range.length > 0 ? held : covered).isSuperset(of: own)
+         }
+-        guard !left.isEmpty else { return [] }
++        guard left.isEmpty else { return [] }
+         return DetectionOrchestrator.resolveOverlaps(
+             gateAndCompose(left, pageText: pageText, reportsToSinks: false)).surviving
+     }

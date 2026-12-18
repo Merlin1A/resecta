@@ -280,6 +280,7 @@ extension SearchResult {
             hasBox: hasBox, liesOffVisiblePage: liesOffVisiblePage)
         result.identityRect = rect == identity ? nil : identity
         result.isUncorrectedReadingAddition = isUncorrectedReadingAddition
+        result.isAddedBeside = isAddedBeside
         return result
     }
 }

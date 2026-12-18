@@ -118,7 +118,7 @@ public actor DocumentSearcher {
     // never became a Search candidate on either leg. The assembler is a
     // Sendable value whose gazetteer load is cached statically
     // (`AddressSpatialAssembler.sharedAddressComponents`), so per-searcher
-    // construction is cheap. See `assembledAddressMatches(lines:haystack:boxOf:)`.
+    // construction is cheap. See `assembledAddressMatches(lines:lineRanges:haystack:boxOf:)`.
     let addressAssembler = AddressSpatialAssembler()
 
     // Optional preset-threshold vector applied to PII matches before
@@ -146,6 +146,8 @@ public actor DocumentSearcher {
     // counts, for a caller that tallies the resolver's output (the app
     // installs none). Runs after `piiDetector.detect`
     // and before threshold filtering, mirroring DetectionOrchestrator.
+    // Scan's second pass (`matchesLeftOut`) reports to neither this sink
+    // nor the next: a match counted here can still be listed beside the rest.
     var overlapSink: (@Sendable ([PIICategory: Int]) -> Void)?
 
     // Optional sink for the per-page count of matches dropped

@@ -1,0 +1,19 @@
+Property: An assembled address with no range of its own holds the characters of its lines. Planted: it holds none.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests|ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests addressHoldsItsLines
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 511726681..60cb86afe 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -48,7 +48,7 @@ extension DocumentSearcher {
+             if assembly.spatialRectByText[address.text] == nil { assembly.spatialRectByText[address.text] = box }
+             assembly.boxesBeside[place, default: []].append(box)
+             let ranges = matchRange.length > 0 ? [matchRange]
+-                : address.lineIndexes.flatMap { $0 < lineRanges.count ? lineRanges[$0] : [] }
++                : []
+             assembly.blocks.append((box, ranges.reduce(into: IndexSet()) { $0.formUnion(IndexSet($1)) }))
+         }
+         return assembly

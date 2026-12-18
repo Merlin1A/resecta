@@ -1,0 +1,19 @@
+Property: A row beside the list counts toward a limit of its own and takes no listed row's place. Planted: it counts as a listed one.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests|ScanUncorrectedCoverageTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests limitOfTheirOwn; RedactionEngineTests/ScanUncorrectedCoverageTests scanEmissionCountsMatchesByKind
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift
+index 395f80255..06ba37970 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift
+@@ -112,7 +112,7 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
+ 
+     /// The limit this result counts toward.
+     public var scanLimit: ScanLimit {
+-        isAddedBeside ? .addedBeside : isUncorrectedReadingAddition ? .uncorrectedReading : .listed
++        isUncorrectedReadingAddition ? .uncorrectedReading : .listed
+     }
+ 
+     /// This result marked as one listed beside the rest, or not.

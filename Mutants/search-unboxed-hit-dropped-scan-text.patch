@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/NoBoxHitTests scanText
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 58d5d76..fb43101 100644
+index 7a4ea742d..60e5aaf7d 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -91,14 +91,6 @@ extension DocumentSearcher {
+@@ -118,14 +118,6 @@ extension DocumentSearcher {
                          : ContextWindow(snippet: match.text, matchRange: 0..<match.text.count)
                      guard let box = found else {
                          // Found, but no box: listed with its page, never dropped.
@@ -18,8 +18,8 @@ index 58d5d76..fb43101 100644
 -                            term: match.category?.rawValue ?? "PII",
 -                            piiCategory: match.category, piiConfidence: match.confidence,
 -                            rationale: match.rationale, matchRangeInSnippet: window.matchRange,
--                            liesOffVisiblePage: match.range.length > 0 && liesOffVisiblePage(match.range, page: page)))
--                        totalYielded += 1
+-                            liesOffVisiblePage: match.range.length > 0 && liesOffVisiblePage(match.range, page: page)).addedBeside(isAdded))
+-                        if isAdded { addedYielded += 1 } else { totalYielded += 1 }
                          continue
                      }
  

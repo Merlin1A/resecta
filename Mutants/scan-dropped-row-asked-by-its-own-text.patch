@@ -1,0 +1,19 @@
+Property: Whether typed rows hold a dropped row is asked by the words of its whole range. Planted: by its own text alone, which can be shorter.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; RedactionEngineTests/ScanPageReadBothWaysTests randomPages; RedactionEngineTests/ScanPageReadBothWaysTests wordsHeldByTypedRows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index 091c5c9b1..0b45649f8 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -107,7 +107,7 @@ extension DocumentSearcher {
+     static func withWordsNotHeld(
+         _ merged: [SearchResult], of read: RecognisedScan, by textLayer: [(rect: CGRect, words: String)]
+     ) -> [SearchResult] {
+-        func words(of result: SearchResult) -> String { foldedWords(read.words[result.id]?.text ?? result.matchedText) }
++        func words(of result: SearchResult) -> String { foldedWords(result.matchedText) }
+         let typed = textLayer.map { (rect: $0.rect, words: foldedWords($0.words)) }
+         func isTyped(_ result: SearchResult) -> Bool {
+             result.hasBox && copiesHeld(of: words(of: result), in: result.identityRect ?? result.normalizedRect, by: typed)

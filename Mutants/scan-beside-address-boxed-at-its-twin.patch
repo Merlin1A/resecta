@@ -1,0 +1,19 @@
+Property: An address listed beside the rest takes its box from a list of its own, so each copy of one text is boxed on its own lines. Planted: it takes one from the listed addresses' boxes.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests recordedPagesLeaveNothingOpen
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 511726681..4dc2b4d8d 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -73,7 +73,7 @@ extension DocumentSearcher {
+         /// with no range beside the others has its own box.
+         mutating func takePlaced(for match: PIIDetector.PIIMatch, isAdded: Bool) -> (box: TextLayerBox, places: [NSRange])? {
+             guard match.kind == .address else { return nil }
+-            guard isAdded else { return DocumentSearcher.takePlaced(for: match, from: &boxesByPlace) }
++            guard false else { return DocumentSearcher.takePlaced(for: match, from: &boxesByPlace) }
+             if match.range.length == 0, let block = match.block { return (blocks[block].box, [match.range]) }
+             return DocumentSearcher.takePlaced(for: match, from: &boxesBeside)
+         }

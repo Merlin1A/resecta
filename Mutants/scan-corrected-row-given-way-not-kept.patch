@@ -1,0 +1,19 @@
+Property: A corrected result that gave way to more results of the fast reading is kept by name, as those can go as typed rows' repeats. Planted: it is not.
+Area: Search, Scan's uncorrected and fast readings
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanMergedReadingsTests|ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanMergedReadingsTests gaveWayToFastRows; RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 491311207..39c3f811b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -128,7 +128,7 @@ extension DocumentSearcher {
+         // Those found covered, and those the merges with the fast read made
+         // one with another or let give way to it.
+         let inLists = Set((union + beside).map(\.id))
+-        let coveredByBox = (corrected + fast).map(\.result).filter { !inLists.contains($0.id) }
++        let coveredByBox = (accurate.added + fast).map(\.result).filter { !inLists.contains($0.id) }
+         return RecognisedScan(
+             results: beside.reduce(into: page) { insertInPageOrder($1.addedBeside(true), into: &$0) },
+             coveredByBox: coveredByBox,

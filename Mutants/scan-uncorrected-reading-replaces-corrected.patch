@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanUncorrectedReadingTests eachLine [Phone: 2
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index c777112c..be1f17af 100644
+index 7a4ea742d..89534deb6 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -285,7 +285,7 @@ extension DocumentSearcher {
+@@ -353,7 +353,7 @@ extension DocumentSearcher {
          let raw = await piiOCRMatches(
              normalizedPage: rawPage, page: page, pageIndex: pageIndex,
-             categories: categories, reportsToSinks: false)
--        return (corrected.map(\.result), Self.uncorrectedReadingOnly(raw, besides: corrected))
-+        return ([], raw.map(\.result))
+             categories: categories, reportsToSinks: false, coversWholeLines: coversWholeLines)
+-        return (corrected, raw)
++        return ([], raw)
      }
  
      /// One recognition's lines through OCRTextNormalizer, joined with "\n",

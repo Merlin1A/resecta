@@ -4,13 +4,15 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/AppliedRecordOfTheRunTests clearedWithTheResults
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Sources/ResectaApp/State/SearchState.swift b/Sources/ResectaApp/State/SearchState.swift
+index 06c9bb29f..42ae53a1c 100644
 --- a/Sources/ResectaApp/State/SearchState.swift
 +++ b/Sources/ResectaApp/State/SearchState.swift
-@@ -628,7 +628,6 @@
+@@ -510,7 +510,6 @@ final class SearchState: Identifiable {
          runToken += 1
          pendingResults.removeAll()
          results = []
 -        runInHandQuery = nil
-         additionsHeld = 0
+         heldApart = [:]
          appliedResultIDs.removeAll()
          coveredResultIDs.removeAll()

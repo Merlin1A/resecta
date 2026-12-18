@@ -377,17 +377,18 @@ struct RegionCoverage: Sendable {
             // Every match the re-run yields counts toward the searcher's
             // cap, boxed or not, on any page, once however many lines it
             // runs over (the searcher counts matches, `emitCapped`); the
-            // last page one came from is where a capped re-run stopped.
-            var yielded = Set<UUID>()
-            var lastPage = 0
+            // last page one came from is where a capped re-run stopped. The
+            // results Scan lists beside the rest have a limit of their own.
+            var yielded: [SearchResult.ScanLimit: Set<UUID>] = [:]
+            var lastPage: [SearchResult.ScanLimit: Int] = [:]
             // This request's compared matches, for its unselected results.
             var read: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
             var skippedByPage: [Int: [PageMatch]] = [:]
             var skippedRead: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
             for await result in stream {
                 try Task.checkCancellation()
-                yielded.insert(DocumentSearcher.occurrenceKey(result))
-                lastPage = max(lastPage, result.pageIndex)
+                yielded[result.scanLimit, default: []].insert(DocumentSearcher.occurrenceKey(result))
+                lastPage[result.scanLimit] = max(lastPage[result.scanLimit, default: 0], result.pageIndex)
                 // A match with no box has nothing to measure a box's cover
                 // against; the Search Re-check counts it as remaining.
                 guard result.hasBox else { continue }
@@ -439,8 +440,9 @@ struct RegionCoverage: Sendable {
             // into the page the re-run stopped on is listed after that page's
             // own matches, so its piece there is never yielded. The searcher
             // walks pages in order, so the pages before those were read.
-            if yielded.count >= DocumentSearcher.resultCap {
-                unread.formUnion(candidates.filter { $0 >= lastPage - 1 })
+            // So does one that reached its other limit, for those results.
+            for (limit, matches) in yielded where matches.count >= DocumentSearcher.resultCap {
+                unread.formUnion(candidates.filter { $0 >= lastPage[limit, default: 0] - 1 })
             }
         }
         let occurrences = occurrenceShortfalls(pieces: pieces, regions: regions, painted: painted)

@@ -1,0 +1,19 @@
+Property: A listed address with no box at its place is boxed where the first address of its text is, and holds that one's characters. Planted: it counts as holding its own.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests addressOnItsFirstCopysLine
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 511726681..8b577375f 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -85,7 +85,7 @@ extension DocumentSearcher {
+         /// none of its own.
+         func characters(of match: PIIDetector.PIIMatch, isAdded: Bool = false) -> IndexSet {
+             var match = match
+-            if match.kind == .address, match.range.length > 0, !isAdded, !hasBoxAtPlace(match),
++            if false, match.kind == .address, match.range.length > 0, !isAdded, !hasBoxAtPlace(match),
+                let first = matches.first(where: { $0.text == match.text }) { match = first }
+             return match.range.length > 0 ? IndexSet(match.range) : match.block.map { blocks[$0].characters } ?? []
+         }
