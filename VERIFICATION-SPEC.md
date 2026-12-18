@@ -87,7 +87,7 @@ A pass does not mean:
 - that a box is where its content was: all three take their boxes from the run;
 - that ink beside a box is gone: ink left outside the paint is in view (S1, 2.3);
 - that Box Fill is a second opinion throughout: it opens the file, reads each page's keys and drawing and locates each picture through Apple's PDF reader; its planned boxes are the run's; and its rule from box to pixels is a second copy of the painter's, so `PixelPaintDifferentialTests` shows a drift between the two, not a rule wrong in both;
-- that text recognition reads what a person can: it misses some handwriting, marks and small print, and some print on a poor scan, such as a blurred, low-resolution or faxed page; it can split a widely spaced number into pieces, which a check that reads by it can then miss; and it is Apple's recogniser, the one Search uses on a scan or photo, at a faster setting;
+- that text recognition reads what a person can: it misses some handwriting, marks and small print, and some print on a poor scan, such as a blurred, low-resolution or faxed page; it can read a space inside a number with hyphens, or split a widely spaced number into pieces, and a check that reads by it can then miss the number; and it is Apple's recogniser, the one Search uses on a scan or photo, at a faster setting;
 - that a second pass would read the same: in development runs a check that uses text recognition has reported on one run what it did not on the next;
 - that Box Fill stays quiet on a correct file. The app says so beside such a result: "This check is new and has not yet been shown to stay quiet on correct files."
 
