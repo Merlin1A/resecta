@@ -534,16 +534,27 @@ The same page can be read differently on another version of iOS. On the iOS 26.4
 
 ---
 
-### KI-73: On a Scanned Page, Scan Can Miss a Date That Shares a Line With Part of an Address (Low–Medium)
-**Affects:** Resecta 1.4.0, Scan at the Conservative and Balanced settings of Detection Sensitivity, on pages read with text recognition, such as a scan or a photo. Earlier versions have not been tested.
+### KI-73: Scan Can List Nothing Where Two Items Overlap on a Line (Medium)
+**Affects:** Resecta 1.4.0, Scan. On pages read with text recognition, such as a scan or a photo, it can miss a date at the Conservative and Balanced settings of Detection Sensitivity, and an address at Conservative. On those pages and on typed pages, it can miss an account number at Conservative. Earlier versions have not been tested.
 
-Scan can take a line of words and numbers that ends in a street, such as "12 Main St", for one long address. When such a reading overlaps another item, Scan keeps only one of the two. It can keep the address, and then leave that off the list as well because it is too weak, so neither is listed.
+When two items overlap, Scan can keep only one of them, and then leave that one off the list because it is too weak for the setting. Neither is listed.
 
-In tests, Scan listed nothing on the scanned line "Chart 48213 DOB 04/12/1980 12 Main St" at Conservative or Balanced, and the date of birth stayed printed in the export. The Detection Sweep reported one item remaining on each of these exports, without showing the date. With the same line on a typed page, Scan listed the date. These tests ran the 1.4.0 code on a Mac and on the iOS 26.4.1 simulator. On the Mac, Scan also listed the date on a scanned page when the line held no chart number, and when the address was complete, with city, state and ZIP code.
+**A date, at Conservative and Balanced.** On a scanned page, Scan can take a whole line for one address when it holds a five-digit number, such as a ZIP code, a house number or a chart number, together with a street or a state. In tests, Scan listed nothing on these scanned lines, and the date of birth stayed printed in the export:
+- "Chart 48213 DOB 04/12/1980 12 Main St"
+- "DOB 04/12/1980 12345 Main St"
+- "DOB 04/12/1980, Tacoma, WA 98402"
 
-**Workaround:** On a scanned page, look at each line that holds both a date and a street before you tap Redact. If the date has no box, run a Text search for it, or draw a box over it with Rectangle. At the Sensitive setting, Scan listed the whole line in the tests.
+The Detection Sweep reported one item remaining on each of these exports, without showing the date. On the scanned line "DOB 04/12/1980 12 Main St", which has no five-digit number, Scan listed the date.
 
-**Fix:** Planned for 1.4.1.
+**An address, at Conservative.** In tests, Scan listed nothing on the scanned line "12 Main St, Tacoma, WA 98402, 219-09-9999". The address and the number stayed printed in the export, and every check passed. Without the number, Scan listed the address. The setting itself leaves out a number like 219-09-9999 that has no label such as "SSN".
+
+**An account number, at Conservative.** Scan can read the number in "Acct 123456789" both as an account number and as a Social Security number. In tests, it listed neither, on a scanned and on a typed page. The number stayed printed in the export, and every check passed.
+
+On typed pages, Scan listed the date or the address on the other lines above. These tests ran the 1.4.0 code on a Mac. Only the line with the chart number has also been tested on the iOS 26.4.1 simulator, with the same result.
+
+**Workaround:** Set Detection Sensitivity to Sensitive before you run Scan: in the tests, none of the dates, addresses and account numbers it had missed stayed printed. Or look at each line that holds a date, an address or an account number before you tap Redact, and draw a box with Rectangle over anything that has none. A Text search covers only the item you search for.
+
+**Fix:** Planned for 1.4.1, for the date, the address and the account number. At Conservative, Scan will still leave out a number like 219-09-9999 that has no label.
 
 ---
 
