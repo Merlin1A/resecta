@@ -451,6 +451,23 @@ If the app closes, the document is no longer open and the boxes placed in it are
 
 ---
 
+### KI-68: Scan Can Miss an Always Flag Term Split Over Two Lines or Written With Another Kind of Apostrophe (Medium)
+**Affects:** Resecta 1.4.0, Scan, with a term on the Always Flag list (Settings → Custom Terms), on typed and scanned pages. Resecta 1.3.1 reads Always Flag terms the same way in its code; it has not been tested.
+
+Scan looks for a term on your Always Flag list as you typed it; capitals make no difference. Unlike Search, it does not read a line break between the term's words as a space, and it does not read a curly apostrophe or quotation mark as a straight one. In tests it missed a term in three cases:
+
+- **The term runs over two lines.** With "Blue Heron" on the list, Scan did not list the term when "Blue" ended one line and "Heron" began the next, on a typed page or a scanned one.
+- **The page uses the other kind of apostrophe.** With "Kid's Place" typed with a straight apostrophe, Scan did not list "Kid’s Place" printed with a curly one on a typed page, and the other way round.
+- **The term is typed with a curly apostrophe and the page is scanned.** Text recognition read the printed apostrophe as a straight one, so Scan did not list the term, even where the page prints it with a curly one.
+
+A term Scan does not list gets no box from it and can stay readable in the export. When these pages were exported with the term left uncovered, every check passed in all but one case: for a term typed with a straight apostrophe and printed with a curly one on a typed page, the Detection Sweep reported one item remaining, without showing the term. These tests ran the 1.4.0 code on a Mac and on the iOS 26.4.1 simulator, on pages made for them.
+
+**Workaround:** Before you tap Redact, run a Text search for each term on your Always Flag list, and redact each match it lists. In the same tests this found and covered the term in every case. Before you share, open the exported file and look for each term.
+
+**Fix:** Planned for a later version, after 1.4.1.
+
+---
+
 ### KI-69: A Search Term That Ends Inside a Joined Letter Can Leave Part of Its Last Letter Printed (Medium)
 **Affects:** Resecta 1.3.1 and 1.4.0, Search, on typed pages, when the page continues the searched word with a vowel sign that joins the term's last letter into one written character. Measured in Gujarati and in Marathi (Devanagari script). Measured for Secure Rasterization; Searchable Redaction exports have not been tested. Earlier versions have not been checked.
 
@@ -497,6 +514,49 @@ In a test on a Mac with the 1.4.0 code, a surname was covered only by boxes abou
 This takes dozens of very thin boxes, drawn by hand while zoomed in, over a word that has no box from the search. One ordinary box that covers only part of a word is still reported.
 
 **Workaround:** Cover a word with one box over the whole of it, not with several thin ones. Before you share, open the exported file and look at each box.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-72: On a Scanned Page, Scan or Search Can Miss a Number with Hyphens (Medium)
+**Affects:** Resecta 1.4.0, Scan and Search (Text and Multi-term), on pages read with text recognition, such as a scan or a photo, that print a number with hyphens, such as a Social Security number or a phone number. Earlier versions, and a Regex search, have not been tested.
+
+A scanned page holds only a picture, so Scan and Search read it with text recognition. Text recognition can put a space beside a hyphen where the page prints none, so a printed 502-19-7438 can be read as "502 - 19-7438". Scan can then fail to recognize the number and list nothing for it, and a search for the number as it is printed can fail to match it. Neither says that this number was missed. The number gets no box and stays printed in the export unless you cover it yourself.
+
+Verification reads the exported page with text recognition too, so it can miss the number in the same way. In tests of the 1.4.0 code on a Mac, Scan missed 502-19-7438 on three scanned sample pages, and a search for it found it on all three. Exported with only Scan's boxes, all three still printed the number: one export passed every check, on one the Detection Sweep reported one item remaining, and on one Text Recognition of Each Page reported other text, not this number.
+
+The same page can be read differently on another version of iOS. On the iOS 26.4.1 simulator, Scan listed this number on the same three pages. In another test on that simulator, with the code being prepared for 1.4.1, Scan missed other numbers.
+
+**Workaround:** On a scanned page, look at each number with hyphens before you tap Redact, and draw a box with Rectangle over any that has none. To help locate one, search for a part of it with no hyphen, such as its last four digits, then draw a box over the whole number. The box from such a search can cover only part of the number: in the tests on the Mac, "502" or "502-19" stayed printed beside it, and no check reported that. Before you share an export, open the exported file and look at each number you meant to cover.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-73: On a Scanned Page, Scan Can Miss a Date That Shares a Line With Part of an Address (Low–Medium)
+**Affects:** Resecta 1.4.0, Scan at the Conservative and Balanced settings of Detection Sensitivity, on pages read with text recognition, such as a scan or a photo. Earlier versions have not been tested.
+
+Scan can take a line of words and numbers that ends in a street, such as "12 Main St", for one long address. When such a reading overlaps another item, Scan keeps only one of the two. It can keep the address, and then leave that off the list as well because it is too weak, so neither is listed.
+
+In tests, Scan listed nothing on the scanned line "Chart 48213 DOB 04/12/1980 12 Main St" at Conservative or Balanced, and the date of birth stayed printed in the export. The Detection Sweep reported one item remaining on each of these exports, without showing the date. With the same line on a typed page, Scan listed the date. These tests ran the 1.4.0 code on a Mac and on the iOS 26.4.1 simulator. On the Mac, Scan also listed the date on a scanned page when the line held no chart number, and when the address was complete, with city, state and ZIP code.
+
+**Workaround:** On a scanned page, look at each line that holds both a date and a street before you tap Redact. If the date has no box, run a Text search for it, or draw a box over it with Rectangle. At the Sensitive setting, Scan listed the whole line in the tests.
+
+**Fix:** Planned for 1.4.1.
+
+---
+
+### KI-74: A Search Term That Starts and Ends With the Same Word Can Leave a Second Match Printed (Low)
+**Affects:** Resecta 1.4.0, Search (Text and Multi-term), on typed and scanned pages. Earlier versions, and a Regex search, have not been tested.
+
+After each match, Search goes on looking from the end of that match. A second match that begins inside the first is not listed and gets no box. This takes a term that ends with the same word or characters it starts with, and a page that prints it twice in a row with that part shared.
+
+In tests, a search for "Smith John Smith" on a line that reads "Smith John Smith John Smith" covered the first three words, and "John Smith" stayed printed in the export. A search for "Walla Walla" on "The Walla Walla Walla office" left one "Walla" printed.
+
+Verification does not always report it. On some of the exported pages, Text Recognition of Each Page reported part of a redacted term beside a box; on others with the same words, no check reported it. These tests ran the 1.4.0 code on a Mac and on the iOS 26.4.1 simulator. On the Mac, the term printed once, or twice with other words between, was covered whole.
+
+**Workaround:** After you redact the matches of such a term, look at the words beside each box. If part of the term is still printed, search for that part, such as "John Smith", and redact each match. In the tests this covered all of it.
 
 **Fix:** Planned for 1.4.1.
 
