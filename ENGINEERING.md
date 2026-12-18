@@ -457,7 +457,7 @@ One note on the list. `TextSpan.words(fullyInside:on:)` returns the words of a
 page's text layer fully inside a region, in the displayed frame. At the start
 of each run the app captures a manual region's words, on pages with a usable
 text layer, as terms the verification pass searches for. It takes the words
-the searchable redaction would touch, line by line. A region over exactly one
+the region touches, line by line. A region over exactly one
 word keeps that word as one bounded term. Otherwise each captured line of two
 or more words becomes one term, the page text's own span from its first word
 to its last, and each word of the line joins as a bounded term when it holds a

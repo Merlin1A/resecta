@@ -34,6 +34,8 @@ Release tags from `v1.2.0` on are signed with this key; `v1.0.0` is a signed ann
 
 The key file was added after the `v1.2.0` tag, so for `v1.0.0` and `v1.2.0` the recipe runs from a clone of `main`, as above; from `v1.3.0` on, the file is in the tagged tree itself, so those tags also verify against the key file they carry.
 
+What each release from `v1.2.0` on was built from is recorded under [`RELEASES/`](./RELEASES/); the record for the current release is [`RELEASES/1.4.0-identity.md`](./RELEASES/1.4.0-identity.md).
+
 ## Reporting a vulnerability
 
 Please report suspected vulnerabilities through either of the following channels:
