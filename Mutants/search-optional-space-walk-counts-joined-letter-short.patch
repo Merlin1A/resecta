@@ -1,0 +1,19 @@
+Property: A search of two words the optional-space walk matches run together on the page, ending inside one Character, is listed with that whole Character, not dropped for counting one Character short of the search.
+Area: search, the optional-space walk
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter '^RedactionEngineTests\.JoinedLetterSearchTests/'
+Must go red: RedactionEngineTests/JoinedLetterSearchTests optionalSpaceWalkCoversTheJoinedLetter(_:) [Gujarati: surname, given name run together, the given name joined to the next vowel sign]; RedactionEngineTests/JoinedLetterSearchTests optionalSpaceWalkCoversTheJoinedLetter(_:) [Marathi: surname, given name run together, the given name joined to the next vowel sign]; RedactionEngineTests/JoinedLetterSearchTests joinedMatchListedOnce(_:) [Gujarati: surname, given name joined, once spaced and once run together]; RedactionEngineTests/JoinedLetterSearchTests wholeWordOffCoversTheJoinedEnd(_:) [the optional-space walk: Gujarati surname, given name run together, the given name joined to the next vowel sign]
+Puts back the walk's count before the rounding at this place only. The walk over the page as read and the closed-spelling walk keep the rounding.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore+AlternateReadings.swift
+@@ -404,7 +404,7 @@
+             guard let found = Range(matchRange, in: reading) else { break }
+             // Rounded out to whole Characters, as in the first walk
+             // (`wholeCharacters`).
+-            let indices = wholeCharacters(found, in: reading)
++            let indices = found  // mutant: an end inside a Character counted down, as before the rounding
+             let past = max(matchRange.location + max(matchRange.length, 1),
+                            NSMaxRange(NSRange(indices, in: reading)))
+             let oneOn = matchRange.location + max(nsReading.rangeOfComposedCharacterSequence(at: matchRange.location).length, 1)
