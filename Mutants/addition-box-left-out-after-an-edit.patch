@@ -1,7 +1,7 @@
 Property: A box placed for an addition of the uncorrected reading is left out of the coverage check only while it is the box placed: a box moved or resized since is checked.
 Area: the run's re-check requests: the boxes placed for additions
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/AdditionBoxEditTests
-Must go red: ResectaAppTests/AdditionBoxEditTests movedAdditionBoxIsChecked; ResectaAppTests/AdditionBoxEditTests resizedLargerAdditionBoxIsChecked; ResectaAppTests/AdditionBoxEditTests undoOfTheEditLeavesTheBoxOutAgain
+Must go red: ResectaAppTests/AdditionBoxEditTests movedAdditionBoxIsChecked; ResectaAppTests/AdditionBoxEditTests resizedLargerAdditionBoxIsChecked; ResectaAppTests/AdditionBoxEditTests undoOfTheEditLeavesTheBoxOutAgain; ResectaAppTests/AdditionBoxEditTests nudgedAdditionBoxBesideAnUntickedPhone
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/PipelineRunSupport.swift b/Sources/ResectaApp/State/PipelineRunSupport.swift

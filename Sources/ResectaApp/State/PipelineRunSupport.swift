@@ -228,8 +228,16 @@ extension PipelineCoordinator {
         fromRegions regions: [Int: [RedactionRegion]],
         audit: [UUID: MatchAuditSnapshot],
         deselected: [SearchResult] = [],
-        covered: [CoveredSearchRecord] = []
+        covered: [CoveredSearchRecord] = [],
+        accounts: [UUID: SearchAccount] = [:]
     ) -> [SearchRecheckRequest] {
+        // The pages each query listed, over every apply of it: as its record
+        // has them, and as its run ended when the apply came before the end.
+        var listed: [AppliedSearchQuery: Set<Int>] = [:]
+        func noteListed(_ record: AppliedSearchRecord) {
+            let atTheEnd = record.accountToken.flatMap { accounts[$0] }?.listedPages ?? []
+            listed[record.query, default: []].formUnion(record.listedPages.union(atTheEnd))
+        }
         struct Group {
             var record: AppliedSearchRecord
             var recordAppliedAt: Date
@@ -249,6 +257,7 @@ extension PipelineCoordinator {
                     continue
                 }
                 let query = record.query
+                noteListed(record)
                 if var group = groups[query] {
                     group.placedForAdditions.formUnion(addition)
                     group.appliedCount += 1
@@ -271,13 +280,15 @@ extension PipelineCoordinator {
         }
         // A search whose every result a box already held created no region:
         // it is re-run too, with no region citing it (`noteCoveredSearch`).
+        for entry in covered { noteListed(entry.record) }
         for entry in covered where groups[entry.record.query] == nil {
             groups[entry.record.query] = Group(record: entry.record, recordAppliedAt: entry.appliedAt,
                                                appliedCount: 0, appliedPages: entry.pages)
             order.append(entry.record.query)
         }
         return order.compactMap { query in
-            guard let group = groups[query] else { return nil }
+            guard var group = groups[query] else { return nil }
+            group.record.listedPages = listed[query, default: []]
             return SearchRecheckRequest(
                 record: group.record,
                 appliedCount: group.appliedCount,

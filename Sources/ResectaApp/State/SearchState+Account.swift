@@ -49,6 +49,13 @@ extension SearchState {
         amendAccount(run: run, page: page) { $0.recordUnboxedMatch(page: page, text: text) }
     }
 
+    /// A match kept in the list: its page is one the search listed. Asked per
+    /// result, written once per page.
+    func recordListed(page: Int) {
+        guard let account = accountInHand, !account.listedPages.contains(page) else { return }
+        amendAccount(run: accountInHandRun, page: page) { $0.recordListed(page: page) }
+    }
+
     /// A report reaches its own run's account. One that arrives after that
     /// run closed still adds to its account when `lateReportCounts` says so;
     /// a report from any other run is dropped.

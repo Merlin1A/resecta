@@ -3,9 +3,15 @@ import RedactionEngine
 
 extension SearchState {
 
-    /// The query of the run in hand, as it started: the mode's text or terms
-    /// and the options the run took. Nil for an empty query or term set.
+    /// The query of the run in hand, as the engine took it, whatever the
+    /// fields have come to hold since. Before any run it is the fields'.
     func runQuery() -> AppliedSearchQuery? {
+        runInHandQuery ?? queryInFields(options: lastRunOptions ?? options)
+    }
+
+    /// The query the fields hold: the mode's text or terms, or the Scan's
+    /// effective categories. Nil for an empty query or term set.
+    func queryInFields(options: SearchOptions) -> AppliedSearchQuery? {
         let kind: AppliedSearchQuery.Kind
         switch searchModeType {
         case .text:
@@ -20,6 +26,6 @@ extension SearchState {
         case .piiScan:
             kind = .piiScan(categories: effectiveScanCategories)
         }
-        return AppliedSearchQuery(kind: kind, options: lastRunOptions ?? options)
+        return AppliedSearchQuery(kind: kind, options: options)
     }
 }

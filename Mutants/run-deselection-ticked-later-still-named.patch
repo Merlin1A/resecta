@@ -1,0 +1,17 @@
+Property: A value ticked in a later Scan leaves an earlier Scan's unticked list, also where a box already held it. Planted: it stays.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests underAHandDrawnBox; ResectaAppTests/RunDeselectionSecondScanTests tickedInTheOtherBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -34,7 +34,7 @@ extension RedactionState {
+     /// because of that box. (A print left open stays named under a neighbour's
+     /// box, which may not speak for it: `RegionCoverage.vouches`.)
+     func runDeselectionParts(after search: SearchState, applying taken: [SearchResult]) -> [RunDeselectionPart] {
+-        let takenValues = PrintedMatches(taken)
++        let takenValues = PrintedMatches([])
+         let parts = pendingRunDeselectionParts.map { part in
+             (session: part.session, snapshot: part.snapshot.keeping { !takenValues.contains($0, halfOf: .smaller) })
+         }

@@ -1,0 +1,17 @@
+Property: A value a box already held when a Scan listed it is not a value left unticked, whoever drew the box. Planted: it joins the run's unticked list.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunDeselectionSecondScanTests
+Must go red: ResectaAppTests/RunDeselectionSecondScanTests underAHandDrawnBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -43,7 +43,7 @@ extension RedactionState {
+         let (paints, strips) = coveringRectsByPage(regions)
+         let own = snapshot.keeping { item in
+             leftOpen.contains(item, halfOf: .both)
+-                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [])
++                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? []) || true
+         }
+         return parts.filter { $0.session != search.id } + [(search.id, own)]
+     }

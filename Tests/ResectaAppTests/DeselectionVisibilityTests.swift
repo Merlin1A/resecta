@@ -172,7 +172,9 @@ struct DeselectionApplyCommitCaptureTests {
         redaction.activeSearch = makeScanSession(total: 6, deselected: 3)
         _ = await redaction.applyFindings(.selectedSearchResults, undoManager: nil)
 
-        #expect(redaction.pendingRunDeselection?.deselectedCount == 5)
+        // Both fixtures list "match-2" at one place: the first Scan boxed it,
+        // so the second Scan's unticked copy of it was not left open.
+        #expect(redaction.pendingRunDeselection?.deselectedCount == 4)
         #expect(redaction.pendingRunDeselection?.totalCount == 11,
                 "the second Scan's facts join the first's")
     }

@@ -47,6 +47,13 @@ extension SearchAndRedactSheet {
         /// The result set's Apply reminder had been drawn: the restored set
         /// is the same set and earns no second one.
         var reminderShown = false
+        /// What the results came from: an Apply after the Undo records it
+        /// (`SearchState.runInHandQuery`), and a Scan's configuration.
+        var query: AppliedSearchQuery?
+        var scanConfiguration: ScanRunConfiguration?
+        /// Their Scan had ended: the run is told again which results were
+        /// left unticked (`SearchState.deselectionSnapshotForRun`).
+        var scanCompleted = false
     }
 
     /// Capture the pre-clear session slice. Must run BEFORE
@@ -66,7 +73,10 @@ extension SearchAndRedactSheet {
             piiCategoryFilter: searchState.piiCategoryFilter,
             sortOrder: searchState.sortOrder,
             appliedFilter: searchState.appliedFilter,
-            reminderShown: searchState.reminderShownForResultSet
+            reminderShown: searchState.reminderShownForResultSet,
+            query: searchState.runInHandQuery,
+            scanConfiguration: searchState.lastRunScanConfiguration,
+            scanCompleted: searchState.scanCompletedSinceClear
         )
     }
 
@@ -285,6 +295,9 @@ extension SearchAndRedactSheet {
         searchState.isProgrammaticModeChange = searchState.searchModeType != snapshot.mode
         searchState.searchModeType = snapshot.mode
         searchState.results = snapshot.results
+        searchState.runInHandQuery = snapshot.query
+        searchState.lastRunScanConfiguration = snapshot.scanConfiguration
+        searchState.restoreScanCompleted(snapshot.scanCompleted)
         searchState.appliedResultIDs = snapshot.appliedResultIDs
         searchState.piiCategoryFilter = snapshot.piiCategoryFilter
         searchState.sortOrder = snapshot.sortOrder
