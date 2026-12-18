@@ -1,0 +1,17 @@
+Property: A term the line holds as it was read is reported. Planted: a line with a number is asked only with the spaces closed.
+Area: Text Recognition of Each Page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphenAndNothingElse
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -476,7 +476,7 @@ extension VerificationEngine {
+     /// is asked again with those spaces closed, in the line and in the term
+     /// (`closingHyphenSpaces`). It only ever adds a match.
+     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
+-        if containsTermAsRead(text, term) { return true }
++        if closingHyphenSpaces(text) == nil { return containsTermAsRead(text, term) }
+         guard let number = closingHyphenSpaces(term.text), let line = closingHyphenSpaces(text) else { return false }
+         return containsTermAsRead(line, SensitiveTerm(text: number, requiresTokenBoundary: term.requiresTokenBoundary))
+     }
