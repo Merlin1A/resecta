@@ -1,7 +1,7 @@
 Property: Each copy of a repeated address is placed in the page's text where its own box is. Planted: it is placed at the first occurrence of its text.
 Area: Search, Scan's address assembly
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanDuplicateAddressTests'
-Must go red: RedactionEngineTests/ScanDuplicateAddressTests lowerCopyDrawnZipFirstIsBoxed; RedactionEngineTests/ScanDuplicateAddressTests placedWhereItsBoxIs
+Must go red: RedactionEngineTests/ScanDuplicateAddressTests oneLineCopiesPlacedOnThePictureLeg; RedactionEngineTests/ScanDuplicateAddressTests placedWhereItsBoxIs
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
