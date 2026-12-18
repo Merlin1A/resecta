@@ -1,7 +1,8 @@
 Property: A check whose name is kept keeps it.
 Area: the names of the checks
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/VerificationRowModelTests
-Must go red: ResectaAppTests/VerificationRowModelTests everyCheckHasItsPlainName; and by hand, ResectaAppUITests/SearchRecheckUITests testDetectionSweep_drawnBox_rowPresentAndNoDetectionLine
+Must go red: ResectaAppTests/VerificationRowModelTests everyCheckHasItsPlainName
+Note: by hand, ResectaAppUITests/SearchRecheckUITests testDetectionSweep_drawnBox_rowPresentAndNoDetectionLine goes red too; the test command does not run it.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/VerificationRowModel.swift b/Sources/ResectaApp/Views/VerificationRowModel.swift
