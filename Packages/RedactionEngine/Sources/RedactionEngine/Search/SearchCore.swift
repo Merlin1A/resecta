@@ -372,9 +372,10 @@ enum SearchCore {
 
     /// The literal cursor walk over the page as read (`literalSpans` adds the
     /// alternate readings to it). Locates `query` in `page.searchText` with
-    /// `comparison` (the preview passes `.literal`, the full tier the
-    /// composed-character-sequence default — both are the same NSString
-    /// search; the comparison is a parameter so neither tier's count moves),
+    /// `comparison` (typed Search and the live preview both pass the
+    /// composed-character-sequence default, so the preview counts what typed
+    /// Search lists; a scalar comparison would count a match inside a joined
+    /// letter that typed Search does not list),
     /// remaps every match through the offset map when one is active (a span
     /// the map cannot cover is refused rather than risk a bad rect), applies
     /// the whole-word check — in base coordinates under a map, since the

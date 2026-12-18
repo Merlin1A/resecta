@@ -257,13 +257,6 @@ struct JoinedLetterSearchTests {
     // MARK: - The live preview
 
     static let preview: [Typed] = [
-        // Typed Search lists no row on this page: its preparation splits SARA
-        // AM (U+0E33) into NIKHAHIT and SARA AA (U+0E4D U+0E32), and the native
-        // search returns no match on the result. The live preview compares the
-        // page as read code unit by code unit, and its match ends inside the
-        // Character SARA AM joins to the term's last letter.
-        Typed(name: "Thai: the name whose last letter carries SARA AM on the page",
-              term: "\u{0E2A}\u{0E21}\u{0E0A}\u{0E32}\u{0E22}", after: "\u{0E33}"),
         Typed(name: "Gujarati: the name with the next vowel sign on its last letter",
               term: "\u{0AB0}\u{0AAE}\u{0AC7}\u{0AB6}", after: "\u{0AC7}"),
         Typed(name: "Marathi: the name with the next vowel sign on its last letter",
@@ -489,9 +482,6 @@ struct JoinedLetterSearchTests {
         let name: String
         let page: String
         let search: String
-        /// Compared as the live preview compares (`.literal`); as typed
-        /// Search's full tier compares otherwise.
-        var literal = false
         let covered: String
         var testDescription: String { name }
     }
@@ -507,9 +497,6 @@ struct JoinedLetterSearchTests {
         StartRow(name: "typed Search: one person of a family emoji",
                  page: "Patient \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} file", search: "\u{1F469}",
                  covered: "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"),
-        StartRow(name: "Devanagari, the live preview's comparison: the word from the second letter of its opening conjunct",
-                 page: "Patient \u{0915}\u{094D}\u{0937}\u{092E}\u{093E} file", search: "\u{0937}\u{092E}\u{093E}",
-                 literal: true, covered: "\u{0915}\u{094D}\u{0937}\u{092E}\u{093E}"),
     ]
 
     /// A match the native search starts inside a Character is rounded out at
@@ -521,13 +508,12 @@ struct JoinedLetterSearchTests {
     func matchStartingInsideACharacterSpansIt(_ row: StartRow) throws {
         let (prepared, query) = Self.prepare(row.page, row.search)
         let text = prepared.searchText
-        let comparison: String.CompareOptions = row.literal ? .literal : []
         let native = prepared.nsString.range(
-            of: query, options: comparison, range: NSRange(location: 0, length: prepared.nsString.length), locale: nil)
+            of: query, options: [], range: NSRange(location: 0, length: prepared.nsString.length), locale: nil)
         let found = try #require(Range(native, in: text), "\(row.name): the native search returns no match on \(Self.hex(text))")
         try #require(String.Index(found.lowerBound, within: text) == nil,
                      "\(row.name): the native match starts on a Character boundary, so the row says nothing about the rounding")
-        let spans = SearchCore.literalSpans(in: prepared, query: query, comparison: comparison, wholeWord: false, cap: nil).spans
+        let spans = SearchCore.literalSpans(in: prepared, query: query, comparison: [], wholeWord: false, cap: nil).spans
         try #require(spans.count == 1, "\(row.name): \(spans.count) matches listed")
         let span = spans[0]
         let counted = text.index(text.startIndex, offsetBy: span.searchedCharacters.lowerBound)
