@@ -7,7 +7,7 @@ import Foundation
 // and 8 into letters on a line whose label is letters: "Call 515-555-0181"
 // reads "Call SIS-SSS-OIBI", and no detector sees a phone. Scan therefore
 // also reads each line as Vision read it, and adds a result of that reading
-// only where no result of the corrected reading lies. The corrected
+// where the corrected reading's results do not hold it. The corrected
 // reading's results, their text and their counts stay as they were.
 extension DocumentSearcher {
 
@@ -85,11 +85,15 @@ extension DocumentSearcher {
     /// the corrected results merged with the fast ones (`unionFastOCRResults`),
     /// and each uncorrected one that lies on no corrected one
     /// (`addingUncorrectedOnly`). Then, beside it and changing none of it
-    /// (`isAddedBeside`), those the overlap step left out on the corrected or
-    /// the fast read (`matchesLeftOut`), merged as the list's are, but none
-    /// that the list holds with the uncorrected results in it (for an address
-    /// with no range: that touches each of its lines, of `lines`). The
-    /// correction keeps every letter and digit one, and its place.
+    /// (`isAddedBeside`), the results those rules leave out although the page's
+    /// results do not hold them whole:
+    /// - those the overlap step left out on either read (`matchesLeftOut`),
+    ///   the fast read's merged with the corrected one's as the list's are,
+    ///   but none that the list holds with the uncorrected results in it;
+    /// - an uncorrected result with a letter or digit that no corrected
+    ///   result holds (for an address with no range: on a line, of `lines`,
+    ///   that none touches): sharing one character is no reason to lose the
+    ///   rest. The correction keeps every letter and digit one, and its place.
     /// The fast read's characters are not the accurate read's: such results
     /// are compared by their boxes, and one is left out only where results of
     /// its term together cover its whole box.
@@ -128,7 +132,16 @@ extension DocumentSearcher {
         // Those found covered, and those the merges with the fast read made
         // one with another or let give way to it.
         let inLists = Set((union + beside).map(\.id))
-        let coveredByBox = (corrected + fast).map(\.result).filter { !inLists.contains($0.id) }
+        var coveredByBox = (corrected + fast).map(\.result).filter { !inLists.contains($0.id) }
+        let read = union + beside
+        let fastOnly = read.filter { !correctedIDs.contains($0.id) }
+        let byCorrected = held(by: corrected)
+        for hit in uncorrected where !onPage.contains(hit.result.id) && !isHeld(hit, byCorrected) {
+            var marked = hit.result
+            marked.isUncorrectedReadingAddition = true
+            let isCovered = coveredWhole(hit.result, by: characters(of: hit).isEmpty ? read : fastOnly)
+            if isCovered { coveredByBox.append(marked) } else { beside.append(marked) }
+        }
         return RecognisedScan(
             results: beside.reduce(into: page) { insertInPageOrder($1.addedBeside(true), into: &$0) },
             coveredByBox: coveredByBox,

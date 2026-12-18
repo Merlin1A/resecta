@@ -1,14 +1,14 @@
 Property: A row of the fast reading beside the list is left out where the page's rows cover its whole box. Planted: it is listed.
 Area: Search, Scan's uncorrected and fast readings
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanMergedReadingsTests'
-Must go red: RedactionEngineTests/ScanMergedReadingsTests addedFastRowIsCovered; RedactionEngineTests/ScanMergedReadingsTests gaveWayToFastRows
+Must go red: RedactionEngineTests/ScanMergedReadingsTests addedFastRowIsCovered; RedactionEngineTests/ScanMergedReadingsTests coveredByBoxIsKept; RedactionEngineTests/ScanMergedReadingsTests gaveWayToFastRows
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index 491311207..f1b9a82e4 100644
+index b529bfa0e..1e0d03d8b 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -123,7 +123,7 @@ extension DocumentSearcher {
+@@ -127,7 +127,7 @@ extension DocumentSearcher {
          let byPage = held(by: accurate.listed + uncorrected.filter { onPage.contains($0.result.id) })
          let accurateAdded = accurate.added.map { (result: $0.result, isCovered: !isHeld($0, byListed) && isHeld($0, byPage)) }
          var beside = accurateAdded.filter { !$0.isCovered }.map(\.result)

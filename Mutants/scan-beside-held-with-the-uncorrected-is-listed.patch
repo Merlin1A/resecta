@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanMergedReadingsTests addedRowTheListHolds
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index 491311207..3a2317a49 100644
+index b529bfa0e..280f0123b 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -121,7 +121,7 @@ extension DocumentSearcher {
+@@ -125,7 +125,7 @@ extension DocumentSearcher {
          }
          let onPage = Set(page.map(\.id)), byListed = held(by: accurate.listed)
          let byPage = held(by: accurate.listed + uncorrected.filter { onPage.contains($0.result.id) })

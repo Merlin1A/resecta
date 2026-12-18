@@ -123,15 +123,15 @@ struct CourierPageScan: Sendable, CustomTestStringConvertible {
 
     // MARK: - What the Scan should cover
 
-    /// Every match of the page, on the typed text and on each corrected
-    /// reading, that clears the setting's cutoff by itself and has a letter or digit in no
+    /// Every match of the page, on the typed text and on each reading, that
+    /// clears the setting's cutoff by itself and has a letter or digit in no
     /// box of `rows`: the match, and those letters and digits. `matches`
     /// counts those asked about.
     func open(_ rows: [SearchResult], at setting: SettingsPreset) async throws -> (names: [String], matches: Int) {
         let vector = Self.cutoffs.presets[setting]!, normalizer = OCRTextNormalizer()
         var readings: [(text: String, lines: [String])] = []
         if !typed.isEmpty { readings.append((document()?.page(at: 0)?.string ?? "", typed)) }
-        for reading in read.isEmpty ? [] : [read.map(normalizer.normalize)] + (fast.map { [$0.map(normalizer.normalize)] } ?? []) {
+        for reading in read.isEmpty ? [] : [read, read.map(normalizer.normalize)] + (fast.map { [$0.map(normalizer.normalize)] } ?? []) {
             readings.append((reading.joined(separator: "\n") + "\n", reading))
         }
         var names: [String] = [], matches = 0
