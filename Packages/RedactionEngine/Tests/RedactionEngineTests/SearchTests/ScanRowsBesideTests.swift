@@ -74,13 +74,25 @@ struct ScanRowsBesideTests {
         return row.hasBox && off < 0.001 ? nil : "\(name) at \(box) for \(edges)"
     }
 
+    /// Where version 1.4.0 lists otherwise on the iOS 26 simulator than in the
+    /// recording (made on macOS), by the recording's line, counted from 1: on
+    /// these two pages it lists no row at any setting, where the recording
+    /// has one Phone at each (measured on iOS 26.4.1, both versions side by
+    /// side).
+    static let recordedOtherwiseOnIOS26: [Int: [[RecordedPage.Row]]] = [66: [[], [], []], 101: [[], [], []]]
+
     @Test("On recorded pages every row of 1.4.0 is listed as it was, in its order, at three settings")
     func recordedRowsStay() async throws {
         let pages = try Self.recordedPages()
         #expect(pages.count == Self.recordedCount)
         var rowsAsked = 0
-        for page in pages {
-            for (setting, recorded) in zip(CourierPageScan.settings, page.rows) {
+        for (index, page) in pages.enumerated() {
+            var rows = page.rows
+            if CourierPageScan.listsAsOnIOS26, let otherwise = Self.recordedOtherwiseOnIOS26[index + 1] {
+                #expect(page.rows.map { $0.map(\.term) } == [["Phone"], ["Phone"], ["Phone"]], "line \(index + 1)")
+                rows = otherwise
+            }
+            for (setting, recorded) in zip(CourierPageScan.settings, rows) {
                 let listed = try await page.scan.rows(at: setting).filter { !$0.isAddedBeside }
                 #expect(listed.count == recorded.count, "\(page.scan) at \(setting): \(listed.map(CourierPageScan.name))")
                 for (row, was) in zip(listed, recorded) {

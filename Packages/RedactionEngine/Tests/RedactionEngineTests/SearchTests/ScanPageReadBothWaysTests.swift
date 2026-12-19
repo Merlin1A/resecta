@@ -20,12 +20,15 @@ struct ScanPageReadBothWaysTests {
     /// A page where version 1.4.0 left open what the picture alone shows.
     struct Page: Sendable, CustomTestStringConvertible {
         let scan: CourierPageScan, shown: [String], settings: [SettingsPreset]
+        /// Settings at which, on the iOS 26 simulator, no match on the page
+        /// clears its cutoff, so nothing is there to be covered.
+        let asksNothingOnIOS26: [SettingsPreset]
         var testDescription: String { scan.testDescription }
 
         init(_ typed: [String], read: [String], fast: [String]? = nil, indents: [Int] = [], shows shown: [String],
-             at settings: [SettingsPreset] = CourierPageScan.settings) {
+             at settings: [SettingsPreset] = CourierPageScan.settings, asksNothingOnIOS26At: [SettingsPreset] = []) {
             scan = CourierPageScan(typed: typed, read: read, fast: fast, indents: indents)
-            (self.shown, self.settings) = (shown, settings)
+            (self.shown, self.settings, asksNothingOnIOS26) = (shown, settings, asksNothingOnIOS26At)
         }
     }
 
@@ -66,7 +69,7 @@ struct ScanPageReadBothWaysTests {
         Page(["MRN  Apt 4  Patient", "Austin, TX Washington NW Washington, D.C. 20001 12 Kansas Ave, Foo, MO, 66101"],
              read: ["MRN  Apt 4  Patient 1505 O\u{2019}Brien Street", "Austin, TX Washington NW Washington, D.C. 20001 12 Kansas Ave, Foo, MO, 6610l"],
              fast: ["MRN  Apt 4  Patjent l505 O\u{2019}Brien Street", "Austin, TX Washington NW Washington, D.C. 20001 12 Kansas Ave, Foo, MO, 6610l"],
-             indents: [24], shows: [], at: [.aggressive, .balanced]),
+             indents: [24], shows: [], at: [.aggressive, .balanced], asksNothingOnIOS26At: [.conservative]),
     ]
 
     @Test("What the picture shows beside the typed text is covered at every setting", arguments: pages)
@@ -74,7 +77,8 @@ struct ScanPageReadBothWaysTests {
         for setting in CourierPageScan.settings {
             let rows = try await page.scan.rows(at: setting), names = rows.map(CourierPageScan.name)
             let open = try await page.scan.open(rows, at: setting)
-            #expect(open.names == [] && open.matches > 0, "\(setting): \(names)")
+            let asksNothing = CourierPageScan.listsAsOnIOS26 && page.asksNothingOnIOS26.contains(setting)
+            #expect(open.names == [] && (asksNothing ? open.matches == 0 : open.matches > 0), "\(setting): \(names)")
             if page.settings.contains(setting) {
                 #expect(Set(page.shown).isSubset(of: names), "\(setting): \(names)")
             }

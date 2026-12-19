@@ -74,6 +74,20 @@ struct CourierPageScan: Sendable, CustomTestStringConvertible {
     // MARK: - The Scan
 
     static let settings: [SettingsPreset] = [.aggressive, .balanced, .conservative]
+
+    /// Whether the Scan runs where version 1.4.0 lists some of these pages
+    /// otherwise than on macOS: the iOS 26 simulator, measured on iOS 26.4.1
+    /// with both versions on the same pages. A test that differs there names
+    /// what is listed. iOS 27 was not measured on these pages and keeps the
+    /// expectations of macOS.
+    static var listsAsOnIOS26: Bool {
+        #if targetEnvironment(simulator)
+        if #available(iOS 27, *) { return false }
+        return true
+        #else
+        return false
+        #endif
+    }
     private static let cutoffs = PresetThresholdBundle.loadFromEngineBundle()
     private static let detector = PIIDetector.loadWithDiagnostics().detector
     private static let context = ContextScorerWeights.loadFromEngineBundle()
