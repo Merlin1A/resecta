@@ -181,14 +181,14 @@ struct AddressBesideTests {
         }
     }
 
-    /// On the iOS 26 simulator, 1.4.0 lists no row of these pages at any
-    /// setting, so the address listed beside is the only row.
+    /// Where the system's name model is not installed, 1.4.0 lists no row of
+    /// these pages at any setting, so the address listed beside is the only row.
     @Test("A scanned page lists each address whole at every setting, and 1.4.0's rows stay", arguments: [seattle, kansasCity])
     func scannedPage(line: String) async throws {
         for setting in CourierPageScan.settings {
             let rows = try await CourierPageScan(read: [line]).rows(at: setting), names = rows.map(CourierPageScan.name)
             #expect(names.contains("read Address: \(line)"), "\(setting): \(names)")
-            if CourierPageScan.listsAsOnIOS26 {
+            if !PIIDetector.isNameNERAvailable() {
                 #expect(names == ["read Address: \(line)"] && rows.allSatisfy(\.isAddedBeside), "\(setting): \(names)")
             } else {
                 #expect(rows.contains { !$0.isAddedBeside }, "\(setting): \(names)")
@@ -196,12 +196,13 @@ struct AddressBesideTests {
         }
     }
 
-    /// On the iOS 26 simulator the page read only by recognition is listed
-    /// otherwise. At Aggressive and Balanced, 1.4.0's own Name row is listed,
-    /// and resolving the overlap widens it over both lines, so the address
-    /// beside it is held by that row's characters and not listed again. At
-    /// Conservative the Name is under the cutoff, 1.4.0 lists nothing, and
-    /// the address is listed beside: the second line stays open, as in 1.4.0.
+    /// Where the system's name model is not installed, the page read only by
+    /// recognition is listed otherwise. At Aggressive and Balanced, 1.4.0's own
+    /// Name row is listed, and resolving the overlap widens it over both lines,
+    /// so the address beside it is held by that row's characters and not
+    /// listed again. At Conservative the Name is under the cutoff, 1.4.0 lists
+    /// nothing, and the address is listed beside: the second line stays open,
+    /// as in 1.4.0.
     @Test("A Name that carries the next line's keeps both lines covered, and the address is listed as well", arguments: [true, false])
     func theNextLineStaysCovered(typed: Bool) async throws {
         let lines = ["Seattle, WA, 98101 Patient, Tacoma", "Virginia Miller"], page = Self.read(lines, typed: typed)
@@ -209,7 +210,7 @@ struct AddressBesideTests {
             let rows = try await page.rows(at: setting), names = rows.map(CourierPageScan.name)
             let open = try await page.open(rows, at: setting).names
             #expect(open == [], "\(setting): \(names)")
-            if CourierPageScan.listsAsOnIOS26 && !typed {
+            if !PIIDetector.isNameNERAvailable() && !typed {
                 let conservative = setting == .conservative
                 #expect(names == [conservative ? "read Address: \(lines[0])" : "read Name: Tacoma / Virginia Miller"], "\(setting): \(names)")
                 #expect(page.covers(lines[0], onLine: 0, of: lines, by: rows), "\(setting): \(names)")

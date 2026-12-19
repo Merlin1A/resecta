@@ -74,12 +74,13 @@ struct ScanRowsBesideTests {
         return row.hasBox && off < 0.001 ? nil : "\(name) at \(box) for \(edges)"
     }
 
-    /// Where version 1.4.0 lists otherwise on the iOS 26 simulator than in the
-    /// recording (made on macOS), by the recording's line, counted from 1: on
-    /// these two pages it lists no row at any setting, where the recording
-    /// has one Phone at each (measured on iOS 26.4.1, both versions side by
-    /// side).
-    static let recordedOtherwiseOnIOS26: [Int: [[RecordedPage.Row]]] = [66: [[], [], []], 101: [[], [], []]]
+    /// The recording's lines, counted from 1, that version 1.4.0 lists
+    /// otherwise than the recording (made on macOS) where the phone pattern
+    /// takes no line break beside a separator (before iOS 27): on these two
+    /// pages the number is broken over a line after a separator, so there
+    /// 1.4.0 lists no row at any setting, where the recording has one Phone at
+    /// each (measured on the iOS 26.4.1 simulator, both versions side by side).
+    static let recordedOtherwiseWithoutLineBreakInPhone: [Int: [[RecordedPage.Row]]] = [66: [[], [], []], 101: [[], [], []]]
 
     @Test("On recorded pages every row of 1.4.0 is listed as it was, in its order, at three settings")
     func recordedRowsStay() async throws {
@@ -88,7 +89,7 @@ struct ScanRowsBesideTests {
         var rowsAsked = 0
         for (index, page) in pages.enumerated() {
             var rows = page.rows
-            if CourierPageScan.listsAsOnIOS26, let otherwise = Self.recordedOtherwiseOnIOS26[index + 1] {
+            if !PhoneDetector.toleratesSeparatorSpaces, let otherwise = Self.recordedOtherwiseWithoutLineBreakInPhone[index + 1] {
                 #expect(page.rows.map { $0.map(\.term) } == [["Phone"], ["Phone"], ["Phone"]], "line \(index + 1)")
                 rows = otherwise
             }
