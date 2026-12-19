@@ -126,7 +126,9 @@ struct CourierPageScan: Sendable, CustomTestStringConvertible {
     /// Every match of the page, on the typed text and on each reading, that
     /// clears the setting's cutoff by itself and has a letter or digit in no
     /// box of `rows`: the match, and those letters and digits. `matches`
-    /// counts those asked about.
+    /// counts those asked about. An assembled address taken with lines above
+    /// its own clears it at the score 1.4.0 gave it, as it is listed; at its
+    /// own score the block of its own lines is (`Assembled.listedBeside`).
     func open(_ rows: [SearchResult], at setting: SettingsPreset) async throws -> (names: [String], matches: Int) {
         let vector = Self.cutoffs.presets[setting]!, normalizer = OCRTextNormalizer()
         var readings: [(text: String, lines: [String])] = []
@@ -152,7 +154,8 @@ struct CourierPageScan: Sendable, CustomTestStringConvertible {
             }
             guard categories.contains(.address), let cutoff = vector.threshold(for: .address) else { continue }
             let printed = lines.indices.filter { !lines[$0].isEmpty }
-            for address in AddressSpatialAssembler().assemble(lines: recognised(lines)) where address.confidence >= cutoff {
+            for address in AddressSpatialAssembler().assemble(lines: recognised(lines))
+            where (address.listedBeside ? address.confidence : address.confidenceBefore ?? 0) >= cutoff {
                 ask("address \(address.text)", address.lineIndexes.map { printed[$0] }
                     .flatMap { line in (0..<lines[line].utf16.count).map { (line, $0) } })
             }
