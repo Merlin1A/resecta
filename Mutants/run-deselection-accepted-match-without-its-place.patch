@@ -4,14 +4,16 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/RunDeselectionSecondScanTests acceptedNearbyMatch
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
+index f2430dd5c..f270f120c 100644
 --- a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
 +++ b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
-@@ -105,7 +105,7 @@
+@@ -107,7 +107,7 @@ extension RedactionState {
              // as an applied one is, and every request leaves it out.
              searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded,
              uncorrectedReadingAddition: nudge.isUncorrectedReadingAddition,
--            additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect
-+            additionPlacedRect: region.normalizedRect, listedRect: nil
+-            additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect,
++            additionPlacedRect: region.normalizedRect, listedRect: nil,
+             addedBeside: nudge.isAddedBeside
          )
          addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
-         regionMetadata[region.id] = metadata

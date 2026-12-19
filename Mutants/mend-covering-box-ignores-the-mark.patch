@@ -1,0 +1,19 @@
+Property: The walk finds a piece's covering box over the boxes that may cover it, as the sheet does, so a box placed for a row listed beside the rest is not a phone number's cover. Planted: the walk reads every box on the page.
+Area: search walk (mend as you go)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RowsBesideTwoAppliesTests
+Must go red: ResectaAppTests/RowsBesideTwoAppliesTests walkAgrees
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
+index 8c1e4340e..252bef4cf 100644
+--- a/Sources/ResectaApp/State/RedactionState+Mend.swift
++++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
+@@ -46,7 +46,7 @@ extension RedactionState {
+     /// cover it: `regionsThatMayCover(_:onPage:)`), nil when none does. Of
+     /// several, the smallest by area that holds the piece's rectangle.
+     func coveringRegionID(of piece: SearchResult, onPage page: Int) -> UUID? {
+-        let pageRegions = regionsThatMayCover(piece, onPage: page)
++        let pageRegions = regions[page] ?? []
+         guard resultIsCovered(piece, paints: pageRegions.map(\.normalizedRect),
+                               strips: pageRegions.compactMap(\.textLayerRect)) else { return nil }
+         return pageRegions

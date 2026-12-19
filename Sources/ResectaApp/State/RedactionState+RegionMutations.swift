@@ -58,6 +58,7 @@ extension RedactionState {
            !manualDrawNudgeSuppressedForSession {
             let resultsSnapshot = MainActor.assumeIsolated { search.results }
             let appliedSnapshot = MainActor.assumeIsolated { search.appliedResultIDs }
+            let covering = coveringRectsByPage([page: regions[page] ?? []], audit: appliedMatchAudit)
             if let match = RedactionState.nearbyUnappliedPIIMatch(
                 addedRegion: region,
                 page: page,
@@ -65,8 +66,8 @@ extension RedactionState {
                 appliedIDs: appliedSnapshot,
                 suppressed: manualDrawNudgeSuppressedForSession,
                 proximityNormalized: RedactionState.manualDrawNudgeProximityNormalized,
-                coveringRects: regions[page]?.map(\.normalizedRect) ?? [],
-                coveringStripRects: regions[page]?.compactMap(\.textLayerRect) ?? []
+                coveringRects: covering.paints[page] ?? [], coveringStripRects: covering.strips[page] ?? [],
+                besideBoxes: covering.beside[page] ?? []
             ) {
                 pendingManualDrawNudge = match
             }

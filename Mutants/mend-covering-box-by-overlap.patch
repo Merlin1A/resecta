@@ -5,13 +5,13 @@ Must go red: ResectaAppTests/RedactionStateMendTests coveringRegionByTheAppsRule
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
-index 812d277fe..a5e28ddc0 100644
+index 8c1e4340e..dcfe183dd 100644
 --- a/Sources/ResectaApp/State/RedactionState+Mend.swift
 +++ b/Sources/ResectaApp/State/RedactionState+Mend.swift
-@@ -42,10 +42,8 @@ extension RedactionState {
+@@ -47,10 +47,8 @@ extension RedactionState {
      /// several, the smallest by area that holds the piece's rectangle.
      func coveringRegionID(of piece: SearchResult, onPage page: Int) -> UUID? {
-         let pageRegions = regions[page] ?? []
+         let pageRegions = regionsThatMayCover(piece, onPage: page)
 -        guard resultIsCovered(piece, paints: pageRegions.map(\.normalizedRect),
 -                              strips: pageRegions.compactMap(\.textLayerRect)) else { return nil }
          return pageRegions

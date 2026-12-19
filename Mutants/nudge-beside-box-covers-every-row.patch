@@ -1,0 +1,21 @@
+Property: The nudge offers a row under a box placed for a row listed beside the rest, as that box does not cover it. Planted: the nudge counts every box on the page as covering.
+Area: the nearby-match nudge
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RowsBesideTwoAppliesTests
+Must go red: ResectaAppTests/RowsBesideTwoAppliesTests nudge
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+RegionMutations.swift b/Sources/ResectaApp/State/RedactionState+RegionMutations.swift
+index 1b565ddad..db39de217 100644
+--- a/Sources/ResectaApp/State/RedactionState+RegionMutations.swift
++++ b/Sources/ResectaApp/State/RedactionState+RegionMutations.swift
+@@ -66,8 +66,8 @@ extension RedactionState {
+                 appliedIDs: appliedSnapshot,
+                 suppressed: manualDrawNudgeSuppressedForSession,
+                 proximityNormalized: RedactionState.manualDrawNudgeProximityNormalized,
+-                coveringRects: covering.paints[page] ?? [], coveringStripRects: covering.strips[page] ?? [],
+-                besideBoxes: covering.beside[page] ?? []
++                coveringRects: (covering.paints[page] ?? []) + (covering.beside[page] ?? []).map(\.paint),
++                coveringStripRects: (covering.strips[page] ?? []) + (covering.beside[page] ?? []).compactMap(\.strip)
+             ) {
+                 pendingManualDrawNudge = match
+             }

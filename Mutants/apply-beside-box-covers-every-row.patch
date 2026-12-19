@@ -1,0 +1,21 @@
+Property: A box placed for a row Scan lists beside the rest, in this Apply or an earlier one, covers only rows listed beside the rest and one of its own print: a phone number under an address applied first keeps its own box, record and words. Planted: such a box counts for every row in the apply.
+Area: the Search sheet's apply
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RowsBesideTwoAppliesTests -only-testing:ResectaAppTests/ScanRowsBesideApplyTests
+Must go red: ResectaAppTests/RowsBesideTwoAppliesTests addressFirst; ResectaAppTests/RowsBesideTwoAppliesTests everyOrderTheSame; ResectaAppTests/RowsBesideTwoAppliesTests applyIsOffered; ResectaAppTests/RowsBesideTwoAppliesTests addressBoxDeleted; ResectaAppTests/RowsBesideTwoAppliesTests undoAndRedo; ResectaAppTests/RowsBesideTwoAppliesTests samePrintBoxedOnce; ResectaAppTests/RowsBesideTwoAppliesTests nudge; ResectaAppTests/RowsBesideTwoAppliesTests randomLists; ResectaAppTests/RowsBesideTwoAppliesTests typedSearchSecond
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionApplyEngine.swift b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+index 0130ef8c1..0e4958cd8 100644
+--- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
++++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+@@ -389,8 +389,8 @@ nonisolated func prepareApply(
+     let inOrder = selected.filter { !$0.isAddedBeside } + selected.filter(\.isAddedBeside)
+     for result in inOrder where result.hasBox {
+         // Skip results an existing or just-created region already covers.
+-        if resultIsCovered(result, paints: coveringRectsByPage[result.pageIndex] ?? [],
+-                           strips: coveringStripRectsByPage[result.pageIndex] ?? [], beside: besideByPage[result.pageIndex] ?? []) {
++        if resultIsCovered(result, paints: (coveringRectsByPage[result.pageIndex] ?? []) + (besideByPage[result.pageIndex] ?? []).map(\.paint),
++                           strips: (coveringStripRectsByPage[result.pageIndex] ?? []) + (besideByPage[result.pageIndex] ?? []).compactMap(\.strip)) {
+             skippedOverlaps += 1
+             coveredResultIDs.insert(result.id)
+             continue

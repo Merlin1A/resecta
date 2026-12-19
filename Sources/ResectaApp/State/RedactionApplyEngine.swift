@@ -239,10 +239,46 @@ nonisolated func resultIsCovered(_ resultRect: CGRect, by rects: [CGRect]) -> Bo
 /// of a character can sit outside a box that counts as covering it.
 nonisolated let coverageEdgeTolerance: CGFloat = 0.000_001
 
-/// The regions' painted boxes and hidden glyphs' boxes per page: the apply's
-/// covering snapshot, taken on MainActor before the detached prepare.
-nonisolated func coveringRectsByPage(_ regions: [Int: [RedactionRegion]]) -> (paints: [Int: [CGRect]], strips: [Int: [CGRect]]) {
-    (regions.mapValues { $0.map(\.normalizedRect) }, regions.mapValues { $0.compactMap(\.textLayerRect) })
+/// A box placed for a result Scan lists beside the rest
+/// (`MatchAuditSnapshot.addedBeside`), with that result's print: its words and
+/// the rectangle it was listed in.
+nonisolated struct BesideBox: Sendable, Equatable {
+    let paint: CGRect
+    let strip: CGRect?
+    let words: String?
+    let listedRect: CGRect?
+
+    /// Whether the box may cover `result`: one listed beside the rest too, or
+    /// one of its own print, whose words its record already names. Any other
+    /// result is judged as if the box were not there, so it gets the box,
+    /// record and words it gets without the results listed beside the rest,
+    /// however many Applies came before and in whatever order.
+    func mayCover(_ result: SearchResult) -> Bool {
+        result.isAddedBeside || (words == result.matchedText && listedRect == result.normalizedRect)
+    }
+}
+
+/// The regions' covering snapshot per page, taken on MainActor before the
+/// detached prepare: the painted boxes and hidden glyphs' boxes of the
+/// regions that may cover any result, and apart from them the boxes placed
+/// for results Scan lists beside the rest (`BesideBox`).
+nonisolated func coveringRectsByPage(_ regions: [Int: [RedactionRegion]], audit: [UUID: MatchAuditSnapshot])
+    -> (paints: [Int: [CGRect]], strips: [Int: [CGRect]], beside: [Int: [BesideBox]]) {
+    var paints: [Int: [CGRect]] = [:], strips: [Int: [CGRect]] = [:], beside: [Int: [BesideBox]] = [:]
+    for (page, pageRegions) in regions {
+        paints[page] = []
+        strips[page] = []
+        for region in pageRegions {
+            if let record = audit[region.id], record.addedBeside {
+                beside[page, default: []].append(BesideBox(paint: region.normalizedRect, strip: region.textLayerRect,
+                                                           words: record.matchedText, listedRect: record.listedRect))
+            } else {
+                paints[page]?.append(region.normalizedRect)
+                if let strip = region.textLayerRect { strips[page]?.append(strip) }
+            }
+        }
+    }
+    return (paints, strips, beside)
 }
 
 /// The coverage rule for a search result: its box held whole by one of the
@@ -255,6 +291,13 @@ nonisolated func resultIsCovered(_ result: SearchResult, paints: [CGRect], strip
     guard resultIsCovered(result.normalizedRect, by: paints) else { return false }
     guard let strip = result.textLayerRect else { return true }
     return resultIsCovered(strip, by: paints + strips)
+}
+
+/// The same rule, with the boxes placed for results Scan lists beside the
+/// rest counted only where they may cover `result` (`BesideBox.mayCover`).
+nonisolated func resultIsCovered(_ result: SearchResult, paints: [CGRect], strips: [CGRect], beside: [BesideBox]) -> Bool {
+    let counted = beside.filter { $0.mayCover(result) }
+    return resultIsCovered(result, paints: paints + counted.map(\.paint), strips: strips + counted.compactMap(\.strip))
 }
 
 /// The confidence a region stores for the result it came from, for the
@@ -311,14 +354,20 @@ struct PreparedApply: Sendable {
 /// session. It rides the snapshot through `commitApply`'s two-leg undo
 /// untouched — the snapshot is the undo unit.
 ///
-/// The results go in their order, those Scan lists beside the rest
-/// (`SearchResult.isAddedBeside`) after all the others: a result an earlier
-/// box covers is skipped and its text never recorded, so a wide address
-/// listed beside a phone number must not come before it.
+/// A result an earlier box covers is skipped and its text never recorded. A
+/// box placed for a result Scan lists beside the rest
+/// (`SearchResult.isAddedBeside`), in this Apply or an earlier one
+/// (`existingBesideByPage`), covers only results listed beside the rest and
+/// one of its own print (`BesideBox.mayCover`): a phone number inside a wide
+/// address listed beside it keeps its own box and is looked for after the
+/// export, whatever was applied first. The results go in their order, those
+/// listed beside the rest after all the others, so that one of them that
+/// another's box covers is not boxed again.
 nonisolated func prepareApply(
     selected: [SearchResult],
     existingRectsByPage: [Int: [CGRect]],
     existingStripRectsByPage: [Int: [CGRect]] = [:],
+    existingBesideByPage: [Int: [BesideBox]] = [:],
     appliedAt: Date,
     searchRecord: AppliedSearchRecord?
 ) -> PreparedApply {
@@ -334,13 +383,14 @@ nonisolated func prepareApply(
     // results over the same text make one region.
     var coveringRectsByPage = existingRectsByPage
     var coveringStripRectsByPage = existingStripRectsByPage
+    var besideByPage = existingBesideByPage
 
     // A match with no box never becomes a region (it is listed, not applied).
     let inOrder = selected.filter { !$0.isAddedBeside } + selected.filter(\.isAddedBeside)
     for result in inOrder where result.hasBox {
         // Skip results an existing or just-created region already covers.
         if resultIsCovered(result, paints: coveringRectsByPage[result.pageIndex] ?? [],
-                           strips: coveringStripRectsByPage[result.pageIndex] ?? []) {
+                           strips: coveringStripRectsByPage[result.pageIndex] ?? [], beside: besideByPage[result.pageIndex] ?? []) {
             skippedOverlaps += 1
             coveredResultIDs.insert(result.id)
             continue
@@ -356,8 +406,13 @@ nonisolated func prepareApply(
         var region = RedactionRegion(placing: result)
         region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect)
         createdRegions[result.pageIndex, default: []].append(region)
-        coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
-        if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }
+        if result.isAddedBeside {
+            besideByPage[result.pageIndex, default: []].append(BesideBox(
+                paint: region.normalizedRect, strip: result.textLayerRect, words: result.matchedText, listedRect: result.normalizedRect))
+        } else {
+            coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
+            if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }
+        }
         appliedResultIDs.insert(result.id)
 
         // A PII-scan result carries its detected category —
@@ -387,7 +442,8 @@ nonisolated func prepareApply(
             appliedAt: appliedAt,
             searchRecord: searchRecord, inkFitDegraded: result.inkFitDegraded,
             uncorrectedReadingAddition: result.isUncorrectedReadingAddition,
-            additionPlacedRect: region.normalizedRect, listedRect: result.normalizedRect
+            additionPlacedRect: region.normalizedRect, listedRect: result.normalizedRect,
+            addedBeside: result.isAddedBeside
         )
     }
 

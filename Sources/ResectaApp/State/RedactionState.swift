@@ -556,7 +556,7 @@ class RedactionState {
 
         // Snapshot existing rects per page so the overlap test can run
         // off-MainActor without re-entering actor state.
-        let (existingRectsByPage, existingStripRectsByPage) = coveringRectsByPage(regions)
+        let (existingRectsByPage, existingStripRectsByPage, besideByPage) = coveringRectsByPage(regions, audit: appliedMatchAudit)
         let appliedAt = Date()
         // The session's applied-search record, read on MainActor before
         // the detached prepare like the rects snapshot: it is stamped on
@@ -568,7 +568,7 @@ class RedactionState {
             prepareApply(
                 selected: selected,
                 existingRectsByPage: existingRectsByPage, existingStripRectsByPage: existingStripRectsByPage,
-                appliedAt: appliedAt,
+                existingBesideByPage: besideByPage, appliedAt: appliedAt,
                 searchRecord: searchRecord
             )
         }.value
@@ -647,11 +647,11 @@ class RedactionState {
         guard let search = activeSearch else { return nil }
         guard let result = search.results.first(where: { $0.id == id }) else { return nil }
 
-        let (existingRectsByPage, existingStripRectsByPage) = coveringRectsByPage(regions)
+        let (existingRectsByPage, existingStripRectsByPage, besideByPage) = coveringRectsByPage(regions, audit: appliedMatchAudit)
         let prepared = prepareApply(
             selected: search.pieces(of: result.id),
             existingRectsByPage: existingRectsByPage, existingStripRectsByPage: existingStripRectsByPage,
-            appliedAt: Date(),
+            existingBesideByPage: besideByPage, appliedAt: Date(),
             searchRecord: search.appliedSearchRecord()
         )
         let outcome = ApplyOutcome(

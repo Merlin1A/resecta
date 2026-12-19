@@ -1,0 +1,19 @@
+Property: A row listed beside the rest added from the nudge gets a marked record, as the Apply gives it. Planted: the nudge's accept never marks it.
+Area: the nearby-match nudge
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RowsBesideTwoAppliesTests
+Must go red: ResectaAppTests/RowsBesideTwoAppliesTests nudge
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
+index f2430dd5c..0f49510d8 100644
+--- a/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
++++ b/Sources/ResectaApp/State/RedactionState+ManualDrawNudge.swift
+@@ -108,7 +108,7 @@ extension RedactionState {
+             searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded,
+             uncorrectedReadingAddition: nudge.isUncorrectedReadingAddition,
+             additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect,
+-            addedBeside: nudge.isAddedBeside
++            addedBeside: false
+         )
+         addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
+         regionMetadata[region.id] = metadata
