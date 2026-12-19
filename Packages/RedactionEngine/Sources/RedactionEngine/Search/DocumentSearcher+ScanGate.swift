@@ -41,14 +41,22 @@ extension DocumentSearcher {
                                    identity: address.identityUnionRect)
             let matchRange = Self.place(address.text, meeting: address.unionRect, in: haystack, boxOf: boxOf)
             let place = AddressPlace(text: address.text, range: matchRange)
-            var match = PIIDetector.PIIMatch(text: address.text, range: matchRange, kind: .address, confidence: address.confidence)
-            match.block = assembly.blocks.count
-            assembly.matches.append(match)
-            assembly.boxesByPlace[place, default: []].append(box)
-            if assembly.spatialRectByText[address.text] == nil { assembly.spatialRectByText[address.text] = box }
+            func match(_ confidence: Double) -> PIIDetector.PIIMatch {
+                var match = PIIDetector.PIIMatch(text: address.text, range: matchRange, kind: .address, confidence: confidence)
+                match.block = assembly.blocks.count
+                return match
+            }
+            if let before = address.confidenceBefore {
+                assembly.matches.append(match(before))
+                assembly.boxesByPlace[place, default: []].append(box)
+                if assembly.spatialRectByText[address.text] == nil { assembly.spatialRectByText[address.text] = box }
+            }
+            if address.listedBeside, address.confidence > address.confidenceBefore ?? -1 { assembly.matchesBeside.append(match(address.confidence)) }
+            if let some = address.confidenceOnSomeLaunches { assembly.matchesOfSomeLaunches.append(match(some)) }
             assembly.boxesBeside[place, default: []].append(box)
             let ranges = matchRange.length > 0 ? [matchRange]
                 : address.lineIndexes.flatMap { $0 < lineRanges.count ? lineRanges[$0] : [] }
+            if address.withoutLinesAbove { assembly.withoutLinesAbove.insert(assembly.blocks.count) }
             assembly.blocks.append((box, ranges.reduce(into: IndexSet()) { $0.formUnion(IndexSet($1)) }))
         }
         return assembly
@@ -56,7 +64,14 @@ extension DocumentSearcher {
 
     /// A page's assembled addresses (`assembledAddressMatches`).
     struct AddressAssembly {
+        /// The addresses 1.4.0 lists, each at the score 1.4.0 gave it.
         var matches: [PIIDetector.PIIMatch] = []
+        /// Those it leaves off the page, and those now scored higher: only
+        /// ever listed beside the others (`matchesLeftOut`).
+        var matchesBeside: [PIIDetector.PIIMatch] = []
+        /// Those 1.4.0 listed on some launches and not on others, at the
+        /// score they had there (`candidates`).
+        var matchesOfSomeLaunches: [PIIDetector.PIIMatch] = []
         var spatialRectByText: [String: TextLayerBox] = [:]
         var boxesByPlace: [AddressPlace: [TextLayerBox]] = [:]
         /// Every address's box by its place, for the matches listed beside
@@ -68,6 +83,10 @@ extension DocumentSearcher {
         var wholeLines: [NSRange] = []
         /// Each address's box, and its characters in the text it is placed in.
         var blocks: [(box: TextLayerBox, characters: IndexSet)] = []
+        /// The blocks listed beside 1.4.0's without the lines above their
+        /// address (`AddressSpatialAssembler.Assembled.withoutLinesAbove`), by
+        /// their index in `blocks`.
+        var withoutLinesAbove = IndexSet()
 
         /// `takePlaced` for a listed address, from its own list's boxes; one
         /// with no range beside the others has its own box.
@@ -274,17 +293,35 @@ extension DocumentSearcher {
         userTermsIndex?.merge(into: matches, doctype: nil) ?? matches
     }
 
+    /// What `matchesLeftOut` is asked about: the page's `matches`, the
+    /// addresses that are only ever listed beside them, and, where 1.4.0
+    /// listed an address on some launches only, the matches its overlap step
+    /// gave there: one widened over that address covered more than its own
+    /// text, and the same document gives the same list on every launch.
+    func candidates(_ matches: [PIIDetector.PIIMatch], _ assembly: AddressAssembly) -> [PIIDetector.PIIMatch] {
+        let all = matches + notNeverFlagged(assembly.matchesBeside)
+        let some = notNeverFlagged(assembly.matchesOfSomeLaunches)
+        guard !some.isEmpty else { return all }
+        let widened = DetectionOrchestrator.resolveOverlaps(matches + some).surviving.filter { match in
+            !(matches + some).contains { $0.range == match.range && $0.text == match.text && $0.kind == match.kind }
+        }
+        return all + widened
+    }
+
     /// The matches to list beside `listed`, what the overlap step and the
     /// cutoffs list of `matches`: each one that clears its own cutoff on its
     /// own range and holds a letter or digit that no listed match holds (for
     /// an address with no range, on a page with no typed text: on a line that
-    /// no listed row touches).
+    /// no listed row touches; for one listed beside without the lines above
+    /// its address, in both ways).
     /// The overlap step keeps one match of a group and the cutoff is asked
     /// after it, so a match that the setting leaves out took its whole group
     /// with it: a date of birth inside a weak address was on no row. These
     /// are grouped among themselves by the same step, each group giving one
     /// match as wide as the group, so every match that clears its cutoff is
-    /// inside a listed one. `listed` itself never changes.
+    /// inside a listed one. `listed` itself never changes. One address is
+    /// listed beside a match that holds it whole: that of a listed Name which
+    /// is only the state's code beside its ZIP (`isCodeOfState`).
     func matchesLeftOut(
         of listed: [PIIDetector.PIIMatch], among matches: [PIIDetector.PIIMatch],
         assembly: AddressAssembly, pageText: String
@@ -295,7 +332,11 @@ extension DocumentSearcher {
             let characters = assembly.characters(of: match, isAdded: true), words = Self.lettersAndDigits(characters, in: pageText as NSString)
             // One of signs alone is asked about by those.
             let own = words.isEmpty ? characters : words
+            if listed.contains(where: { Self.isCodeOfState($0, in: match) }) { return true }
             if own.isEmpty { return !listed.contains { $0.kind == match.kind && $0.text == match.text } }
+            // One listed beside without the lines above its address is asked by
+            // its lines too, as 1.4.0's whole block it was cut from is.
+            if match.block.map({ assembly.withoutLinesAbove.contains($0) }) == true, covered.isSuperset(of: own) { return false }
             return !(match.range.length > 0 ? held : covered).isSuperset(of: own)
         }
         guard !left.isEmpty else { return [] }
@@ -324,6 +365,16 @@ extension DocumentSearcher {
             let line = IndexSet($1)
             if !characters.isDisjoint(with: line) { $0.formUnion(line) }
         }
+    }
+
+    /// Whether a listed Name is only the code of the state beside an
+    /// address's ZIP ("WA" in "Seattle, WA, 98101"): its row reads "WA" though
+    /// it stands for the whole address.
+    nonisolated static func isCodeOfState(_ name: PIIDetector.PIIMatch, in address: PIIDetector.PIIMatch) -> Bool {
+        guard name.kind == .name, address.kind == .address, address.range.length > 0, name.text.utf16.count <= 4,
+              name.range.location <= address.range.location, NSMaxRange(name.range) >= NSMaxRange(address.range),
+              let code = AddressSpatialAssembler.zipAndState(in: address.text)?.printedCode else { return false }
+        return (address.text as NSString).substring(with: code) == name.text
     }
 
     /// The listed matches and those beside them in page order, a listed one

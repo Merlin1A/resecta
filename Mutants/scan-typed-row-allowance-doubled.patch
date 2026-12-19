@@ -1,0 +1,19 @@
+Property: A typed row drawn off a recognised line's box by more than a quarter of the box's height does not hold the line's words. Planted: the allowance is half the box's height.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests typedRowAHairOff
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index e97ffb362..a142cf5cf 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -134,7 +134,7 @@ extension DocumentSearcher {
+     /// block's are not drawn from one edge, and differ by a hair.
+     private static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
+         var apart: [CGRect] = [], sum = 0, most = 0
+-        let slack = -0.25 * box.height
++        let slack = -0.5 * box.height
+         for typed in textLayer.sorted(by: { $0.rect.width < $1.rect.width }) where repeatsBox(typed.rect, box) {
+             guard typed.rect.insetBy(dx: slack, dy: slack).contains(box) || typed.rect.intersection(box).height >= 0.75 * typed.rect.height
+             else { continue }

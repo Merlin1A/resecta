@@ -1,0 +1,19 @@
+Property: Only the state written beside the ZIP drops an address whose ZIP disagrees with it; a state from elsewhere on the line or a line above is taken as unknown. Planted: any state that disagrees drops the address.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressStateBesideZIPTests'
+Must go red: RedactionEngineTests/AddressStateBesideZIPTests blockVectors; RedactionEngineTests/AddressStateBesideZIPTests ruleVectors
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 41769491e..9a4bdac54 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -201,7 +201,7 @@ struct AddressSpatialAssembler: Sendable {
+             // An amount of money is not a ZIP.
+             var rejected = zip.isAmount(in: hit.element.text)
+             if let named = state, !zipStates.isEmpty, !zipStates.contains(named.uppercased()) {
+-                rejected = rejected || zip.state != nil
++                rejected = true
+                 state = nil
+             }
+             // Require at least a street-looking line OR a clear state to emit.

@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests typedLimit
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 7a4ea742d..7c55e5f37 100644
+index 6667b1043..4e7129776 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 @@ -143,7 +143,7 @@ extension DocumentSearcher {

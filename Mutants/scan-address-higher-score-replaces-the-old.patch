@@ -1,0 +1,19 @@
+Property: An address stands in the list at the score 1.4.0 gave it, and a higher score of its own only puts a row beside the list, so it wins no group from a date or a number. Planted: the higher score goes into the list.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideTests|ScanRowsBesideTests'
+Must go red: RedactionEngineTests/AddressBesideTests dateKeepsItsRow; RedactionEngineTests/AddressBesideTests whichScoreGoesWhere; RedactionEngineTests/ScanRowsBesideTests recordedRowsStay
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 824894d9d..6a146ba8a 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -47,7 +47,7 @@ extension DocumentSearcher {
+                 return match
+             }
+             if let before = address.confidenceBefore {
+-                assembly.matches.append(match(before))
++                assembly.matches.append(match(max(before, address.confidence)))
+                 assembly.boxesByPlace[place, default: []].append(box)
+                 if assembly.spatialRectByText[address.text] == nil { assembly.spatialRectByText[address.text] = box }
+             }

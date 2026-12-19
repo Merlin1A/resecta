@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests copiesKeepTheirBoxes; Reda
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..72854ddad 100644
+index 824894d9d..9d9fb89e5 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -74,7 +74,7 @@ extension DocumentSearcher {
+@@ -88,7 +88,7 @@ extension DocumentSearcher {
          mutating func takePlaced(for match: PIIDetector.PIIMatch, isAdded: Bool) -> (box: TextLayerBox, places: [NSRange])? {
              guard match.kind == .address else { return nil }
              guard isAdded else { return DocumentSearcher.takePlaced(for: match, from: &boxesByPlace) }

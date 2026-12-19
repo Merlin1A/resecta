@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests recordedRowsStay; Redactio
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 7a4ea742d..d55290352 100644
+index 6667b1043..371994f74 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 @@ -63,7 +63,7 @@ extension DocumentSearcher {

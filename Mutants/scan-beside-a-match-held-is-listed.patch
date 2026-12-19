@@ -5,13 +5,13 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests randomMatches; RedactionEn
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..e0031f13e 100644
+index 9d5e1e8..a550779 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -296,7 +296,7 @@ extension DocumentSearcher {
-             // One of signs alone is asked about by those.
-             let own = words.isEmpty ? characters : words
-             if own.isEmpty { return !listed.contains { $0.kind == match.kind && $0.text == match.text } }
+@@ -337,7 +337,7 @@ extension DocumentSearcher {
+             // One listed beside without the lines above its address is asked by
+             // its lines too, as 1.4.0's whole block it was cut from is.
+             if match.block.map({ assembly.withoutLinesAbove.contains($0) }) == true, covered.isSuperset(of: own) { return false }
 -            return !(match.range.length > 0 ? held : covered).isSuperset(of: own)
 +            return true
          }

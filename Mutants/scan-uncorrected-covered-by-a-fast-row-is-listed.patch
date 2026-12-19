@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanMergedReadingsTests coveredByBoxIsKept
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index b529bfa0e..f3133dcdd 100644
+index 9bb56a6e4..177383e02 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -140,7 +140,7 @@ extension DocumentSearcher {
+@@ -142,7 +142,7 @@ extension DocumentSearcher {
              var marked = hit.result
              marked.isUncorrectedReadingAddition = true
              let isCovered = coveredWhole(hit.result, by: characters(of: hit).isEmpty ? read : fastOnly)

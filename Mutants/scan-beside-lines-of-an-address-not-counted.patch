@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests addressHoldsItsLines
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..60cb86afe 100644
+index 9d5e1e8..1d3edd9 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -48,7 +48,7 @@ extension DocumentSearcher {
-             if assembly.spatialRectByText[address.text] == nil { assembly.spatialRectByText[address.text] = box }
+@@ -55,7 +55,7 @@ extension DocumentSearcher {
+             if let some = address.confidenceOnSomeLaunches { assembly.matchesOfSomeLaunches.append(match(some)) }
              assembly.boxesBeside[place, default: []].append(box)
              let ranges = matchRange.length > 0 ? [matchRange]
 -                : address.lineIndexes.flatMap { $0 < lineRanges.count ? lineRanges[$0] : [] }
 +                : []
+             if address.withoutLinesAbove { assembly.withoutLinesAbove.insert(assembly.blocks.count) }
              assembly.blocks.append((box, ranges.reduce(into: IndexSet()) { $0.formUnion(IndexSet($1)) }))
          }
-         return assembly

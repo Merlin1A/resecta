@@ -5,11 +5,11 @@ Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..3702d8a36 100644
+index 9d5e1e8..f02b02d 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -298,7 +298,7 @@ extension DocumentSearcher {
-             if own.isEmpty { return !listed.contains { $0.kind == match.kind && $0.text == match.text } }
+@@ -339,7 +339,7 @@ extension DocumentSearcher {
+             if match.block.map({ assembly.withoutLinesAbove.contains($0) }) == true, covered.isSuperset(of: own) { return false }
              return !(match.range.length > 0 ? held : covered).isSuperset(of: own)
          }
 -        guard !left.isEmpty else { return [] }

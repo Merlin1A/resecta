@@ -11,7 +11,8 @@ import CoreGraphics
 //   3. On ZIP hit, look up to 3 lines upward within x-alignment ±5% page
 //      width for a state abbreviation (or spelled state).
 //   4. Cross-check the ZIP's 3-digit SCF prefix against the state via
-//      ZIPStateTable. Mismatch → reject.
+//      ZIPStateTable. Mismatch → reject, unless the wider state reading
+//      fits (`widerReading`).
 //   5. Concatenate participating lines into one address; compute union bbox.
 //
 // The regex-only path inside AddressDetector stays available as a fallback for
@@ -103,7 +104,14 @@ struct AddressSpatialAssembler: Sendable {
     struct Assembled {
         let text: String
         let unionRect: CGRect
+        /// The block's score: its own, or the one 1.4.0 gave it where that
+        /// is higher.
         let confidence: Double
+        /// The score 1.4.0 gave the block; nil where it left the block off,
+        /// on some launches at least (`widerReading`).
+        var confidenceBefore: Double? = nil
+        /// The score 1.4.0 gave it on some launches and not on others.
+        var confidenceOnSomeLaunches: Double? = nil
         /// The union of the participating lines' text-layer boxes when any
         /// line was fitted to its ink (`OCREngine.TextLine.textLayerRect`): the
         /// hidden glyphs a Searchable export strips. Nil otherwise.
@@ -117,6 +125,14 @@ struct AddressSpatialAssembler: Sendable {
         var identityUnionRect: CGRect? = nil
         /// The participating lines, by their index in the lines given.
         var lineIndexes: [Int] = []
+        /// Whether the block is listed beside 1.4.0's (`matchesBeside`): not
+        /// where lines above its address were taken with it; those go beside
+        /// as a block of their own without them.
+        var listedBeside = true
+        /// Whether the block is one listed beside 1.4.0's without the lines
+        /// above its address: asked whether listed rows hold it by its lines
+        /// too, as 1.4.0's whole block is (`matchesLeftOut`).
+        var withoutLinesAbove = false
     }
 
     func assemble(lines: [OCREngine.TextLine]) -> [Assembled] {
@@ -139,19 +155,12 @@ struct AddressSpatialAssembler: Sendable {
         // as long as y-gap and x-alignment allow.
         for (idx, hit) in sorted.enumerated() {
             let haystack = hit.element.text as NSString
-            guard let zipMatch = Self.zipPattern.firstMatch(
-                in: hit.element.text,
-                range: NSRange(location: 0, length: haystack.length)
-            ) else { continue }
+            guard let zip = Self.zipAndState(in: hit.element.text) else { continue }
+            let zipStates = ZIPStateTable.states(forZIP: zip.digits)
 
-            let zipString = haystack.substring(with: zipMatch.range(at: 1))
-            let zipStates = ZIPStateTable.states(forZIP: zipString)
-
-            // Extract state from same line or prior lines.
-            var state: String?
-            if let found = Self.findState(in: hit.element.text) {
-                state = found
-            }
+            // The state written beside the ZIP; else one named elsewhere on
+            // the line or on a line above, which cannot reject (below).
+            var state = zip.state ?? Self.statesNamed(in: hit.element.text).first
 
             // Walk up to 3 lines upward.
             var participants: [OCREngine.TextLine] = [hit.element]
@@ -167,6 +176,9 @@ struct AddressSpatialAssembler: Sendable {
 
             var back = idx - 1
             var steps = 0
+            // Lines taken above the topmost one that is part of the address:
+            // a street, box or route line, or the line the state came from.
+            var linesAboveAddress = 0
             while back >= 0 && steps < 3 {
                 let candidate = sorted[back].element
                 let yGap = place(candidate).minY - place(hit.element).minY
@@ -177,62 +189,86 @@ struct AddressSpatialAssembler: Sendable {
 
                 participants.insert(candidate, at: 0)
                 lineIndexes.insert(sorted[back].offset, at: 0)
+                linesAboveAddress += 1
                 if state == nil, let found = Self.findState(in: candidate.text) {
                     state = found
+                    linesAboveAddress = 0
                 }
                 let ns = candidate.text as NSString
-                if !streetLineFound,
-                   Self.streetLinePattern.firstMatch(
-                       in: candidate.text,
-                       range: NSRange(location: 0, length: ns.length)
-                   ) != nil,
-                   Self.streetTypeValid(in: candidate.text, gazetteer: addressComponents) {
-                    streetLineFound = true
+                let whole = NSRange(location: 0, length: ns.length)
+                let isStreetLine = Self.streetLinePattern.firstMatch(in: candidate.text, range: whole) != nil
+                    && Self.streetTypeValid(in: candidate.text, gazetteer: addressComponents)
+                if isStreetLine { streetLineFound = true }
+                if isStreetLine || [AddressDetector.poBoxPattern, AddressDetector.ruralRoutePattern].contains(where: {
+                    $0.firstMatch(in: candidate.text, range: whole) != nil
+                }) {
+                    linesAboveAddress = 0
                 }
 
                 back -= 1
                 steps += 1
             }
 
-            // Reject if we have a state AND the ZIP's states but none agrees.
-            if let state, !zipStates.isEmpty, !zipStates.contains(state.uppercased()) {
-                continue
+            // Only the state written beside the ZIP rejects the address when
+            // the ZIP disagrees with it; a state from elsewhere that disagrees
+            // is taken as unknown.
+            // An amount of money is not a ZIP.
+            var rejected = zip.isAmount(in: hit.element.text)
+            if let named = state, !zipStates.isEmpty, !zipStates.contains(named.uppercased()) {
+                rejected = rejected || zip.state != nil
+                state = nil
             }
             // Require at least a street-looking line OR a clear state to emit.
-            guard streetLineFound || state != nil else { continue }
+            let accepted = !rejected && (streetLineFound || state != nil)
+            // An address 1.4.0's wider state reading lists stays listed, at
+            // the score 1.4.0 gave it.
+            let wider = widerReading(of: hit.element.text, above: participants.dropLast().reversed().map(\.text),
+                                     streetLineFound: streetLineFound)
+            guard accepted || wider != nil else { continue }
 
-            let assembledText = participants.map(\.text).joined(separator: ", ")
-            let unionRect = participants.dropFirst().reduce(participants[0].normalizedRect) {
-                $0.union($1.normalizedRect)
-            }
             var baseConfidence: Double = state != nil && streetLineFound ? 0.80 :
                                          state != nil ? 0.65 : 0.55
             // City cross-check. Present-gazetteer + extractable
             // city + gazetteer-rejects → downweight; absent-gazetteer or
             // non-extractable city → unchanged (back-compat).
             if let gazetteer = addressComponents,
-               let city = Self.extractCityToken(from: hit.element.text),
+               let city = Self.cityBeforeState(zip, in: hit.element.text),
                !gazetteer.containsCity(city) {
                 baseConfidence = max(0.30, baseConfidence - 0.20)
             }
-            let textLayerUnionRect = participants.contains { $0.textLayerRect != nil }
-                ? participants.dropFirst().reduce(place(participants[0])) {
-                    $0.union(place($1))
-                }
-                : nil
-            results.append(Assembled(
-                text: assembledText,
-                unionRect: unionRect,
-                confidence: baseConfidence,
-                textLayerUnionRect: textLayerUnionRect,
-                inkFitDegraded: participants.contains(where: \.inkFitDegraded),
-                identityUnionRect: participants.contains { $0.identityRect != nil }
-                    ? participants.dropFirst().reduce(participants[0].identityRect ?? participants[0].normalizedRect) {
-                        $0.union($1.identityRect ?? $1.normalizedRect)
-                    }
-                    : nil,
-                lineIndexes: lineIndexes
-            ))
+            func block(from first: Int, confidenceBefore: Double?, onSomeLaunches: Double?) -> Assembled {
+                let lines = participants[first...]
+                return Assembled(
+                    text: lines.map(\.text).joined(separator: ", "),
+                    unionRect: lines.dropFirst().reduce(lines[first].normalizedRect) { $0.union($1.normalizedRect) },
+                    confidence: max(accepted ? baseConfidence : 0, wider?.confidence ?? 0),
+                    confidenceBefore: confidenceBefore,
+                    confidenceOnSomeLaunches: onSomeLaunches,
+                    textLayerUnionRect: lines.contains { $0.textLayerRect != nil }
+                        ? lines.dropFirst().reduce(place(lines[first])) { $0.union(place($1)) }
+                        : nil,
+                    inkFitDegraded: lines.contains(where: \.inkFitDegraded),
+                    identityUnionRect: lines.contains { $0.identityRect != nil }
+                        ? lines.dropFirst().reduce(lines[first].identityRect ?? lines[first].normalizedRect) {
+                            $0.union($1.identityRect ?? $1.normalizedRect)
+                        }
+                        : nil,
+                    lineIndexes: Array(lineIndexes[first...])
+                )
+            }
+            var assembled = block(from: 0, confidenceBefore: wider.flatMap { $0.variedByLaunch ? nil : $0.confidence },
+                                  onSomeLaunches: wider.flatMap { $0.variedByLaunch ? $0.confidence : nil })
+            if linesAboveAddress > 0, assembled.confidenceOnSomeLaunches == nil, assembled.confidence > assembled.confidenceBefore ?? -1 {
+                // 1.4.0's block, with the lines above its address, stays as
+                // 1.4.0 listed it; the one listed beside has the address alone.
+                // One 1.4.0 listed on some launches only stays listed whole
+                // beside, as it was on those.
+                assembled.listedBeside = false
+                if assembled.confidenceBefore != nil { results.append(assembled) }
+                assembled = block(from: linesAboveAddress, confidenceBefore: nil, onSomeLaunches: nil)
+                assembled.withoutLinesAbove = true
+            }
+            results.append(assembled)
         }
         return results
     }
@@ -278,13 +314,63 @@ struct AddressSpatialAssembler: Sendable {
         return gazetteer.containsStreetType(canonical)
     }
 
-    /// Extract a candidate city token from a "City, ST 12345" or
-    /// "City, State Name 12345" line. Returns `nil` when the line doesn't
-    /// match that shape, which skips the gazetteer cross-check.
-    private static func extractCityToken(from line: String) -> String? {
-        guard let commaIdx = line.firstIndex(of: ",") else { return nil }
-        let city = line[..<commaIdx].trimmingCharacters(in: .whitespacesAndNewlines)
-        return city.isEmpty ? nil : city
+    /// The city on a "Street, City, ST 12345" line: the comma-separated part
+    /// just before the one that holds the state written beside the ZIP. Nil,
+    /// which skips the gazetteer cross-check, when there is no such state, no
+    /// part before it, or that part looks like a street line. A state
+    /// hyphen-joined on both sides ("2018-VA-22914") is part of a longer
+    /// number: there the text before the line's first comma is checked.
+    private static func cityBeforeState(_ zip: ZIPAndState, in line: String) -> String? {
+        guard let at = zip.stateLocation else {
+            let isPartOfANumber = line.range(of: "-[A-Z]{2}-" + zip.digits, options: .regularExpression) != nil
+            return isPartOfANumber ? textBeforeFirstComma(line) : nil
+        }
+        let parts = (line as NSString).substring(to: at).components(separatedBy: ",")
+        guard parts.count > 1 else { return nil }
+        let city = parts[parts.count - 2].trimmingCharacters(in: .whitespacesAndNewlines)
+        let looksLikeStreet = streetLinePattern.firstMatch(
+            in: city, range: NSRange(location: 0, length: (city as NSString).length)) != nil
+        return city.isEmpty || looksLikeStreet ? nil : city
+    }
+
+    /// The confidence 1.4.0 gave a block, nil where it left the block off. It
+    /// took the line's first five-digit number as the ZIP and read the state
+    /// from anywhere on the line: a state's name, inside a word too, else the
+    /// first two-letter code, else the same on the nearest line above that
+    /// has one. Where the line held several names, the one it read varied by
+    /// launch, so here any of them may fit the ZIP, and `variedByLaunch`
+    /// tells where not all of them do. Its city was the text before the
+    /// line's first comma.
+    private func widerReading(
+        of line: String, above: [String], streetLineFound: Bool
+    ) -> (confidence: Double, variedByLaunch: Bool)? {
+        let ns = line as NSString
+        guard let zip = Self.zipPattern.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        let states = ([line] + above).lazy.map(Self.statesAnywhere).first { !$0.isEmpty } ?? []
+        let zipStates = ZIPStateTable.states(forZIP: ns.substring(with: zip.range(at: 1)))
+        guard states.isEmpty ? streetLineFound : zipStates.isEmpty || !zipStates.isDisjoint(with: states) else { return nil }
+        let confidence = states.isEmpty ? 0.55 : streetLineFound ? 0.80 : 0.65
+        let varied = !zipStates.isEmpty && !zipStates.isSuperset(of: states)
+        guard let gazetteer = addressComponents, let city = Self.textBeforeFirstComma(line), !gazetteer.containsCity(city) else { return (confidence, varied) }
+        return (max(0.30, confidence - 0.20), varied)
+    }
+
+    /// Nil where the line has no comma, or nothing before it.
+    private static func textBeforeFirstComma(_ line: String) -> String? {
+        guard let comma = line.firstIndex(of: ",") else { return nil }
+        let text = line[..<comma].trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    /// The code of each state whose name is anywhere in the text, inside a
+    /// word too; where there is none, the first two-letter code.
+    private static func statesAnywhere(in text: String) -> [String] {
+        let lower = text.lowercased()
+        let named = stateNameToCode.filter { lower.contains($0.key) }.map(\.value)
+        guard named.isEmpty else { return named }
+        let ns = text as NSString
+        return stateCodePattern.matches(in: text, range: NSRange(location: 0, length: ns.length)).lazy
+            .map { ns.substring(with: $0.range(at: 1)) }.first(where: validStateCodes.contains).map { [$0] } ?? []
     }
 
     /// The state names in a fixed order, longest first and then A to Z, so
@@ -295,52 +381,112 @@ struct AddressSpatialAssembler: Sendable {
             $0.name.count != $1.name.count ? $0.name.count > $1.name.count : $0.name < $1.name
         }
 
-    /// A two-letter capital word as the last word of the text before a ZIP.
-    private static let codeBesideZIPPattern = try! NSRegularExpression(pattern: #"\b([A-Z]{2})$"#)
+    /// A state's code as the last word before a ZIP: two capitals, or "D.C."
+    /// ("D.C" as a typed page's words give it), then spaces and at most one
+    /// comma or period.
+    private static let codeBesideZIPPattern = try! NSRegularExpression(pattern: #"\b(D\.C\.?|[A-Z]{2})\s*[,.]?\s*$"#)
 
-    /// Each state name as the last words of the (case-folded) text before a
-    /// ZIP, with a word boundary before it; in `stateNamesLongestFirst` order.
+    /// Each state name, any case, as the last words before a ZIP (a word
+    /// boundary before it, then as for a code); in `stateNamesLongestFirst` order.
     private static let nameBesideZIPPatterns: [(pattern: NSRegularExpression, code: String)] =
         stateNamesLongestFirst.map {
-            (try! NSRegularExpression(pattern: #"\b"# + NSRegularExpression.escapedPattern(for: $0.name) + "$"), $0.code)
+            (try! NSRegularExpression(pattern: #"\b"# + NSRegularExpression.escapedPattern(for: $0.name) + #"\s*[,.]?\s*$"#,
+                                      options: [.caseInsensitive]), $0.code)
         }
 
-    /// The line's state. On a line that holds a ZIP, the state is the word or
-    /// name just before the ZIP's first digit, when that is one: a city such
-    /// as "Kansas City" or "La Mesa" or a street word such as "Ct" or "NE"
-    /// earlier on the line does not decide it. Otherwise, as before, the
-    /// first state name the line contains (in a fixed order), then the first
-    /// two-letter capital word that is a state's code.
-    static func findState(in text: String) -> String? {
+    /// Each state name, any case, as a whole word; in `stateNamesLongestFirst` order.
+    private static let namePatterns: [(pattern: NSRegularExpression, code: String)] =
+        stateNamesLongestFirst.map {
+            (try! NSRegularExpression(pattern: #"\b"# + NSRegularExpression.escapedPattern(for: $0.name) + #"\b"#,
+                                      options: [.caseInsensitive]), $0.code)
+        }
+
+    /// A ZIP on a line and the state written just before it, if one is.
+    struct ZIPAndState: Equatable {
+        let digits: String
+        let state: String?
+        /// Where that state starts in the line (UTF-16), for the city check.
+        let stateLocation: Int?
+        /// The state's code as printed ("WA", "D.C."); nil for a name.
+        let printedCode: NSRange?
+
+        /// Whether the digits are written as an amount of money: right after
+        /// a dollar sign, or right before a decimal point and a digit.
+        func isAmount(in line: String) -> Bool {
+            line.range(of: #"\$\s*\#(digits)\b|\b\#(digits)\.\d"#, options: .regularExpression) != nil
+        }
+    }
+
+    /// The line's ZIP, with the state written beside it. Every five-digit
+    /// number is a candidate. Among those with a state beside them, the
+    /// rightmost the ZIP table agrees with wins, else the rightmost: a number
+    /// with no state beside it ("Order 90210", "Apt 10001") cannot win. When
+    /// none has one: the only candidate; else the rightmost that agrees with
+    /// a state the line names, else the rightmost (with two or more, never
+    /// the house number that starts a street line).
+    static func zipAndState(in text: String) -> ZIPAndState? {
         let line = text as NSString
-        if let zip = zipPattern.firstMatch(in: text, range: NSRange(location: 0, length: line.length)) {
-            let left = line.substring(to: zip.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
-            let leftLength = (left as NSString).length
-            if let match = codeBesideZIPPattern.firstMatch(in: left, range: NSRange(location: 0, length: leftLength)) {
+        let candidates = zipPattern.matches(in: text, range: NSRange(location: 0, length: line.length)).map {
+            let start = startOfWords(before: $0.range.location, in: line)
+            let left = line.substring(with: NSRange(location: start, length: $0.range.location - start))
+            let range = NSRange(location: 0, length: (left as NSString).length)
+            var beside: (code: String, at: Int)?
+            var printedCode: NSRange?
+            if let match = codeBesideZIPPattern.firstMatch(in: left, range: range) {
                 let code = (left as NSString).substring(with: match.range(at: 1))
-                if validStateCodes.contains(code) { return code }
+                if code.hasPrefix("D.") || validStateCodes.contains(code) {
+                    beside = (code.hasPrefix("D.") ? "DC" : code, start + match.range(at: 1).location)
+                    printedCode = NSRange(location: start + match.range(at: 1).location, length: match.range(at: 1).length)
+                }
             }
-            let lowerLeft = left.lowercased()
-            let lowerRange = NSRange(location: 0, length: (lowerLeft as NSString).length)
-            for (pattern, code) in nameBesideZIPPatterns
-            where pattern.firstMatch(in: lowerLeft, range: lowerRange) != nil {
-                return code
+            for (pattern, code) in nameBesideZIPPatterns where beside == nil && !left.isEmpty {
+                if let match = pattern.firstMatch(in: left, range: range) { beside = (code, start + match.range.location) }
             }
+            return ZIPAndState(digits: line.substring(with: $0.range(at: 1)), state: beside?.code,
+                               stateLocation: beside?.at, printedCode: printedCode)
         }
-        let lower = text.lowercased()
-        for (name, code) in stateNamesLongestFirst where lower.contains(name) {
-            return code
+        func agrees(_ zip: ZIPAndState, _ states: [String]) -> Bool {
+            !ZIPStateTable.states(forZIP: zip.digits).isDisjoint(with: states)
         }
-        // Two-letter state codes must be uppercase and word-bounded —
-        // searched through the original text.
-        let pattern = Self.stateCodePattern
+        let besideAState = candidates.filter { $0.state != nil }
+        if let last = besideAState.last {
+            return besideAState.last { agrees($0, [$0.state ?? ""]) } ?? last
+        }
+        guard candidates.count > 1 else { return candidates.first }
+        let named = statesNamed(in: text)
+        return candidates.last { agrees($0, named) } ?? candidates.last
+    }
+
+    /// Where the words that can name a state beside a ZIP start: back over
+    /// the spaces and the one comma or period before the ZIP, then 32 more
+    /// characters, past the longest name and the character before it. The
+    /// ZIP's own start where a digit stands there, as no state ends in one.
+    /// So a line of many numbers is read once, not once for each number.
+    private static func startOfWords(before zip: Int, in line: NSString) -> Int {
+        func steps(_ at: Int, _ set: CharacterSet) -> Bool {
+            at > 0 && Unicode.Scalar(line.character(at: at - 1)).map(set.contains) == true
+        }
+        var at = zip
+        while steps(at, .whitespacesAndNewlines) { at -= 1 }
+        if steps(at, CharacterSet(charactersIn: ",.")) { at -= 1 }
+        while steps(at, .whitespacesAndNewlines) { at -= 1 }
+        return at == 0 || steps(at, CharacterSet(charactersIn: "0"..."9")) ? zip : max(0, at - 32)
+    }
+
+    /// The states a line names as whole words: names in a fixed order, then
+    /// two-letter capital codes in reading order.
+    static func statesNamed(in text: String) -> [String] {
         let ns = text as NSString
-        let matches = pattern.matches(in: text, range: NSRange(location: 0, length: ns.length))
-        for match in matches {
-            let code = ns.substring(with: match.range(at: 1))
-            if Self.validStateCodes.contains(code) { return code }
-        }
-        return nil
+        let range = NSRange(location: 0, length: ns.length)
+        let names = namePatterns.filter { $0.pattern.firstMatch(in: text, range: range) != nil }.map(\.code)
+        let codes = stateCodePattern.matches(in: text, range: range).map { ns.substring(with: $0.range(at: 1)) }
+        return names + codes.filter(validStateCodes.contains)
+    }
+
+    /// The line's state: the one written beside its ZIP; else the first state
+    /// the line names as a whole word (names longest first, then codes).
+    static func findState(in text: String) -> String? {
+        zipAndState(in: text)?.state ?? statesNamed(in: text).first
     }
 
     private static let validStateCodes: Set<String> = [

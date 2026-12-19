@@ -125,6 +125,8 @@ extension DocumentSearcher {
         }
         let onPage = Set(page.map(\.id)), byListed = held(by: accurate.listed)
         let byPage = held(by: accurate.listed + uncorrected.filter { onPage.contains($0.result.id) })
+        // One the corrected list holds and that is listed all the same stays
+        // (`isCodeOfState`).
         let accurateAdded = accurate.added.map { (result: $0.result, isCovered: !isHeld($0, byListed) && isHeld($0, byPage)) }
         var beside = accurateAdded.filter { !$0.isCovered }.map(\.result)
         let fastAdded = fastRead.added.map { [beside] in (result: $0.result, isCovered: coveredWhole($0.result, by: page + beside)) }

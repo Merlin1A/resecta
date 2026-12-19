@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanMergedReadingsTests heldTogether; Redactio
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index b529bfa0e..fa2363def 100644
+index 9bb56a6e4..341ce8c0d 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -136,7 +136,7 @@ extension DocumentSearcher {
+@@ -138,7 +138,7 @@ extension DocumentSearcher {
          let read = union + beside
          let fastOnly = read.filter { !correctedIDs.contains($0.id) }
          let byCorrected = held(by: corrected)

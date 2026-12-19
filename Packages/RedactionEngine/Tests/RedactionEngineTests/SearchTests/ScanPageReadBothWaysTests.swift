@@ -36,9 +36,9 @@ struct ScanPageReadBothWaysTests {
              shows: ["read EIN: 12-3456789"]),
         Page(["1505 O\u{2019}Brien Street", "Springfield, MA 01105"],
              read: ["1505 O\u{2019}Brien Street", "Springfield, MA 01105 1501 Oak Street, Springfield, IL 62704"],
-             shows: ["read Address: ISOS O\u{2019}Brien Street, Springfield, MA OIIOS ISOI Oak Street, Springfield, IL 62704"]),
+             shows: ["read Address: 1501 Oak Street, Springfield, IL 62704"]),
         Page(["PO Box 1185", "Westborough, MA 01581"], read: ["PO Box 1185 1800 K St NW", "Westborough, MA 01581 Springfield, IL 62704"],
-             shows: ["read Address: PO Box IIBS IBOO K St NW, Westborough, MA OISBI Springfield, IL 62704"]),
+             shows: ["read Address: PO Box 1185 1800 K St NW, Westborough, MA 01581 Springfield, IL 62704"]),
         // A number that stands twice on the recognised line, once on the typed one.
         Page(["MA 02108 DOB: 04/12/1980 MO, 64108", "Seattle, WA, 98101 (206) 555-0147", "Miller  Yelm, WA, 98597, EIN 12-3456789"],
              read: ["MA 02108 DOB: 04/12/1980 MO, 64108", "Seattle, WA, 9810l (206) S55-0147 Seattle, WA 98101",
@@ -51,6 +51,17 @@ struct ScanPageReadBothWaysTests {
         Page(["WA 98402 Address:", "Chart 48213 Texas Jane Miller Chart 48213 555-201-", "0147 Illinois Address: 555-201-0147 Jane Miller"],
              read: ["WA 98402 Address: Springfield, MA 01105", "Chart 48213 Texas Jane Miller Chart 48213 555-201- Phone 515-555-0181",
                     "0147 Illinois Address: 555-201-0147 Jane Miller"], indents: [24, 0, 18], shows: []),
+        // The rows on the picture's lines touch both of its long addresses, and one of them goes as a repeat.
+        Page(["SSN 219-09-9999", "Passport 123456789 Dr WA"],
+             read: ["SSN 219-09-9999 Little Rock, Arkansas 72201", "Passport 123456789 Dr WA Kansas City, Missouri 64108"],
+             shows: [], at: [.aggressive]),
+        // The fast reading's address was covered by a row that itself went as a repeat.
+        Page(["12 Main St Chart 48213", "Texas Texas WA 98402 Illinois 219-09-", "1980 Texas Ref: 555-201-0147"],
+             read: ["12 Main St Chart 48213", "Texas Texas WA 98402 Illinois 219-09- Washington, Pennsylvania 15301",
+                    "1980 Texas Ref: 555-201-0147 12 Main St, Portland, Oregon 97201", "Jane Miller", "12345 Main St", "Seattle, WA 98101"],
+             fast: ["12 Main St Chart 48213", "Texas Texas WA 98402 Illinois 219-09- Washington, Pennsylvanja 15301",
+                    "1980 Texas Ref: 555-201-0147 12 Main St, Portland, Oregon 97201", "Jane Miller", "12345 Main St", "Seattle, WA 98101"],
+             indents: [0, 12], shows: [], at: [.balanced, .conservative]),
         // The fast reading names more on the second line than the corrected one, whose name over both lines gives way to it.
         Page(["MRN  Apt 4  Patient", "Austin, TX Washington NW Washington, D.C. 20001 12 Kansas Ave, Foo, MO, 66101"],
              read: ["MRN  Apt 4  Patient 1505 O\u{2019}Brien Street", "Austin, TX Washington NW Washington, D.C. 20001 12 Kansas Ave, Foo, MO, 6610l"],
@@ -134,7 +145,7 @@ struct ScanPageReadBothWaysTests {
             matches += open.matches
             beside += rows.filter(\.isAddedBeside).count
         }
-        #expect(matches > 300 && beside > 10, "\(matches) matches, \(beside) rows beside")
+        #expect(matches > 300 && beside > 40, "\(matches) matches, \(beside) rows beside")
     }
 
     // MARK: - The merge
@@ -216,6 +227,19 @@ struct ScanPageReadBothWaysTests {
         let line = Self.row("219-09-9999", x: 0.1, width: 0.6)
         #expect(Self.listedAgain(line, typed: [Self.typed("12 Main St 219-09-9999", x: 0.1, width: 0.3, y: 0.46, height: 0.06)]) == ["219-09-9999"])
         #expect(Self.listedAgain(line, typed: [Self.typed("12 Main St 219-09-9999", x: 0.05, width: 0.8, y: 0.46, height: 0.07)]) == [])
+    }
+
+    @Test("A typed row drawn a hair off the recognised line's box holds its words; one a quarter of its height off does not")
+    func typedRowAHairOff() {
+        let line = Self.row("219-09-9999", x: 0.1, width: 0.6), added = Self.row("219-09-9999", x: 0.1, width: 0.6, beside: true)
+        func block(_ y: Double) -> (rect: CGRect, words: String) { Self.typed("12 Main St 219-09-9999", x: 0.05, width: 0.8, y: y, height: 0.07) }
+        var read = DocumentSearcher.RecognisedScan(results: [added])
+        read.words[added.id] = (added.matchedText, 1)
+        // The line's box starts at 0.5; a quarter of its height is 0.005.
+        #expect(Self.listedAgain(line, typed: [block(0.50005)]) == [])
+        #expect(DocumentSearcher.withWordsNotHeld([added], of: read, by: [block(0.50005)]).isEmpty, "the one listed beside goes")
+        #expect(Self.listedAgain(line, typed: [block(0.5052)]) == ["219-09-9999"])
+        #expect(DocumentSearcher.withWordsNotHeld([added], of: read, by: [block(0.5052)]).map(\.matchedText) == ["219-09-9999"])
     }
 
     @Test("A recognised row that stays holds the words where its box holds the dropped one's")

@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanMergedReadingsTests addedFastRowIsCovered
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index b529bfa0e..820a23df8 100644
+index 9bb56a6e4..eca3f3118 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -132,7 +132,7 @@ extension DocumentSearcher {
+@@ -134,7 +134,7 @@ extension DocumentSearcher {
          // Those found covered, and those the merges with the fast read made
          // one with another or let give way to it.
          let inLists = Set((union + beside).map(\.id))

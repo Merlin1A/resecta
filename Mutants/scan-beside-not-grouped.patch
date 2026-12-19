@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests randomMatches; RedactionEn
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..06e904000 100644
+index 824894d9d..cb7cc248e 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -299,8 +299,7 @@ extension DocumentSearcher {
+@@ -331,8 +331,7 @@ extension DocumentSearcher {
              return !(match.range.length > 0 ? held : covered).isSuperset(of: own)
          }
          guard !left.isEmpty else { return [] }

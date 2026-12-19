@@ -52,8 +52,8 @@ struct ScanRowsBesideTests {
         }
     }
 
-    static let recordedSHA256 = "0aaac299f9141c52c3d1166d62bc141b50665888df318c2fa4be02cfad693a6a"
-    static let recordedCount = 89
+    static let recordedSHA256 = "1842b260428870f5d831f9b180bb67f5bb5e4443bfbfe2c259da455e4a13622a"
+    static let recordedCount = 104
 
     static func recordedPages() throws -> [RecordedPage] {
         let url = try #require(Bundle.module.url(forResource: "scan-rows-1.4.0-vectors", withExtension: "jsonl", subdirectory: "TestResources"))
@@ -107,7 +107,7 @@ struct ScanRowsBesideTests {
             }
         }
         #expect(matches > 600, "\(matches) asked about")
-        #expect(openWithoutThem > 25, "\(openWithoutThem) lists leave something open without the rows beside")
+        #expect(openWithoutThem > 60, "\(openWithoutThem) lists leave something open without the rows beside")
     }
 
     // MARK: - The step itself

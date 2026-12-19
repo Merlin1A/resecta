@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests pageOrder
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..3a6cec359 100644
+index 824894d9d..21382c356 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -332,7 +332,6 @@ extension DocumentSearcher {
+@@ -374,7 +374,6 @@ extension DocumentSearcher {
          _ listed: [PIIDetector.PIIMatch], beside added: [PIIDetector.PIIMatch]
      ) -> [(match: PIIDetector.PIIMatch, isAdded: Bool)] {
          (listed.map { (match: $0, isAdded: false) } + added.map { (match: $0, isAdded: true) })

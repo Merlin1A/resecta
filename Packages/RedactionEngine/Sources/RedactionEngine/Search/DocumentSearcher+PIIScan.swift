@@ -82,7 +82,7 @@ extension DocumentSearcher {
                 // holds it, beside the listed ones and boxed from the same
                 // places: it counts apart, and the hybrid merge is not told of it.
                 let left = matchesLeftOut(
-                    of: matches, among: rawMatches, assembly: assembly, pageText: pageText)
+                    of: matches, among: candidates(rawMatches, assembly), assembly: assembly, pageText: pageText)
                 var pageRects: [CGRect] = []
                 var pageWords: [(rect: CGRect, words: String)] = []
                 for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
@@ -434,7 +434,7 @@ extension DocumentSearcher {
         let matches = gateAndCompose(resolution.surviving, pageText: concatenated, reportsToSinks: reportsToSinks)
         // What these two left off the list, as on the text leg.
         let left = matchesLeftOut(
-            of: matches, among: rawMatches, assembly: assembly, pageText: concatenated)
+            of: matches, among: candidates(rawMatches, assembly), assembly: assembly, pageText: concatenated)
         var results: [OCRScanHit] = []
         let lines = Self.lineRanges(normalizedPage)
 

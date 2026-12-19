@@ -129,11 +129,15 @@ extension DocumentSearcher {
     /// `box` hold for certain: those of one result, or of several that share
     /// no place. One that reaches past the box by more than a quarter of its
     /// height can hold a copy of another line, so it counts only where it
-    /// covers the box.
+    /// covers the box, but for a quarter of the box's height, as a listed row
+    /// holds one in `withWordsNotHeld`: a recognised line's box and a typed
+    /// block's are not drawn from one edge, and differ by a hair.
     private static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
         var apart: [CGRect] = [], sum = 0, most = 0
+        let slack = -0.25 * box.height
         for typed in textLayer.sorted(by: { $0.rect.width < $1.rect.width }) where repeatsBox(typed.rect, box) {
-            guard typed.rect.contains(box) || typed.rect.intersection(box).height >= 0.75 * typed.rect.height else { continue }
+            guard typed.rect.insetBy(dx: slack, dy: slack).contains(box) || typed.rect.intersection(box).height >= 0.75 * typed.rect.height
+            else { continue }
             let copies = words.isEmpty ? 1 : copies(of: words, in: typed.words)
             most = max(most, copies)
             if copies > 0, !apart.contains(where: { $0.intersects(typed.rect) }) {

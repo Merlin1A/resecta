@@ -5,11 +5,11 @@ Must go red: RedactionEngineTests/ScanMergedReadingsTests addedFastRowIsCovered;
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index b529bfa0e..1e0d03d8b 100644
+index 9bb56a6e4..eb31ab137 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -127,7 +127,7 @@ extension DocumentSearcher {
-         let byPage = held(by: accurate.listed + uncorrected.filter { onPage.contains($0.result.id) })
+@@ -129,7 +129,7 @@ extension DocumentSearcher {
+         // (`isCodeOfState`).
          let accurateAdded = accurate.added.map { (result: $0.result, isCovered: !isHeld($0, byListed) && isHeld($0, byPage)) }
          var beside = accurateAdded.filter { !$0.isCovered }.map(\.result)
 -        let fastAdded = fastRead.added.map { [beside] in (result: $0.result, isCovered: coveredWhole($0.result, by: page + beside)) }

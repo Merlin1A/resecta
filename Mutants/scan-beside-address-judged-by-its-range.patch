@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests addressOnItsFirstCopysLine
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..8b577375f 100644
+index 824894d9d..9e26334dc 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -85,7 +85,7 @@ extension DocumentSearcher {
+@@ -99,7 +99,7 @@ extension DocumentSearcher {
          /// none of its own.
          func characters(of match: PIIDetector.PIIMatch, isAdded: Bool = false) -> IndexSet {
              var match = match

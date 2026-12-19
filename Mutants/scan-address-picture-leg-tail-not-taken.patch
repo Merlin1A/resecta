@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/ScanOverlapTailTests widenedAddressTailIsBoxed
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 7a4ea742d..4b2e21113 100644
+index 6667b1043..d69084c8c 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 @@ -473,7 +473,7 @@ extension DocumentSearcher {

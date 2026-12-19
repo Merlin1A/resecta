@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/NoBoxHitTests scanText
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 7a4ea742d..60e5aaf7d 100644
+index 6667b1043..0d4374ebb 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 @@ -118,14 +118,6 @@ extension DocumentSearcher {

@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests recordedPagesLeaveNothingO
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-index 511726681..4dc2b4d8d 100644
+index 824894d9d..3c1891886 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
-@@ -73,7 +73,7 @@ extension DocumentSearcher {
+@@ -87,7 +87,7 @@ extension DocumentSearcher {
          /// with no range beside the others has its own box.
          mutating func takePlaced(for match: PIIDetector.PIIMatch, isAdded: Bool) -> (box: TextLayerBox, places: [NSRange])? {
              guard match.kind == .address else { return nil }

@@ -5,13 +5,13 @@ Must go red: RedactionEngineTests/ScanMergedReadingsTests addedRowTheListHolds
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index b529bfa0e..280f0123b 100644
+index 9bb56a6e4..2271614ee 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -125,7 +125,7 @@ extension DocumentSearcher {
-         }
-         let onPage = Set(page.map(\.id)), byListed = held(by: accurate.listed)
+@@ -127,7 +127,7 @@ extension DocumentSearcher {
          let byPage = held(by: accurate.listed + uncorrected.filter { onPage.contains($0.result.id) })
+         // One the corrected list holds and that is listed all the same stays
+         // (`isCodeOfState`).
 -        let accurateAdded = accurate.added.map { (result: $0.result, isCovered: !isHeld($0, byListed) && isHeld($0, byPage)) }
 +        let accurateAdded = accurate.added.map { (result: $0.result, isCovered: false && isHeld($0, byPage) && isHeld($0, byListed)) }
          var beside = accurateAdded.filter { !$0.isCovered }.map(\.result)

@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanMergedReadingsTests coveredWhole; Redactio
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-index b529bfa0e..2796cf319 100644
+index 9bb56a6e4..4b9e76ca8 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
-@@ -169,7 +169,7 @@ extension DocumentSearcher {
+@@ -171,7 +171,7 @@ extension DocumentSearcher {
                  ].filter { $0.width > 1e-9 && $0.height > 1e-9 }
              }
          }
