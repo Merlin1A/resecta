@@ -573,6 +573,27 @@ Verification does not always report it. On some of the exported pages, Text Reco
 
 ---
 
+### KI-76: On iOS 26, Search May Miss a Word Written with Joined Letters, or Under a Redaction Mark That Has Not Been Applied (High)
+**Affects:** May affect Resecta 1.4.0 on iOS 26 (seen on the iOS 26.4.1 simulator): Search (Text) on typed pages, and Scan (seen on one test page). On the iOS 27.2 simulator, the copy kept the text of every test page; Search and the export were not tested there. Earlier versions of Resecta read pages the same way and may be affected; they have not been tested.
+
+Before it searches, Resecta makes its own copy of the open document. On iOS 26 that copy may lose or change some of the page's text, though the page on screen does not change. Search may then list fewer matches than the page holds, or none. The tests below ran on the iOS 26.4.1 simulator, not on a phone.
+
+**Joined letters.** Some files write letter pairs such as "fi", "ff" and "fl" as one joined shape. In a test on such a page, Search found nothing for six words that were plainly printed, among them "difficult", "effort", "find" and "waffle-free". For five other words, such as "affidavit" and "office", it found some places and not others. Two other test files with joined letters were not affected. Every place Search did not find stayed printed in the export. <!-- LegalPhrases:safe -->
+
+**Text under a redaction mark that has not been applied.** Some files carry a redaction mark that another app drew but did not apply. In the test file, the mark showed as a black box, and the text beneath it was still in the file. In a test, a search for the name under such a mark found nothing, and the name was printed in the export. When the file is opened, Resecta says that marks like this are not part of the export and that the content beneath them is included.
+
+**A hidden hyphen.** Some files write a word with a hyphen that only shows when the word breaks at the end of a line. In a test on such a page, a search for "Johanson" found it in 3 of the 4 places it was printed. The fourth was left without a box.
+
+**Scan.** In a test on a scanned page carrying another app's text layer, Scan listed one item fewer than the same Scan of the original file (an address). This was one made page.
+
+**What the checks say.** When Search found a word in some places but not others, Text Recognition of Each Page and the Search Re-check may report the places it missed. They did in the test with joined letters. They do not report a word Search found nowhere. In the test with the redaction mark, where nothing on the page was redacted, Text Recognition of Each Page reported no issues; the Search Re-check and the Detection Sweep did not apply.
+
+**Workaround:** On iOS 26, before you tap Redact, look over each page for the words you searched for and the items you expect Scan to find. Draw a box with Rectangle over any that has no box, and over each black mark that came with the file. These steps have not been tested. <!-- LegalPhrases:safe -->
+
+**Fix:** Planned for 1.4.1.
+
+---
+
 ## Files made with Searchable Redaction in 1.3.1 or earlier
 
 Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
