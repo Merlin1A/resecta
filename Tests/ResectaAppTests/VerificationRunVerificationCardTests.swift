@@ -126,7 +126,7 @@ struct VerificationRunVerificationCardTests {
         let documentState = coordinator.documentState
         let redactionState = coordinator.redactionState
 
-        documentState.sourceDocument = makeMultiPagePDFDocument(pages: 2)
+        documentState.openForTesting(makeMultiPagePDFDocument(pages: 2))
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("vf07_modes_\(UUID().uuidString).pdf")
         try makeMultiPagePDFData(pages: 2).write(to: outputURL)
@@ -171,8 +171,8 @@ struct VerificationRunVerificationCardTests {
         let documentState = coordinator.documentState
         let redactionState = coordinator.redactionState
 
-        documentState.sourceDocument = makeTextPDFDocument(
-            text: "Statement for Delia Hartwell")
+        documentState.openForTesting(makeTextPDFDocument(
+            text: "Statement for Delia Hartwell"))
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("vf07_terms_\(UUID().uuidString).pdf")
         try makeTextPDFData(text: "Statement for Delia Hartwell").write(to: outputURL)
@@ -212,8 +212,8 @@ struct VerificationRunVerificationCardTests {
         let documentState = coordinator.documentState
         let redactionState = coordinator.redactionState
 
-        documentState.sourceDocument = makeTextPDFDocument(
-            text: "Statement for Delia Hartwell")
+        documentState.openForTesting(makeTextPDFDocument(
+            text: "Statement for Delia Hartwell"))
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("vf07_fallback_\(UUID().uuidString).pdf")
         try makeTextPDFData(text: "Statement for Delia Hartwell").write(to: outputURL)

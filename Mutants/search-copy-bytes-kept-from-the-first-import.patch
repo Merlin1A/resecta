@@ -1,0 +1,19 @@
+Property: A second import replaces the first file's bytes. Planted: the bytes of the first import are kept.
+Area: the open document's bytes (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchSourceBytesTests
+Must go red: ResectaAppTests/SearchSourceBytesTests secondImportReplacesTheBytes
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/DocumentState.swift b/Sources/ResectaApp/State/DocumentState.swift
+index 0632ef3e9..671947770 100644
+--- a/Sources/ResectaApp/State/DocumentState.swift
++++ b/Sources/ResectaApp/State/DocumentState.swift
+@@ -131,7 +131,7 @@ class DocumentState {
+ 
+     /// Opens `document`, read from `bytes`.
+     func open(_ document: PDFDocument, bytes: Data) {
+-        sourceBytes = bytes
++        if sourceBytes == nil { sourceBytes = bytes }
+         sourceDocument = document
+     }
+ 

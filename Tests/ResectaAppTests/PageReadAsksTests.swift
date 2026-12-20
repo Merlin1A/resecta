@@ -96,7 +96,7 @@ struct PageReadAsksWiringTests {
     func theCoordinatorAsksByTheOpenDocument() async throws {
         let first = try OverlayDrawnPlanTests.document()
         let documentState = DocumentState()
-        documentState.sourceDocument = first
+        documentState.openForTesting(first)
         let suite = "PageReadAsksWiringTests.theCoordinatorAsksByTheOpenDocument"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
@@ -127,7 +127,7 @@ struct PageReadAsksWiringTests {
         let firstOut = !asks.begin(PageReadAsks.Page(document: firstToken, index: 0))
         #expect(firstOut, "the page's read is asked for under the open document's token")
 
-        documentState.sourceDocument = try OverlayDrawnPlanTests.document()
+        documentState.openForTesting(try OverlayDrawnPlanTests.document())
         let nextToken = documentState.sourceDocumentToken
         try #require(nextToken != firstToken, "precondition: the next document has its own token")
         // As a draw of the page notes it.

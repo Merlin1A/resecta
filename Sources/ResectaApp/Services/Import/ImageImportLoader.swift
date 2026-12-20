@@ -83,7 +83,7 @@ nonisolated struct ImageImportLoader: DocumentLoader {
             wasEncrypted: false,
             hadRestrictions: false
         )
-        return LoadedDocument(document: SendablePDFDocument(document), facts: facts)
+        return LoadedDocument(document: SendablePDFDocument(document), bytes: pdfData as Data, facts: facts)
     }
 
     // MARK: - One image, one page

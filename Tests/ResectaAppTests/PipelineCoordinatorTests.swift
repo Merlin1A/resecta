@@ -22,7 +22,7 @@ struct PipelineCoordinatorTests {
     @Test("Returns page data for loaded document")
     func returnsPageDataForDocument() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.count == 1)
     }
@@ -30,7 +30,7 @@ struct PipelineCoordinatorTests {
     @Test("Preserves page index in output")
     func preservesPageIndex() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.first?.pageIndex == 0)
     }
@@ -40,7 +40,7 @@ struct PipelineCoordinatorTests {
     @Test("Filters sub-threshold regions (width/height ≤ 0.001)")
     func filtersSubThresholdRegions() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
 
         let tiny = RedactionRegion(id: UUID(),
             normalizedRect: CGRect(x: 0.5, y: 0.5, width: 0.0005, height: 0.0005),
@@ -58,7 +58,7 @@ struct PipelineCoordinatorTests {
     @Test("Empty regions for page with no stored regions (not nil)")
     func emptyRegionsNotNil() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         // No regions stored for page 0
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.first?.regions.isEmpty == true)
@@ -69,7 +69,7 @@ struct PipelineCoordinatorTests {
     @Test("Always secureRasterization when effectiveMode is secureRasterization")
     func alwaysSecureWhenEffectiveModeSecure() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.documentState.textLayerStatus[0] = .rich
 
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
@@ -85,9 +85,9 @@ struct PipelineCoordinatorTests {
         // the page, so the fixture must carry real extractable text — a blank
         // page with a hand-stamped .rich status trips .noExtractableText and
         // (correctly) falls back to secure.
-        coord.documentState.sourceDocument = makeRichTextPDFDocument(
+        coord.documentState.openForTesting(makeRichTextPDFDocument(
             text: "The quick brown fox jumps over the lazy dog near the river bank."
-        )
+        ))
         coord.documentState.textLayerStatus[0] = .rich
 
         let pages = coord.buildPDFPageData(effectiveMode: .searchableRedaction, record: nil)
@@ -99,7 +99,7 @@ struct PipelineCoordinatorTests {
     @Test("Falls back to secureRasterization when textLayerStatus is sparse")
     func fallbackWhenSparse() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.documentState.textLayerStatus[0] = .sparse
 
         let pages = coord.buildPDFPageData(effectiveMode: .searchableRedaction, record: nil)
@@ -112,7 +112,7 @@ struct PipelineCoordinatorTests {
     @Test("Falls back to secureRasterization when no textLayerStatus entry")
     func fallbackWhenNoStatus() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         // No textLayerStatus entry for page 0
 
         let pages = coord.buildPDFPageData(effectiveMode: .searchableRedaction, record: nil)
@@ -125,7 +125,7 @@ struct PipelineCoordinatorTests {
     @Test("Uses settings fill color")
     func usesFillColor() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.settingsState.fillColor = .white
 
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
@@ -135,7 +135,7 @@ struct PipelineCoordinatorTests {
     @Test("Uses settings export DPI")
     func usesExportDPI() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.settingsState.exportDPI = 200
 
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
@@ -147,7 +147,7 @@ struct PipelineCoordinatorTests {
     @Test("Preserves page rotation in PDFPageData")
     func usesPageRotation() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         // Standard PDF page has rotation 0
         #expect(pages.first?.rotation == 0)
@@ -158,7 +158,7 @@ struct PipelineCoordinatorTests {
     @Test("Propagates documentState.sourceHasHiddenOCG to every page (M1)")
     func propagatesHiddenOCGFlag() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 3)
+        coord.documentState.openForTesting(makeMultiPagePDFDocument(pages: 3))
         coord.documentState.sourceHasHiddenOCG = true
 
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
@@ -169,7 +169,7 @@ struct PipelineCoordinatorTests {
     @Test("Defaults hasHiddenOCG to false on plain document (M1)")
     func defaultsHiddenOCGFalse() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         // sourceHasHiddenOCG defaults to false
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.first?.hasHiddenOCG == false)
@@ -180,7 +180,7 @@ struct PipelineCoordinatorTests {
     @Test("Multi-page document preserves page order")
     func multiPagePreservesOrder() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 3)
+        coord.documentState.openForTesting(makeMultiPagePDFDocument(pages: 3))
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.count == 3)
         #expect(pages.map(\.pageIndex) == [0, 1, 2])
@@ -189,7 +189,7 @@ struct PipelineCoordinatorTests {
     @Test("Regions only on page 1 leaves page 0 empty")
     func regionOnlyOnPage1() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 2)
+        coord.documentState.openForTesting(makeMultiPagePDFDocument(pages: 2))
         let region = RedactionRegion(id: UUID(),
             normalizedRect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.4),
             source: .manual)
@@ -203,7 +203,7 @@ struct PipelineCoordinatorTests {
     @Test("Default fill color matches settings default")
     func fillColorDefault() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.first?.fillColor == coord.settingsState.fillColor)
     }
@@ -298,9 +298,9 @@ struct PipelineCoordinatorTests {
     @Test("Searchable mode, rich unrotated English page stays searchable")
     func searchableRichUnrotatedPageStaysSearchable() throws {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeRichTextPDFDocument(
+        coord.documentState.openForTesting(makeRichTextPDFDocument(
             text: "The quick brown fox jumps over the lazy dog near the river bank."
-        )
+        ))
         coord.documentState.textLayerStatus[0] = .rich
         let pages = coord.buildPDFPageData(effectiveMode: .searchableRedaction, record: nil)
         #expect(pages.first?.pipelineMode == .searchableRedaction)
@@ -318,7 +318,7 @@ struct PipelineCoordinatorTests {
         )
         let page = try #require(doc.page(at: 0))
         page.rotation = rotation
-        coord.documentState.sourceDocument = doc
+        coord.documentState.openForTesting(doc)
         coord.documentState.textLayerStatus[0] = .rich
 
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
@@ -331,9 +331,9 @@ struct PipelineCoordinatorTests {
         // the gate must route the page to the visual path instead of trusting
         // PDFKit bounds (previously the trigger had zero production callers).
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeRichTextPDFDocument(
+        coord.documentState.openForTesting(makeRichTextPDFDocument(
             text: "هذا مستند تجريبي باللغة العربية للتحقق من مسار التراجع"
-        )
+        ))
         coord.documentState.textLayerStatus[0] = .rich
         let pages = coord.buildPDFPageData(effectiveMode: .searchableRedaction, record: nil)
         #expect(pages.first?.pipelineMode == .secureRasterization)
@@ -368,9 +368,9 @@ struct PipelineCoordinatorTests {
     @Test("Secure mode stays secure regardless of rotation or text layer")
     func secureModeUnaffectedByGateInputs() throws {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeRichTextPDFDocument(
+        coord.documentState.openForTesting(makeRichTextPDFDocument(
             text: "The quick brown fox jumps over the lazy dog near the river bank."
-        )
+        ))
         coord.documentState.textLayerStatus[0] = .rich
         let pages = coord.buildPDFPageData(effectiveMode: .secureRasterization, record: nil)
         #expect(pages.first?.pipelineMode == .secureRasterization)

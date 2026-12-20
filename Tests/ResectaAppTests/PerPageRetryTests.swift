@@ -181,7 +181,7 @@ struct PerPageRetryTests {
     /// page in `buildPDFPageData`).
     private func makeCoordinatorWithMultiPagePDF(pages: Int, regions: Bool) -> PipelineCoordinator {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeMultiPagePDFDocument(pages: pages)
+        coord.documentState.openForTesting(makeMultiPagePDFDocument(pages: pages))
         if regions {
             let region = RedactionRegion(
                 id: UUID(),

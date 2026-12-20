@@ -67,7 +67,7 @@ struct DocumentEditorToolbarTests {
     @Test("The overflow's Mark Whole Page adds the page bar's whole-page region to the page in view, on a one-page document too")
     func overflowMarksTheWholePage() {
         let coordinator = makeCoordinator()
-        coordinator.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 1)
+        coordinator.documentState.openForTesting(makeMultiPagePDFDocument(pages: 1))
         coordinator.documentState.currentPageIndex = 0
         toolbar(for: coordinator).toggleWholePage()
         let regions = coordinator.redactionState.regions[0] ?? []
@@ -78,7 +78,7 @@ struct DocumentEditorToolbarTests {
     @Test("The … menu's whole-page row is the page bar's toggle: Mark, then Unmark, on the page in view")
     func overflowTogglesTheWholePage() {
         let coordinator = makeCoordinator()
-        coordinator.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 1)
+        coordinator.documentState.openForTesting(makeMultiPagePDFDocument(pages: 1))
         coordinator.documentState.currentPageIndex = 0
         let toolbar = toolbar(for: coordinator)
         toolbar.toggleWholePage()

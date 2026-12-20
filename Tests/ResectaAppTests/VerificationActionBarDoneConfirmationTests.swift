@@ -22,7 +22,7 @@ import PDFKit
 //   2. The Cancel role on the dialog leaves regions and sourceDocument
 //      in place (no state change). Cancel is the "back out" path.
 //   3. The Close (destructive) role mirrors `RedactionState.clearAll()`
-//      + `documentState.sourceDocument = nil` — the same teardown the
+//      + `documentState.openForTesting(nil` — the same teardown the)
 //      prior one-tap Done did.
 //
 // The confirmation copy is mechanism-description, not an outcome promise.
@@ -81,7 +81,7 @@ struct VerificationActionBarDoneConfirmationTests {
         let pdf = makeTestPDFDocument()
 
         redactionState.regions = makeRegions(count: 2)
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
 
         // Cancel role contract: the destructive closure is NOT invoked.
         // State remains as-is for the user to back out into.
@@ -93,13 +93,13 @@ struct VerificationActionBarDoneConfirmationTests {
     func testDestructiveRoleClearsRegionsAndSourceDocument() {
         let redactionState = RedactionState()
         let documentState = DocumentState()
-        documentState.sourceDocument = makeTestPDFDocument()
+        documentState.openForTesting(makeTestPDFDocument())
         redactionState.regions = makeRegions(count: 3)
 
         // The destructive button closure mirrors the prior one-tap Done:
         // `clearAll()` + `sourceDocument = nil` + reset state.
         redactionState.clearAll()
-        documentState.sourceDocument = nil
+        documentState.openForTesting(nil)
         documentState.textLayerStatus = [:]
         documentState.currentPageIndex = 0
         documentState.lastUsedPipelineMode = nil

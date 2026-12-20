@@ -69,7 +69,7 @@ struct WalkNavigatorTests {
     @Test("The page bar's arrows move the page and let an off-page current match go")
     func pageBarArrowsYieldTheWalk() {
         let documentState = DocumentState()
-        documentState.sourceDocument = makeMultiPagePDFDocument(pages: 6)
+        documentState.openForTesting(makeMultiPagePDFDocument(pages: 6))
         let redactionState = RedactionState()
         let search = Self.search()
         search.currentResultIndex = 0

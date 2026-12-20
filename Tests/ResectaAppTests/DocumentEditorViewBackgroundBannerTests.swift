@@ -207,7 +207,7 @@ struct DocumentEditorViewBackgroundBannerTests {
     func testBackgroundDuringVerifyRaisesThePause() {
         let doc = DocumentState()
         let redaction = RedactionState()
-        doc.sourceDocument = makeTestPDFDocument()
+        doc.openForTesting(makeTestPDFDocument())
         redaction.outputURL = URL(fileURLWithPath: "/tmp/verify-background.pdf")
         doc.phase = .verifying(progress:
             .init(currentLayer: 1, totalLayers: 5, layerName: "Layer 1",
@@ -255,7 +255,7 @@ struct DocumentEditorViewBackgroundBannerTests {
         for route in ImportReturnRoute.allCases {
             let doc = DocumentState()
             let redaction = RedactionState()
-            doc.sourceDocument = makeTestPDFDocument()
+            doc.openForTesting(makeTestPDFDocument())
             doc.phase = .editing
             doc.wasPausedByBackground = true
             doc.pausedFromPhase = .redacting

@@ -123,7 +123,7 @@ struct KeyboardNudgeFirstEditTests {
     static func context() throws -> (document: DocumentState, settings: SettingsState, pdf: PDFDocument) {
         let pdf = try S.samplePDF()
         let document = DocumentState()
-        document.sourceDocument = pdf
+        document.openForTesting(pdf)
         let suite = "KeyboardNudgeFirstEditTests"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)

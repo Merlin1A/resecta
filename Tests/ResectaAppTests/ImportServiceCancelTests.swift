@@ -65,7 +65,7 @@ struct ImportServiceCancelTests {
         let doc = DocumentState()
         let redaction = RedactionState()
         let open = makeTestPDFDocument()
-        doc.sourceDocument = open
+        doc.openForTesting(open)
         doc.phase = .editing
         let region = RedactionRegion(
             id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.1), source: .manual)
@@ -93,7 +93,7 @@ struct ImportServiceCancelTests {
     func backgroundDuringImportRaisesNoPause() {
         let doc = DocumentState()
         let redaction = RedactionState()
-        doc.sourceDocument = makeTestPDFDocument()
+        doc.openForTesting(makeTestPDFDocument())
         doc.phase = .importing
         ContentView.cancelForBackground(documentState: doc, redactionState: redaction)
         #expect(doc.phaseKind == .editing)
@@ -105,7 +105,7 @@ struct ImportServiceCancelTests {
     func backgroundDuringARunRaisesThePause() {
         let doc = DocumentState()
         let redaction = RedactionState()
-        doc.sourceDocument = makeTestPDFDocument()
+        doc.openForTesting(makeTestPDFDocument())
         doc.phase = .redacting(progress: .init(currentPage: 1, totalPages: 1, currentStep: "Page 1…"))
         ContentView.cancelForBackground(documentState: doc, redactionState: redaction)
         #expect(doc.phaseKind == .editing)

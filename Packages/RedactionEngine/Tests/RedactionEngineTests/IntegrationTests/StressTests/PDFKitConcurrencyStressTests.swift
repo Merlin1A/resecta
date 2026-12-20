@@ -465,9 +465,8 @@ struct PDFKitConcurrencyStressTests {
     // on-screen instance is read concurrently (in production the PDFView /
     // MainActor rect resolution). Two DISTINCT PDFDocument instances ⇒ no
     // shared PDFKit object graph, so neither perturbs the other and nothing
-    // traps. `DocumentState.makeSearchCopy` is app-side (not engine-visible);
-    // its mechanism — `PDFDocument(data: source.dataRepresentation())` — is
-    // replicated inline.
+    // traps. The copy is the app's own (`SearchCopyMaker`), made from the
+    // document and the file's bytes.
     @Test("T7 — search copy isolates the background scan from concurrent source reads", .tags(.stress))
     func searchCopyIsolatesBackgroundScan() async throws {
         let url = try makeTextFixture()
@@ -475,8 +474,8 @@ struct PDFKitConcurrencyStressTests {
         let source = SendablePDFDocument(try #require(PDFDocument(url: url)))
         let pageCount = source.document.pageCount
 
-        let copyData = try #require(source.document.dataRepresentation())
-        let searchCopy = SendablePDFDocument(try #require(PDFDocument(data: copyData)))
+        let opened = SearchCopySource(document: source, bytes: try Data(contentsOf: url))
+        let searchCopy = SendablePDFDocument(try #require(SearchCopyMaker.copy(of: opened)))
         let searcher = DocumentSearcher()
 
         // Serial baseline of source page char counts for value-stability.

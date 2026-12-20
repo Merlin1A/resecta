@@ -34,7 +34,7 @@ struct KeyboardNudgeAfterUndoTests {
             self.pdf = pdf
             self.settings = settings
             id = box.id
-            document.sourceDocument = pdf
+            document.openForTesting(pdf)
             state.addRegion(box, page: 0, undoManager: nil)
             state.selectedRegionIDs = [box.id]
         }

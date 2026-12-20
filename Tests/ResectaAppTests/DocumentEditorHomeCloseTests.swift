@@ -165,7 +165,7 @@ struct DocumentEditorHomeCloseTests {
     @Test("The one reset clears the import notice's form-field count with the rest")
     func resetClearsFormFieldCount() {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.documentState.phase = .editing
         coord.documentState.sourceFilledFormFieldCount = 3
         coord.documentState.resetForStartOver(

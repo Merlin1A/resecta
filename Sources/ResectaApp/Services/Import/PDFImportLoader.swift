@@ -176,7 +176,7 @@ extension ImportService {
             hadRestrictions: hadRestrictions,
             searchUnreadablePages: searchUnreadablePages
         )
-        return LoadedDocument(document: SendablePDFDocument(doc), facts: facts)
+        return LoadedDocument(document: SendablePDFDocument(doc), bytes: data, facts: facts)
     }
 
     // MARK: - The walk reader

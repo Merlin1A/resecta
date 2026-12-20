@@ -52,7 +52,7 @@ func makeLoadedCoordinator(
     defaults: UserDefaults? = nil
 ) -> PipelineCoordinator {
     let coord = makeCoordinator(settingsState: defaults.map { SettingsState(defaults: $0) })
-    coord.documentState.sourceDocument = document
+    coord.documentState.openForTesting(document)
     coord.documentState.phase = .editing
     return coord
 }

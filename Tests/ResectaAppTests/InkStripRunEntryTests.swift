@@ -130,7 +130,7 @@ struct InkStripRunEntryTests {
     static func coordinator() throws -> PipelineCoordinator {
         let coord = makeCoordinator()
         let source = try #require(PDFDocument(data: seeded))
-        coord.documentState.sourceDocument = source
+        coord.documentState.openForTesting(source)
         coord.documentState.textLayerStatus = [0: .rich]
         coord.documentState.phase = .editing
         return coord

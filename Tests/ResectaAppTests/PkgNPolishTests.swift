@@ -278,7 +278,7 @@ struct CancellationGateTests {
     @Test("Stop invalidates the active run; a progress tick from that run no longer re-enters the pipeline phases")
     func lateTickAfterStopIsDropped() async throws {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.documentState.phase = .editing
         coord.redactionState.addRegion(
             RedactionRegion(

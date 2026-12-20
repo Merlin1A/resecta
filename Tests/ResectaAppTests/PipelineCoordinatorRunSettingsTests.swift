@@ -169,7 +169,7 @@ struct PipelineCoordinatorRunSettingsTests {
         let (defaults, suiteName) = makeScratchDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let coord = makeCoordinator(settingsState: SettingsState(defaults: defaults))
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
 
         // Stamp a region so the page survives the sub-threshold filter.
         let region = RedactionRegion.mock()
@@ -203,7 +203,7 @@ struct PipelineCoordinatorRunSettingsTests {
         let (defaults, suiteName) = makeScratchDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let coord = makeCoordinator(settingsState: SettingsState(defaults: defaults))
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.redactionState.regions[0] = [RedactionRegion.mock()]
 
         coord.settingsState.fillColor = .white
