@@ -4,11 +4,9 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter R
 Must go red: RedactionEngineTests/RegionCoverageCapAndCategoryTests capCountsMatchesNotRows
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 9626ca006..385a149f2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -387,7 +387,7 @@ struct RegionCoverage: Sendable {
+@@ -387,7 +387,7 @@
              var skippedRead: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
              for await result in stream {
                  try Task.checkCancellation()

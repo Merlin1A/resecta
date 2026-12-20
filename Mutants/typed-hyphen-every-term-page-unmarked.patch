@@ -1,0 +1,17 @@
+Property: A page kept only for an added match is listed beside the rest, whole. Planted: its usual matches count toward the usual limit.
+Area: typed search with every term wanted
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests everyTermWanted
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
+@@ -280,7 +280,7 @@
+                 // itself listed beside the rest, so none of its matches
+                 // takes a place from a page the search always kept.
+                 if !allTerms.isSubset(of: Set(pageHits.filter { !$0.isAddedBeside }.map(\.term))) {
+-                    pageHits = pageHits.map { $0.addedBeside(true) }
++                    pageHits = pageHits.map { $0 }  // mutant: not marked
+                 }
+                 emitCapped(pageHits, into: continuation, total: &totalYielded, added: &addedBeside)
+             }

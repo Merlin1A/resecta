@@ -1,0 +1,16 @@
+Property: A result whose box a merge grows keeps its mark. Planted: the mark is dropped.
+Area: typed search on a scanned page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests markOutlivesANewBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRFastUnion.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRFastUnion.swift
+@@ -280,7 +280,6 @@
+             hasBox: hasBox, liesOffVisiblePage: liesOffVisiblePage)
+         result.identityRect = rect == identity ? nil : identity
+         result.isUncorrectedReadingAddition = isUncorrectedReadingAddition
+-        result.isAddedBeside = isAddedBeside
+         return result
+     }
+ }

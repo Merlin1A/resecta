@@ -1,7 +1,8 @@
 Property: The result limit counts matches, not rows: a match over two lines or across a page break is listed whole or not at all.
 Area: Search, the result limit
 Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.SearchLimitOccurrenceTests/'
-Must go red: RedactionEngineTests/SearchLimitOccurrenceTests limitKeepsMatchesWhole
+Must go red: RedactionEngineTests/SearchLimitOccurrenceTests ocrCrossLineCountsOnce
+Note: of the searches, only Regex search lists through the three-argument `emitCapped`, and it gives each match one row (one box over every line it touches), so no search tells this fault apart; `ocrCrossLineCountsOnce` hands it a page with a match in two rows.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift

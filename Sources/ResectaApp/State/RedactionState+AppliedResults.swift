@@ -107,7 +107,7 @@ extension RedactionState {
     }
 
     /// The regions of `page` that may cover `result`: all but those placed for
-    /// a result Scan lists beside the rest that may not (`BesideBox.mayCover`).
+    /// a result listed beside the rest that may not (`BesideBox.mayCover`).
     func regionsThatMayCover(_ result: SearchResult, onPage page: Int) -> [RedactionRegion] {
         (regions[page] ?? []).filter { region in
             guard let record = appliedMatchAudit[region.id], record.addedBeside else { return true }

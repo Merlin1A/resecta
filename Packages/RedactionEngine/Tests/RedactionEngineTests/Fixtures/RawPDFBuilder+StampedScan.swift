@@ -46,13 +46,14 @@ extension TestFixtures {
     }
 
     /// A 150-dpi scan (1275 × 1650 px) drawn over the whole letter page, and
-    /// one 12-pt text line "EXHIBIT B - 000123" at the top: a stamped scan.
+    /// one 12-pt text line at the top, "EXHIBIT B - 000123" unless `stamp`
+    /// says another: a stamped scan.
     /// The text layer holds the stamp only.
     /// With a smaller `scanWidth` × `scanHeight` the scan's pixels fall below
     /// half the page at 100 dpi, and only the stamp-thin text layer marks it.
-    static func stampedScanPDF(scanWidth: Int = 1275, scanHeight: Int = 1650) -> Data {
+    static func stampedScanPDF(scanWidth: Int = 1275, scanHeight: Int = 1650, stamp: String = "EXHIBIT B - 000123") -> Data {
         onePage(
-            stream: "q 612 0 0 792 0 0 cm /Im1 Do Q\nBT /F1 12 Tf 72 760 Td (EXHIBIT B - 000123) Tj ET",
+            stream: "q 612 0 0 792 0 0 cm /Im1 Do Q\nBT /F1 12 Tf 72 760 Td (\(stamp)) Tj ET",
             resources: "/Font << /F1 5 0 R >> /XObject << /Im1 6 0 R >>",
             extra: [imageXObject(id: 6, width: scanWidth, height: scanHeight)])
     }

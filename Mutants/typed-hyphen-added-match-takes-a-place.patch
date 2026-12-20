@@ -1,0 +1,17 @@
+Property: An added match counts toward a limit of its own. Planted: it counts toward the usual one.
+Area: typed search's result limit
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests addedTakesNoPlace; RedactionEngineTests/OCRHyphenSpaceListingTests emissionCountsByKind
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
+@@ -39,7 +39,7 @@
+         total: inout Int, added: inout Int
+     ) {
+         var additions = 0
+-        emitCappedScan(results, into: continuation, total: &total, additions: &additions, added: &added)
++        emitCappedScan(results.map { $0.addedBeside(false) }, into: continuation, total: &total, additions: &additions, added: &added)
+     }
+ 
+     /// Whether `rects` together cover `words`, the box of the words a match

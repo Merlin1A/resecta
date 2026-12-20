@@ -8,7 +8,9 @@ import PDFKit
 // literal path folds that space before matching, so a typed number still
 // matches its line; the match is boxed on the words it covers, at the
 // line's own offsets, or by the whole line when its words have no box.
-// iOS 26 reads keep their text.
+// On iOS 26 the list's own matching keeps the text as it was read; a number
+// with hyphens is matched there by the reading whose hyphens have their
+// spaces closed, and is listed beside the rest (`isAddedBeside`).
 
 @Suite("OCR literal search: a space beside a separator", .tags(.search))
 struct OCRSeparatorSpaceFoldTests {
@@ -53,7 +55,10 @@ struct OCRSeparatorSpaceFoldTests {
         #expect(TextNormalizer.foldedRange(TextNormalizer.unfoldedRange(whole, offsetMap: map), offsetMap: map) == whole)
     }
 
-    @Test("A typed number matches the iOS 27 read of its line, boxed by the line; iOS 26 is unchanged")
+    /// Whether a number read with a space after its hyphen is listed beside the rest: on iOS 26.
+    private static let listedBeside: Bool = { if #available(iOS 27, *) { return false }; return true }()
+
+    @Test("A typed number matches a line read with a space after its hyphen, boxed by the line: as a usual match on iOS 27, listed beside the rest on iOS 26")
     func typedNumberFindsTheSpacedRead() async throws {
         let doc = try #require(PDFDocument(data: TestFixtures.imageOnlyPDF()))
         let page = try #require(doc.page(at: 0))
@@ -68,14 +73,11 @@ struct OCRSeparatorSpaceFoldTests {
                                             progress: { _, _ in }) {
             results.append(result)
         }
-        if #available(iOS 27, *) {
-            #expect(results.count == 1)
-            #expect(results.first?.normalizedRect == DocumentSearcher.paddedNormalizedRect(lineRect, in: page),
-                    "the match is boxed by its OCR line")
-            #expect(results.first?.matchedText == "1-800-555-0199")
-        } else {
-            #expect(results.isEmpty, "iOS 26 reads keep their text")
-        }
+        #expect(results.count == 1)
+        #expect(results.first?.normalizedRect == DocumentSearcher.paddedNormalizedRect(lineRect, in: page),
+                "the match is boxed by its OCR line")
+        #expect(results.first?.matchedText == "1-800-555-0199")
+        #expect(results.first?.isAddedBeside == Self.listedBeside)
     }
     @Test("A query typed with a space beside a separator matches a line read the same way, on iOS 27 as on iOS 26")
     func spacedQueryFindsTheSpacedRead() async throws {
@@ -93,7 +95,7 @@ struct OCRSeparatorSpaceFoldTests {
         #expect(results.count == 1, "the query is folded as the line is: \(results.map(\.matchedText))")
     }
 
-    @Test("iOS 27: a match through a folded space is boxed on its own words, with folded spaces before it on the line; iOS 26 reads keep their text")
+    @Test("A match through a folded space is boxed on its own words, with folded spaces before it on the line; on iOS 26 it is listed beside the rest")
     func foldedMatchIsBoxedOnItsWords() async throws {
         // Words: Ref 0 · 1- 1 · 2- 2 · 3- 3 · 4 4 · call 5 · 555- 6 · 0147 7 · now 8.
         // Three folded spaces before the match put the folded text three
@@ -102,11 +104,8 @@ struct OCRSeparatorSpaceFoldTests {
         let read = OCRConfusableSearchTests.line("Ref 1- 2- 3- 4 call 555- 0147 now")
         let (doc, hits) = try await OCRConfusableSearchTests.results([read], OCRConfusableSearchTests.text("555-0147"))
         let page = try #require(doc.page(at: 0))
-        guard #available(iOS 27, *) else {
-            #expect(hits.isEmpty, "iOS 26 reads keep their text: \(hits.map(\.matchedText))")
-            return
-        }
         #expect(hits.count == 1, "\(hits.map(\.matchedText))")
+        #expect(hits.first?.isAddedBeside == Self.listedBeside)
         #expect(hits.first?.matchedText == "555-0147")
         let box = try #require(hits.first?.normalizedRect)
         #expect(OCRConfusableSearchTests.same(box, OCRConfusableSearchTests.wordsBox(read, 6...7, page: page)),

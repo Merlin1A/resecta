@@ -23,23 +23,29 @@ extension DocumentSearcher {
     /// The literal matches on a page read by OCR (no usable text layer, or
     /// the hybrid leg of a text-layer page): the page's recognised lines,
     /// from the per-session cache when present, through the one OCR literal
-    /// matcher (`ocrLiteralMatches`).
+    /// matcher (`ocrLiteralMatches`); then, beside them, what the careful
+    /// reading holds only with the spaces beside its hyphens closed, where
+    /// neither they nor the text layer's results (`layerRects`) cover it.
     func searchPageViaOCR(
         page: PDFPage,
         pageIndex: Int,
         query: String,
         options: SearchOptions,
-        term: String
+        term: String,
+        layerRects: [CGRect] = []
     ) async -> [SearchResult] {
         let textLines = await ocrLines(for: page, pageIndex: pageIndex)
-        let accurate = ocrLiteralMatches(lines: textLines, query: query, options: options, page: page, pageIndex: pageIndex, term: term)
+        var listed = ocrLiteralMatches(lines: textLines, query: query, options: options, page: page, pageIndex: pageIndex, term: term)
         // iOS 27: the same matcher over the page's fast read, merged.
-        guard Self.readsFastOCRBeside, let fast = ocrPageCache.fastLines(for: pageIndex), !fast.isEmpty else {
-            return accurate
+        if Self.readsFastOCRBeside, let fast = ocrPageCache.fastLines(for: pageIndex), !fast.isEmpty {
+            listed = Self.unionFastOCRResults(
+                accurate: listed,
+                fast: ocrLiteralMatches(lines: fast, query: query, options: options, page: page, pageIndex: pageIndex, term: term))
         }
-        return Self.unionFastOCRResults(
-            accurate: accurate,
-            fast: ocrLiteralMatches(lines: fast, query: query, options: options, page: page, pageIndex: pageIndex, term: term))
+        return Self.addingHyphenClosed(
+            ocrLiteralMatches(lines: textLines, query: query, options: options, page: page, pageIndex: pageIndex,
+                              term: term, spacing: .hyphensClosed),
+            to: listed, layerRects: layerRects, pageSize: effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size)
     }
 
     // MARK: - OCR page lines (the one render→cache→evict body for every OCR path)

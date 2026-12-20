@@ -1,0 +1,17 @@
+Property: Typed search closes the space on each side of a hyphen between two digits. Planted: only the space after one.
+Area: typed search on a scanned page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter "OCRHyphenSpaceListingTests|OCRHyphenSpaceSearchTests"
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests folds; RedactionEngineTests/OCRHyphenSpaceSearchTests typedNumberIsFound; RedactionEngineTests/OCRHyphenSpaceSearchTests exportCoversTheWholeNumber
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/TextNormalizer.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/TextNormalizer.swift
+@@ -256,7 +256,7 @@
+ 
+     // Constant pattern — try! safe (pinned in OCRHyphenSpaceListingTests).
+     private static let ocrHyphenSpace = try! NSRegularExpression(
+-        pattern: #"(?<=\d-) (?=\d)|(?<=\d) (?=- \d)|(?<=\d -) (?=\d)"#)
++        pattern: #"(?<=\d-) (?=\d)"#)
+ 
+     /// Strip separator characters, returning the stripped string plus an
+     /// explicit offset map: `offsetMap[i]` is the Character index in

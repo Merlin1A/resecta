@@ -20,9 +20,11 @@ extension DocumentSearcher {
     /// the page has a picture it does not count, and whether the text is
     /// another app's hidden layer over a page-size picture, or a page the
     /// fit takes because its painting cannot be followed.
-    /// A recognised result Scan lists beside the rest (`isAddedBeside`) is
+    /// A recognised result listed beside the rest (`isAddedBeside`) is
     /// not compared: it takes no text-layer rect from another. Whether it
-    /// repeats a text-layer result its words tell (`withWordsNotHeld`).
+    /// repeats a text-layer result, Scan tells by its words, after this
+    /// (`withWordsNotHeld`), and typed search by its box, before this
+    /// (`addingHyphenClosed`).
     func hybridOCRLeg(
         page: PDFPage, pageIndex: Int, textLayerRects: [CGRect], includeOCR: Bool,
         reportsWhenOff: Bool = true, ocr: () async -> [SearchResult]

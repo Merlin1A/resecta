@@ -239,7 +239,7 @@ nonisolated func resultIsCovered(_ resultRect: CGRect, by rects: [CGRect]) -> Bo
 /// of a character can sit outside a box that counts as covering it.
 nonisolated let coverageEdgeTolerance: CGFloat = 0.000_001
 
-/// A box placed for a result Scan lists beside the rest
+/// A box placed for a result listed beside the rest
 /// (`MatchAuditSnapshot.addedBeside`), with that result's print: its words and
 /// the rectangle it was listed in.
 nonisolated struct BesideBox: Sendable, Equatable {
@@ -261,7 +261,7 @@ nonisolated struct BesideBox: Sendable, Equatable {
 /// The regions' covering snapshot per page, taken on MainActor before the
 /// detached prepare: the painted boxes and hidden glyphs' boxes of the
 /// regions that may cover any result, and apart from them the boxes placed
-/// for results Scan lists beside the rest (`BesideBox`).
+/// for results listed beside the rest (`BesideBox`).
 nonisolated func coveringRectsByPage(_ regions: [Int: [RedactionRegion]], audit: [UUID: MatchAuditSnapshot])
     -> (paints: [Int: [CGRect]], strips: [Int: [CGRect]], beside: [Int: [BesideBox]]) {
     var paints: [Int: [CGRect]] = [:], strips: [Int: [CGRect]] = [:], beside: [Int: [BesideBox]] = [:]
@@ -293,7 +293,7 @@ nonisolated func resultIsCovered(_ result: SearchResult, paints: [CGRect], strip
     return resultIsCovered(strip, by: paints + strips)
 }
 
-/// The same rule, with the boxes placed for results Scan lists beside the
+/// The same rule, with the boxes placed for results listed beside the
 /// rest counted only where they may cover `result` (`BesideBox.mayCover`).
 nonisolated func resultIsCovered(_ result: SearchResult, paints: [CGRect], strips: [CGRect], beside: [BesideBox]) -> Bool {
     let counted = beside.filter { $0.mayCover(result) }
@@ -355,7 +355,7 @@ struct PreparedApply: Sendable {
 /// untouched — the snapshot is the undo unit.
 ///
 /// A result an earlier box covers is skipped and its text never recorded. A
-/// box placed for a result Scan lists beside the rest
+/// box placed for a result listed beside the rest
 /// (`SearchResult.isAddedBeside`), in this Apply or an earlier one
 /// (`existingBesideByPage`), covers only results listed beside the rest and
 /// one of its own print (`BesideBox.mayCover`): a phone number inside a wide

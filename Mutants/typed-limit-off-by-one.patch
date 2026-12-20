@@ -1,0 +1,19 @@
+Property: Typed search (Text, Multi-term) stops at maxResults matches. Planted: one more is listed.
+Area: Search, the result limit
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.(SearchLimitOccurrenceTests|SearchRuleCaseTests)/'
+Must go red: RedactionEngineTests/SearchLimitOccurrenceTests limitKeepsMatchesWhole; RedactionEngineTests/SearchLimitOccurrenceTests recheckStopsAtMatches; RedactionEngineTests/SearchRuleCaseTests searchLimit
+Note: typed search lists through `emitCappedScan` by its `emitCapped(_:into:total:added:)`, so the fault of the same change in the three-argument `emitCapped` (search-rule-result-limit-off-by-one) does not reach it: of the searches, only Regex search lists through that one.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -219,7 +219,7 @@
+             if !begun.contains(key) {
+                 switch result.scanLimit {
+                 case .listed:
+-                    if total >= Self.resultCap { continue }
++                    if total > Self.resultCap { continue }  // mutant: one over the limit
+                     total += 1
+                 case .uncorrectedReading:
+                     if additions >= Self.resultCap { continue }

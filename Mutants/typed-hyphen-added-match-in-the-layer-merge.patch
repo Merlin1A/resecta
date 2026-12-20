@@ -1,0 +1,17 @@
+Property: An added match is left out of the merge with the text layer's results. Planted: it goes through it as well.
+Area: typed search on a page with a text layer over a scan
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests textLayerPage
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -46,7 +46,7 @@
+             return []
+         }
+         let read = await ocr()
+-        let merged = Self.mergeHybridResults(textLayerRects: textLayerRects, ocr: read.filter { !$0.isAddedBeside })
++        let merged = Self.mergeHybridResults(textLayerRects: textLayerRects, ocr: read)
+         return read.filter(\.isAddedBeside).reduce(into: merged) { Self.insertInPageOrder($1, into: &$0) }
+     }
+ 

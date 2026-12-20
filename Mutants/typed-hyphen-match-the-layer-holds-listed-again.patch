@@ -1,0 +1,18 @@
+Property: An added match the text layer's results wholly cover is left out. Planted: their cover is not asked.
+Area: typed search on a page with a text layer over a scan
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests textLayerCover; RedactionEngineTests/OCRHyphenSpaceListingTests heldByTheLayer
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
+@@ -23,7 +23,8 @@
+     ) -> [SearchResult] {
+         let uncovered = Set(closed.filter { match in
+             let rects = listed.filter { $0.hasBox && $0.term == match.result.term }.map(\.normalizedRect)
+-            return ![rects, layerRects].contains { coversWords(match.words, by: $0, pageSize: pageSize) }
++            return ![rects].contains {  // mutant: the layer's cover is not asked
++                coversWords(match.words, by: $0, pageSize: pageSize) }
+         }.map { occurrenceKey($0.result) })
+         return closed.filter { uncovered.contains(occurrenceKey($0.result)) }.reduce(into: listed) { results, match in
+             insertInPageOrder(match.result.addedBeside(true), into: &results)

@@ -1,0 +1,19 @@
+Property: A match over two lines is one: one line not covered lists both. Planted: each line is judged alone.
+Area: typed search on a scanned page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests overTwoLines
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
+@@ -25,7 +25,9 @@
+             let rects = listed.filter { $0.hasBox && $0.term == match.result.term }.map(\.normalizedRect)
+             return ![rects, layerRects].contains { coversWords(match.words, by: $0, pageSize: pageSize) }
+         }.map { occurrenceKey($0.result) })
+-        return closed.filter { uncovered.contains(occurrenceKey($0.result)) }.reduce(into: listed) { results, match in
++        return closed.filter { match in  // mutant: each line alone
++            uncovered.contains(occurrenceKey(match.result)) && !coversWords(match.words, by: listed.map(\.normalizedRect), pageSize: pageSize)
++        }.reduce(into: listed) { results, match in
+             insertInPageOrder(match.result.addedBeside(true), into: &results)
+         }
+     }
