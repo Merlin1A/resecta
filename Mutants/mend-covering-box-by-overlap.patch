@@ -1,7 +1,7 @@
 Property: A covered piece's box is found by the app's coverage rule, not by overlap.
 Area: search walk (mend as you go)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
-Must go red: ResectaAppTests/RedactionStateMendTests coveringRegionByTheAppsRule()
+Must go red: ResectaAppTests/RedactionStateMendTests coveringRegionByTheAppsRule(); ResectaAppTests/RedactionStateMendTests aBoxPulledOffItsWordShowsTheMark()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift
