@@ -100,7 +100,7 @@ struct ImportPasswordLifetimeTests {
         #expect(tearDown.contains("documentPassword.wipe()"))
     }
 
-    @Test("The source is serialized in one place: the engine's search copy")
+    @Test("The source is not serialized: the search copy opens the file's own bytes")
     func dataRepresentationHasOneSite() throws {
         let root = repoRoot().appendingPathComponent("Sources/ResectaApp")
         var sites: [String] = []
@@ -112,11 +112,12 @@ struct ImportPasswordLifetimeTests {
                 sites.append(file.lastPathComponent)
             }
         }
-        // The app writes the source nowhere; the search copy is the engine's,
-        // made by SearchCopyMaker from the open document.
+        // The app writes the source nowhere, and the engine's search copy
+        // opens the bytes the file was imported from, so nothing writes it.
         #expect(sites.isEmpty, "\(sites)")
         let maker = try loadRepoFile("Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift")
-        #expect(maker.contains("RSGuardedDataRepresentation("))
+        #expect(!maker.contains("dataRepresentation("))
+        #expect(!maker.contains("RSGuardedDataRepresentation("))
     }
 
     // MARK: - Helpers

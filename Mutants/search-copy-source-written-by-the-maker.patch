@@ -1,0 +1,17 @@
+Property: Nothing writes the source document. Planted: the engine's search copy maker writes it (a dataRepresentation call; behaviour unchanged).
+Area: the source document's serialization (the engine)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ImportPasswordLifetimeTests
+Must go red: ResectaAppTests/ImportPasswordLifetimeTests dataRepresentationHasOneSite
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift
+index 3f4487189..2cc00bf15 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift
+@@ -36,3 +36,6 @@ public enum SearchCopyMaker {
+         return copy
+     }
+ }
++
++// Planted fault: the maker writes the source again.
++private func plantedFaultWritesTheSource(_ document: PDFDocument) -> Data? { document.dataRepresentation() }

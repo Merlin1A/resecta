@@ -197,10 +197,10 @@ import RedactionEngine
 
         // Build a private copy off-main so the background search never
         // reads the on-screen PDFDocument the PDFView renders on the main
-        // thread. The cheap `SendablePDFDocument` wrap happens on
-        // MainActor; the costly dataRepresentation + reconstruct runs in
-        // the detached task. A nil copy ⇒ no shared-instance fallback —
-        // surface a mechanism toast and stop.
+        // thread. The source (the document and its bytes) is taken on
+        // MainActor; the copy is read from the bytes in the detached task.
+        // A nil copy ⇒ no shared-instance fallback — surface a mechanism
+        // toast and stop.
         guard let searchDoc = await Task.detached(priority: .utility, operation: { [holder = documentState.documentPassword, makeCopy] in
             makeCopy(source, holder)
         }).value else {

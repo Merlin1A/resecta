@@ -1,0 +1,20 @@
+Property: The search copy is read from the bytes the document was imported from. Planted: it is read from PDFKit's write of the open document again.
+Area: the search copy (the engine)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/SearchCopyMakerTests
+Must go red: RedactionEngineTests/SearchCopyMakerTests copyIsReadFromTheBytes; RedactionEngineTests/SearchCopyMakerTests otherPageCountGivesNoCopy; RedactionEngineTests/SearchCopyMakerTests unreadableBytesGiveNoCopy
+Note: on an iOS 26.4.1 simulator three SearchCopyTextTests also go red, as before the change: joinedLetters, underUnappliedMark and pageText (softHyphen stays green).
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift
+index 3f4487189..e97bf24c3 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCopyMaker.swift
+@@ -30,7 +30,7 @@ public enum SearchCopyMaker {
+     /// read as a document with no text), or its page count is not the open
+     /// document's.
+     public static func copy(of source: SearchCopySource, unlock: (PDFDocument) -> Void = { _ in }) -> PDFDocument? {
+-        guard let copy = PDFDocument(data: source.bytes) else { return nil }
++        guard let written = source.document.document.dataRepresentation(), let copy = PDFDocument(data: written) else { return nil }
+         if copy.isLocked { unlock(copy) }
+         guard !copy.isLocked, copy.pageCount == source.pageCount else { return nil }
+         return copy
