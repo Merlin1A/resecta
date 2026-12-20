@@ -27,14 +27,14 @@ struct ParkedSearchDocumentIdentityTests {
         let data = pdfData()
         let documentState = DocumentState()
         let source = try #require(PDFDocument(data: data))
-        documentState.sourceDocument = source
+        documentState.openForTesting(source)
         let oldAddress = ObjectIdentifier(documentState.sourceDocument!)
         let parked = documentState.sourceDocumentToken   // what the park records
-        documentState.sourceDocument = nil
+        documentState.openForTesting(nil)
 
         var reused = false
         for _ in 0..<500 {
-            documentState.sourceDocument = PDFDocument(data: data)
+            documentState.openForTesting(PDFDocument(data: data))
             if ObjectIdentifier(documentState.sourceDocument!) == oldAddress { reused = true; break }
         }
         // Whether or not the allocator handed the address back, the new
@@ -47,13 +47,13 @@ struct ParkedSearchDocumentIdentityTests {
     func tokenFollowsTheDocument() throws {
         let documentState = DocumentState()
         let first = try #require(PDFDocument(data: pdfData()))
-        documentState.sourceDocument = first
+        documentState.openForTesting(first)
         let token = documentState.sourceDocumentToken
-        documentState.sourceDocument = first
+        documentState.openForTesting(first)
         #expect(documentState.sourceDocumentToken == token, "the same document keeps its token")
-        documentState.sourceDocument = PDFDocument(data: pdfData())
+        documentState.openForTesting(PDFDocument(data: pdfData()))
         #expect(documentState.sourceDocumentToken != token, "a new document gets a new token")
-        documentState.sourceDocument = nil
+        documentState.openForTesting(nil)
         #expect(documentState.sourceDocumentToken != token, "no document is not the old one")
     }
 }

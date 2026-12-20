@@ -4,7 +4,7 @@ import RedactionEngine
 import Testing
 @testable import ResectaApp
 
-// The per-consumer search copy (`DocumentState.makeSearchCopy`) writes the
+// The per-consumer search copy (`SearchCopyMaker.copy`) writes the
 // live document out and reads it back. A file whose `/Info` dictionary
 // carries keys PDFKit cannot turn into strings opens and passes import, but
 // that write raises an Objective-C exception Swift cannot intercept — the app
@@ -22,11 +22,12 @@ struct MalformedInfoDictionaryCopyTests {
     @Test("The search copy of a document with an unreadable /Info key is nil, not a crash")
     func searchCopyIsNil() throws {
         let doc = try #require(PDFDocument(data: Self.malformedInfoPDF))
+        let source = SearchCopySource(document: SendablePDFDocument(doc), bytes: Self.malformedInfoPDF)
         if #available(iOS 27, *) {
             // iOS 27 writes this file without raising: the search copy is the same document, held in memory.
-            #expect(DocumentState.makeSearchCopy(of: SendablePDFDocument(doc))?.document.pageCount == doc.pageCount)
+            #expect(SearchCopyMaker.copy(of: source)?.pageCount == doc.pageCount)
         } else {
-            #expect(DocumentState.makeSearchCopy(of: SendablePDFDocument(doc)) == nil)
+            #expect(SearchCopyMaker.copy(of: source) == nil)
         }
     }
 }

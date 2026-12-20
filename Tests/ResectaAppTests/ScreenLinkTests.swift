@@ -318,7 +318,7 @@ extension ScreenLinkTests {
         var settings: SettingsState?
         if let suite {
             let documentState = DocumentState()
-            documentState.sourceDocument = document
+            documentState.openForTesting(document)
             let defaults = try #require(UserDefaults(suiteName: suite))
             defaults.removePersistentDomain(forName: suite)
             let kept = SettingsState(defaults: defaults)

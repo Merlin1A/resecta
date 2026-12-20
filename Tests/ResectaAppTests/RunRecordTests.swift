@@ -66,7 +66,7 @@ struct RunRecordTests {
 
     static func editingCoordinator() -> PipelineCoordinator {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.documentState.phase = .editing
         return coord
     }
@@ -204,7 +204,7 @@ struct RunRecordTests {
     /// there is no record, and a re-check makes none from the live regions.
     func noInputsNoRecord() async throws {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 1)
+        coord.documentState.openForTesting(makeMultiPagePDFDocument(pages: 1))
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("record_none_\(UUID().uuidString).pdf")
         try makeMultiPagePDFData(pages: 1).write(to: outputURL)

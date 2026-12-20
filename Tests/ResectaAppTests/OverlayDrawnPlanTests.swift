@@ -28,7 +28,7 @@ struct OverlayDrawnPlanTests {
         let regions = [RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.04), source: .manual),
                        RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.5, y: 0.6, width: 0.2, height: 0.03), source: .manual)]
         let documentState = DocumentState()
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
         await documentState.fillPageReads(for: [0])
         let read = try #require(documentState.pageReads[0], "the page's read is held")
         let state = RedactionState()
@@ -82,7 +82,7 @@ struct OverlayDrawnPlanTests {
     /// without it (`aPageDrawnBeforeItsRead`).
     static func coordinator(_ pdf: PDFDocument, _ state: RedactionState, suite: String) async throws -> PDFViewCoordinator {
         let documentState = DocumentState()
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
         await documentState.fillPageReads(for: Set(0..<pdf.pageCount))
         try #require(documentState.pageReads.count == pdf.pageCount, "every page's read is held")
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -100,7 +100,7 @@ struct OverlayDrawnPlanTests {
     func aPageDrawnBeforeItsRead() async throws {
         let pdf = try Self.document()
         let documentState = DocumentState()
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
         let suite = "OverlayDrawnPlanTests.aPageDrawnBeforeItsRead"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
@@ -320,7 +320,7 @@ struct OverlayDrawnPlanTests {
     func aSwitchChangeBeforeTheRead() async throws {
         let pdf = try Self.document()
         let documentState = DocumentState()
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
         let suite = "OverlayDrawnPlanTests.aSwitchChangeBeforeTheRead"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)

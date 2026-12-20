@@ -76,7 +76,7 @@ struct DocumentLinkPolicyTests {
         let redactionState = RedactionState()
         coordinator.documentState = documentState
         coordinator.redactionState = redactionState
-        documentState.sourceDocument = PDFDocument(data: makeTestPDFData())
+        documentState.openForTesting(PDFDocument(data: makeTestPDFData()))
         documentState.phase = .editing
         documentState.currentPageIndex = 0
         redactionState.addRegion(

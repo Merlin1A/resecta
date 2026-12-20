@@ -18,18 +18,22 @@ struct SearchCopyUnlockTests {
         try Data(contentsOf: ImportLockedDocumentTests.directory.appendingPathComponent(name))
     }
 
-    private func unlocked(_ name: String) throws -> SendablePDFDocument {
-        let doc = try #require(PDFDocument(data: try Self.bytes(name)))
+    /// The document as an import leaves it: unlocked with the user's
+    /// password, beside the bytes it was read from.
+    private func unlocked(_ name: String) throws -> SearchCopySource {
+        let bytes = try Self.bytes(name)
+        let doc = try #require(PDFDocument(data: bytes))
         #expect(doc.unlock(withPassword: "user"))
-        return SendablePDFDocument(doc)
+        return SearchCopySource(document: SendablePDFDocument(doc), bytes: bytes)
     }
 
     @Test("A 128-bit document's copy stays locked without the password: the copy is an error, not an empty search",
           arguments: ["r3-rc4-128.pdf", "r4-aes-128.pdf"])
     func lockedCopyWithoutPasswordIsNil(name: String) throws {
         let source = try unlocked(name)
-        let bare = try #require(DocumentState.makeSearchCopy(of: source))
-        #expect(bare.document.isLocked, "the emitted bytes keep their encryption")
+        var openedLocked = false
+        #expect(SearchCopyMaker.copy(of: source) { _ in openedLocked = true } == nil)
+        #expect(openedLocked, "the copy's bytes keep their encryption")
         #expect(SearchCopy.make(of: source, unlockingWith: DocumentPasswordHolder()) == nil)
     }
 
@@ -55,7 +59,8 @@ struct SearchCopyUnlockTests {
     func plainCopy() throws {
         let holder = DocumentPasswordHolder()
         holder.set("unused")
-        let source = SendablePDFDocument(try #require(PDFDocument(data: makeTextPDFData(text: "Plain copy"))))
+        let bytes = makeTextPDFData(text: "Plain copy")
+        let source = SearchCopySource(document: SendablePDFDocument(try #require(PDFDocument(data: bytes))), bytes: bytes)
         let copy = try #require(SearchCopy.make(of: source, unlockingWith: holder))
         #expect(copy.document.page(at: 0)?.string?.contains("Plain copy") == true)
     }

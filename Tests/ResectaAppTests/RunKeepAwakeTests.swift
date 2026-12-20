@@ -43,7 +43,7 @@ struct RunKeepAwakeTests {
     private func document(in run: RunPhase, recorder: IdleTimerRecorder) -> (DocumentState, RedactionState) {
         let doc = DocumentState()
         let redaction = RedactionState()
-        doc.sourceDocument = makeTestPDFDocument()
+        doc.openForTesting(makeTestPDFDocument())
         doc.phase = .editing
         doc.keepAwake = recorder.makeKeepAwake()
         enter(run, doc)
@@ -158,7 +158,7 @@ struct RunKeepAwakeTests {
                     .appendingPathComponent("keep-awake-\(UUID().uuidString).json"),
                 legacyDefaults: defaults))
         let doc = workspace.documentState
-        doc.sourceDocument = makeTestPDFDocument()
+        doc.openForTesting(makeTestPDFDocument())
         doc.phase = .editing
         doc.keepAwake = recorder.makeKeepAwake()
         enter(run, doc)

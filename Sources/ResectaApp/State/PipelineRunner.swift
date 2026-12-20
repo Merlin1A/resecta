@@ -84,7 +84,7 @@ struct PipelineRunner {
     /// document, bytes PDFKit could not emit, or a copy that stayed locked
     /// — never a locked copy that would read as a document with no text.
     nonisolated static func verificationSourceCopy(
-        of source: SendablePDFDocument?, unlockingWith holder: DocumentPasswordHolder
+        of source: SearchCopySource?, unlockingWith holder: DocumentPasswordHolder
     ) -> SendablePDFDocument? {
         source.flatMap { SearchCopy.make(of: $0, unlockingWith: holder) }
     }
@@ -582,7 +582,7 @@ struct PipelineRunner {
         // password document's bytes re-emit encrypted). nil — no document,
         // bytes PDFKit could not emit, or a copy that stayed locked — ⇒ the
         // check cannot run, and the layer reports that it did not.
-        let liveSource = coordinator.documentState.sourceDocument.map(SendablePDFDocument.init)
+        let liveSource = coordinator.documentState.searchSource
         let passwordHolder = coordinator.documentState.documentPassword
         let sourceCopy: SendablePDFDocument? = await Task.detached {
             Self.verificationSourceCopy(of: liveSource, unlockingWith: passwordHolder)

@@ -43,7 +43,7 @@ struct ResultsFindingsTests {
     func coveredTextIsAFinding() throws {
         let (document, wordRect) = try coveredDocument()
         let documentState = DocumentState()
-        documentState.sourceDocument = document
+        documentState.openForTesting(document)
         let redactionState = RedactionState()
         #expect(ResultsFindings.derive(documentState: documentState, redactionState: redactionState)
                 == [.coveredTextInOriginal(pages: [0])])
@@ -51,7 +51,7 @@ struct ResultsFindingsTests {
         redactionState.regions = [0: [RedactionRegion(id: UUID(), normalizedRect: wordRect, source: .manual)]]
         #expect(ResultsFindings.derive(documentState: documentState, redactionState: redactionState).isEmpty)
 
-        documentState.sourceDocument = nil
+        documentState.openForTesting(nil)
         #expect(ResultsFindings.derive(documentState: documentState, redactionState: RedactionState()).isEmpty)
     }
 

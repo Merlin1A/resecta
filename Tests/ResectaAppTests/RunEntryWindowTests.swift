@@ -141,7 +141,7 @@ struct RunEntryCaptureTests {
 
     private func makeEditingCoordinator() -> PipelineCoordinator {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.documentState.phase = .editing
         coord.redactionState.addRegion(.mock(), page: 0, undoManager: nil)
         return coord
@@ -233,7 +233,7 @@ struct VerificationCurrencyTests {
 
     private func makeRedactingCoordinator() -> PipelineCoordinator {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeTestPDFDocument()
+        coord.documentState.openForTesting(makeTestPDFDocument())
         coord.documentState.phase = .editing
         coord.redactionState.addRegion(.mock(), page: 0, undoManager: nil)
         coord.documentState.phase = .redacting(

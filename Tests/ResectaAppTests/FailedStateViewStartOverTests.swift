@@ -54,7 +54,7 @@ struct FailedStateViewStartOverTests {
 
         // Worst case: a failure mid-flight has left regions and the
         // sourceDocument in memory.
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
         redactionState.regions = makeRegions(count: 4)
 
         // Call the production teardown. This was previously an inline
@@ -110,7 +110,7 @@ struct FailedStateViewStartOverTests {
     func testCancelRolePreservesState() {
         let redactionState = RedactionState()
         let documentState = DocumentState()
-        documentState.sourceDocument = makeTestPDFDocument()
+        documentState.openForTesting(makeTestPDFDocument())
         redactionState.regions = makeRegions(count: 2)
 
         // Cancel role contract: `performStartOver()` is NOT invoked.
@@ -136,7 +136,7 @@ struct FailedStateViewStartOverTests {
 
         // Direct path still runs the same teardown.
         redactionState.clearAll()
-        documentState.sourceDocument = nil
+        documentState.openForTesting(nil)
         #expect(documentState.sourceDocument == nil)
         #expect(redactionState.regions.isEmpty)
     }
@@ -176,7 +176,7 @@ struct FailedStateViewStartOverTests {
         documentState.transition(to: .importing)
         documentState.transition(to: .failed(error: .importError(.corrupt),
                                              returnPhase: .editing))
-        documentState.sourceDocument = makeTestPDFDocument()
+        documentState.openForTesting(makeTestPDFDocument())
         redactionState.regions = makeRegions(count: 2)
 
         // Seed a file in the coordinator's session subtree at `.complete`,

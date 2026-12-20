@@ -61,7 +61,7 @@ struct BoxLayerHostTests {
             let data = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize)).pdfData { $0.beginPage() }
             documentState = DocumentState()
             let pdf = try #require(PDFDocument(data: data))
-            documentState.sourceDocument = pdf
+            documentState.openForTesting(pdf)
         }
         let document = try #require(documentState.sourceDocument)
         let state = RedactionState()

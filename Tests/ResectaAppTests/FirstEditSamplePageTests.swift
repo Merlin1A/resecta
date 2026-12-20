@@ -41,7 +41,7 @@ struct FirstEditSamplePageTests {
     /// hands it.
     static func documentState(_ pdf: PDFDocument) async throws -> DocumentState {
         let documentState = DocumentState()
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
         await documentState.fillPageReads(for: [0])
         try #require(documentState.pageReads[0] != nil, "the first page's read is held")
         return documentState
@@ -486,7 +486,7 @@ struct FirstEditSamplePageTests {
     /// held.
     static func unreadDocument(_ pdf: PDFDocument) -> DocumentState {
         let documentState = DocumentState()
-        documentState.sourceDocument = pdf
+        documentState.openForTesting(pdf)
         return documentState
     }
 

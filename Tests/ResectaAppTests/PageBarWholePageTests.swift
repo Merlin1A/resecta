@@ -20,7 +20,7 @@ struct PageBarWholePageTests {
 
     private static func makeStates(pages: Int = 3, currentPage: Int = 1) -> (DocumentState, RedactionState) {
         let documentState = DocumentState()
-        documentState.sourceDocument = makeMultiPagePDFDocument(pages: pages)
+        documentState.openForTesting(makeMultiPagePDFDocument(pages: pages))
         documentState.currentPageIndex = currentPage
         return (documentState, RedactionState())
     }
@@ -112,7 +112,7 @@ struct PageBarWholePageTests {
     func noTermIsCapturedFromTheRegion() {
         let document = makeTextPDFDocument(text: "Account 4111 1111 1111 1111 for Jane Doe")
         let documentState = DocumentState()
-        documentState.sourceDocument = document
+        documentState.openForTesting(document)
         documentState.currentPageIndex = 0
         let redactionState = RedactionState()
         Self.mark(documentState, redactionState)

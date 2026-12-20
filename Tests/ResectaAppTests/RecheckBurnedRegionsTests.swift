@@ -188,7 +188,7 @@ struct RecheckBurnedRegionsTests {
     /// one): the re-check reads the live regions, as it did before.
     func noKeptInputsReadsLiveRegions() async throws {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 1)
+        coord.documentState.openForTesting(makeMultiPagePDFDocument(pages: 1))
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("recheck_live_\(UUID().uuidString).pdf")
         try makeMultiPagePDFData(pages: 1).write(to: outputURL)

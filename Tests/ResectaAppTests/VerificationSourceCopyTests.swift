@@ -16,10 +16,13 @@ struct VerificationSourceCopyTests {
 
     nonisolated static let fixtures = ["r3-rc4-128.pdf", "r4-aes-128.pdf"]
 
-    private func unlocked(_ name: String) throws -> SendablePDFDocument {
-        let doc = try #require(PDFDocument(data: try ImportLockedDocumentTests.bytes(name)))
+    /// The document as an import leaves it: unlocked with the user's
+    /// password, beside the bytes it was read from.
+    private func unlocked(_ name: String) throws -> SearchCopySource {
+        let bytes = try ImportLockedDocumentTests.bytes(name)
+        let doc = try #require(PDFDocument(data: bytes))
         #expect(doc.unlock(withPassword: "user"))
-        return SendablePDFDocument(doc)
+        return SearchCopySource(document: SendablePDFDocument(doc), bytes: bytes)
     }
 
     private func request(_ term: String) -> SearchRecheckRequest {
@@ -47,7 +50,7 @@ struct VerificationSourceCopyTests {
         holder.set("user")
         let copy = try #require(PipelineRunner.verificationSourceCopy(of: source, unlockingWith: holder))
         #expect(!copy.document.isLocked)
-        #expect(copy.document !== source.document, "the check reads its own instance")
+        #expect(copy.document !== source.document.document, "the check reads its own instance")
         #expect(copy.document.page(at: 0)?.string?.contains("ENCRYPTED SEED 7731") == true)
         #expect(PipelineRunner.verificationSourceCopy(of: nil, unlockingWith: holder) == nil)
     }

@@ -109,7 +109,7 @@ struct SearchRecheckPipelineTests {
             "Balance for \(Self.term) page two",
         ]
         let sourceData = textPagesPDFData(sourceLines)
-        documentState.sourceDocument = PDFDocument(data: sourceData)
+        documentState.openForTesting(PDFDocument(data: sourceData))
         try #require(documentState.pageCount == 2)
 
         if applyTerm {

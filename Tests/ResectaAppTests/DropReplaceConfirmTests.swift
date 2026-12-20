@@ -30,7 +30,7 @@ struct DropReplaceConfirmTests {
     /// An editing workspace with a two-page document open.
     private static func editingWorkspace(_ name: String) -> RedactWorkspace {
         let workspace = makeWorkspace(name)
-        workspace.documentState.sourceDocument = makeMultiPagePDFDocument(pages: 2)
+        workspace.documentState.openForTesting(makeMultiPagePDFDocument(pages: 2))
         workspace.documentState.phase = .editing
         return workspace
     }
