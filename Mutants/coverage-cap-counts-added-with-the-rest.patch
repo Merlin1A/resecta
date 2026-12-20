@@ -1,0 +1,19 @@
+Property: The coverage check reads a stop at the limit for each kind apart. Planted: both kinds toward one limit.
+Area: coverage check
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests checksCountEachLimitApart
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
+@@ -387,8 +387,8 @@
+             var skippedRead: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
+             for await result in stream {
+                 try Task.checkCancellation()
+-                yielded[result.scanLimit, default: []].insert(DocumentSearcher.occurrenceKey(result))
+-                lastPage[result.scanLimit] = max(lastPage[result.scanLimit, default: 0], result.pageIndex)
++                yielded[.listed, default: []].insert(DocumentSearcher.occurrenceKey(result))
++                lastPage[.listed] = max(lastPage[.listed, default: 0], result.pageIndex)
+                 // A match with no box has nothing to measure a box's cover
+                 // against; the Search Re-check counts it as remaining.
+                 guard result.hasBox else { continue }

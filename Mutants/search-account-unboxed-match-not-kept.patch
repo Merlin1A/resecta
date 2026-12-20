@@ -4,11 +4,9 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/SearchAccountLifecycleTests unboxedMatchReachesTheRecord
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-index dc58aceb0..a9a0f4893 100644
 --- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
 +++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-@@ -172,7 +172,6 @@ extension SearchState {
+@@ -172,7 +172,6 @@
              pendingResults.append((run: runToken, result: result))
              recordListed(page: result.pageIndex)
              // A match with no box is a row of the stop at Redact: the account keeps its text.
@@ -16,7 +14,7 @@ index dc58aceb0..a9a0f4893 100644
              if heldApart[limit, default: 0] >= DocumentSearcher.maxResults,
                 listedMatchKeys(limit).count >= DocumentSearcher.maxResults {
                  resultsAtCap = true
-@@ -190,7 +189,6 @@ extension SearchState {
+@@ -190,7 +189,6 @@
              pendingResults.append((run: runToken, result: result))
              recordListed(page: result.pageIndex)
              // A match with no box is a row of the stop at Redact: the account keeps its text.

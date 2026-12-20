@@ -1,0 +1,18 @@
+Property: In typed search (Text, Multi-term), once a match is begun under the limit, every part of it is listed, even past the limit. Planted: the limit is asked before the begun check, so the rest of a match begun at the limit is cut.
+Area: Search, the result limit
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.(SearchLimitOccurrenceTests|SearchRuleCaseTests)/'
+Must go red: RedactionEngineTests/SearchLimitOccurrenceTests limitKeepsMatchesWhole; RedactionEngineTests/SearchLimitOccurrenceTests recheckStopsAtMatches
+Note: typed search lists through `emitCappedScan` by its `emitCapped(_:into:total:added:)`, so the fault of the same change in the three-argument `emitCapped` (search-limit-cuts-a-begun-match) does not reach it: of the searches, only Regex search lists through that one.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -215,6 +215,7 @@
+     ) {
+         var begun = Set<UUID>()
+         for result in results {
++            if result.scanLimit == .listed && total >= Self.resultCap { continue }  // mutant: the limit asked before the begun check
+             let key = Self.occurrenceKey(result)
+             if !begun.contains(key) {
+                 switch result.scanLimit {

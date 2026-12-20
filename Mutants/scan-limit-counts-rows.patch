@@ -1,7 +1,7 @@
 Property: Scan's capped emission counts matches, not rows, each kind under its own limit: a match over two lines counts once, and an addition never takes a counted place.
 Area: Scan's result limit
-Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanUncorrectedCoverageTests
-Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests scanEmissionCountsMatchesByKind
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanUncorrectedCoverageTests|SearchLimitOccurrenceTests'
+Must go red: RedactionEngineTests/ScanUncorrectedCoverageTests scanEmissionCountsMatchesByKind; RedactionEngineTests/SearchLimitOccurrenceTests limitKeepsMatchesWhole
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift

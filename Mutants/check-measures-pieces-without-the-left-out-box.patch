@@ -4,11 +4,9 @@ Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-2
 Must go red: RedactionEngineTests/OccurrencePaintedBoxesTests wrappedNameHeldByALeftOutBox
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 9626ca006..fc47687e3 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -445,7 +445,7 @@ struct RegionCoverage: Sendable {
+@@ -445,7 +445,7 @@
                  unread.formUnion(candidates.filter { $0 >= lastPage[limit, default: 0] - 1 })
              }
          }

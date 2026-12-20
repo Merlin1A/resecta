@@ -1,0 +1,18 @@
+Property: The box of a match with closed spaces covers the number as it is printed. Planted: the range in the closed text is read as one in the line as read.
+Area: typed search on a scanned page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceSearchTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceSearchTests typedNumberIsFound; RedactionEngineTests/OCRHyphenSpaceSearchTests exportCoversTheWholeNumber
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRCrossLine.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRCrossLine.swift
+@@ -244,7 +244,8 @@
+                 .compactMap { found in
+                     let read = TextNormalizer.unfoldedRange(found, offsetMap: reading.offsetMap)
+                     // A closed space inside makes the read range the longer one.
+-                    return spacing == .hyphensClosed && read.length == found.length ? nil : read
++                    guard spacing == .hyphensClosed else { return read }
++                    return read.length == found.length ? nil : found  // mutant: not led back
+                 }
+         }
+         var seen = Set<NSRange>()

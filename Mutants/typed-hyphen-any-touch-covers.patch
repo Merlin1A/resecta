@@ -1,0 +1,16 @@
+Property: A usual result leaves an added match out only when it covers it from end to end. Planted: one that touches it does.
+Area: typed search on a scanned page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests coversWords; RedactionEngineTests/OCRHyphenSpaceListingTests textLayerCover
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
+@@ -62,6 +62,6 @@
+         }.map(along).sorted { $0.low < $1.low }
+         guard !holding.isEmpty else { return false }
+         for span in holding where span.low <= reached { reached = max(reached, span.high) }
+-        return reached >= target.high - slack
++        return reached >= target.low  // mutant: any rect on the line covers it
+     }
+ }

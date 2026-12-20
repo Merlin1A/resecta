@@ -1,0 +1,17 @@
+Property: The shared leg keeps every result listed beside the rest: Scan tells by its words which of them repeat the text layer. Planted: typed search's rule, by boxes, for both.
+Area: the leg typed search and Scan share on a page with a text layer
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRHyphenSpaceListingTests
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests sharedLegKeepsWhatTheLayerCovers
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -45,7 +45,7 @@
+             if reportsWhenOff { scannedRegionNotAnalyzedSink?(pageIndex) }
+             return []
+         }
+-        let read = await ocr()
++        let read = await ocr().filter { !$0.isAddedBeside || !Self.coversWords($0.normalizedRect, by: textLayerRects, pageSize: page.bounds(for: .cropBox).size) }  // mutant: typed search's rule for both
+         let merged = Self.mergeHybridResults(textLayerRects: textLayerRects, ocr: read.filter { !$0.isAddedBeside })
+         return read.filter(\.isAddedBeside).reduce(into: merged) { Self.insertInPageOrder($1, into: &$0) }
+     }

@@ -1,0 +1,30 @@
+Property: A match listed beside the rest counts toward a limit of its own in the list. Planted: toward the usual one.
+Area: the Search sheet's result list
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchStateAddedBesideTests -only-testing:ResectaAppTests/SearchStateAdditionsCapTests
+Must go red: ResectaAppTests/SearchStateAddedBesideTests takeNoPlace; ResectaAppTests/SearchStateAddedBesideTests ownLimit; ResectaAppTests/SearchStateAdditionsCapTests limitsApart
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
++++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
+@@ -154,7 +154,7 @@
+     /// holds no token — a direct seed — appends to the current run.
+     func appendResult(_ result: SearchResult, run: Int? = nil) {
+         if let run, run != runToken { return }
+-        let limit = result.scanLimit
++        let limit: SearchResult.ScanLimit = result.isAddedBeside ? .listed : result.scanLimit  // mutant
+         if limit != .listed {
+             // Scan's addition from a line read as Vision read it, or a match
+             // listed beside the rest: counted apart from the limit, by match
+@@ -217,10 +217,10 @@
+     /// one limit.
+     private func listedMatchKeys(_ limit: SearchResult.ScanLimit) -> Set<UUID> {
+         var keys = Set<UUID>()
+-        for result in results where result.scanLimit == limit {
++        for result in results where result.scanLimit == limit || (limit == .listed && result.isAddedBeside) {
+             keys.insert(Self.occurrenceKey(result))
+         }
+-        for entry in pendingResults where entry.result.scanLimit == limit {
++        for entry in pendingResults where entry.result.scanLimit == limit || (limit == .listed && entry.result.isAddedBeside) {
+             keys.insert(Self.occurrenceKey(entry.result))
+         }
+         return keys

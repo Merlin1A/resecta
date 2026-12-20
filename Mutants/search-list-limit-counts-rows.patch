@@ -4,11 +4,9 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/SearchListLimitOccurrenceTests listLimit (the rows "under the limit: 998 one-line matches…", "999 one-line matches, then one over two lines…", "the 1000th match's second line arrives…"); ResectaAppTests/SearchListLimitOccurrenceTests runEnd (the rows "Search, stopped at the limit: it ends…", "Scan, stopped at the limit: it ends…", "Scan, stopped at the limit, its task cancelled by a successor…", "Search, stopped at the limit with its last match's second line not yet listed…"); ResectaAppTests/SearchStateAdditionsCapTests countedMatchesReachTheLimitWithAdditions
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-index dc58aceb0..ce32b5704 100644
 --- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
 +++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-@@ -181,19 +181,16 @@ extension SearchState {
+@@ -181,19 +181,16 @@
              // Matches never outnumber rows, so they are counted only once
              // the rows reach the limit.
              if listedRowCount >= DocumentSearcher.maxResults {
