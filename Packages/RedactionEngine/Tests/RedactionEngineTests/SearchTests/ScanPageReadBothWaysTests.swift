@@ -17,7 +17,7 @@ struct ScanPageReadBothWaysTests {
 
     // MARK: - Named pages
 
-    /// A page where version 1.4.0 left open what the picture alone shows.
+    /// A page with typed text and a picture of it.
     struct Page: Sendable, CustomTestStringConvertible {
         let scan: CourierPageScan, shown: [String], settings: [SettingsPreset]
         /// Settings at which, where the system's name model is not installed,
@@ -33,7 +33,8 @@ struct ScanPageReadBothWaysTests {
         }
     }
 
-    /// `shown`: rows that the picture's own text gives, by name.
+    /// `shown`: rows that the picture's own text gives, by name. On the first
+    /// three, version 1.4.0 already lists what the picture alone shows.
     static let pages: [Page] = [
         Page(["PO Box 1185", "Suite 100", "Kansas City, MO, 64108"],
              read: ["PO Box 1185 EIN 12-3456789", "Suite 100", "Kansas City, MO, 64108"],
