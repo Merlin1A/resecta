@@ -269,7 +269,7 @@ struct OutputRecheck: Sendable {
             var remaining = 0
             // The search stops a page at maxResults matches; a match over two
             // lines is two rows, so the page's stop is read from its matches.
-            // Those Scan lists beside the rest have a limit of their own.
+            // Those listed beside the rest have a limit of their own.
             var matches = Set<UUID>(), addedBeside = Set<UUID>()
             var perTerm: [String: Int] = [:]
             var items: [RecheckObservation.RemainingItem] = []

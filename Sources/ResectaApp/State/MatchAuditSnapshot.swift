@@ -73,7 +73,7 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
     /// Where the result was listed, whatever box it was given: with its page
     /// and words, the print a later Scan lists under another id.
     let listedRect: CGRect?
-    /// The region was placed for a result Scan lists beside the rest
+    /// The region was placed for a result listed beside the rest
     /// (`SearchResult.isAddedBeside`). Such a box covers only results listed
     /// beside the rest and a result of its own print (`BesideBox`): any other
     /// result keeps its own box, record and words, whatever was applied first.

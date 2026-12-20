@@ -96,16 +96,18 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
     /// result.
     public internal(set) var isUncorrectedReadingAddition: Bool = false
 
-    /// Scan lists this result beside those its overlap step and its merges
-    /// give (`DocumentSearcher.matchesLeftOut`, `mergedReadings`): one they
-    /// left off the list although a character of it is on no listed row. It
-    /// takes no part in them, so it removes, replaces and moves no other
-    /// result, and it counts toward a limit of its own (`scanLimit`). In
-    /// every other way it is a result like the rest. Held in memory for the
-    /// run. false on every other result.
+    /// This result is listed beside the rest. Scan lists so what its overlap
+    /// step and its merges left off the list although a character of it is on
+    /// no listed row (`DocumentSearcher.matchesLeftOut`, `mergedReadings`);
+    /// typed search, a match it has only with the spaces recognition read
+    /// beside a hyphen closed (`DocumentSearcher.addingHyphenClosed`). It
+    /// takes no part in the merges, so it removes, replaces and moves no
+    /// other result, and it counts toward a limit of its own (`scanLimit`).
+    /// In every other way it is a result like the rest. Held in memory for
+    /// the run. false on every other result.
     public internal(set) var isAddedBeside: Bool = false
 
-    /// The limits a Scan counts its results toward, each apart.
+    /// The limits a run counts its results toward, each apart.
     public enum ScanLimit: CaseIterable, Sendable {
         case listed, uncorrectedReading, addedBeside
     }

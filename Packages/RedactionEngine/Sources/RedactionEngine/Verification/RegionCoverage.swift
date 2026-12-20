@@ -378,7 +378,7 @@ struct RegionCoverage: Sendable {
             // cap, boxed or not, on any page, once however many lines it
             // runs over (the searcher counts matches, `emitCapped`); the
             // last page one came from is where a capped re-run stopped. The
-            // results Scan lists beside the rest have a limit of their own.
+            // results listed beside the rest have a limit of their own.
             var yielded: [SearchResult.ScanLimit: Set<UUID>] = [:]
             var lastPage: [SearchResult.ScanLimit: Int] = [:]
             // This request's compared matches, for its unselected results.

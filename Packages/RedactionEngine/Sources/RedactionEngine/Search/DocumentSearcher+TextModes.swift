@@ -15,7 +15,7 @@ extension DocumentSearcher {
         progress: @Sendable (Int, Int) -> Void,
         continuation: AsyncStream<SearchResult>.Continuation
     ) async {
-        var totalYielded = 0
+        var totalYielded = 0, addedBeside = 0
         var seam: SeamPage? = nil
 
         for pageIndex in 0..<pageCount {
@@ -42,9 +42,9 @@ extension DocumentSearcher {
                     page: page, pageIndex: pageIndex, term: query
                 ) }
                 let hybrid = await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: results.map(\.mergeIdentity),
-                    includeOCR: options.includeOCR) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: query, options: options, term: query) }
+                    includeOCR: options.includeOCR) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: query, options: options, term: query, layerRects: results.map(\.mergeIdentity)) }
                 let seamHits = await pageSeamMatches(from: seam, to: page, pageIndex: pageIndex, pageText: pageText, query: query, options: options, term: query)
-                emitCapped(results + hybrid + seamHits, into: continuation, total: &totalYielded)
+                emitCapped(results + hybrid + seamHits, into: continuation, total: &totalYielded, added: &addedBeside)
                 seam = SeamPage(index: pageIndex, page: page, text: pageText)
             } else if options.includeOCR {
                 // OCR fallback path — page has no usable text layer
@@ -53,7 +53,7 @@ extension DocumentSearcher {
                     page: page, pageIndex: pageIndex,
                     query: query, options: options, term: query
                 )
-                emitCapped(ocrResults, into: continuation, total: &totalYielded)
+                emitCapped(ocrResults, into: continuation, total: &totalYielded, added: &addedBeside)
             } else if !pageHasRichTextLayer(pageIndex) {
                 // Scanned region (`.sparse`/`.none`) with OCR
                 // disabled: its body text was not analyzed. Surface the signal.
@@ -229,7 +229,7 @@ extension DocumentSearcher {
         // OR mode (default) streams results directly as before (zero behavior change).
         if options.multiTermConjunction {
             let allTerms = Set(terms)
-            var totalYielded = 0
+            var totalYielded = 0, addedBeside = 0
             var seam: SeamPage? = nil
 
             for pageIndex in 0..<pageCount {
@@ -257,7 +257,7 @@ extension DocumentSearcher {
                     if useTextLayer {
                         let hits = await withInkFitRead(page) { findTextMatches(pageText: pageText, query: term, options: options, page: page, pageIndex: pageIndex, term: term) }
                         pageHits += hits + (await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: hits.map(\.mergeIdentity), includeOCR: options.includeOCR,
-                            reportsWhenOff: term == terms.first) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: term, options: options, term: term) })
+                            reportsWhenOff: term == terms.first) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: term, options: options, term: term, layerRects: hits.map(\.mergeIdentity)) })
                         pageHits += await pageSeamMatches(from: seam, to: page, pageIndex: pageIndex, pageText: pageText, query: term, options: options, term: term)
                     } else if options.includeOCR {
                         pageHits.append(contentsOf: await searchPageViaOCR(
@@ -276,7 +276,13 @@ extension DocumentSearcher {
                 // The conjunction: the page streams only when every term
                 // matched on it; the cap counts what streams.
                 guard allTerms.isSubset(of: Set(pageHits.map(\.term))) else { continue }
-                emitCapped(pageHits, into: continuation, total: &totalYielded)
+                // A page kept only for a match listed beside the rest is
+                // itself listed beside the rest, so none of its matches
+                // takes a place from a page the search always kept.
+                if !allTerms.isSubset(of: Set(pageHits.filter { !$0.isAddedBeside }.map(\.term))) {
+                    pageHits = pageHits.map { $0.addedBeside(true) }
+                }
+                emitCapped(pageHits, into: continuation, total: &totalYielded, added: &addedBeside)
             }
 
             continuation.finish()
@@ -284,7 +290,7 @@ extension DocumentSearcher {
         }
 
         // OR mode: stream results directly as terms match, page-first.
-        var totalYielded = 0
+        var totalYielded = 0, addedBeside = 0
         var seam: SeamPage? = nil
 
         // Page-first iteration: load each page once, search all terms.
@@ -315,15 +321,15 @@ extension DocumentSearcher {
                         page: page, pageIndex: pageIndex, term: term
                     ) }
                     let hybrid = await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: results.map(\.mergeIdentity), includeOCR: options.includeOCR,
-                        reportsWhenOff: term == terms.first) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: term, options: options, term: term) }
+                        reportsWhenOff: term == terms.first) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: term, options: options, term: term, layerRects: results.map(\.mergeIdentity)) }
                     let seamHits = await pageSeamMatches(from: seam, to: page, pageIndex: pageIndex, pageText: pageText, query: term, options: options, term: term)
-                    emitCapped(results + hybrid + seamHits, into: continuation, total: &totalYielded)
+                    emitCapped(results + hybrid + seamHits, into: continuation, total: &totalYielded, added: &addedBeside)
                 } else if options.includeOCR {
                     let ocrResults = await searchPageViaOCR(
                         page: page, pageIndex: pageIndex,
                         query: term, options: options, term: term
                     )
-                    emitCapped(ocrResults, into: continuation, total: &totalYielded)
+                    emitCapped(ocrResults, into: continuation, total: &totalYielded, added: &addedBeside)
                 }
             }
             if useTextLayer { seam = SeamPage(index: pageIndex, page: page, text: pageText) }

@@ -145,7 +145,7 @@ extension SearchState {
     /// dropped and stops the run. The engine stops at the limit itself, so
     /// a run at the limit most often stops at its stream's end
     /// (`runEndsCancelled`).
-    /// A match Scan's uncorrected reading added, or one it lists beside the
+    /// A match Scan's uncorrected reading added, or one listed beside the
     /// rest, counts apart, by match, each kind under a limit of its own
     /// (`SearchResult.scanLimit`), and never takes a counted match's place.
     /// `run` names the run the result belongs to (the token
@@ -157,10 +157,10 @@ extension SearchState {
         let limit = result.scanLimit
         if limit != .listed {
             // Scan's addition from a line read as Vision read it, or a match
-            // it lists beside the rest: counted apart from the limit, by
-            // match as the limit counts, under a limit of its own, so it
-            // never takes a listed match's place. Past its own limit a new
-            // match is dropped and the notice shows; the scan goes on.
+            // listed beside the rest: counted apart from the limit, by match
+            // as the limit counts, under a limit of its own, so it never
+            // takes a listed match's place. Past its own limit a new match
+            // is dropped and the notice shows; the run goes on.
             if heldApart[limit, default: 0] >= DocumentSearcher.maxResults {
                 let held = listedMatchKeys(limit)
                 if held.count >= DocumentSearcher.maxResults, !held.contains(Self.occurrenceKey(result)) {

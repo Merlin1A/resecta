@@ -4,11 +4,9 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter R
 Must go red: RedactionEngineTests/RegionCoverageCapAndCategoryTests cappedReRunLeavesThePageBeforeUnread
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 9626ca006..9d335c3ad 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -442,7 +442,7 @@ struct RegionCoverage: Sendable {
+@@ -442,7 +442,7 @@
              // walks pages in order, so the pages before those were read.
              // So does one that reached its other limit, for those results.
              for (limit, matches) in yielded where matches.count >= DocumentSearcher.resultCap {

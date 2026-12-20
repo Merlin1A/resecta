@@ -196,8 +196,23 @@ public struct TextNormalizer: Sendable {
     /// Each folded space is one ASCII unit between ASCII characters, so no
     /// surrogate pair is split.
     static func foldOCRSeparatorSpacesMapped(_ text: String) -> (text: String, offsetMap: [Int]?) {
+        foldingSpaces(ocrSeparatorSpace, in: text)
+    }
+
+    /// The spaces text recognition puts beside a hyphen between two digits,
+    /// folded away: the one space after it ("502- 19-7438"), or the one space
+    /// on each side of it ("502 - 19-7438"). A space only before a hyphen
+    /// stays, as that is how an amount below zero is printed ("100 -25"), and
+    /// so do a run of spaces, a line feed and a space beside a letter. Mapped
+    /// back as `foldOCRSeparatorSpacesMapped` is.
+    static func foldOCRHyphenSpacesMapped(_ text: String) -> (text: String, offsetMap: [Int]?) {
+        foldingSpaces(ocrHyphenSpace, in: text)
+    }
+
+    /// `text` without the single spaces `pattern` matches, with its route back.
+    private static func foldingSpaces(_ pattern: NSRegularExpression, in text: String) -> (text: String, offsetMap: [Int]?) {
         let ns = text as NSString
-        let folded = ocrSeparatorSpace.matches(in: text, range: NSRange(location: 0, length: ns.length)).map(\.range)
+        let folded = pattern.matches(in: text, range: NSRange(location: 0, length: ns.length)).map(\.range)
         guard !folded.isEmpty else { return (text, nil) }
         let result = NSMutableString(capacity: ns.length)
         var map: [Int] = []
@@ -238,6 +253,10 @@ public struct TextNormalizer: Sendable {
     // Constant pattern — try! safe (pinned in OCRSeparatorSpaceFoldTests).
     private static let ocrSeparatorSpace = try! NSRegularExpression(
         pattern: #"(?<=\d[-./]) (?=\d)|(?<=\d) (?=[-./]\d)"#)
+
+    // Constant pattern — try! safe (pinned in OCRHyphenSpaceListingTests).
+    private static let ocrHyphenSpace = try! NSRegularExpression(
+        pattern: #"(?<=\d-) (?=\d)|(?<=\d) (?=- \d)|(?<=\d -) (?=\d)"#)
 
     /// Strip separator characters, returning the stripped string plus an
     /// explicit offset map: `offsetMap[i]` is the Character index in

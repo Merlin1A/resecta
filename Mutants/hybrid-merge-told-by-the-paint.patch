@@ -4,16 +4,14 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter H
 Must go red: RedactionEngineTests/HybridDedupTests identityAtEveryMergeInput
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
-index fbf3d444..d6927ea6 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TextModes.swift
-@@ -41,7 +41,7 @@ extension DocumentSearcher {
+@@ -41,7 +41,7 @@
                      pageText: pageText, query: query, options: options,
                      page: page, pageIndex: pageIndex, term: query
                  ) }
 -                let hybrid = await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: results.map(\.mergeIdentity),
 +                let hybrid = await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: results.map(\.normalizedRect),
-                     includeOCR: options.includeOCR) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: query, options: options, term: query) }
+                     includeOCR: options.includeOCR) { await self.searchPageViaOCR(page: page, pageIndex: pageIndex, query: query, options: options, term: query, layerRects: results.map(\.mergeIdentity)) }
                  let seamHits = await pageSeamMatches(from: seam, to: page, pageIndex: pageIndex, pageText: pageText, query: query, options: options, term: query)
-                 emitCapped(results + hybrid + seamHits, into: continuation, total: &totalYielded)
+                 emitCapped(results + hybrid + seamHits, into: continuation, total: &totalYielded, added: &addedBeside)
