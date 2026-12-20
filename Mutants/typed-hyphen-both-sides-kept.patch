@@ -1,7 +1,7 @@
 Property: Typed search closes the space on each side of a hyphen between two digits. Planted: only the space after one.
 Area: typed search on a scanned page
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter "OCRHyphenSpaceListingTests|OCRHyphenSpaceSearchTests"
-Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests folds; RedactionEngineTests/OCRHyphenSpaceSearchTests typedNumberIsFound; RedactionEngineTests/OCRHyphenSpaceSearchTests exportCoversTheWholeNumber
+Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests folds; RedactionEngineTests/OCRHyphenSpaceSearchTests typedNumberIsFound; RedactionEngineTests/OCRHyphenSpaceSearchTests exportCoversTheWholeNumber; RedactionEngineTests/OCRHyphenSpaceSearchTests theChecksReadItToo
 Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/TextNormalizer.swift

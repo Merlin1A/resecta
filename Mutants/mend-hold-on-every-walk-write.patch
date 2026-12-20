@@ -1,7 +1,7 @@
 Property: A walk's selection write holds the spoken line only when it changes the count.
 Area: search walk (mend as you go)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RedactionStateMendTests
-Must go red: ResectaAppTests/RedactionStateMendTests oneForOneApplyHoldsNothing(); ResectaAppTests/RedactionStateMendTests undoAndRedoOfAnApply(); ResectaAppTests/RedactionStateMendTests theBoxWalkHolds()
+Must go red: ResectaAppTests/RedactionStateMendTests oneForOneApplyHoldsNothing(); ResectaAppTests/RedactionStateMendTests undoAndRedoOfAnApply(); ResectaAppTests/RedactionStateMendTests theBoxWalkHolds(); ResectaAppTests/RedactionStateMendTests aStepAcrossAPageEdgeLeavesNoHold()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionState+Mend.swift b/Sources/ResectaApp/State/RedactionState+Mend.swift

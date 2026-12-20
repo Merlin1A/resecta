@@ -105,7 +105,8 @@ struct AddressBesideTests {
     }
 
     /// Lines of which 1.4.0 lists no address, at any setting or at the higher
-    /// cutoffs, typed and recognised.
+    /// cutoffs, typed and recognised; and one it lists at every setting,
+    /// "12 Main St, Tacoma, WA 98402", which is still listed once.
     @Test("An address 1.4.0 left off is listed beside, once, at every setting", arguments: [
         ["500 Oak Street, Kansas City, MO 64108"],
         ["12 Main St, Charleston, West Virginia 25301"],
