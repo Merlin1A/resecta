@@ -1,0 +1,19 @@
+Property: Of two dropped rows on one line the longer is listed again and holds the shorter. Planted: the shorter goes first and both are listed.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests longerFirst
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index 091c5c9b1..e97610a74 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -117,7 +117,7 @@ extension DocumentSearcher {
+         let out = (read.results.filter { !kept.contains($0.id) } + read.coveredByBox.filter { !coveredWhole($0, by: merged) })
+             .filter { !isTyped($0) }.map { (result: $0, words: words(of: $0)) }
+         var listed = merged.map { (rect: $0.normalizedRect, words: words(of: $0)) }
+-        return out.sorted { $0.words.count > $1.words.count }.reduce(into: merged) { results, left in
++        return out.sorted { $0.words.count < $1.words.count }.reduce(into: merged) { results, left in
+             let box = left.result.normalizedRect, slack = -0.25 * box.height
+             if listed.contains(where: { $0.words.contains(left.words) && $0.rect.insetBy(dx: slack, dy: slack).contains(box) }) { return }
+             listed.append((box, left.words))

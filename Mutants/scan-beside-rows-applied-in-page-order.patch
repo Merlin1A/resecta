@@ -1,0 +1,19 @@
+Property: The rows Scan lists beside the rest are applied after all the others, so one of them that another row's box holds is not boxed again. Planted: every row is applied in page order.
+Area: the Search sheet's apply
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ScanRowsBesideApplyTests
+Must go red: ResectaAppTests/ScanRowsBesideApplyTests besideRowUnderAListedBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionApplyEngine.swift b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+index 0130ef8c1..ebe4422ac 100644
+--- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
++++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+@@ -386,7 +386,7 @@ nonisolated func prepareApply(
+     var besideByPage = existingBesideByPage
+ 
+     // A match with no box never becomes a region (it is listed, not applied).
+-    let inOrder = selected.filter { !$0.isAddedBeside } + selected.filter(\.isAddedBeside)
++    let inOrder = selected
+     for result in inOrder where result.hasBox {
+         // Skip results an existing or just-created region already covers.
+         if resultIsCovered(result, paints: coveringRectsByPage[result.pageIndex] ?? [],

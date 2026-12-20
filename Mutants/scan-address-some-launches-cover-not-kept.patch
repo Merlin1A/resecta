@@ -1,0 +1,19 @@
+Property: What a match covered on the launches that listed such an address beside it is covered on every launch. Planted: only the address itself is asked about.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideTests'
+Must go red: RedactionEngineTests/AddressBesideTests coveredOnEveryLaunch; RedactionEngineTests/AddressBesideTests widenedOnSomeLaunches
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 824894d9d..9b35c06a6 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -300,7 +300,7 @@ extension DocumentSearcher {
+         let widened = DetectionOrchestrator.resolveOverlaps(matches + some).surviving.filter { match in
+             !(matches + some).contains { $0.range == match.range && $0.text == match.text && $0.kind == match.kind }
+         }
+-        return all + widened
++        return widened.isEmpty ? all : all
+     }
+ 
+     /// The matches to list beside `listed`, what the overlap step and the

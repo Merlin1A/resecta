@@ -1,0 +1,19 @@
+Property: The list itself is made as before: one overlap step over every match, then the cutoffs, so a weak match still widens a strong one over its text. Planted: the matches under their cutoffs are taken out before the step.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests recordedRowsStay; RedactionEngineTests/ScanRowsBesideTests typedLimit
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index 6667b1043..371994f74 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -63,7 +63,7 @@ extension DocumentSearcher {
+                 // matches of that group with it.
+                 rawMatches = notNeverFlagged(rawMatches)
+                 // Cross-category overlap resolution before the threshold filter.
+-                let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
++                let resolution = DetectionOrchestrator.resolveOverlaps(gateAndCompose(rawMatches, pageText: pageText, reportsToSinks: false))
+                 if !resolution.suppressedCountByCategory.isEmpty {
+                     overlapSink?(resolution.suppressedCountByCategory)
+                 }

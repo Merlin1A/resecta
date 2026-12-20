@@ -1,0 +1,18 @@
+Property: Beside a listed Name that only reads the code of the state in an address, the address is listed as well. Planted: the Name counts as holding it.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideTests'
+Must go red: RedactionEngineTests/AddressBesideTests addressBesideItsCode; RedactionEngineTests/AddressBesideTests theNextLineStaysCovered; RedactionEngineTests/AddressBesideTests twoAddressesUnderOneName
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 9d5e1e8..1b43514 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -332,7 +332,6 @@ extension DocumentSearcher {
+             let characters = assembly.characters(of: match, isAdded: true), words = Self.lettersAndDigits(characters, in: pageText as NSString)
+             // One of signs alone is asked about by those.
+             let own = words.isEmpty ? characters : words
+-            if listed.contains(where: { Self.isCodeOfState($0, in: match) }) { return true }
+             if own.isEmpty { return !listed.contains { $0.kind == match.kind && $0.text == match.text } }
+             // One listed beside without the lines above its address is asked by
+             // its lines too, as 1.4.0's whole block it was cut from is.

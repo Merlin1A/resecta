@@ -1,0 +1,19 @@
+Property: The words that can name the state are read back from each ZIP only as far as a state name reaches, so a line of thousands of numbers is read once. Planted: each number reads the line from its start.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressStateBesideZIPTests'
+Must go red: RedactionEngineTests/AddressStateBesideZIPTests aLineOfManyNumbers
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 41769491e..e94059fe9 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -404,7 +404,7 @@ struct AddressSpatialAssembler: Sendable {
+     static func zipAndState(in text: String) -> ZIPAndState? {
+         let line = text as NSString
+         let candidates = zipPattern.matches(in: text, range: NSRange(location: 0, length: line.length)).map {
+-            let start = startOfWords(before: $0.range.location, in: line)
++            let start = 0
+             let left = line.substring(with: NSRange(location: start, length: $0.range.location - start))
+             let range = NSRange(location: 0, length: (left as NSString).length)
+             var beside: (code: String, at: Int)?

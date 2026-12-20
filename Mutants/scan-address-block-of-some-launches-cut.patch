@@ -1,0 +1,19 @@
+Property: A block 1.4.0 listed on some launches only is listed beside whole, as it was on those launches; it is not cut to the address. Planted: it is cut like the rest.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideOwnLinesTests'
+Must go red: RedactionEngineTests/AddressBesideOwnLinesTests listedOnSomeLaunches
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index bb59984..34b19cf 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -254,7 +254,7 @@ struct AddressSpatialAssembler: Sendable {
+             }
+             var assembled = block(from: 0, confidenceBefore: wider.flatMap { $0.variedByLaunch ? nil : $0.confidence },
+                                   onSomeLaunches: wider.flatMap { $0.variedByLaunch ? $0.confidence : nil })
+-            if linesAboveAddress > 0, assembled.confidenceOnSomeLaunches == nil, assembled.confidence > assembled.confidenceBefore ?? -1 {
++            if linesAboveAddress > 0, assembled.confidence > assembled.confidenceBefore ?? -1 {
+                 // 1.4.0's block, with the lines above its address, stays as
+                 // 1.4.0 listed it; the one listed beside has the address alone.
+                 // One 1.4.0 listed on some launches only stays listed whole

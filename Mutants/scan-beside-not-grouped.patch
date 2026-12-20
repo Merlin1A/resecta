@@ -1,0 +1,20 @@
+Property: The matches listed beside the rest are grouped by the same overlap step, one row for each group. Planted: each of them is a row.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests randomMatches; RedactionEngineTests/ScanRowsBesideTests winnerLeftOut
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 824894d9d..cb7cc248e 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -331,8 +331,7 @@ extension DocumentSearcher {
+             return !(match.range.length > 0 ? held : covered).isSuperset(of: own)
+         }
+         guard !left.isEmpty else { return [] }
+-        return DetectionOrchestrator.resolveOverlaps(
+-            gateAndCompose(left, pageText: pageText, reportsToSinks: false)).surviving
++        return gateAndCompose(left, pageText: pageText, reportsToSinks: false)
+     }
+ 
+     /// `characters` without the spaces and signs among them.

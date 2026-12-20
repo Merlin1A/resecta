@@ -240,9 +240,10 @@ final class SearchState: Identifiable {
     /// Whether the result cap has been reached.
     var resultsAtCap: Bool = false
 
-    /// The current run's held additions (`SearchResult.isUncorrectedReadingAddition`),
-    /// which the result cap does not count. Reset with the results.
-    var additionsHeld = 0
+    /// The current run's held results that count toward a limit of their own
+    /// (`SearchResult.scanLimit`), by limit; the result cap does not count
+    /// them. Reset with the results.
+    var heldApart: [SearchResult.ScanLimit: Int] = [:]
 
     /// What the notice place remembers (`SearchNoticeState`).
     var notices = SearchNoticeState()
@@ -510,7 +511,7 @@ final class SearchState: Identifiable {
         pendingResults.removeAll()
         results = []
         runInHandQuery = nil
-        additionsHeld = 0
+        heldApart = [:]
         appliedResultIDs.removeAll()
         coveredResultIDs.removeAll()
         appliedFilter = .all

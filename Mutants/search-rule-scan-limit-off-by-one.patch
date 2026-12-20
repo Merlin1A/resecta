@@ -6,15 +6,15 @@ Note: this mutant also stands in for one with no patch, EQUIVALENT: A search sto
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 7bbdb5d6..114ad805 100644
+index 6667b1043..ca2d819bd 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -70,7 +70,7 @@ extension DocumentSearcher {
-                 let matches = gateAndCompose(merged, pageText: pageText)
+@@ -86,7 +86,7 @@ extension DocumentSearcher {
                  var pageRects: [CGRect] = []
-                 for match in matches {
+                 var pageWords: [(rect: CGRect, words: String)] = []
+                 for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
 -                    if Task.isCancelled || totalYielded >= Self.resultCap { break }
 +                    if Task.isCancelled || totalYielded > Self.resultCap { break }
+                     if isAdded, addedYielded >= Self.resultCap { continue }
  
                      // An assembled spatial survivor uses the stored
-                     // union rect: its range is either the sentinel (no

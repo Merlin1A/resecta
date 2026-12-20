@@ -1,0 +1,19 @@
+Property: An address whose written state does not fit its ZIP stays listed where a state read from anywhere on the ZIP's line fits it, as 1.4.0 read it. Planted: only the reading beside the ZIP lists an address.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressStateBesideZIPTests|AddressWiderReadingTests'
+Must go red: RedactionEngineTests/AddressStateBesideZIPTests blockVectors; RedactionEngineTests/AddressWiderReadingTests anAmountIsNotAZIP; RedactionEngineTests/AddressWiderReadingTests keptByTheWiderReading
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 97ba399..7776889 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -220,7 +220,7 @@ struct AddressSpatialAssembler: Sendable {
+             // the score 1.4.0 gave it.
+             let wider = widerReading(of: hit.element.text, above: participants.dropLast().reversed().map(\.text),
+                                      streetLineFound: streetLineFound)
+-            guard accepted || wider != nil else { continue }
++            guard accepted else { continue }
+ 
+             var baseConfidence: Double = state != nil && streetLineFound ? 0.80 :
+                                          state != nil ? 0.65 : 0.55

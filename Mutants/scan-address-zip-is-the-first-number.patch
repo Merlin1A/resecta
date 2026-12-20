@@ -1,0 +1,19 @@
+Property: The ZIP is the five-digit number with a state beside it, not the first one on the line (a house, unit or box number). Planted: only the first five-digit number on the line is a candidate.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressStateBesideZIPTests'
+Must go red: RedactionEngineTests/AddressStateBesideZIPTests blockVectors; RedactionEngineTests/AddressStateBesideZIPTests ruleVectors; RedactionEngineTests/AddressStateBesideZIPTests stateVectors; RedactionEngineTests/AddressStateBesideZIPTests steppedOver
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 41769491e..e5e690dfa 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -403,7 +403,7 @@ struct AddressSpatialAssembler: Sendable {
+     /// the house number that starts a street line).
+     static func zipAndState(in text: String) -> ZIPAndState? {
+         let line = text as NSString
+-        let candidates = zipPattern.matches(in: text, range: NSRange(location: 0, length: line.length)).map {
++        let candidates = zipPattern.matches(in: text, range: NSRange(location: 0, length: line.length)).prefix(1).map {
+             let start = startOfWords(before: $0.range.location, in: line)
+             let left = line.substring(with: NSRange(location: start, length: $0.range.location - start))
+             let range = NSRange(location: 0, length: (left as NSString).length)

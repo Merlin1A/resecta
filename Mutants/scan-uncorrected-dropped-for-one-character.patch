@@ -1,0 +1,19 @@
+Property: A result of the uncorrected reading is left out only where the corrected ones together hold every letter and digit of it. Planted: one shared character is enough.
+Area: Search, Scan's uncorrected and fast readings
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanMergedReadingsTests'
+Must go red: RedactionEngineTests/ScanMergedReadingsTests heldTogether; RedactionEngineTests/ScanMergedReadingsTests partsOfOneMatch; RedactionEngineTests/ScanMergedReadingsTests randomReadings; RedactionEngineTests/ScanMergedReadingsTests rangelessAddress
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 9bb56a6e4..341ce8c0d 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -138,7 +138,7 @@ extension DocumentSearcher {
+         let read = union + beside
+         let fastOnly = read.filter { !correctedIDs.contains($0.id) }
+         let byCorrected = held(by: corrected)
+-        for hit in uncorrected where !onPage.contains(hit.result.id) && !isHeld(hit, byCorrected) {
++        for hit in uncorrected where !onPage.contains(hit.result.id) && !isHeld(hit, byCorrected) && !uncorrectedReadingOnly([hit], besides: corrected).isEmpty {
+             var marked = hit.result
+             marked.isUncorrectedReadingAddition = true
+             let isCovered = coveredWhole(hit.result, by: characters(of: hit).isEmpty ? read : fastOnly)

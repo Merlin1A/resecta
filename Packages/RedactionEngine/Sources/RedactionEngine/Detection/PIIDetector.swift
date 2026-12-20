@@ -335,6 +335,9 @@ public struct PIIDetector: Sendable {
         /// structured evidence (SSN, names); left nil otherwise so the
         /// detect() wrapper can fill in a generic `regexPattern` fallback.
         public let rationale: MatchRationale?
+        /// For an address put together from a page's lines, which of them it is
+        /// (`DocumentSearcher.AddressAssembly.blocks`); nil for any other match.
+        var block: Int? = nil
 
         public init(
             text: String,
@@ -371,8 +374,10 @@ public struct PIIDetector: Sendable {
         /// unchanged — the `.address` spatial path keys `spatialRectByText` on
         /// `text`, so text must not move.
         func withRange(_ newRange: NSRange) -> PIIMatch {
-            PIIMatch(text: text, range: newRange, kind: kind,
-                     confidence: confidence, rationale: rationale)
+            var match = PIIMatch(text: text, range: newRange, kind: kind,
+                                 confidence: confidence, rationale: rationale)
+            match.block = block
+            return match
         }
     }
 

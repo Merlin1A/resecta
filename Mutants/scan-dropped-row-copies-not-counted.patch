@@ -1,0 +1,19 @@
+Property: Words that stand twice on a recognised line are held only by typed rows with as many copies. Planted: one copy is enough.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests addedRowsRepeatNothing; RedactionEngineTests/ScanPageReadBothWaysTests everyCopyIsHeld; RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; RedactionEngineTests/ScanPageReadBothWaysTests randomPages
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index 091c5c9b1..5f498b7ce 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -111,7 +111,7 @@ extension DocumentSearcher {
+         let typed = textLayer.map { (rect: $0.rect, words: foldedWords($0.words)) }
+         func isTyped(_ result: SearchResult) -> Bool {
+             result.hasBox && copiesHeld(of: words(of: result), in: result.identityRect ?? result.normalizedRect, by: typed)
+-                >= max(read.words[result.id]?.copies ?? 1, 1)
++                >= 1
+         }
+         let kept = Set(merged.map(\.id)), merged = merged.filter { !$0.isAddedBeside || !isTyped($0) }
+         let out = (read.results.filter { !kept.contains($0.id) } + read.coveredByBox.filter { !coveredWhole($0, by: merged) })

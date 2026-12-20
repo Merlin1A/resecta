@@ -1,0 +1,19 @@
+Property: A Scan stopped by the limit of the results it lists beside the rest ends as any run stopped at the limit does: the notice shows, every ordinary result is listed, the run is no longer searching and no completed-Scan mark is made. Planted: such a run ends as a completed Scan.
+Area: the Search sheet's run end (SearchState.runEndsCancelled)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchStateBesideLimitRunEndTests
+Must go red: ResectaAppTests/SearchStateBesideLimitRunEndTests ordinaryResultsKeptAtTheBesideLimit
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
+--- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
++++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
+@@ -82,7 +82,8 @@
+     /// so it cannot stop a successor's run.
+     func runEndsCancelled(run: Int, taskCancelled: Bool) -> Bool {
+         if taskCancelled { return true }
+-        guard resultsAtCap, run == runToken else { return false }
++        guard resultsAtCap, run == runToken,
++              heldApart[.addedBeside, default: 0] < DocumentSearcher.maxResults else { return false }
+         cancelSearchWithoutAwait()
+         return true
+     }

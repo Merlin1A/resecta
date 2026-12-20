@@ -20,6 +20,9 @@ extension DocumentSearcher {
     /// the page has a picture it does not count, and whether the text is
     /// another app's hidden layer over a page-size picture, or a page the
     /// fit takes because its painting cannot be followed.
+    /// A recognised result Scan lists beside the rest (`isAddedBeside`) is
+    /// not compared: it takes no text-layer rect from another. Whether it
+    /// repeats a text-layer result its words tell (`withWordsNotHeld`).
     func hybridOCRLeg(
         page: PDFPage, pageIndex: Int, textLayerRects: [CGRect], includeOCR: Bool,
         reportsWhenOff: Bool = true, ocr: () async -> [SearchResult]
@@ -40,7 +43,9 @@ extension DocumentSearcher {
             if reportsWhenOff { scannedRegionNotAnalyzedSink?(pageIndex) }
             return []
         }
-        return Self.mergeHybridResults(textLayerRects: textLayerRects, ocr: await ocr())
+        let read = await ocr()
+        let merged = Self.mergeHybridResults(textLayerRects: textLayerRects, ocr: read.filter { !$0.isAddedBeside })
+        return read.filter(\.isAddedBeside).reduce(into: merged) { Self.insertInPageOrder($1, into: &$0) }
     }
 
     /// The OCR leg's results less those that repeat a text-layer result. An
@@ -64,21 +69,104 @@ extension DocumentSearcher {
     /// addition never takes the rect a corrected result would have taken and
     /// keeps that result listed.
     static func mergeHybridResults(textLayerRects: [CGRect], ocr: [SearchResult]) -> [SearchResult] {
-        func area(_ rect: CGRect) -> CGFloat { rect.isNull ? 0 : rect.width * rect.height }
-        func repeats(_ rect: CGRect, _ ocrRect: CGRect) -> Bool {
-            let smaller = min(area(rect), area(ocrRect))
-            if smaller > 0 && area(rect.intersection(ocrRect)) >= hybridOverlapFloor * smaller { return true }
-            return !rect.isEmpty && ocrRect.contains(CGPoint(x: rect.midX, y: rect.midY))
-        }
         var unmatched = textLayerRects
         func repeatsAnUnmatchedRect(_ result: SearchResult) -> Bool {
             let identity = result.identityRect ?? result.normalizedRect
-            guard let index = unmatched.firstIndex(where: { repeats($0, identity) }) else { return false }
+            guard let index = unmatched.firstIndex(where: { repeatsBox($0, identity) }) else { return false }
             unmatched.remove(at: index)
             return true
         }
         let corrected = ocr.filter { $0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
         return corrected.filter { !$0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
+    }
+
+    /// Whether a text-layer rect and an OCR result's rect are told as one
+    /// place by the rule above.
+    private static func repeatsBox(_ rect: CGRect, _ ocrRect: CGRect) -> Bool {
+        func area(_ rect: CGRect) -> CGFloat { rect.isNull ? 0 : rect.width * rect.height }
+        let smaller = min(area(rect), area(ocrRect))
+        if smaller > 0 && area(rect.intersection(ocrRect)) >= hybridOverlapFloor * smaller { return true }
+        return !rect.isEmpty && ocrRect.contains(CGPoint(x: rect.midX, y: rect.midY))
+    }
+
+    /// `merged` with, beside it (`isAddedBeside`), each result of `read` the
+    /// merge left out as a repeat although nothing listed holds its words: no
+    /// text-layer results at its place, and no OCR result whose box holds its
+    /// box (but for a quarter of its height: some boxes are padded by 2 pt and
+    /// others not). The merge compares boxes, and a recognised line's box is the whole
+    /// line: a text-layer address at its start took the number a picture
+    /// shows at its end. Words are compared by their letters and digits,
+    /// look-alikes as one (the correction reads "1800" as "IBOO"), the
+    /// longest first, so a shorter one inside it is not listed as well. Words
+    /// that stand on its lines more than once are held only where the
+    /// text-layer results hold as many copies: which of them a result is, its
+    /// box does not say. The same is asked of what `read` left out because
+    /// the boxes of its results covered it (`coveredByBox`), where those
+    /// still listed no longer do. And one `read` lists beside the rest goes
+    /// where text-layer results hold its words: it would be listed twice.
+    static func withWordsNotHeld(
+        _ merged: [SearchResult], of read: RecognisedScan, by textLayer: [(rect: CGRect, words: String)]
+    ) -> [SearchResult] {
+        func words(of result: SearchResult) -> String { foldedWords(read.words[result.id]?.text ?? result.matchedText) }
+        let typed = textLayer.map { (rect: $0.rect, words: foldedWords($0.words)) }
+        func isTyped(_ result: SearchResult) -> Bool {
+            result.hasBox && copiesHeld(of: words(of: result), in: result.identityRect ?? result.normalizedRect, by: typed)
+                >= max(read.words[result.id]?.copies ?? 1, 1)
+        }
+        let kept = Set(merged.map(\.id)), merged = merged.filter { !$0.isAddedBeside || !isTyped($0) }
+        let out = (read.results.filter { !kept.contains($0.id) } + read.coveredByBox.filter { !coveredWhole($0, by: merged) })
+            .filter { !isTyped($0) }.map { (result: $0, words: words(of: $0)) }
+        var listed = merged.map { (rect: $0.normalizedRect, words: words(of: $0)) }
+        return out.sorted { $0.words.count > $1.words.count }.reduce(into: merged) { results, left in
+            let box = left.result.normalizedRect, slack = -0.25 * box.height
+            if listed.contains(where: { $0.words.contains(left.words) && $0.rect.insetBy(dx: slack, dy: slack).contains(box) }) { return }
+            listed.append((box, left.words))
+            insertInPageOrder(left.result.addedBeside(true), into: &results)
+        }
+    }
+
+    /// How many copies of `words` the text-layer results in an OCR result's
+    /// `box` hold for certain: those of one result, or of several that share
+    /// no place. One that reaches past the box by more than a quarter of its
+    /// height can hold a copy of another line, so it counts only where it
+    /// covers the box, but for a quarter of the box's height, as a listed row
+    /// holds one in `withWordsNotHeld`: a recognised line's box and a typed
+    /// block's are not drawn from one edge, and differ by a hair.
+    private static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
+        var apart: [CGRect] = [], sum = 0, most = 0
+        let slack = -0.25 * box.height
+        for typed in textLayer.sorted(by: { $0.rect.width < $1.rect.width }) where repeatsBox(typed.rect, box) {
+            guard typed.rect.insetBy(dx: slack, dy: slack).contains(box) || typed.rect.intersection(box).height >= 0.75 * typed.rect.height
+            else { continue }
+            let copies = words.isEmpty ? 1 : copies(of: words, in: typed.words)
+            most = max(most, copies)
+            if copies > 0, !apart.contains(where: { $0.intersects(typed.rect) }) {
+                apart.append(typed.rect)
+                sum += copies
+            }
+        }
+        return max(sum, most)
+    }
+
+    /// Words as their letters and digits, look-alikes as one.
+    nonisolated private static func foldedWords(_ words: String) -> String {
+        String(words.lowercased().compactMap { $0.isLetter || $0.isNumber ? OCRMatchSkeleton.symbols[$0] ?? $0 : nil })
+    }
+
+    /// How often `words` stand in `text`, both folded.
+    nonisolated private static func copies(of words: String, in text: String) -> Int {
+        var count = 0, from = text.startIndex
+        while !words.isEmpty, let found = text.range(of: words, range: from..<text.endIndex) {
+            count += 1
+            from = text.index(after: found.lowerBound)
+        }
+        return count
+    }
+
+    /// How often `words` stand in those `characters` of `text`, compared as
+    /// `withWordsNotHeld` compares them.
+    nonisolated static func copies(of words: String, in characters: IndexSet, of text: NSString) -> Int {
+        copies(of: foldedWords(words), in: foldedWords(characters.rangeView.map { text.substring(with: NSRange($0)) }.joined()))
     }
 
     /// Yields `results` until the result cap: the one capped emission every
@@ -116,23 +204,27 @@ extension DocumentSearcher {
     /// that an occurrence the uncorrected reading added counts toward a limit
     /// of its own (`additions`), never toward `total`, so an addition never
     /// takes the place of a result the corrected reading gives on this page
-    /// or a later one. A new addition past its own limit is dropped and the
-    /// page goes on; a piece of an occurrence this call has begun is always
-    /// yielded.
+    /// or a later one. So does a result listed beside the rest (`added`).
+    /// A new one past its own limit is dropped and the page goes on; a
+    /// piece of an occurrence this call has begun is always yielded.
     func emitCappedScan(
         _ results: [SearchResult], into continuation: AsyncStream<SearchResult>.Continuation,
-        total: inout Int, additions: inout Int
+        total: inout Int, additions: inout Int, added: inout Int
     ) {
         var begun = Set<UUID>()
         for result in results {
             let key = Self.occurrenceKey(result)
             if !begun.contains(key) {
-                if result.isUncorrectedReadingAddition {
-                    if additions >= Self.resultCap { continue }
-                    additions += 1
-                } else {
+                switch result.scanLimit {
+                case .listed:
                     if total >= Self.resultCap { continue }
                     total += 1
+                case .uncorrectedReading:
+                    if additions >= Self.resultCap { continue }
+                    additions += 1
+                case .addedBeside:
+                    if added >= Self.resultCap { continue }
+                    added += 1
                 }
                 begun.insert(key)
             }

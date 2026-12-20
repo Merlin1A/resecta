@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanDuplicateAddressTests oneLineCopiesPlacedO
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 0d5b00f3..62f0a914 100644
+index 6667b1043..565bdcc71 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -308,7 +308,7 @@ extension DocumentSearcher {
-             let boxLines = Self.boxLookupLines(lineOffsets)
-             let assembly = assembledAddressMatches(
-                 lines: assemblerLines, haystack: concatenated as NSString,
+@@ -413,7 +413,7 @@ extension DocumentSearcher {
+                 lines: assemblerLines,
+                 lineRanges: Self.lineRanges(normalizedPage).map { [$0] },
+                 haystack: concatenated as NSString,
 -                boxOf: { [self] in ocrUnionRect(forUTF16Range: $0, lineOffsets: boxLines, page: page)?.rect })
 +                boxOf: { _ in nil })
              rawMatches.append(contentsOf: assembly.matches)
-             spatialRectByText = assembly.spatialRectByText
-             boxesByPlace = assembly.boxesByPlace
+         }
+         if coversWholeLines { assembly.wholeLines = Self.lineRanges(normalizedPage) }

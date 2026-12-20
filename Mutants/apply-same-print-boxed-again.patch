@@ -1,0 +1,19 @@
+Property: A row a later Scan lists with the words and rectangle of a box placed for a row listed beside the rest is not boxed twice: the box's record already names its words. Planted: such a box covers only rows listed beside the rest.
+Area: the Search sheet's apply
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RowsBesideTwoAppliesTests
+Must go red: ResectaAppTests/RowsBesideTwoAppliesTests samePrintBoxedOnce
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionApplyEngine.swift b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+index 0130ef8c1..d1d332536 100644
+--- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
++++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+@@ -254,7 +254,7 @@ nonisolated struct BesideBox: Sendable, Equatable {
+     /// record and words it gets without the results listed beside the rest,
+     /// however many Applies came before and in whatever order.
+     func mayCover(_ result: SearchResult) -> Bool {
+-        result.isAddedBeside || (words == result.matchedText && listedRect == result.normalizedRect)
++        result.isAddedBeside
+     }
+ }
+ 

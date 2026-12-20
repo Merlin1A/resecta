@@ -1,0 +1,19 @@
+Property: Where the block beside is cut to the address, 1.4.0's block with the lines above is listed at 1.4.0's score. Planted: the gate does not list it.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideOwnLinesTests|ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/AddressBesideOwnLinesTests ownLines; RedactionEngineTests/AddressBesideOwnLinesTests scannedPage; RedactionEngineTests/ScanPageReadBothWaysTests randomPages
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index ab0f4f1..05c2f73 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -46,7 +46,7 @@ extension DocumentSearcher {
+                 match.block = assembly.blocks.count
+                 return match
+             }
+-            if let before = address.confidenceBefore {
++            if let before = address.confidenceBefore, address.listedBeside {
+                 assembly.matches.append(match(before))
+                 assembly.boxesByPlace[place, default: []].append(box)
+                 if assembly.spatialRectByText[address.text] == nil { assembly.spatialRectByText[address.text] = box }

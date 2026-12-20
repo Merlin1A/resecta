@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/RegionCoverageCapAndCategoryTests capCountsMat
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-index 8bc63ce49..aa2f43d24 100644
+index 9626ca006..385a149f2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/RegionCoverage.swift
-@@ -373,7 +373,7 @@ struct RegionCoverage: Sendable {
+@@ -387,7 +387,7 @@ struct RegionCoverage: Sendable {
              var skippedRead: [(page: Int, index: Int, category: PIICategory?, text: String)] = []
              for await result in stream {
                  try Task.checkCancellation()
--                yielded.insert(DocumentSearcher.occurrenceKey(result))
-+                yielded.insert(UUID())  // mutant: every row counts toward the cap
-                 lastPage = max(lastPage, result.pageIndex)
+-                yielded[result.scanLimit, default: []].insert(DocumentSearcher.occurrenceKey(result))
++                yielded[result.scanLimit, default: []].insert(UUID())  // mutant: every row counts toward the cap
+                 lastPage[result.scanLimit] = max(lastPage[result.scanLimit, default: 0], result.pageIndex)
                  // A match with no box has nothing to measure a box's cover
                  // against; the Search Re-check counts it as remaining.

@@ -1,0 +1,19 @@
+Property: A row of the fast reading beside the list is left out where the page's rows cover its whole box. Planted: it is listed.
+Area: Search, Scan's uncorrected and fast readings
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanMergedReadingsTests'
+Must go red: RedactionEngineTests/ScanMergedReadingsTests addedFastRowIsCovered; RedactionEngineTests/ScanMergedReadingsTests coveredByBoxIsKept; RedactionEngineTests/ScanMergedReadingsTests gaveWayToFastRows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 9bb56a6e4..eb31ab137 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -129,7 +129,7 @@ extension DocumentSearcher {
+         // (`isCodeOfState`).
+         let accurateAdded = accurate.added.map { (result: $0.result, isCovered: !isHeld($0, byListed) && isHeld($0, byPage)) }
+         var beside = accurateAdded.filter { !$0.isCovered }.map(\.result)
+-        let fastAdded = fastRead.added.map { [beside] in (result: $0.result, isCovered: coveredWhole($0.result, by: page + beside)) }
++        let fastAdded = fastRead.added.map { [beside] in (result: $0.result, isCovered: false && coveredWhole($0.result, by: page + beside)) }
+         beside = unionFastOCRResults(accurate: beside, fast: fastAdded.filter { !$0.isCovered }.map(\.result))
+         // Those found covered, and those the merges with the fast read made
+         // one with another or let give way to it.

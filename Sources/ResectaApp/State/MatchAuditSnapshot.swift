@@ -73,6 +73,11 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
     /// Where the result was listed, whatever box it was given: with its page
     /// and words, the print a later Scan lists under another id.
     let listedRect: CGRect?
+    /// The region was placed for a result Scan lists beside the rest
+    /// (`SearchResult.isAddedBeside`). Such a box covers only results listed
+    /// beside the rest and a result of its own print (`BesideBox`): any other
+    /// result keeps its own box, record and words, whatever was applied first.
+    let addedBeside: Bool
 
     /// Search-origin memberwise shape (field-for-field what
     /// `prepareApply` always recorded).
@@ -92,7 +97,8 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
         inkFitDegraded: Bool = false,
         uncorrectedReadingAddition: Bool = false,
         additionPlacedRect: CGRect? = nil,
-        listedRect: CGRect? = nil
+        listedRect: CGRect? = nil,
+        addedBeside: Bool = false
     ) {
         self.origin = origin
         self.resultID = resultID
@@ -110,5 +116,6 @@ nonisolated struct MatchAuditSnapshot: Sendable, Equatable {
         self.uncorrectedReadingAddition = uncorrectedReadingAddition
         self.additionPlacedRect = uncorrectedReadingAddition ? additionPlacedRect : nil
         self.listedRect = listedRect
+        self.addedBeside = addedBeside
     }
 }

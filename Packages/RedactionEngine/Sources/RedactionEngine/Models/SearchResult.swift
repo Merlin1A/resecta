@@ -96,6 +96,32 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
     /// result.
     public internal(set) var isUncorrectedReadingAddition: Bool = false
 
+    /// Scan lists this result beside those its overlap step and its merges
+    /// give (`DocumentSearcher.matchesLeftOut`, `mergedReadings`): one they
+    /// left off the list although a character of it is on no listed row. It
+    /// takes no part in them, so it removes, replaces and moves no other
+    /// result, and it counts toward a limit of its own (`scanLimit`). In
+    /// every other way it is a result like the rest. Held in memory for the
+    /// run. false on every other result.
+    public internal(set) var isAddedBeside: Bool = false
+
+    /// The limits a Scan counts its results toward, each apart.
+    public enum ScanLimit: CaseIterable, Sendable {
+        case listed, uncorrectedReading, addedBeside
+    }
+
+    /// The limit this result counts toward.
+    public var scanLimit: ScanLimit {
+        isAddedBeside ? .addedBeside : isUncorrectedReadingAddition ? .uncorrectedReading : .listed
+    }
+
+    /// This result marked as one listed beside the rest, or not.
+    func addedBeside(_ added: Bool) -> SearchResult {
+        var result = self
+        result.isAddedBeside = added
+        return result
+    }
+
     /// The box the hybrid merge compares (`mergeHybridResults`).
     var mergeIdentity: CGRect { identityRect ?? normalizedRect }
 
