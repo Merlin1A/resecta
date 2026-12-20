@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/MatchCharactersTests "The part of a widened ad
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index fc2f0122..60940962 100644
+index 6667b1043..4132a8ea2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -156,7 +156,7 @@ extension DocumentSearcher {
+@@ -174,7 +174,7 @@ extension DocumentSearcher {
                              piiConfidence: match.confidence,
                              rationale: match.rationale,
                              matchRangeInSnippet: tailWindow.matchRange, textLayerRect: box.textLayerRect, inkFitDegraded: box.degraded
--                        ).identified(by: box.identity).carrying(box.characters))
-+                        ).identified(by: box.identity))
-                         totalYielded += 1
+-                        ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded))
++                        ).identified(by: box.identity).addedBeside(isAdded))
+                         if isAdded { addedYielded += 1 } else { totalYielded += 1 }
                      }
                  }

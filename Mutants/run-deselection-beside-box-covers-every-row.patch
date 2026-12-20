@@ -1,0 +1,21 @@
+Property: A row left unticked under a box placed for a row listed beside the rest, in an earlier Apply, is named as left unticked. Planted: the run's deselection facts count every box on the page as covering.
+Area: the run's deselection facts (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RowsBesideTwoAppliesTests
+Must go red: ResectaAppTests/RowsBesideTwoAppliesTests numberLeftUnticked
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+index db59a42a7..83a22d965 100644
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -43,8 +43,8 @@ extension RedactionState {
+         let (paints, strips, beside) = coveringRectsByPage(regions, audit: appliedMatchAudit)
+         let own = snapshot.keeping { item in
+             leftOpen.contains(item, halfOf: .both)
+-                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [],
+-                                    beside: beside[item.pageIndex] ?? [])
++                || !resultIsCovered(item, paints: (paints[item.pageIndex] ?? []) + (beside[item.pageIndex] ?? []).map(\.paint),
++                                    strips: (strips[item.pageIndex] ?? []) + (beside[item.pageIndex] ?? []).compactMap(\.strip))
+         }
+         return parts.filter { $0.session != search.id } + [(search.id, own)]
+     }

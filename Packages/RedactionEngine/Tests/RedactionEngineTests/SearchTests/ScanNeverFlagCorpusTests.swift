@@ -15,6 +15,20 @@ import PDFKit
 /// rule) and it lies in such a result's own text, or when it lies in a place
 /// that spells the term and in no covering result's own text.
 ///
+/// An address listed beside the Name of its own state's code ("MI") shares that
+/// Name's box, which is as wide as it is only because the two matches overlap.
+/// With the address as the term the Name keeps its own two letters, and the
+/// address's text goes unboxed as asked. So a character in the own text of such
+/// an added result may go unboxed when the term drops that result and every
+/// other result covering it has its own text elsewhere. Those pairs are
+/// counted apart.
+///
+/// Where the system's name model is not installed, the Scan lists no state's
+/// code as a Name on these pages, where macOS lists one on some of them. With
+/// no such Name no address is listed beside one, so there the test asks for
+/// no pair counted apart, and for the cause as well: no Name that reads a
+/// state's code.
+///
 /// One loss is counted apart and does not fail: a character covered in the
 /// first scan only by results the term drops, outside their own text, that
 /// lies in the own text of a match a scan with the cutoffs off lists and the
@@ -41,6 +55,27 @@ struct ScanNeverFlagCorpusTests {
     /// 8 characters, one of them foia_000031's plate under the term «LOH»
     /// («3888»). It is a known limit; a change that widens it fails here.
     static let belowCutoffPairsCeiling = 2, belowCutoffDocsCeiling = 2, belowCutoffCharactersCeiling = 8
+
+    /// The pairs counted apart because the term is an added result beside its
+    /// state's Name, as measured on this corpus: 9 addresses, one to a
+    /// document. A change that widens the class fails here.
+    static let addedBesidePairsCeiling = 9
+
+    /// The two-letter codes of the 50 states and DC.
+    static let stateCodes: Set<String> = [
+        "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY",
+        "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND",
+        "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC",
+    ]
+
+    /// A listed Name whose whole text is a state's code ("MI").
+    static func readsAStateCode(_ hit: SearchResult) -> Bool {
+        hit.piiCategory == .name && stateCodes.contains(hit.matchedText.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Whether the Scan runs where the system's name model is not installed,
+    /// where it lists no state's code as a Name on this corpus.
+    static var listsNoStateCodeName: Bool { !PIIDetector.isNameNERAvailable() }
 
     /// The balanced preset's cutoffs, from the engine's bundle: the vector the
     /// app's Scan sets for that preset.
@@ -202,6 +237,7 @@ struct ScanNeverFlagCorpusTests {
     struct Tally {
         var seconds = 0, docs = 0, results = 0, unplaced = 0, pairs = 0, termIgnoredPairs = 0
         var atRiskPairs = 0, violatingPairs = 0, termTextCharacters = 0
+        var besidePairs = 0, stateCodeNames = 0
         var belowPairs = 0, belowCharacters = 0, belowWholeValues = 0
         var largestBelow = (count: 0, place: "none")
         var atRiskDocs: Set<String> = [], violatingDocs: Set<String> = [], belowDocs: Set<String> = []
@@ -210,7 +246,7 @@ struct ScanNeverFlagCorpusTests {
             "never-flag corpus: seconds=\(seconds) docs=\(docs) results=\(results) unplaced=\(unplaced) pairs=\(pairs) "
                 + "term-ignored-pairs=\(termIgnoredPairs) at-risk-pairs=\(atRiskPairs) at-risk-docs=\(atRiskDocs.count) "
                 + "floor=\(atRiskPairsFloor) violating-pairs=\(violatingPairs) violating-docs=\(violatingDocs.count) "
-                + "term-text-characters=\(termTextCharacters) below-cutoff-pairs=\(belowPairs) below-cutoff-docs=\(belowDocs.count) "
+                + "term-text-characters=\(termTextCharacters) added-beside-pairs=\(besidePairs) state-code-names=\(stateCodeNames) below-cutoff-pairs=\(belowPairs) below-cutoff-docs=\(belowDocs.count) "
                 + "below-cutoff-characters=\(belowCharacters) below-cutoff-whole-values=\(belowWholeValues) "
                 + "below-cutoff-largest=\(largestBelow.count) at \(largestBelow.place)"
         }
@@ -228,8 +264,10 @@ struct ScanNeverFlagCorpusTests {
             let centres = Dictionary(uniqueKeysWithValues: glyphs.map { ($0.index, $0.centre) })
             let values = doc.pii_spans.flatMap { Self.spans(of: $0.value, page: page) }
             let personal = Set(values.flatMap { $0 })
-            let first = await Self.scan(pdf, terms: nil, cutoffs: cutoffs).filter { $0.pageIndex == 0 && $0.hasBox }
+            let listed = await Self.scan(pdf, terms: nil, cutoffs: cutoffs).filter { $0.pageIndex == 0 }
+            let first = listed.filter(\.hasBox)
             tally.docs += 1
+            tally.stateCodeNames += listed.filter(Self.readsAStateCode).count
             // Each first-scan result's own text lies in its own box: the
             // characters' places and the boxes agree, or nothing below holds.
             for hit in first {
@@ -256,13 +294,16 @@ struct ScanNeverFlagCorpusTests {
                 }
                 let boxedAfter = Set(glyphs.filter { g in second.contains { Self.box($0).contains(g.centre) } }.map(\.index))
                 let termText = Set(Self.spans(of: text, page: page).flatMap { $0 })
-                var atRisk = false, widened: [Int] = [], lost: [Int] = []
+                var atRisk = false, besideText = false, widened: [Int] = [], lost: [Int] = []
                 for (index, hits) in covering {
                     let allDropped = hits.allSatisfy { Self.drops(terms, first[$0]) }
                     let inOwnText = hits.contains { own[$0]?.contains(index) ?? false }
                     if allDropped && !inOwnText { atRisk = true }
                     guard !boxedAfter.contains(index), !(allDropped && inOwnText) else { continue }
-                    if !inOwnText && termText.contains(index) {
+                    let holders = hits.filter { own[$0]?.contains(index) ?? false }
+                    if !holders.isEmpty && holders.allSatisfy({ first[$0].isAddedBeside && Self.drops(terms, first[$0]) }) {
+                        besideText = true
+                    } else if !inOwnText && termText.contains(index) {
                         tally.termTextCharacters += 1
                     } else if allDropped {
                         widened.append(index)
@@ -288,6 +329,7 @@ struct ScanNeverFlagCorpusTests {
                     }
                 }
                 if atRisk { tally.atRiskPairs += 1; tally.atRiskDocs.insert(doc.id) }
+                if besideText { tally.besidePairs += 1 }
                 if !below.isEmpty {
                     tally.belowPairs += 1
                     tally.belowDocs.insert(doc.id)
@@ -321,6 +363,14 @@ struct ScanNeverFlagCorpusTests {
         #expect(tally.unplaced == 0, "results whose own text is not in their box: \(tally.unplacedShown.joined(separator: "; "))")
         #expect(tally.termIgnoredPairs == 0, "a term whose match the second scan still lists: \(tally.ignoredShown.joined(separator: "; "))")
         #expect(tally.atRiskPairs >= Self.atRiskPairsFloor, "too few pairs for the check to hold: \(tally.line)")
+        if Self.listsNoStateCodeName {
+            #expect(tally.stateCodeNames == 0, "a Name that reads a state's code, listed where none was: \(tally.line)")
+            #expect(tally.besidePairs == 0, "an address listed beside its state's Name, where no such Name is listed: \(tally.line)")
+        } else {
+            #expect(tally.besidePairs > 0, "no address listed beside its state's Name was set as a term: \(tally.line)")
+        }
+        #expect(tally.besidePairs <= Self.addedBesidePairsCeiling,
+                "more than \(Self.addedBesidePairsCeiling) added results unboxed beside a result the term keeps: \(tally.line)")
         #expect(tally.violatingPairs == 0, "\(tally.line); first: \(tally.shown.joined(separator: "; "))")
         #expect(tally.belowPairs <= Self.belowCutoffPairsCeiling && tally.belowDocs.count <= Self.belowCutoffDocsCeiling
                     && tally.belowCharacters <= Self.belowCutoffCharactersCeiling,

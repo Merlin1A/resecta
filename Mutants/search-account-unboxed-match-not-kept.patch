@@ -4,21 +4,23 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/SearchAccountLifecycleTests unboxedMatchReachesTheRecord
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
+index dc58aceb0..a9a0f4893 100644
 --- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
 +++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
-@@ -170,7 +170,6 @@
+@@ -172,7 +172,6 @@ extension SearchState {
              pendingResults.append((run: runToken, result: result))
              recordListed(page: result.pageIndex)
              // A match with no box is a row of the stop at Redact: the account keeps its text.
 -            if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
-             if additionsHeld >= DocumentSearcher.maxResults,
-                listedMatchKeys(additions: true).count >= DocumentSearcher.maxResults {
+             if heldApart[limit, default: 0] >= DocumentSearcher.maxResults,
+                listedMatchKeys(limit).count >= DocumentSearcher.maxResults {
                  resultsAtCap = true
-@@ -188,7 +187,6 @@
+@@ -190,7 +189,6 @@ extension SearchState {
              pendingResults.append((run: runToken, result: result))
              recordListed(page: result.pageIndex)
              // A match with no box is a row of the stop at Redact: the account keeps its text.
 -            if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
-             if !resultsAtCap, results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults,
-                listedMatchKeys(additions: false).count >= DocumentSearcher.maxResults {
+             if !resultsAtCap, listedRowCount >= DocumentSearcher.maxResults,
+                listedMatchKeys(.listed).count >= DocumentSearcher.maxResults {
                  noteCapReached()  // the match that reaches the limit is kept, with its later lines

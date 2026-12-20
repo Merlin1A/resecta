@@ -1,0 +1,19 @@
+Property: Where the block beside is cut to the address, 1.4.0's block with the lines above stays as 1.4.0 listed it and is never listed beside. Planted: it is listed beside as well, at the higher score.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideOwnLinesTests'
+Must go red: RedactionEngineTests/AddressBesideOwnLinesTests ownLines; RedactionEngineTests/AddressBesideOwnLinesTests scannedPage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index ab0f4f1..824894d 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -51,7 +51,7 @@ extension DocumentSearcher {
+                 assembly.boxesByPlace[place, default: []].append(box)
+                 if assembly.spatialRectByText[address.text] == nil { assembly.spatialRectByText[address.text] = box }
+             }
+-            if address.listedBeside, address.confidence > address.confidenceBefore ?? -1 { assembly.matchesBeside.append(match(address.confidence)) }
++            if address.confidence > address.confidenceBefore ?? -1 { assembly.matchesBeside.append(match(address.confidence)) }
+             if let some = address.confidenceOnSomeLaunches { assembly.matchesOfSomeLaunches.append(match(some)) }
+             assembly.boxesBeside[place, default: []].append(box)
+             let ranges = matchRange.length > 0 ? [matchRange]

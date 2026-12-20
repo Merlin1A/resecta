@@ -1,0 +1,19 @@
+Property: A result of the uncorrected reading whose box a fast one covers is left out and kept by name. Planted: it is listed.
+Area: Search, Scan's uncorrected and fast readings
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanMergedReadingsTests'
+Must go red: RedactionEngineTests/ScanMergedReadingsTests coveredByBoxIsKept
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+index 9bb56a6e4..177383e02 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRUncorrectedReading.swift
+@@ -142,7 +142,7 @@ extension DocumentSearcher {
+             var marked = hit.result
+             marked.isUncorrectedReadingAddition = true
+             let isCovered = coveredWhole(hit.result, by: characters(of: hit).isEmpty ? read : fastOnly)
+-            if isCovered { coveredByBox.append(marked) } else { beside.append(marked) }
++            if false && isCovered { coveredByBox.append(marked) } else { beside.append(marked) }
+         }
+         return RecognisedScan(
+             results: beside.reduce(into: page) { insertInPageOrder($1.addedBeside(true), into: &$0) },

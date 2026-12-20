@@ -98,4 +98,24 @@ struct SearchStateAdditionsCapTests {
         #expect(state.results.filter(\.isUncorrectedReadingAddition).count == cap, "an addition past its cap is dropped")
         #expect(state.results.contains { $0.matchedText == "(208) 555-\(1000 + cap + 1)" }, "the corrected result after them is listed")
     }
+
+    @Test("Results listed beside the rest have a limit of their own, the uncorrected reading's among them: past it they are dropped, while an ordinary result and an addition listed in its place are kept")
+    func limitsApart() {
+        let state = SearchState(), run = state.beginRun(), cap = DocumentSearcher.maxResults
+        for n in 0..<(cap - 1) { state.appendResult(result(n).addedBeside(true), run: run) }
+        #expect(!state.resultsAtCap, "one place is left")
+        state.appendResult(result(cap - 1, addition: true).addedBeside(true), run: run)
+        #expect(state.resultsAtCap, "the notice shows once the limit is reached")
+        state.appendResult(result(cap).addedBeside(true), run: run)
+        state.appendResult(result(cap + 1, addition: true).addedBeside(true), run: run)
+        state.appendResult(result(cap + 2, addition: true), run: run)
+        state.appendResult(result(cap + 3), run: run)
+        state.flushPendingResults()
+        #expect(Dictionary(grouping: state.results, by: \.scanLimit).mapValues(\.count)
+                == [.addedBeside: cap, .uncorrectedReading: 1, .listed: 1])
+        #expect(!state.results.contains { $0.matchedText == "(208) 555-\(1000 + cap)" }, "past the limit: dropped")
+        #expect(!state.results.contains { $0.matchedText == "(208) 555-\(1000 + cap + 1)" }, "past the limit: dropped")
+        state.clearResults()
+        #expect(state.heldApart.isEmpty, "a cleared list starts again")
+    }
 }

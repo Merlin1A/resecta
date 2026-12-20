@@ -16,9 +16,11 @@ extension RedactionState {
     ///   redacted this match through the apply flow.
     /// - No region covers the result (`resultIsCovered`): not the new
     ///   region and none of `coveringRects`, the page's other live
-    ///   regions. A covered name is already redacted, and prompting the
-    ///   user to "add" it again would be redundant. The apply's
-    ///   skip-on-overlap reads the same rule.
+    ///   regions, nor of `besideBoxes`, those placed for results Scan lists
+    ///   beside the rest, where they may cover it (`BesideBox.mayCover`). A
+    ///   covered name is already redacted, and prompting the user to "add"
+    ///   it again would be redundant. The apply's skip-on-overlap reads the
+    ///   same rule.
     /// - Edge-to-edge normalized distance ≤ `proximityNormalized`.
     /// Bypassed entirely when `suppressed` is true so a session-
     /// suppressed user never re-incurs the per-result scan cost.
@@ -31,7 +33,7 @@ extension RedactionState {
         appliedIDs: Set<UUID>,
         suppressed: Bool,
         proximityNormalized: CGFloat,
-        coveringRects: [CGRect] = [], coveringStripRects: [CGRect] = []
+        coveringRects: [CGRect] = [], coveringStripRects: [CGRect] = [], besideBoxes: [BesideBox] = []
     ) -> SearchResult? {
         guard !suppressed else { return nil }
         guard !results.isEmpty else { return nil }
@@ -41,7 +43,7 @@ extension RedactionState {
             guard result.piiCategory != nil else { continue }
             guard !appliedIDs.contains(result.id) else { continue }
             let resultRect = result.normalizedRect
-            if resultIsCovered(result, paints: [addedRect] + coveringRects, strips: coveringStripRects) { continue }
+            if resultIsCovered(result, paints: [addedRect] + coveringRects, strips: coveringStripRects, beside: besideBoxes) { continue }
             let dx = max(0, max(addedRect.minX - resultRect.maxX,
                                 resultRect.minX - addedRect.maxX))
             let dy = max(0, max(addedRect.minY - resultRect.maxY,
@@ -105,7 +107,8 @@ extension RedactionState {
             // as an applied one is, and every request leaves it out.
             searchRecord: nil, inkFitDegraded: nudge.inkFitDegraded,
             uncorrectedReadingAddition: nudge.isUncorrectedReadingAddition,
-            additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect
+            additionPlacedRect: region.normalizedRect, listedRect: nudge.normalizedRect,
+            addedBeside: nudge.isAddedBeside
         )
         addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
         regionMetadata[region.id] = metadata

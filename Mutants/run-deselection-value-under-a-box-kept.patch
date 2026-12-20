@@ -4,14 +4,16 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/RunDeselectionSecondScanTests underAHandDrawnBox
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+index db59a42a7..ca953e282 100644
 --- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
 +++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
-@@ -43,7 +43,7 @@ extension RedactionState {
-         let (paints, strips) = coveringRectsByPage(regions)
+@@ -44,7 +44,7 @@ extension RedactionState {
          let own = snapshot.keeping { item in
              leftOpen.contains(item, halfOf: .both)
--                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [])
-+                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? []) || true
+                 || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [],
+-                                    beside: beside[item.pageIndex] ?? [])
++                                    beside: beside[item.pageIndex] ?? []) || true
          }
          return parts.filter { $0.session != search.id } + [(search.id, own)]
      }

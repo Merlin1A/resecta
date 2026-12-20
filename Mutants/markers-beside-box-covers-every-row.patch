@@ -1,0 +1,19 @@
+Property: The sheet reads a row as covered only by the boxes that may cover it: a box placed for a row listed beside the rest leaves Apply live for a phone number under it. Planted: the markers count every box on the page.
+Area: search sheet markers
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RowsBesideTwoAppliesTests
+Must go red: ResectaAppTests/RowsBesideTwoAppliesTests applyIsOffered; ResectaAppTests/RowsBesideTwoAppliesTests undoAndRedo; ResectaAppTests/RowsBesideTwoAppliesTests walkAgrees; ResectaAppTests/RowsBesideTwoAppliesTests typedSearchSecond
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+index db59a42a7..e9c2f7dfd 100644
+--- a/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
++++ b/Sources/ResectaApp/State/RedactionState+AppliedResults.swift
+@@ -97,7 +97,7 @@ extension RedactionState {
+             if ownRegionCovers {
+                 applied.insert(result.id)
+             } else {
+-                let counted = regionsThatMayCover(result, onPage: result.pageIndex)
++                let counted = regions[result.pageIndex] ?? []
+                 if resultIsCovered(result, paints: counted.map(\.normalizedRect), strips: counted.compactMap(\.textLayerRect)) {
+                     covered.insert(result.id)
+                 }

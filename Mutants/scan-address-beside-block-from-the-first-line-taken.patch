@@ -1,0 +1,19 @@
+Property: Where 1.4.0's block holds lines above its address, the block listed beside it at the higher score starts at the address: its topmost street, box or route line, or the line its state came from. Planted: the block beside starts at the first line taken, as 1.4.0's does.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideOwnLinesTests'
+Must go red: RedactionEngineTests/AddressBesideOwnLinesTests ownLines; RedactionEngineTests/AddressBesideOwnLinesTests scannedPage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 1e12c94..d9c4ae3 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -265,7 +265,7 @@ struct AddressSpatialAssembler: Sendable {
+                 // beside, as it was on those.
+                 assembled.listedBeside = false
+                 if assembled.confidenceBefore != nil { results.append(assembled) }
+-                assembled = block(from: linesAboveAddress, confidenceBefore: nil, onSomeLaunches: nil)
++                assembled = block(from: 0, confidenceBefore: nil, onSomeLaunches: nil)
+                 assembled.withoutLinesAbove = true
+             }
+             results.append(assembled)

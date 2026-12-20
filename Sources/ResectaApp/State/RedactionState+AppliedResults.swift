@@ -40,10 +40,11 @@ extension RedactionState {
         }
         guard let snapshot = search.deselectionSnapshotForRun() else { return parts }
         let leftOpen = PrintedMatches(parts.flatMap(\.snapshot.items))
-        let (paints, strips) = coveringRectsByPage(regions)
+        let (paints, strips, beside) = coveringRectsByPage(regions, audit: appliedMatchAudit)
         let own = snapshot.keeping { item in
             leftOpen.contains(item, halfOf: .both)
-                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [])
+                || !resultIsCovered(item, paints: paints[item.pageIndex] ?? [], strips: strips[item.pageIndex] ?? [],
+                                    beside: beside[item.pageIndex] ?? [])
         }
         return parts.filter { $0.session != search.id } + [(search.id, own)]
     }
@@ -73,7 +74,8 @@ extension RedactionState {
 
     /// The sheet's markers, derived from the live document: the results
     /// one of whose own applied regions still covers them, and the results
-    /// a live region covers (`resultIsCovered`, the apply's own skip rule).
+    /// a live region covers (`resultIsCovered`, the apply's own skip rule,
+    /// over the regions that may cover them: `regionsThatMayCover(_:onPage:)`).
     /// A result whose own region was moved or resized off it reads as one
     /// never applied: covered if the page's regions cover it, else neither,
     /// so its Apply is live again. The own region's test is the one the
@@ -94,12 +96,24 @@ extension RedactionState {
             }
             if ownRegionCovers {
                 applied.insert(result.id)
-            } else if resultIsCovered(result, paints: pageRegions.map(\.normalizedRect),
-                                      strips: pageRegions.compactMap(\.textLayerRect)) {
-                covered.insert(result.id)
+            } else {
+                let counted = regionsThatMayCover(result, onPage: result.pageIndex)
+                if resultIsCovered(result, paints: counted.map(\.normalizedRect), strips: counted.compactMap(\.textLayerRect)) {
+                    covered.insert(result.id)
+                }
             }
         }
         return (applied, covered)
+    }
+
+    /// The regions of `page` that may cover `result`: all but those placed for
+    /// a result Scan lists beside the rest that may not (`BesideBox.mayCover`).
+    func regionsThatMayCover(_ result: SearchResult, onPage page: Int) -> [RedactionRegion] {
+        (regions[page] ?? []).filter { region in
+            guard let record = appliedMatchAudit[region.id], record.addedBeside else { return true }
+            return BesideBox(paint: region.normalizedRect, strip: region.textLayerRect,
+                             words: record.matchedText, listedRect: record.listedRect).mayCover(result)
+        }
     }
 
     /// Write the derived markers onto `search`, only where they changed.

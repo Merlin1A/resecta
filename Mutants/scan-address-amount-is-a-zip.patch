@@ -1,0 +1,19 @@
+Property: Five digits that are an amount of money are not a ZIP. Planted: they are.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressWiderReadingTests'
+Must go red: RedactionEngineTests/AddressWiderReadingTests anAmountIsNotAZIP
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 41769491e..fc21f7cad 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -199,7 +199,7 @@ struct AddressSpatialAssembler: Sendable {
+             // the ZIP disagrees with it; a state from elsewhere that disagrees
+             // is taken as unknown.
+             // An amount of money is not a ZIP.
+-            var rejected = zip.isAmount(in: hit.element.text)
++            var rejected = false
+             if let named = state, !zipStates.isEmpty, !zipStates.contains(named.uppercased()) {
+                 rejected = rejected || zip.state != nil
+                 state = nil

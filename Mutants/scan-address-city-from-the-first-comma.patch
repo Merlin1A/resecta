@@ -1,0 +1,20 @@
+Property: The city checked against the gazetteer is the part just before the one that holds the state, and a part that looks like a street is not checked. Planted: the city is the text before the line's first comma.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressStateBesideZIPTests|AddressWiderReadingTests'
+Must go red: RedactionEngineTests/AddressStateBesideZIPTests ruleVectors
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 41769491e..ed2a9c34b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -298,7 +298,8 @@ struct AddressSpatialAssembler: Sendable {
+     /// hyphen-joined on both sides ("2018-VA-22914") is part of a longer
+     /// number: there the text before the line's first comma is checked.
+     private static func cityBeforeState(_ zip: ZIPAndState, in line: String) -> String? {
+-        guard let at = zip.stateLocation else {
++        guard false, let at = zip.stateLocation else {
++            if zip.stateLocation != nil { return textBeforeFirstComma(line) }
+             let isPartOfANumber = line.range(of: "-[A-Z]{2}-" + zip.digits, options: .regularExpression) != nil
+             return isPartOfANumber ? textBeforeFirstComma(line) : nil
+         }

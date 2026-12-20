@@ -1,0 +1,18 @@
+Property: Where the block beside is cut to the address, 1.4.0's block with the lines above is kept, for the gate to list at 1.4.0's score. Planted: the assembler does not keep it.
+Area: Search, Scan's address assembly
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddressBesideOwnLinesTests'
+Must go red: RedactionEngineTests/AddressBesideOwnLinesTests ownLines; RedactionEngineTests/AddressBesideOwnLinesTests scannedPage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index 1e12c94..92b88b0 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -264,7 +264,6 @@ struct AddressSpatialAssembler: Sendable {
+                 // One 1.4.0 listed on some launches only stays listed whole
+                 // beside, as it was on those.
+                 assembled.listedBeside = false
+-                if assembled.confidenceBefore != nil { results.append(assembled) }
+                 assembled = block(from: linesAboveAddress, confidenceBefore: nil, onSomeLaunches: nil)
+                 assembled.withoutLinesAbove = true
+             }

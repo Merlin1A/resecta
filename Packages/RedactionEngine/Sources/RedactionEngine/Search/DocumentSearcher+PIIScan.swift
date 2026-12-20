@@ -21,8 +21,9 @@ extension DocumentSearcher {
         continuation: AsyncStream<SearchResult>.Continuation
     ) async {
         var totalYielded = 0
-        // The uncorrected reading's additions, counted apart from the limit.
-        var additionsYielded = 0
+        // The uncorrected reading's additions and the results listed beside
+        // the rest, each counted apart from the limit.
+        var additionsYielded = 0, addedYielded = 0
 
         for pageIndex in 0..<pageCount {
             if Task.isCancelled || totalYielded >= Self.resultCap { break }
@@ -48,22 +49,19 @@ extension DocumentSearcher {
                 // so Search and the detection path see identical line
                 // geometry for the same page; each line grown to its own
                 // drawn glyphs (`addressLines(on:)`).
-                var spatialRectByText: [String: TextLayerBox] = [:]
-                var boxesByPlace: [AddressPlace: [TextLayerBox]] = [:]
+                var assembly = AddressAssembly()
                 if categories.contains(.address),
-                   let lines = addressLines(on: page) {
-                    let assembly = assembledAddressMatches(
-                        lines: lines, haystack: pageText as NSString,
+                   let lines = addressLinesWithRanges(on: page) {
+                    assembly = assembledAddressMatches(
+                        lines: lines.lines, lineRanges: lines.ranges, haystack: pageText as NSString,
                         boxOf: { [self] in textLayerBox(for: $0, page: page)?.rect })
                     rawMatches.append(contentsOf: assembly.matches)
-                    spatialRectByText = assembly.spatialRectByText
-                    boxesByPlace = assembly.boxesByPlace
                 }
                 // The user's never-flag terms drop their own matches before
                 // the overlap step: a match whose text equals a term is
                 // dropped, and it never wins a group and takes the other
                 // matches of that group with it.
-                rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
+                rawMatches = notNeverFlagged(rawMatches)
                 // Cross-category overlap resolution before the threshold filter.
                 let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
                 if !resolution.suppressedCountByCategory.isEmpty {
@@ -80,9 +78,16 @@ extension DocumentSearcher {
                 // Site-B parity: partition, gate, compose, re-sort — the
                 // text feature source is `pageText` (in scope).
                 let matches = gateAndCompose(merged, pageText: pageText)
+                // What these two left off the list though no listed match
+                // holds it, beside the listed ones and boxed from the same
+                // places: it counts apart, and the hybrid merge is not told of it.
+                let left = matchesLeftOut(
+                    of: matches, among: candidates(rawMatches, assembly), assembly: assembly, pageText: pageText)
                 var pageRects: [CGRect] = []
-                for match in matches {
+                var pageWords: [(rect: CGRect, words: String)] = []
+                for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
                     if Task.isCancelled || totalYielded >= Self.resultCap { break }
+                    if isAdded, addedYielded >= Self.resultCap { continue }
 
                     // An assembled spatial survivor uses the stored
                     // union rect: its range is either the sentinel (no
@@ -93,13 +98,16 @@ extension DocumentSearcher {
                     // place also boxes the rest of its range (`tails`).
                     let found: TextLayerBox?
                     var tails: [NSRange] = []
-                    if match.kind == .address, let taken = Self.takePlaced(for: match, from: &boxesByPlace) {
+                    // The words in the box: each tail has its own.
+                    var words = match.text
+                    if let taken = assembly.takePlaced(for: match, isAdded: isAdded) {
                         found = taken.box
                         tails = Self.tails(of: match.range, outside: taken.places, in: pageText as NSString)
-                    } else if let spatialBox = match.kind == .address ? spatialRectByText[match.text] : nil {
+                    } else if let spatialBox = match.kind == .address && !isAdded ? assembly.spatialRectByText[match.text] : nil {
                         found = spatialBox
                     } else {
                         found = textLayerBox(for: match.range, page: page)
+                        if match.range.length > 0 { words = (pageText as NSString).substring(with: match.range) }
                     }
                     // Sentinel-ranged assembly (zero length): the joined
                     // block is its own context, so the window is the whole
@@ -116,12 +124,13 @@ extension DocumentSearcher {
                             term: match.category?.rawValue ?? "PII",
                             piiCategory: match.category, piiConfidence: match.confidence,
                             rationale: match.rationale, matchRangeInSnippet: window.matchRange,
-                            liesOffVisiblePage: match.range.length > 0 && liesOffVisiblePage(match.range, page: page)))
-                        totalYielded += 1
+                            liesOffVisiblePage: match.range.length > 0 && liesOffVisiblePage(match.range, page: page)).addedBeside(isAdded))
+                        if isAdded { addedYielded += 1 } else { totalYielded += 1 }
                         continue
                     }
 
-                    pageRects.append(box.mergeIdentity)
+                    if !isAdded { pageRects.append(box.mergeIdentity) }
+                    pageWords.append((box.mergeIdentity, words))
                     continuation.yield(SearchResult(
                         pageIndex: pageIndex,
                         normalizedRect: box.rect,
@@ -133,8 +142,8 @@ extension DocumentSearcher {
                         piiConfidence: match.confidence,
                         rationale: match.rationale,
                         matchRangeInSnippet: window.matchRange, textLayerRect: box.textLayerRect, inkFitDegraded: box.degraded
-                    ).identified(by: box.identity).carrying(box.characters))
-                    totalYielded += 1
+                    ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded))
+                    if isAdded { addedYielded += 1 } else { totalYielded += 1 }
 
                     for tail in tails {
                         if Task.isCancelled || totalYielded >= Self.maxResults { break }
@@ -148,11 +157,12 @@ extension DocumentSearcher {
                                 term: match.category?.rawValue ?? "PII",
                                 piiCategory: match.category, piiConfidence: match.confidence,
                                 rationale: match.rationale, matchRangeInSnippet: tailWindow.matchRange,
-                                liesOffVisiblePage: liesOffVisiblePage(tail, page: page)))
-                            totalYielded += 1
+                                liesOffVisiblePage: liesOffVisiblePage(tail, page: page)).addedBeside(isAdded))
+                            if isAdded { addedYielded += 1 } else { totalYielded += 1 }
                             continue
                         }
-                        pageRects.append(box.mergeIdentity)
+                        if !isAdded { pageRects.append(box.mergeIdentity) }
+                        pageWords.append((box.mergeIdentity, (pageText as NSString).substring(with: tail)))
                         continuation.yield(SearchResult(
                             pageIndex: pageIndex,
                             normalizedRect: box.rect,
@@ -164,8 +174,8 @@ extension DocumentSearcher {
                             piiConfidence: match.confidence,
                             rationale: match.rationale,
                             matchRangeInSnippet: tailWindow.matchRange, textLayerRect: box.textLayerRect, inkFitDegraded: box.degraded
-                        ).identified(by: box.identity).carrying(box.characters))
-                        totalYielded += 1
+                        ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded))
+                        if isAdded { addedYielded += 1 } else { totalYielded += 1 }
                     }
                 }
 
@@ -202,6 +212,7 @@ extension DocumentSearcher {
                             continue
                         }
                         pageRects.append(box.mergeIdentity)
+                        pageWords.append((box.mergeIdentity, matchedText))
                         continuation.yield(SearchResult(
                             pageIndex: pageIndex,
                             normalizedRect: box.rect,
@@ -227,16 +238,20 @@ extension DocumentSearcher {
                         }
                     }
                 }
-                emitCappedScan(await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: pageRects, includeOCR: options.includeOCR) {
-                    await self.scanPagePIIViaOCR(page: page, pageIndex: pageIndex, categories: categories) },
-                    into: continuation, total: &totalYielded, additions: &additionsYielded)
+                var read = RecognisedScan()
+                let ocrResults = await hybridOCRLeg(page: page, pageIndex: pageIndex, textLayerRects: pageRects, includeOCR: options.includeOCR) {
+                    read = await self.scanPagePIIViaOCR(
+                        page: page, pageIndex: pageIndex, categories: categories, besideTextLayer: true)
+                    return read.results
+                }
+                emitCappedScan(Self.withWordsNotHeld(ocrResults, of: read, by: pageWords), into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
             } else if options.includeOCR {
                 // OCR fallback: render page, OCR, then run PIIDetector on OCR text.
                 let ocrResults = await scanPagePIIViaOCR(
                     page: page, pageIndex: pageIndex,
                     categories: categories
-                )
-                emitCappedScan(ocrResults, into: continuation, total: &totalYielded, additions: &additionsYielded)
+                ).results
+                emitCappedScan(ocrResults, into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
             } else if !pageHasRichTextLayer(pageIndex) {
                 // Scanned region (`.sparse`/`.none`) with OCR
                 // disabled: PII in the scanned body was not analyzed.
@@ -260,18 +275,22 @@ extension DocumentSearcher {
         pageIndex: Int,
         categories: Set<PIICategory>
     ) async -> [SearchResult] {
-        await scanPagePIIViaOCR(page: page.page, pageIndex: pageIndex, categories: categories)
+        await scanPagePIIViaOCR(page: page.page, pageIndex: pageIndex, categories: categories).results
     }
     #endif
 
+    /// `besideTextLayer`: the page's typed text is scanned as well, and a
+    /// result that repeats one of its is dropped afterwards. The rest of that
+    /// result's line then counts as covered by nothing (`wholeLines`).
     private func scanPagePIIViaOCR(
         page: PDFPage,
         pageIndex: Int,
-        categories: Set<PIICategory>
-    ) async -> [SearchResult] {
+        categories: Set<PIICategory>,
+        besideTextLayer: Bool = false
+    ) async -> RecognisedScan {
         // Render and OCR the page (reuses OCR cache)
         let textLines = await ocrLines(for: page, pageIndex: pageIndex)
-        guard !textLines.isEmpty else { return [] }
+        guard !textLines.isEmpty else { return RecognisedScan() }
 
         // PII detection reads the normalized parallel cache, not verbatim
         // Vision output. On miss, run OCRTextNormalizer per line and record
@@ -285,14 +304,13 @@ extension DocumentSearcher {
         }
         let accurate = await piiOCRMatchesBothReadings(
             lines: textLines, correctedPage: normalizedPage, page: page, pageIndex: pageIndex,
-            categories: categories, reportsToSinks: true)
-        // iOS 27: the same scan over the page's fast read, merged; its
-        // overlap counts and pattern timeouts are not reported twice. The
-        // merge reads the corrected readings only, exactly as before the
-        // uncorrected reading; that reading's results are added after it,
-        // so no merged result changes.
+            categories: categories, reportsToSinks: true, coversWholeLines: !besideTextLayer)
+        let lines = besideTextLayer ? [] : Self.lineRanges(normalizedPage)
+        // iOS 27: the same scan over the page's fast read, merged
+        // (`mergedReadings`); its overlap counts and pattern timeouts are not
+        // reported twice.
         guard Self.readsFastOCRBeside, let fast = ocrPageCache.fastLines(for: pageIndex), !fast.isEmpty else {
-            return Self.addingUncorrectedOnly(accurate.uncorrectedOnly, to: accurate.corrected, fastOnly: [])
+            return Self.mergedReadings(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: [], lines: lines)
         }
         let fastPage: NormalizedOCRPage
         if let cached = ocrPageCache.fastNormalizedPage(for: pageIndex) {
@@ -303,11 +321,8 @@ extension DocumentSearcher {
         }
         let fastCorrected = await piiOCRMatches(
             normalizedPage: fastPage, page: page, pageIndex: pageIndex,
-            categories: categories, reportsToSinks: false).map(\.result)
-        let union = Self.unionFastOCRResults(accurate: accurate.corrected, fast: fastCorrected)
-        let accurateIDs = Set(accurate.corrected.map(\.id))
-        return Self.addingUncorrectedOnly(
-            accurate.uncorrectedOnly, to: union, fastOnly: union.filter { !accurateIDs.contains($0.id) })
+            categories: categories, reportsToSinks: false, coversWholeLines: !besideTextLayer)
+        return Self.mergedReadings(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: fastCorrected, lines: lines)
     }
 
     /// The PII Scan over the accurate recognition, read twice: through the confusable
@@ -316,28 +331,29 @@ extension DocumentSearcher {
     /// a number written only in 0, 1, 5 and 8 into letters ("515-555-0181"
     /// reads "SIS-SSS-OIBI"), so no detector sees it. Every result of the
     /// corrected reading stays as it is; a result of the uncorrected reading
-    /// is added only where it overlaps none of them, and carries the text
-    /// Vision read. When the correction changed no line, the second reading
-    /// would list the same results, and is not run.
+    /// is added only where they do not hold it (`mergedReadings`), and
+    /// carries the text Vision read. When the correction changed no line, the
+    /// second reading would list the same results, and is not run.
     private func piiOCRMatchesBothReadings(
         lines: [OCREngine.TextLine],
         correctedPage: NormalizedOCRPage,
         page: PDFPage,
         pageIndex: Int,
         categories: Set<PIICategory>,
-        reportsToSinks: Bool
-    ) async -> (corrected: [SearchResult], uncorrectedOnly: [SearchResult]) {
+        reportsToSinks: Bool,
+        coversWholeLines: Bool
+    ) async -> (corrected: [OCRScanHit], uncorrected: [OCRScanHit]) {
         let corrected = await piiOCRMatches(
             normalizedPage: correctedPage, page: page, pageIndex: pageIndex,
-            categories: categories, reportsToSinks: reportsToSinks)
+            categories: categories, reportsToSinks: reportsToSinks, coversWholeLines: coversWholeLines)
         guard readsUncorrectedOCRLine,
               let rawPage = Self.uncorrectedOCRPage(lines, alongside: correctedPage) else {
-            return (corrected.map(\.result), [])
+            return (corrected, [])
         }
         let raw = await piiOCRMatches(
             normalizedPage: rawPage, page: page, pageIndex: pageIndex,
-            categories: categories, reportsToSinks: false)
-        return (corrected.map(\.result), Self.uncorrectedReadingOnly(raw, besides: corrected))
+            categories: categories, reportsToSinks: false, coversWholeLines: coversWholeLines)
+        return (corrected, raw)
     }
 
     /// One recognition's lines through OCRTextNormalizer, joined with "\n",
@@ -359,13 +375,19 @@ extension DocumentSearcher {
         return NormalizedOCRPage(concatenated: concat, entries: entries)
     }
 
+    /// Each line's characters in the page's joined text.
+    nonisolated static func lineRanges(_ page: NormalizedOCRPage) -> [NSRange] {
+        page.entries.map { NSRange(location: $0.start, length: $0.normalizedText.utf16.count) }
+    }
+
     /// The PII Scan over one recognition of a scanned page.
     private func piiOCRMatches(
         normalizedPage: NormalizedOCRPage,
         page: PDFPage,
         pageIndex: Int,
         categories: Set<PIICategory>,
-        reportsToSinks: Bool
+        reportsToSinks: Bool,
+        coversWholeLines: Bool
     ) async -> [OCRScanHit] {
         let concatenated = normalizedPage.concatenated
         let lineOffsets = normalizedPage.entries
@@ -377,8 +399,7 @@ extension DocumentSearcher {
         // before resolveOverlaps, mirroring the text leg; the haystack is
         // the normalized concatenation so a located
         // range stays consistent with `lineOffsets`.
-        var spatialRectByText: [String: TextLayerBox] = [:]
-        var boxesByPlace: [AddressPlace: [TextLayerBox]] = [:]
+        var assembly = AddressAssembly()
         if categories.contains(.address) {
             let assemblerLines = lineOffsets.map { entry in
                 OCREngine.TextLine(
@@ -388,17 +409,18 @@ extension DocumentSearcher {
                 )
             }
             let boxLines = Self.boxLookupLines(lineOffsets)
-            let assembly = assembledAddressMatches(
-                lines: assemblerLines, haystack: concatenated as NSString,
+            assembly = assembledAddressMatches(
+                lines: assemblerLines,
+                lineRanges: Self.lineRanges(normalizedPage).map { [$0] },
+                haystack: concatenated as NSString,
                 boxOf: { [self] in ocrUnionRect(forUTF16Range: $0, lineOffsets: boxLines, page: page)?.rect })
             rawMatches.append(contentsOf: assembly.matches)
-            spatialRectByText = assembly.spatialRectByText
-            boxesByPlace = assembly.boxesByPlace
         }
+        if coversWholeLines { assembly.wholeLines = Self.lineRanges(normalizedPage) }
         // Never-flag before the overlap step, as on the text leg: a
         // match whose text equals a term is dropped, and it never wins a
         // group and takes the other matches of that group with it.
-        rawMatches = userTermsIndex?.merge(into: rawMatches, doctype: nil) ?? rawMatches
+        rawMatches = notNeverFlagged(rawMatches)
         // The overlap resolver runs on the OCR path too. Resolver is a
         // pure static function on DetectionOrchestrator.
         let resolution = DetectionOrchestrator.resolveOverlaps(rawMatches)
@@ -410,7 +432,11 @@ extension DocumentSearcher {
         // `concatenated` (the normalized page text the detector ran on),
         // NOT a `pageText` variable.
         let matches = gateAndCompose(resolution.surviving, pageText: concatenated, reportsToSinks: reportsToSinks)
+        // What these two left off the list, as on the text leg.
+        let left = matchesLeftOut(
+            of: matches, among: candidates(rawMatches, assembly), assembly: assembly, pageText: concatenated)
         var results: [OCRScanHit] = []
+        let lines = Self.lineRanges(normalizedPage)
 
         // Spatial mapping shared between detector matches and
         // synthetic always-flag hits. Returns nil when no OCR line covers
@@ -443,14 +469,14 @@ extension DocumentSearcher {
         // (`tails`), set by `resolvedMapping`.
         var tails: [NSRange] = []
         func resolvedMapping(
-            for match: PIIDetector.PIIMatch
+            for match: PIIDetector.PIIMatch, isAdded: Bool
         ) -> (rect: CGRect, window: ContextWindow, ocrConfidence: Float)? {
             tails = []
-            let taken = match.kind == .address ? Self.takePlaced(for: match, from: &boxesByPlace) : nil
+            let taken = assembly.takePlaced(for: match, isAdded: isAdded)
             if let taken { tails = Self.tails(of: match.range, outside: taken.places, in: concatenated as NSString) }
             guard let spatialRect =
                 (match.kind == .address
-                    ? (taken?.box ?? spatialRectByText[match.text])?.rect : nil) else {
+                    ? (taken?.box ?? (isAdded ? nil : assembly.spatialRectByText[match.text]))?.rect : nil) else {
                 return mapToOCR(match.range)
             }
             if let mapped = mapToOCR(match.range) {
@@ -467,12 +493,26 @@ extension DocumentSearcher {
             )
         }
 
-        for match in matches {
+        for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
+            let first = results.count
+            defer {
+                for index in first..<results.count {
+                    let own = results[index].range
+                    results[index].result.isAddedBeside = isAdded
+                    let characters = own == match.range ? assembly.characters(of: match, isAdded: isAdded) : IndexSet(own)
+                    // In a box that is not its own range's, its text is.
+                    results[index].words = own.length > 0 && characters == IndexSet(own)
+                        ? (concatenated as NSString).substring(with: own) : match.text
+                    results[index].characters = Self.lettersAndDigits(characters, in: concatenated as NSString)
+                    results[index].copies = Self.copies(
+                        of: results[index].words, in: Self.wholeLines(lines, touchedBy: characters), of: concatenated as NSString)
+                }
+            }
             // Never-flag again on the survivors: the terms' own matches
             // were dropped before the overlap step, as on the text leg.
             if userTermsIndex?.underlyingMatcher.shouldSuppress(match.text) != nil { continue }
 
-            guard let mapped = resolvedMapping(for: match) else {
+            guard let mapped = resolvedMapping(for: match, isAdded: isAdded) else {
                 // Found, but no recognised line to place it on: listed with
                 // its page, never dropped.
                 let window = match.range.length > 0

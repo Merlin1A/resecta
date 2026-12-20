@@ -1,0 +1,19 @@
+Property: A typed row drawn off a recognised line's box by no more than a quarter of the box's height holds the line's words, as a listed row does in withWordsNotHeld. Planted: the typed row must hold the box whole.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests typedRowAHairOff
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index e97ffb362..5e419a7c0 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -136,7 +136,7 @@ extension DocumentSearcher {
+         var apart: [CGRect] = [], sum = 0, most = 0
+         let slack = -0.25 * box.height
+         for typed in textLayer.sorted(by: { $0.rect.width < $1.rect.width }) where repeatsBox(typed.rect, box) {
+-            guard typed.rect.insetBy(dx: slack, dy: slack).contains(box) || typed.rect.intersection(box).height >= 0.75 * typed.rect.height
++            guard typed.rect.contains(box) || typed.rect.intersection(box).height >= 0.75 * typed.rect.height
+             else { continue }
+             let copies = words.isEmpty ? 1 : copies(of: words, in: typed.words)
+             most = max(most, copies)

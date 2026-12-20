@@ -1,0 +1,19 @@
+Property: The merge of a page read both ways is not told of a typed row beside the list, so no recognised row goes for it that was listed before. Planted: it is told of its box.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests|ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; RedactionEngineTests/ScanRowsBesideTests recordedRowsStay
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index 6667b1043..f5501af31 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -129,7 +129,7 @@ extension DocumentSearcher {
+                         continue
+                     }
+ 
+-                    if !isAdded { pageRects.append(box.mergeIdentity) }
++                    pageRects.append(box.mergeIdentity)
+                     pageWords.append((box.mergeIdentity, words))
+                     continuation.yield(SearchResult(
+                         pageIndex: pageIndex,

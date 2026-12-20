@@ -5,14 +5,14 @@ Must go red: ResectaAppTests/PageFloorTests applyGrowsAFoundBox()
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/RedactionApplyEngine.swift b/Sources/ResectaApp/State/RedactionApplyEngine.swift
-index a328808c2..d6fc27eef 100644
+index 0130ef8c1..47c57ea92 100644
 --- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
 +++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
-@@ -348,7 +348,6 @@ nonisolated func prepareApply(
+@@ -404,7 +404,6 @@ nonisolated func prepareApply(
          // match and kept on the page, so the run paints it
          // (`RedactionRegion.grownToEditFloor`).
          var region = RedactionRegion(placing: result)
 -        region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect)
          createdRegions[result.pageIndex, default: []].append(region)
-         coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
-         if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }
+         if result.isAddedBeside {
+             besideByPage[result.pageIndex, default: []].append(BesideBox(

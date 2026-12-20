@@ -1,0 +1,19 @@
+Property: Whether a listed row's box holds a dropped one's is asked with room for the two points some boxes are padded by. Planted: with none.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests wordsHeldByARecognisedRow
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index 091c5c9b1..021c1f639 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -118,7 +118,7 @@ extension DocumentSearcher {
+             .filter { !isTyped($0) }.map { (result: $0, words: words(of: $0)) }
+         var listed = merged.map { (rect: $0.normalizedRect, words: words(of: $0)) }
+         return out.sorted { $0.words.count > $1.words.count }.reduce(into: merged) { results, left in
+-            let box = left.result.normalizedRect, slack = -0.25 * box.height
++            let box = left.result.normalizedRect, slack = CGFloat.zero
+             if listed.contains(where: { $0.words.contains(left.words) && $0.rect.insetBy(dx: slack, dy: slack).contains(box) }) { return }
+             listed.append((box, left.words))
+             insertInPageOrder(left.result.addedBeside(true), into: &results)

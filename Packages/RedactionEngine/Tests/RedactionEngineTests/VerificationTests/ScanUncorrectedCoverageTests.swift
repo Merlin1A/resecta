@@ -114,33 +114,35 @@ struct ScanUncorrectedCoverageTests {
     }
 
     /// One page's results as Scan hands them to its capped emission, built
-    /// here: corrected-reading matches and uncorrected-reading additions,
-    /// one of each kind over two lines.
+    /// here: corrected-reading matches, uncorrected-reading additions and
+    /// matches listed beside the rest, one of each kind over two lines.
     @Test("Scan's capped emission counts matches, each kind under its own limit: at a limit of three, a match over two lines counts once, an addition never takes a counted place, and the first new match of each kind past its limit is dropped")
     func scanEmissionCountsMatchesByKind() async {
-        func piece(_ text: String, occurrence: UUID? = nil, addition: Bool = false) -> SearchResult {
+        func piece(_ text: String, occurrence: UUID? = nil, addition: Bool = false, beside: Bool = false) -> SearchResult {
             var r = SearchResult(pageIndex: 0, normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.01), matchedText: text,
                                  contextSnippet: text, source: .ocr(confidence: 0.9), term: "Phone", piiCategory: .phone,
                                  occurrenceID: occurrence)
             r.isUncorrectedReadingAddition = addition
-            return r
+            return r.addedBeside(beside)
         }
-        let addedPair = UUID(), countedPair = UUID()
+        let addedPair = UUID(), countedPair = UUID(), besidePair = UUID()
         let page = [
             piece("c1"), piece("a1", occurrence: addedPair, addition: true), piece("a1", occurrence: addedPair, addition: true),
             piece("c2", occurrence: countedPair), piece("c2", occurrence: countedPair), piece("c3"),
+            piece("b1", beside: true), piece("b2", occurrence: besidePair, beside: true), piece("b2", occurrence: besidePair, beside: true),
             piece("a2", addition: true), piece("c4"), piece("a3", addition: true), piece("a4", addition: true),
+            piece("b3", addition: true, beside: true), piece("b4", beside: true),
         ]
         let (stream, continuation) = AsyncStream<SearchResult>.makeStream()
-        var total = 0, additions = 0
+        var total = 0, additions = 0, added = 0
         let searcher = DocumentSearcher()
         await DocumentSearcher.$resultCapOverride.withValue(3) {
-            await searcher.emitCappedScan(page, into: continuation, total: &total, additions: &additions)
+            await searcher.emitCappedScan(page, into: continuation, total: &total, additions: &additions, added: &added)
         }
         continuation.finish()
         var listed: [String] = []
         for await result in stream { listed.append(result.matchedText) }
-        #expect(listed == ["c1", "a1", "a1", "c2", "c2", "c3", "a2", "a3"], "\(listed)")
-        #expect(total == 3 && additions == 3, "matches counted: \(total), additions: \(additions)")
+        #expect(listed == ["c1", "a1", "a1", "c2", "c2", "c3", "b1", "b2", "b2", "a2", "a3", "b3"], "\(listed)")
+        #expect(total == 3 && additions == 3 && added == 3, "matches counted: \(total), additions: \(additions), beside: \(added)")
     }
 }

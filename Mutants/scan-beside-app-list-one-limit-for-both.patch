@@ -1,0 +1,28 @@
+Property: In the app's list, the rows beside it and the uncorrected reading's have a limit each. Planted: one count for the two.
+Area: the Search sheet's result list
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchStateAdditionsCapTests
+Must go red: ResectaAppTests/SearchStateAdditionsCapTests limitsApart
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
+index dc58aceb0..53a07a4ec 100644
+--- a/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
++++ b/Sources/ResectaApp/State/SearchState+RunLifecycle.swift
+@@ -161,14 +161,14 @@ extension SearchState {
+             // match as the limit counts, under a limit of its own, so it
+             // never takes a listed match's place. Past its own limit a new
+             // match is dropped and the notice shows; the scan goes on.
+-            if heldApart[limit, default: 0] >= DocumentSearcher.maxResults {
+-                let held = listedMatchKeys(limit)
++            if heldApart[.uncorrectedReading, default: 0] >= DocumentSearcher.maxResults {
++                let held = listedMatchKeys(.uncorrectedReading).union(listedMatchKeys(.addedBeside))
+                 if held.count >= DocumentSearcher.maxResults, !held.contains(Self.occurrenceKey(result)) {
+                     resultsAtCap = true
+                     return
+                 }
+             }
+-            heldApart[limit, default: 0] += 1
++            heldApart[.uncorrectedReading, default: 0] += 1
+             pendingResults.append((run: runToken, result: result))
+             recordListed(page: result.pageIndex)
+             // A match with no box is a row of the stop at Redact: the account keeps its text.

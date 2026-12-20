@@ -1,0 +1,19 @@
+Property: A match is listed beside the rest for a letter or a digit, not for the space or sign between two listed ones. Planted: every character counts.
+Area: Search, the rows Scan lists beside the rest
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests'
+Must go red: RedactionEngineTests/ScanRowsBesideTests signsAndSpacesAddNothing
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+index 9d5e1e8..cec7387 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+ScanGate.swift
+@@ -331,7 +331,7 @@ extension DocumentSearcher {
+         let left = matches.filter { match in
+             let characters = assembly.characters(of: match, isAdded: true), words = Self.lettersAndDigits(characters, in: pageText as NSString)
+             // One of signs alone is asked about by those.
+-            let own = words.isEmpty ? characters : words
++            let own = characters
+             if listed.contains(where: { Self.isCodeOfState($0, in: match) }) { return true }
+             if own.isEmpty { return !listed.contains { $0.kind == match.kind && $0.text == match.text } }
+             // One listed beside without the lines above its address is asked by

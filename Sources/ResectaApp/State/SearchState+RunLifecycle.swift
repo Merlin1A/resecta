@@ -145,41 +145,43 @@ extension SearchState {
     /// dropped and stops the run. The engine stops at the limit itself, so
     /// a run at the limit most often stops at its stream's end
     /// (`runEndsCancelled`).
-    /// A match Scan's uncorrected reading added counts apart, by match,
-    /// under a limit of its own, and never takes a counted match's place.
+    /// A match Scan's uncorrected reading added, or one it lists beside the
+    /// rest, counts apart, by match, each kind under a limit of its own
+    /// (`SearchResult.scanLimit`), and never takes a counted match's place.
     /// `run` names the run the result belongs to (the token
     /// `beginRun()` handed its consumer); a result from a superseded
     /// run is dropped before anything below sees it. A caller that
     /// holds no token — a direct seed — appends to the current run.
     func appendResult(_ result: SearchResult, run: Int? = nil) {
         if let run, run != runToken { return }
-        if result.isUncorrectedReadingAddition {
-            // Scan's addition from a line read as Vision read it: counted
-            // apart from the limit, by match as the limit counts, under a
-            // limit of its own, so it never takes a corrected-reading
-            // match's place. Past its own limit a new match is dropped and
-            // the notice shows; the scan goes on.
-            if additionsHeld >= DocumentSearcher.maxResults {
-                let held = listedMatchKeys(additions: true)
+        let limit = result.scanLimit
+        if limit != .listed {
+            // Scan's addition from a line read as Vision read it, or a match
+            // it lists beside the rest: counted apart from the limit, by
+            // match as the limit counts, under a limit of its own, so it
+            // never takes a listed match's place. Past its own limit a new
+            // match is dropped and the notice shows; the scan goes on.
+            if heldApart[limit, default: 0] >= DocumentSearcher.maxResults {
+                let held = listedMatchKeys(limit)
                 if held.count >= DocumentSearcher.maxResults, !held.contains(Self.occurrenceKey(result)) {
                     resultsAtCap = true
                     return
                 }
             }
-            additionsHeld += 1
+            heldApart[limit, default: 0] += 1
             pendingResults.append((run: runToken, result: result))
             recordListed(page: result.pageIndex)
             // A match with no box is a row of the stop at Redact: the account keeps its text.
             if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
-            if additionsHeld >= DocumentSearcher.maxResults,
-               listedMatchKeys(additions: true).count >= DocumentSearcher.maxResults {
+            if heldApart[limit, default: 0] >= DocumentSearcher.maxResults,
+               listedMatchKeys(limit).count >= DocumentSearcher.maxResults {
                 resultsAtCap = true
             }
         } else {
             // Matches never outnumber rows, so they are counted only once
             // the rows reach the limit.
-            if results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults {
-                let listed = listedMatchKeys(additions: false)
+            if listedRowCount >= DocumentSearcher.maxResults {
+                let listed = listedMatchKeys(.listed)
                 if listed.count >= DocumentSearcher.maxResults, !listed.contains(Self.occurrenceKey(result)) {
                     markCapReached()  // a new match past the limit is dropped
                     return
@@ -189,8 +191,8 @@ extension SearchState {
             recordListed(page: result.pageIndex)
             // A match with no box is a row of the stop at Redact: the account keeps its text.
             if !result.hasBox { recordUnboxedMatch(page: result.pageIndex, text: result.matchedText, run: runToken) }
-            if !resultsAtCap, results.count + pendingResults.count - additionsHeld >= DocumentSearcher.maxResults,
-               listedMatchKeys(additions: false).count >= DocumentSearcher.maxResults {
+            if !resultsAtCap, listedRowCount >= DocumentSearcher.maxResults,
+               listedMatchKeys(.listed).count >= DocumentSearcher.maxResults {
                 noteCapReached()  // the match that reaches the limit is kept, with its later lines
             }
         }
@@ -205,15 +207,20 @@ extension SearchState {
         }
     }
 
+    /// The rows held so far that the result cap counts.
+    private var listedRowCount: Int {
+        results.count + pendingResults.count - heldApart.values.reduce(0, +)
+    }
+
     /// The matches listed so far, by the key that groups a match's lines:
-    /// the published results and those still buffered, of one kind: the
-    /// uncorrected reading's additions, or every other result.
-    private func listedMatchKeys(additions: Bool) -> Set<UUID> {
+    /// the published results and those still buffered, that count toward
+    /// one limit.
+    private func listedMatchKeys(_ limit: SearchResult.ScanLimit) -> Set<UUID> {
         var keys = Set<UUID>()
-        for result in results where result.isUncorrectedReadingAddition == additions {
+        for result in results where result.scanLimit == limit {
             keys.insert(Self.occurrenceKey(result))
         }
-        for entry in pendingResults where entry.result.isUncorrectedReadingAddition == additions {
+        for entry in pendingResults where entry.result.scanLimit == limit {
             keys.insert(Self.occurrenceKey(entry.result))
         }
         return keys

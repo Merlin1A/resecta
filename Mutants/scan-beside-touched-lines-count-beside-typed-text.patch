@@ -1,0 +1,28 @@
+Property: Where typed text is listed as well, a recognised row can go as its repeat, so the rest of the lines it touches is not held by it. Planted: a touched line counts as held whole there too.
+Area: Search, Scan on a page read both ways
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanRowsBesideTests|ScanPageReadBothWaysTests'
+Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; RedactionEngineTests/ScanPageReadBothWaysTests randomPages
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index 6667b1043..68972816c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -305,7 +305,7 @@ extension DocumentSearcher {
+         let accurate = await piiOCRMatchesBothReadings(
+             lines: textLines, correctedPage: normalizedPage, page: page, pageIndex: pageIndex,
+             categories: categories, reportsToSinks: true, coversWholeLines: !besideTextLayer)
+-        let lines = besideTextLayer ? [] : Self.lineRanges(normalizedPage)
++        let lines = Self.lineRanges(normalizedPage)
+         // iOS 27: the same scan over the page's fast read, merged
+         // (`mergedReadings`); its overlap counts and pattern timeouts are not
+         // reported twice.
+@@ -416,7 +416,7 @@ extension DocumentSearcher {
+                 boxOf: { [self] in ocrUnionRect(forUTF16Range: $0, lineOffsets: boxLines, page: page)?.rect })
+             rawMatches.append(contentsOf: assembly.matches)
+         }
+-        if coversWholeLines { assembly.wholeLines = Self.lineRanges(normalizedPage) }
++        if true { assembly.wholeLines = Self.lineRanges(normalizedPage) }
+         // Never-flag before the overlap step, as on the text leg: a
+         // match whose text equals a term is dropped, and it never wins a
+         // group and takes the other matches of that group with it.

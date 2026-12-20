@@ -42,10 +42,11 @@ extension RedactionState {
     }
 
     /// The region that covers `piece` by the app's own rule (its paint and,
-    /// when it has one, its hidden glyphs' strip), nil when none does. Of
+    /// when it has one, its hidden glyphs' strip, over the regions that may
+    /// cover it: `regionsThatMayCover(_:onPage:)`), nil when none does. Of
     /// several, the smallest by area that holds the piece's rectangle.
     func coveringRegionID(of piece: SearchResult, onPage page: Int) -> UUID? {
-        let pageRegions = regions[page] ?? []
+        let pageRegions = regionsThatMayCover(piece, onPage: page)
         guard resultIsCovered(piece, paints: pageRegions.map(\.normalizedRect),
                               strips: pageRegions.compactMap(\.textLayerRect)) else { return nil }
         return pageRegions
