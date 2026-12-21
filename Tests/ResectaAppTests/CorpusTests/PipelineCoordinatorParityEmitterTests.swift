@@ -427,6 +427,12 @@ struct PipelineCoordinatorParityEmitterTests {
                 cellsSkipped[cellName] = "Searchable Redaction is not offered"
                 continue
             }
+            guard cell.region_source != "typed-search" else {
+                // Its boxes were placed by Search and carry each page's read;
+                // this emitter seeds boxes without either.
+                cellsSkipped[cellName] = "boxes placed by Search are not seeded here"
+                continue
+            }
             let data: Data
             if let cached = docCache[cell.doc_id] {
                 data = cached
