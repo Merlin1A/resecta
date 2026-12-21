@@ -201,6 +201,40 @@ struct InkFitCopiesOnAScanTests {
         #expect(wide == [true, true], "marked as wide: \(wide)")
     }
 
+    @Test("Two near columns, the left one printed with a wrong letter, hidden text 95 points to the left: the right one's own box covers it whole")
+    func wordsOfTwoPrints() async throws {
+        // Word by word, the right column's match has its surname's nearest
+        // print in the left column, and a box from there to its own first name.
+        // The right column is written first: so each is a line of its own.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: name, x: 360, y: 700), Line(hidden: name, printed: "Varia Jensen", x: 240, y: 700)]
+        let document = try Self.scan(lines, points: points, raised: 0, left: 95)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, name)
+        try #require(found.count == 2)
+        let box = PageImageInkFitTests.points(found[0].normalizedRect, Self.size)
+        let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[0], points: points), boxes: [box])
+        #expect(outside.share == 0, "\(outside.share) of its ink is outside its box \(box)")
+        #expect(found[0].inkFitDegraded, "marked as wide")
+    }
+
+    @Test("Three rows 24 points apart, the first printed with a wrong letter, the last without hidden text, 80 points to the left: the second row's own box covers it whole")
+    func copyTooFarBelow() async throws {
+        // Two hidden copies and two read ones, matched in order: each gets the
+        // row below its own, which is too far off to be it.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: name, printed: "Varia Jensen", x: 200, y: 700), Line(hidden: name, x: 200, y: 676),
+                     Line(hidden: "", printed: name, x: 200, y: 652)]
+        let document = try Self.scan(lines, points: points, raised: 0, left: 80)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, name)
+        try #require(found.count == 2)
+        let box = PageImageInkFitTests.points(found[1].normalizedRect, Self.size)
+        let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[1], points: points), boxes: [box])
+        #expect(outside.share == 0, "\(outside.share) of its ink is outside its box \(box)")
+        #expect(found[1].inkFitDegraded, "marked as wide")
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10
