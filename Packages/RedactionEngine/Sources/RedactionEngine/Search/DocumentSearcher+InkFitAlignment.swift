@@ -126,6 +126,9 @@ extension DocumentSearcher {
         let matchText: Int
         let readTotal: Int
         let readBefore: Int
+        /// Whether the page holds the line more than once, so that its print was
+        /// told by its place among the copies (`lineCopies`).
+        let repeats: Bool
     }
 
     /// `alignedBox`, and in `model` the line's drift it read. `layer` is the
@@ -150,11 +153,11 @@ extension DocumentSearcher {
         // agree most with the layer's line is the one.
         let reach = max(box.height, 4)
         var lines: [Int: [InkToken]] = [:]
-        var candidates = tokens
+        var candidates = tokens, repeats = false
         var rows: [[InkToken]] = []
         switch lineCopies(at: lineRange, layer: layer ?? InkLayerText(pageText), tokens: tokens, layerBox: layerBox) {
         case .once: break
-        case .own(let copy): candidates = []; rows = [copy]
+        case .own(let copy): candidates = []; rows = [copy]; repeats = true
         case .apart(let around): candidates = around
         case .unsure: return nil
         }
@@ -239,7 +242,7 @@ extension DocumentSearcher {
             }
             model = InkLineModel(letters: letters, layerOccurrences: layerStarts,
                                  matchText: start < textIndex.count ? textIndex[start] : range.location,
-                                 readTotal: inRead.total, readBefore: inRead.before)
+                                 readTotal: inRead.total, readBefore: inRead.before, repeats: repeats)
         }
         var offset = 0
         var found: CGRect?

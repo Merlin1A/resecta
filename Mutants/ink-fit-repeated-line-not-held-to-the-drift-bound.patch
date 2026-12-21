@@ -1,0 +1,18 @@
+Property: A copy of a repeated line placed farther off than a layer drifts is another copy's print: the match gets the wide fallback box.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests misprintedRowAboveAPrintOnlyRow
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -356,7 +356,7 @@ extension DocumentSearcher {
+         // of whether it is the right one. Outside the box the fit falls back
+         // to, it is another's. A line that stands once is not asked: its
+         // letters say which print it is, however far its layer drifted.
+-        if aligned, model?.repeats == true,
++        if false, aligned, model?.repeats == true,
+            !driftBound(around: box, wideBefore: job.wideBefore, fromLineStart: job.fromLineStart)
+                .insetBy(dx: -inkFitMargin, dy: -inkFitMargin).contains(placed.rect) {
+             inkFitLogger.log("ink fit: a repeated line's copy lies outside the drift bound; the box is the drift envelope")

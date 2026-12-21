@@ -351,6 +351,17 @@ extension DocumentSearcher {
                 return job.envelope()
             }
         }
+        // One copy of a repeated line was told by its place among the others,
+        // and the line's drift was read from that same copy: it says nothing
+        // of whether it is the right one. Outside the box the fit falls back
+        // to, it is another's. A line that stands once is not asked: its
+        // letters say which print it is, however far its layer drifted.
+        if aligned, model?.repeats == true,
+           !driftBound(around: box, wideBefore: job.wideBefore, fromLineStart: job.fromLineStart)
+               .insetBy(dx: -inkFitMargin, dy: -inkFitMargin).contains(placed.rect) {
+            inkFitLogger.log("ink fit: a repeated line's copy lies outside the drift bound; the box is the drift envelope")
+            return job.envelope()
+        }
         // A cut from a longer token by the token's own glyphs: its ink split
         // into columns at blank columns, one run per character as read; the
         // cut is the runs of its characters. The character-share cut stays
