@@ -492,7 +492,8 @@ struct SearchRecheck: Sendable {
                                   ocrPages: ocrPagesByRequest[index]),
                 optionBadges: query.optionBadges,
                 perTerm: perTerm,
-                unchecked: uncheckedByRequest[index])
+                unchecked: uncheckedByRequest[index],
+                remainingPages: remainingPagesByRequest[index].sorted())
         }
 
         // The re-check's could-not-verify clauses, in today's order: the

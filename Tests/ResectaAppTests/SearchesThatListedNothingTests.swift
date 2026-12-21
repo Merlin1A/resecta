@@ -102,14 +102,15 @@ struct SearchesThatListedNothingTests {
 
     // MARK: - The row
 
-    private static func line(_ word: String, found: Int = 0, remaining: Int = 1) -> SearchRecheckQueryLine {
+    private static func line(_ word: String, found: Int = 0, remaining: Int = 1, pages: [Int] = [0]) -> SearchRecheckQueryLine {
         SearchRecheckQueryLine(label: "\u{201C}\(word)\u{201D}", foundCount: found, foundHitCap: false,
-                               appliedCount: found, remainingCount: remaining, route: .ocr)
+                               appliedCount: found, remainingCount: remaining, route: .ocr, remainingPages: pages)
     }
 
     private static func layer(_ lines: [SearchRecheckQueryLine]) -> LayerResult {
         LayerResult(name: "Search Re-check", symbolName: "shield", status: .attention("a"),
-                    shortDescription: "Short line.", detailDescription: "", pageReferences: [0],
+                    shortDescription: "Short line.", detailDescription: "",
+                    pageReferences: Set(lines.flatMap(\.remainingPages)).sorted(),
                     durationSeconds: 0, layer: .searchRecheck, queryLines: lines)
     }
 
@@ -126,14 +127,19 @@ struct SearchesThatListedNothingTests {
         #expect(two.lead.isEmpty)
     }
 
-    @Test("Beside an applied search that still matches, each keeps its own sentence and remedy")
+    @Test("Beside an applied search that still matches, each keeps its own sentence, its own pages and its remedy")
     func rowWordsBesideAnApplied() {
-        let both = VerificationRowModel(
-            layer: Self.layer([Self.line("Delia", found: 2), Self.line("Dunmore")]), perPageModes: [])
-        #expect(both.caption == "Search listed no match for \u{201C}Dunmore\u{201D}, but it is readable. "
-                + "Draw a box over it and redact again. "
-                + "Your search \u{201C}Delia\u{201D} still has 1 match on\u{00A0}page\u{00A0}1.")
-        #expect(both.lead == ["Run it again with Include OCR Pages on to redact the rest."])
+        let lines = [Self.line("Delia", found: 2, pages: [3]), Self.line("Dunmore", pages: [0])]
+        for links in [false, true] {
+            let both = VerificationRowModel(layer: Self.layer(lines), perPageModes: [], pagesOnChips: links)
+            #expect(both.caption == "Search listed no match for \u{201C}Dunmore\u{201D}, but it is readable on\u{00A0}page\u{00A0}1. "
+                    + "Draw a box over it and redact again. "
+                    + "Your search \u{201C}Delia\u{201D} still has 1 match on\u{00A0}page\u{00A0}4.")
+            #expect(both.lead == ["Run it again with Include OCR Pages on to redact the rest."])
+        }
+        let alone = VerificationRowModel(layer: Self.layer([lines[1]]), perPageModes: [], pagesOnChips: true)
+        #expect(alone.caption == "Search listed no match for \u{201C}Dunmore\u{201D}, but it is readable. "
+                + "Draw a box over it and redact again.", "beside page links that are its own, the pages are not said twice")
     }
 
     /// The Findings row of a report whose one check is the Search Re-check.

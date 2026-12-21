@@ -1,0 +1,17 @@
+Property: Beside an applied search, each search's sentence names its own pages. Planted: both name the pages of the whole row.
+Area: findings on the results screen
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchesThatListedNothingTests
+Must go red: ResectaAppTests/SearchesThatListedNothingTests rowWordsBesideAnApplied
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/VerificationRowModel.swift
++++ b/Sources/ResectaApp/Views/VerificationRowModel.swift
+@@ -524,7 +524,7 @@
+         let applied = lines.filter { !listedNothing($0) }
+         func location(of lines: [SearchRecheckQueryLine]) -> String {
+             let own = Set(lines.flatMap(\.remainingPages)).sorted()
+-            return pageLocation(own.isEmpty ? layer.pageReferences : own).map { " \($0)" } ?? ""
++            return pageLocation(!own.isEmpty ? layer.pageReferences : own).map { " \($0)" } ?? ""
+         }
+         if unlisted.isEmpty {
+             return appliedRecheckCaption(applied, location: pagesOnChips

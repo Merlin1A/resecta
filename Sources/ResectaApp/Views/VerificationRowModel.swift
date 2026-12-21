@@ -516,15 +516,25 @@ nonisolated struct VerificationRowModel: Equatable {
     /// The Search Re-check's needs-review caption: the searches that listed
     /// no match, then the applied searches that still match, how many matches
     /// remain and where. The applied ones stand last, next to their remedy in
-    /// the lead. The pages are the row's, so they are named once.
+    /// the lead. With both kinds in the row, each names its own pages, beside
+    /// page links too: the links are those of both together.
     static func recheckReviewCaption(_ layer: LayerResult, pagesOnChips: Bool = false) -> String {
         let lines = matchingQueryLines(layer)
         let unlisted = lines.filter(listedNothing)
         let applied = lines.filter { !listedNothing($0) }
-        let location = pagesOnChips ? "" : (pageLocation(layer.pageReferences).map { " \($0)" } ?? "")
-        guard !applied.isEmpty else { return listedNothingCaption(unlisted, location: location) }
-        return (unlisted.isEmpty ? "" : listedNothingCaption(unlisted, location: "") + " ")
-            + appliedRecheckCaption(applied, location: location)
+        func location(of lines: [SearchRecheckQueryLine]) -> String {
+            let own = Set(lines.flatMap(\.remainingPages)).sorted()
+            return pageLocation(own.isEmpty ? layer.pageReferences : own).map { " \($0)" } ?? ""
+        }
+        if unlisted.isEmpty {
+            return appliedRecheckCaption(applied, location: pagesOnChips
+                ? "" : (pageLocation(layer.pageReferences).map { " \($0)" } ?? ""))
+        }
+        if applied.isEmpty {
+            return listedNothingCaption(unlisted, location: pagesOnChips ? "" : location(of: unlisted))
+        }
+        return listedNothingCaption(unlisted, location: location(of: unlisted)) + " "
+            + appliedRecheckCaption(applied, location: location(of: applied))
     }
 
     private static func appliedRecheckCaption(_ lines: [SearchRecheckQueryLine], location: String) -> String {

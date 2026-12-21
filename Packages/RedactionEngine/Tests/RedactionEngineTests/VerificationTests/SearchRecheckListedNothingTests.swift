@@ -44,6 +44,15 @@ struct SearchRecheckListedNothingTests {
         let line = try #require(result.queryLines?.first)
         #expect(line.label == "\u{201C}Dunmore\u{201D}")
         #expect(line.foundCount == 0 && line.appliedCount == 0 && line.remainingCount == 1)
+        #expect(line.remainingPages == [1])
+    }
+
+    @Test("Two searches readable on different pages: each line has its own pages, the row has both")
+    func pagesOfEachSearch() async throws {
+        let output = try document(["Delia", "nothing here", "signed by Dunmore", "Delia and Delia"])
+        let result = await recheck(output, [TestFixtures.textRequest("Delia"), try request("Dunmore")], source: output)
+        #expect(result.queryLines?.map(\.remainingPages) == [[0, 3], [2]])
+        #expect(result.queryLines?.map(\.remainingCount) == [3, 1])
     }
 
     /// An applied search in this state could not be verified ("compared
