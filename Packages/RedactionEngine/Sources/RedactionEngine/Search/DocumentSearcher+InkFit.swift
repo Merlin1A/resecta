@@ -218,9 +218,13 @@ extension DocumentSearcher {
         // token it was cut from.
         var anchor: (rect: CGRect, growLeft: Bool, growRight: Bool, whole: CGRect?, cuts: [InkCut])?
         var model: InkLineModel?
-        if let range = job.range { anchor = alignedBox(range: range, pageText: job.pageText as NSString, near: box, tokens: tokens, model: &model) }
+        let layer = InkLayerTextCache.shared.text(for: lineRead.key, pageText: job.pageText)
+        if let range = job.range {
+            anchor = alignedBox(range: range, pageText: job.pageText as NSString, near: box, tokens: tokens,
+                                layer: layer, layerBox: job.layerBox, model: &model)
+        }
         let aligned = anchor != nil
-        if anchor == nil, let text = job.text { anchor = tokenBox(for: text, near: box, tokens: tokens) }
+        if anchor == nil, let text = job.text { anchor = tokenBox(for: text, near: box, tokens: tokens, layer: layer, layerBox: job.layerBox) }
         // No read word placed: where the word's ink lies is not known, so the
         // box is the envelope (a fit from the drifted box alone can land on
         // the next word's ink).

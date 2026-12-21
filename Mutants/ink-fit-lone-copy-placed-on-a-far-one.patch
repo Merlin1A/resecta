@@ -1,0 +1,18 @@
+Property: A copy that stands apart from the others and was misread is looked for around its own place, never on a far copy's print.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests|InkFitRepeatedLineTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests farColumns
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -161,7 +161,7 @@ extension DocumentSearcher {
+         let group = chained(from: mine, known + prints, along: 2 * (own.minX - bound.minX), across: 2 * (own.minY - bound.minY))
+         let inLayer = group.filter { $0 < known.count }, onPage = group.filter { $0 >= known.count }.map { $0 - known.count }
+         if inLayer.count == 1, onPage.isEmpty {
+-            let around = InkLineCopies.apart(tokens.filter { $0.rect.intersects(bound) })
++            let around = InkLineCopies.once
+             layer.keep([start: around])
+             return around
+         }

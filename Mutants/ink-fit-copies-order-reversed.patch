@@ -1,0 +1,19 @@
+Property: The k-th hidden copy of a repeated line is placed on the k-th read one, in reading order.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests|InkFitRepeatedLineTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests tenRows; RedactionEngineTests/InkFitCopiesTests twoByThree; RedactionEngineTests/InkFitCopiesTests farCopy; RedactionEngineTests/InkFitCopiesOnAScanTests columnsAndRows
+Note: InkFitRepeatedLineTests gives no places for the hidden text, so it takes the page text's order and does not reach this line.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -170,7 +170,7 @@ extension DocumentSearcher {
+         let agree = layerOrder.rows == readOrder.rows
+         var copies: [Int: InkLineCopies] = [:]
+         for (k, member) in layerOrder.places.enumerated() {
+-            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]]) : .unsure
++            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[readOrder.places.count - 1 - k]]]) : .unsure
+         }
+         layer.keep(copies)
+         return copies[start] ?? .unsure

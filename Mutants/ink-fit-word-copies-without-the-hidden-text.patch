@@ -1,0 +1,18 @@
+Property: The fit hands the placing of a single word the page's hidden text, so a misread copy of the word is noticed.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests|InkFitRepeatedLineTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests misprintedSurname
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -224,7 +224,7 @@ extension DocumentSearcher {
+                                 layer: layer, layerBox: job.layerBox, model: &model)
+         }
+         let aligned = anchor != nil
+-        if anchor == nil, let text = job.text { anchor = tokenBox(for: text, near: box, tokens: tokens, layer: layer, layerBox: job.layerBox) }
++        if anchor == nil, let text = job.text { anchor = tokenBox(for: text, near: box, tokens: tokens) }
+         // No read word placed: where the word's ink lies is not known, so the
+         // box is the envelope (a fit from the drifted box alone can land on
+         // the next word's ink).
