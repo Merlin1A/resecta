@@ -16,10 +16,11 @@ test still passes, the tests do not pin the property the patch breaks.
 - `miss`: Search or Scan leaves something out and does not say so.
 - `privacy`: content or a search term reaches a place it should not, or a file's protection is weakened.
 - `instrument`: a reading the rest rely on (what was painted, what a release build holds) passes although it read nothing.
+- `searchable`: the Searchable export's own code, and nothing else.
 
-The other patches in this folder were stored before the list was made and are not on it. A new patch is stored only
-if it belongs on the list, and the change that adds it adds its line; a change that deletes a listed patch takes its
-line out. Any other bug planted to see a new test fail is run at review and not stored.
+Every patch in this folder is on the list, and a test holds the two to each other. A new patch is stored only if one
+of these words is true of it, and the change that adds it adds its line; a change that deletes a patch takes its line
+out. Any other bug planted to see a new test fail is run at review and not stored.
 
 ## How to run one
 
