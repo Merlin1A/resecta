@@ -1,0 +1,17 @@
+Property: Nothing writes the source document. Planted: the app writes it (a dataRepresentation call; behaviour unchanged).
+Area: the source document's serialization (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ImportPasswordLifetimeTests
+Must go red: ResectaAppTests/ImportPasswordLifetimeTests dataRepresentationHasOneSite
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/DocumentState.swift b/Sources/ResectaApp/State/DocumentState.swift
+index 12b857cf6..4ee0da51e 100644
+--- a/Sources/ResectaApp/State/DocumentState.swift
++++ b/Sources/ResectaApp/State/DocumentState.swift
+@@ -784,3 +784,6 @@ extension DocumentState.PipelineProgress {
+                   checksBegan: p.checksBegan, lastChange: p.lastChange)
+     }
+ }
++
++// Planted fault: the app writes the source again.
++private func plantedFaultWritesTheSource(_ document: PDFDocument) -> Data? { document.dataRepresentation() }

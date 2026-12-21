@@ -237,7 +237,7 @@ struct ManualTermsCaptureTests {
     func coordinatorCollectsTheSet() async throws {
         let coord = makeCoordinator()
         let doc = Self.textPDF()
-        coord.documentState.sourceDocument = doc
+        coord.documentState.openForTesting(doc)
         coord.documentState.textLayerStatus = [0: .rich]
         let rects = try Self.wordRects(doc)
         let springfield = try #require(rects["Springfield"])
@@ -246,7 +246,7 @@ struct ManualTermsCaptureTests {
         #expect(set.terms == [SensitiveTerm(text: "Springfield", requiresTokenBoundary: true)])
         #expect(set.manualRegionsWithoutText == 0)
         // Without a document the set is the applied terms alone.
-        coord.documentState.sourceDocument = nil
+        coord.documentState.openForTesting(nil)
         #expect(await coord.collectSensitiveTermSet() == .empty)
     }
 }

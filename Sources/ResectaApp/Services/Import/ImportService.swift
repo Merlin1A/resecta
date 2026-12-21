@@ -369,7 +369,7 @@ enum ImportService {
         redactionState.clearForNewDocument()
         ThumbnailCache.clear()   // the previous document's page images never outlive it
         DocumentSearcher.startNewInkFitSession()   // nor do its read words place a box in this one
-        documentState.sourceDocument = loaded.document.document
+        documentState.open(loaded.document.document, bytes: loaded.bytes)
         documentState.sourceFacts = loaded.facts.summary
         // The password that unlocked the source stays with the session: the
         // search copy is rebuilt from the document's bytes, which keep their

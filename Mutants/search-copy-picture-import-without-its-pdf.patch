@@ -1,0 +1,19 @@
+Property: Pictures imported as pages keep the PDF made from them. Planted: the picture loader returns no bytes.
+Area: the open document's bytes (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchSourceBytesTests
+Must go red: ResectaAppTests/SearchSourceBytesTests imageImportKeepsItsPDF
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Services/Import/ImageImportLoader.swift b/Sources/ResectaApp/Services/Import/ImageImportLoader.swift
+index 084dc6b36..d55d3ad8b 100644
+--- a/Sources/ResectaApp/Services/Import/ImageImportLoader.swift
++++ b/Sources/ResectaApp/Services/Import/ImageImportLoader.swift
+@@ -83,7 +83,7 @@ nonisolated struct ImageImportLoader: DocumentLoader {
+             wasEncrypted: false,
+             hadRestrictions: false
+         )
+-        return LoadedDocument(document: SendablePDFDocument(document), bytes: pdfData as Data, facts: facts)
++        return LoadedDocument(document: SendablePDFDocument(document), bytes: Data(), facts: facts)
+     }
+ 
+     // MARK: - One image, one page

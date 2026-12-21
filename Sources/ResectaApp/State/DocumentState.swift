@@ -1,6 +1,5 @@
 import Foundation
 import PDFKit
-import PDFKitGuard
 import os
 import RedactionEngine
 
@@ -112,7 +111,10 @@ class DocumentState {
     /// replace it with a recorder before the document enters a run.
     @ObservationIgnored var keepAwake = RunKeepAwake()
 
-    var sourceDocument: PDFDocument? {
+    /// The open document, the one the editor draws. Set with the bytes it
+    /// was read from (`open(_:bytes:)`) and cleared with them
+    /// (`closeSource()`), so a document is never held without its bytes.
+    private(set) var sourceDocument: PDFDocument? {
         didSet {
             if oldValue !== sourceDocument {
                 sourceDocumentToken = UUID()
@@ -122,6 +124,30 @@ class DocumentState {
             }
         }
     }
+    /// The bytes `sourceDocument` was read from: the imported file, or the
+    /// PDF made from imported pictures. Each private copy is made from the
+    /// open document and these (`SearchCopySource`).
+    private(set) var sourceBytes: Data?
+
+    /// Opens `document`, read from `bytes`.
+    func open(_ document: PDFDocument, bytes: Data) {
+        sourceBytes = bytes
+        sourceDocument = document
+    }
+
+    /// Closes the open document and lets its bytes go.
+    func closeSource() {
+        sourceDocument = nil
+        sourceBytes = nil
+    }
+
+    /// What every private copy is made of: the open document and its bytes.
+    /// nil with no document open.
+    var searchSource: SearchCopySource? {
+        guard let sourceDocument, let sourceBytes else { return nil }
+        return SearchCopySource(document: SendablePDFDocument(sourceDocument), bytes: sourceBytes)
+    }
+
     /// Each page's read of the open document, by page index: its words, text
     /// and facts, read once per document and handed to every plan made for
     /// the page. Emptied when another document opens.
@@ -135,11 +161,10 @@ class DocumentState {
     /// from a private copy (no view draws it), and keeps them. A read that
     /// returns after another document has opened is dropped.
     func fillPageReads(for pages: Set<Int>) async {
-        guard let document = sourceDocument else { return }
+        guard let source = searchSource else { return }
         let missing = pages.filter { pageReads[$0] == nil }.sorted()
         guard !missing.isEmpty else { return }
         let token = sourceDocumentToken
-        let source = SendablePDFDocument(document)
         let copy = await Task.detached(priority: .userInitiated, operation: { [holder = documentPassword] in
             SearchCopy.make(of: source, unlockingWith: holder)
         }).value
@@ -270,26 +295,6 @@ class DocumentState {
             anchor: anchor,
             token: UUID()
         )
-    }
-
-    // Per-consumer PDFDocument copy. PDFDocument/PDFPage are
-    // not thread-safe for concurrent read while the main-thread PDFView renders
-    // the live instance, so the background search and the off-main live-preview
-    // text-walk each read their OWN copy (per-consumer discipline, here
-    // for the search path). Takes the `SendablePDFDocument` wrapper so the
-    // caller can build the copy inside `Task.detached` off MainActor without a
-    // non-Sendable capture. `nil` ⇒ the data
-    // roundtrip failed; the caller surfaces a mechanism toast / clears the
-    // preview and does NOT fall back to a shared-instance read. The
-    // roundtrip's write runs through `RSGuardedDataRepresentation`: PDFKit
-    // raises an Objective-C exception, which Swift cannot intercept, while
-    // writing a document whose `/Info` dictionary holds an unreadable key
-    // (a damaged or crafted file that opened and passed import); the guard
-    // turns that into the same nil.
-    nonisolated static func makeSearchCopy(of source: SendablePDFDocument) -> SendablePDFDocument? {
-        guard let data = RSGuardedDataRepresentation(source.document),
-              let copy = PDFDocument(data: data) else { return nil }
-        return SendablePDFDocument(copy)
     }
 
     /// Active pipeline task — stored for cancellation support.
@@ -626,7 +631,7 @@ class DocumentState {
         coordinator.downgradeTempProtectionOnSessionClose()
         redactionState.clearAll()
         documentPassword.wipe()
-        sourceDocument = nil
+        closeSource()
         ThumbnailCache.clear()   // the closed document's page images leave memory with it
         DocumentSearcher.startNewInkFitSession()   // and its read words place no box in the next document
         sourceFacts = ImportFacts.Summary()

@@ -134,7 +134,7 @@ struct CanvasTargetRemountTests {
         await Self.unmount(first)
 
         document.resetForStartOver(redactionState: coord.redactionState, coordinator: coord)
-        document.sourceDocument = makeMultiPagePDFDocument(pages: 5)
+        document.openForTesting(makeMultiPagePDFDocument(pages: 5))
         document.phase = .editing
 
         let next = try await Self.mount(coord)
@@ -159,12 +159,12 @@ struct CanvasTargetRemountTests {
         let document = coord.documentState
         // A Search result tapped while another document imports.
         Self.request(.readability, page: 3, in: document)
-        document.sourceDocument = makeMultiPagePDFDocument(pages: 5)
+        document.openForTesting(makeMultiPagePDFDocument(pages: 5))
         #expect(document.pendingCanvasScrollTarget == nil, "the old document's request is dropped")
         // The same document set again is no boundary: a request survives it.
         Self.request(.readability, page: 2, in: document)
         let same = document.sourceDocument
-        document.sourceDocument = same
+        document.openForTesting(same)
         #expect(document.pendingCanvasScrollTarget?.pageIndex == 2)
     }
 }

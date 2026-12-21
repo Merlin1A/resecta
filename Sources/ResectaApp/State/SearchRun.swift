@@ -22,6 +22,9 @@ import RedactionEngine
     /// The message layer of the sheet that runs the search: the run's
     /// warnings belong to it.
     let messageLayerID: UUID?
+    /// Makes the run's private copy. Tests hand in a maker that fails, to
+    /// reach the failure path below.
+    var makeCopy: SearchCopy.Maker = SearchCopy.make
 
     /// What `prepareSearchRun()` hands the run task: the run token, the
     /// private document copy, the engine mode, the kickoff snapshots
@@ -186,20 +189,20 @@ import RedactionEngine
 
         searchState.isSearching = true
 
-        guard let liveDoc = documentState.sourceDocument else {
+        guard let liveDoc = documentState.sourceDocument,
+              let source = documentState.searchSource else {
             failSearchPreparation()
             return nil
         }
 
         // Build a private copy off-main so the background search never
         // reads the on-screen PDFDocument the PDFView renders on the main
-        // thread. The cheap `SendablePDFDocument` wrap happens on
-        // MainActor; the costly dataRepresentation + reconstruct runs in
-        // the detached task. A nil copy ⇒ no shared-instance fallback —
-        // surface a mechanism toast and stop.
-        let liveDocBox = SendablePDFDocument(liveDoc)
-        guard let searchDoc = await Task.detached(priority: .utility, operation: { [holder = documentState.documentPassword] in
-            SearchCopy.make(of: liveDocBox, unlockingWith: holder)
+        // thread. The source (the document and its bytes) is taken on
+        // MainActor; the copy is read from the bytes in the detached task.
+        // A nil copy ⇒ no shared-instance fallback — surface a mechanism
+        // toast and stop.
+        guard let searchDoc = await Task.detached(priority: .utility, operation: { [holder = documentState.documentPassword, makeCopy] in
+            makeCopy(source, holder)
         }).value else {
             failSearchPreparation()
             return nil

@@ -14,7 +14,7 @@ struct CanvasDocumentChangeTests {
         let first = try OverlayDrawnPlanTests.document()
         let next = try OverlayDrawnPlanTests.document()
         let documentState = DocumentState()
-        documentState.sourceDocument = first
+        documentState.openForTesting(first)
         let coordinator = PDFViewCoordinator()
         coordinator.documentState = documentState
         coordinator.redactionState = RedactionState()
@@ -26,7 +26,7 @@ struct CanvasDocumentChangeTests {
         _ = try #require(coordinator.pdfView(view, overlayViewFor: page) as? RedactionOverlayView)
         try #require(coordinator.boxPlaceProbeFailures() == [0], "precondition: an unplaced canvas answers as failed")
 
-        documentState.sourceDocument = next
+        documentState.openForTesting(next)
         coordinator.assign(next, to: view)
         #expect(coordinator.boxPlaceProbeFailures().isEmpty,
                 "the first document's canvas still answers for page 1 of the next")
@@ -109,16 +109,16 @@ struct CanvasCloseReleaseTests {
         let first = makeTestPDFDocument()
         let next = makeTestPDFDocument()
         let documentState = DocumentState()
-        documentState.sourceDocument = first
+        documentState.openForTesting(first)
         let coordinator = PDFViewCoordinator()
         coordinator.documentState = documentState
         let view = PDFView(frame: CGRect(x: 0, y: 0, width: 300, height: 420))
         coordinator.assign(first, to: view)
 
-        documentState.sourceDocument = nil
+        documentState.openForTesting(nil)
         coordinator.releaseAfterUpdate(from: view)
         #expect(view.document === first, "nothing is released inside the caller's turn")
-        documentState.sourceDocument = next
+        documentState.openForTesting(next)
         coordinator.assign(next, to: view)
         await Self.settle()
         #expect(view.document === next)

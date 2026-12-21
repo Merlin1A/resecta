@@ -27,7 +27,7 @@ struct VerificationPageCountIntegrityTests {
         let redactionState = coordinator.redactionState
 
         // Source document: 3 pages.
-        documentState.sourceDocument = makeMultiPagePDFDocument(pages: 3)
+        documentState.openForTesting(makeMultiPagePDFDocument(pages: 3))
         #expect(documentState.pageCount == 3)
 
         // Output on disk: 2 pages — a dropped page.
@@ -70,7 +70,7 @@ struct VerificationPageCountIntegrityTests {
         let documentState = coordinator.documentState
         let redactionState = coordinator.redactionState
 
-        documentState.sourceDocument = makeMultiPagePDFDocument(pages: 2)
+        documentState.openForTesting(makeMultiPagePDFDocument(pages: 2))
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("ve81_match_\(UUID().uuidString).pdf")
         try makeMultiPagePDFData(pages: 2).write(to: outputURL)
@@ -115,7 +115,7 @@ struct VerificationPageCountIntegrityTests {
             let coordinator = makeCoordinator()
             let documentState = coordinator.documentState
             let redactionState = coordinator.redactionState
-            documentState.sourceDocument = makeMultiPagePDFDocument(pages: 1)
+            documentState.openForTesting(makeMultiPagePDFDocument(pages: 1))
             redactionState.outputURL = outputURL
             documentState.phase = .verified(report: .skipped)
 

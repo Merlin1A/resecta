@@ -36,7 +36,7 @@ struct DocumentPageReadsTests {
     func fillReadsTheListedPages() async throws {
         let coord = makeCoordinator()
         let lines = ["Ann Lee", "Roe Park", "Sam Hill"]
-        coord.documentState.sourceDocument = Self.document(lines)
+        coord.documentState.openForTesting(Self.document(lines))
         await coord.documentState.fillPageReads(for: [0, 2])
         #expect(Set(coord.documentState.pageReads.keys) == [0, 2])
         let first = try #require(await Self.read(Self.data(lines), page: 2))
@@ -49,10 +49,10 @@ struct DocumentPageReadsTests {
     @Test("Another document empties the reads, and a fill then reads the new document's pages")
     func newDocumentEmptiesTheReads() async throws {
         let coord = makeCoordinator()
-        coord.documentState.sourceDocument = Self.document(["Ann Lee"])
+        coord.documentState.openForTesting(Self.document(["Ann Lee"]))
         await coord.documentState.fillPageReads(for: [0])
         let old = try #require(coord.documentState.pageReads[0])
-        coord.documentState.sourceDocument = Self.document(["Roe Park"])
+        coord.documentState.openForTesting(Self.document(["Roe Park"]))
         #expect(coord.documentState.pageReads.isEmpty)
         await coord.documentState.fillPageReads(for: [0])
         let read = try #require(coord.documentState.pageReads[0])

@@ -45,7 +45,7 @@ struct VerificationScheduleTests {
         let coordinator = makeCoordinator()
         let documentState = coordinator.documentState
         let redactionState = coordinator.redactionState
-        documentState.sourceDocument = makeMultiPagePDFDocument(pages: pages)
+        documentState.openForTesting(makeMultiPagePDFDocument(pages: pages))
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("sv_schedule_\(UUID().uuidString).pdf")
         try makeMultiPagePDFData(pages: pages).write(to: outputURL)

@@ -5,7 +5,7 @@ import UIKit
 import RedactionEngine
 @testable import ResectaApp
 
-// Per-consumer PDFDocument copy (`DocumentState.makeSearchCopy`).
+// Per-consumer PDFDocument copy (`SearchCopy.make`, over `SearchCopyMaker`).
 // These cover the COPY mechanism the background search and the live-preview
 // text-walk rely on so neither reads the on-screen instance the main-thread
 // PDFView renders. New app-target files require running `./regenerate.sh` so
@@ -26,7 +26,7 @@ struct SearchDocumentCopyTests {
     /// Build a multi-page PDF with a distinct selectable text line per page so
     /// per-page string equality is meaningful. Mirrors the engine suites'
     /// UIGraphicsPDFRenderer fixtures (real, selectable text layer).
-    private func multiPagePDF(pageTexts: [String]) -> PDFDocument {
+    private func multiPagePDF(pageTexts: [String]) -> SearchCopySource {
         let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
         let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
         let data = renderer.pdfData { context in
@@ -42,19 +42,24 @@ struct SearchDocumentCopyTests {
                 )
             }
         }
-        return PDFDocument(data: data)!
+        return SearchCopySource(document: SendablePDFDocument(PDFDocument(data: data)!), bytes: data)
+    }
+
+    private func madeCopy(of source: SearchCopySource) -> SendablePDFDocument? {
+        SearchCopy.make(of: source, unlockingWith: DocumentPasswordHolder())
     }
 
     // MARK: - #1 Copy identity
 
-    @Test("makeSearchCopy returns a distinct instance with the same pages")
+    @Test("The copy is a distinct instance with the same pages")
     func copyIsDistinctButEquivalent() throws {
-        let source = multiPagePDF(pageTexts: [
+        let opened = multiPagePDF(pageTexts: [
             "Page zero token alpha", "Page one token beta", "Page two token gamma"
         ])
+        let source = opened.document.document
         let copy = try #require(
-            DocumentState.makeSearchCopy(of: SendablePDFDocument(source)),
-            "makeSearchCopy returned nil for a valid multi-page document"
+            madeCopy(of: opened),
+            "the copy was nil for a valid multi-page document"
         )
 
         // Distinct object — the off-main consumer never shares the source graph.
@@ -70,10 +75,9 @@ struct SearchDocumentCopyTests {
 
     @Test("the live-preview provider reads the copy, never the source instance")
     func previewProviderReadsCopyNotSource() async throws {
-        let source = multiPagePDF(pageTexts: ["alpha page", "beta page", "gamma page"])
-        let previewDoc = try #require(
-            DocumentState.makeSearchCopy(of: SendablePDFDocument(source))
-        )
+        let opened = multiPagePDF(pageTexts: ["alpha page", "beta page", "gamma page"])
+        let source = opened.document.document
+        let previewDoc = try #require(madeCopy(of: opened))
         #expect(previewDoc.document !== source)
 
         // Build the provider exactly as `scheduleLivePreviewIfApplicable` wires
@@ -90,23 +94,22 @@ struct SearchDocumentCopyTests {
 
     // MARK: - #4 nil-contract (no shared-instance fallback)
 
-    @Test("makeSearchCopy never hands back the source instance")
+    @Test("The copy is never the source instance")
     func copyNeverAliasesSource() throws {
         // The fail-closed contract is that a nil copy ⇒ the caller stops; the
         // helper must NEVER substitute the source on the failure edge. A valid
         // copy is a fresh object; an empty (zero-page) document still yields a
         // fresh object or nil — never the source itself.
-        let source = multiPagePDF(pageTexts: ["only page token"])
-        let copy = DocumentState.makeSearchCopy(of: SendablePDFDocument(source))
-        if let copy {
+        let opened = multiPagePDF(pageTexts: ["only page token"])
+        let source = opened.document.document
+        if let copy = madeCopy(of: opened) {
             #expect(copy.document !== source)
         }
 
         // A freshly-constructed empty PDFDocument has no bytes to round-trip;
         // whatever the helper returns, it is not the source instance.
         let empty = PDFDocument()
-        let emptyCopy = DocumentState.makeSearchCopy(of: SendablePDFDocument(empty))
-        if let emptyCopy {
+        if let emptyCopy = madeCopy(of: SearchCopySource(document: SendablePDFDocument(empty), bytes: Data())) {
             #expect(emptyCopy.document !== empty)
         }
     }

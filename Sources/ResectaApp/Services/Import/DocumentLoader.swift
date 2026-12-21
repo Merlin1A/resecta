@@ -145,6 +145,8 @@ nonisolated struct ImportFacts: Sendable {
 /// The PDFDocument is wrapped because PDFDocument is not Sendable.
 nonisolated struct LoadedDocument: Sendable {
     let document: SendablePDFDocument
+    /// The bytes `document` was read from.
+    let bytes: Data
     let facts: ImportFacts
 }
 

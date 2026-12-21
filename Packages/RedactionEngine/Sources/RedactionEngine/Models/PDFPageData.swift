@@ -115,7 +115,7 @@ public struct PDFPageData: @unchecked Sendable {
 /// instance sequentially.
 /// Search: the off-main search consumers honor the same rule — the
 /// background search and the live-preview text-walk EACH receive their own
-/// copy (`DocumentState.makeSearchCopy`), so the wrapper is never constructed
+/// copy (`SearchCopyMaker`), so the wrapper is never constructed
 /// against an instance another task (or the on-screen `PDFView`) is reading.
 public struct SendablePDFDocument: @unchecked Sendable {
     public let document: PDFDocument
