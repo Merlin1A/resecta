@@ -12,7 +12,9 @@ import Testing
 ///
 /// The documents are made, and the forms are one of each, not as often as
 /// people write them: the figures compare two versions of Scan and do not say
-/// how much it covers of a real document. No page is a scan.
+/// how much it covers of a real document. No page is a scan. Names have floors
+/// in `scan-score-names-floors.txt`: the lines of a Mac's own score that hold
+/// "Name" and "values".
 @Suite("Scan's score on pages with marked values", .tags(.search))
 struct ScanScoreTests {
 
@@ -77,10 +79,14 @@ struct ScanScoreTests {
         let page = ScanScorePage(id: "made", lines: ["Home: 206-555-0134", "Office 206-555-0177"], values: [
             .init(parts: [.init(line: 0, start: 6, count: 12)], kind: "Phone"),
             .init(parts: [.init(line: 1, start: 7, count: 12)], kind: "none", leave: "organisation")])
-        func row(_ kind: PIICategory, line: Int, _ from: Int, _ to: Int) -> SearchResult {
-            let a = page.middle(line: line, place: from), b = page.middle(line: line, place: to)
-            return SearchResult(pageIndex: 0, normalizedRect: CGRect(x: a.x - 0.002, y: a.y - 0.004, width: b.x - a.x + 0.004, height: 0.008),
-                                matchedText: "made", contextSnippet: "", source: .textLayer, term: kind.rawValue, piiCategory: kind)
+        let inks = page.ink()
+        /// A row whose box is the ink of the characters from one place to
+        /// another, `short` points narrower at its end and `high` of its height.
+        func row(_ kind: PIICategory, line: Int, _ from: Int, _ to: Int, short: Double = 0, high: Double = 1) -> SearchResult {
+            let all = inks[line][from...to].reduce(CGRect.null) { $0.union($1) }
+            let box = CGRect(x: Double(all.minX), y: Double(all.minY), width: Double(all.width) - short / 612, height: Double(all.height) * high)
+            return SearchResult(pageIndex: 0, normalizedRect: box, matchedText: "made", contextSnippet: "",
+                                source: .textLayer, term: kind.rawValue, piiCategory: kind)
         }
         func judge(_ rows: [SearchResult]) -> ScanScorePage.Judged { page.judge(rows, categories: Set(PIICategory.allCases)) }
 
@@ -88,6 +94,9 @@ struct ScanScoreTests {
         #expect(judge([row(.phone, line: 0, 6, 17)]).lines == [])
         #expect(judge([row(.phone, line: 0, 6, 17)]).values.map { $0.outcome } == [.whole])
         #expect(judge([row(.phone, line: 0, 6, 16)]).lines == ["part\tPhone\t206-555-0134, left: 4"])
+        #expect(judge([row(.phone, line: 0, 6, 17, short: 0.1)]).lines == [], "less than a pixel")
+        #expect(judge([row(.phone, line: 0, 6, 17, short: 1.5)]).lines == ["part\tPhone\t206-555-0134, left: 4"], "past the last letter's middle")
+        #expect(judge([row(.phone, line: 0, 6, 17, high: 0.7)]).values.map { $0.outcome } == [.missed], "past the middle of its height")
         #expect(judge([row(.account, line: 0, 6, 17)]).lines == ["as Account\tPhone\t206-555-0134"])
         let label = judge([row(.phone, line: 0, 0, 17)])
         #expect(label.lines == [] && label.lettersBeside == 4)
@@ -96,12 +105,39 @@ struct ScanScoreTests {
         #expect(others.lines == ["row on organisation\tPhone\tmade", "row on other\tAddress\tmade"])
     }
 
+    /// The names' floors were measured on a Mac; its name model is its own.
+    static var isMac: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// The number that follows `words` in a line of totals.
+    static func number(_ words: String, in line: String) throws -> Int {
+        let found = try #require(line.range(of: "\(words) "), "\(words) in \(line)")
+        return try #require(Int(line[found.upperBound...].prefix { $0.isNumber }), "a number after \(words) in \(line)")
+    }
+
     @Test("Names: no fewer covered whole than recorded and no more rows on other words",
-          .enabled(if: PIIDetector.isNameNERAvailable(), "this system has no name model"))
+          .enabled(if: ScanScoreTests.isMac && PIIDetector.isNameNERAvailable(), "the floors are a Mac's, with its name model"))
     func names() async throws {
         let kinds = Set(PIICategory.allCases)
         let now = try await Self.score("pages", ScanScorePage.pages(), categories: kinds)
             + Self.score("forms", ScanScorePage.forms(), categories: kinds)
         try Self.write(now, as: "scan-score-names")
+        let floors = try ScanScorePage.recorded("scan-score-names-floors")
+        #expect(floors.count == 6, "a floor for each set at each setting, not \(floors.count)")
+        for floor in floors {
+            let total = floor.split(separator: "\t").prefix(3).joined(separator: "\t")
+            let line = try #require(now.first { $0.hasPrefix(total + "\t") }, "\(total) is in the score")
+            let marked = try Self.number("values", in: line), markedThen = try Self.number("values", in: floor)
+            let whole = try Self.number("whole", in: line), least = try Self.number("whole", in: floor)
+            let other = try Self.number("on other words", in: line), most = try Self.number("on other words", in: floor)
+            #expect(marked == markedThen, "\(total): \(marked) names are marked, \(markedThen) when the floor was set")
+            #expect(whole >= least, "\(total): \(whole) names are covered whole, \(least) when the floor was set")
+            #expect(other <= most, "\(total): \(other) rows stand on other words, \(most) when the floor was set")
+        }
     }
 }

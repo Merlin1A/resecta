@@ -37,6 +37,31 @@ struct ScanScorePage: Sendable {
                 y: (752 - pitch * Double(line) + 0.25 * size) / Self.height)
     }
 
+    /// The ink of every character, as shares of the page, line by line.
+    func ink() -> [[CGRect]] {
+        let font = CTFontCreateWithName("Courier" as CFString, size, nil)
+        return lines.enumerated().map { index, line in
+            line.utf16.enumerated().map { place, unit in
+                var unit = unit, glyph = CGGlyph(), box = CGRect.zero
+                if CTFontGetGlyphsForCharacters(font, &unit, &glyph, 1) {
+                    _ = CTFontGetBoundingRectsForGlyphs(font, .horizontal, &glyph, &box, 1)
+                }
+                if box.isEmpty { box = CGRect(x: 0, y: 0, width: 0.6 * size, height: 0.6 * size) }
+                let left = 30 + 0.6 * size * Double(place) + Double(box.minX)
+                let foot = 752 - pitch * Double(index) + Double(box.minY)
+                return CGRect(x: left / Self.width, y: foot / Self.height,
+                              width: Double(box.width) / Self.width, height: Double(box.height) / Self.height)
+            }
+        }
+    }
+
+    /// Whether a box holds a character's whole ink: a letter is covered when a
+    /// person sees nothing of it. A box may fall short by one pixel at 300 dots
+    /// per inch, since a fill is rounded outward to whole pixels.
+    static func holds(_ box: CGRect, _ ink: CGRect) -> Bool {
+        box.insetBy(dx: -0.24 / width, dy: -0.24 / height).contains(ink)
+    }
+
     func document() -> PDFDocument? {
         let data = NSMutableData()
         var page = CGRect(x: 0, y: 0, width: Self.width, height: Self.height)
@@ -95,7 +120,8 @@ struct ScanScorePage: Sendable {
         func isLetter(_ line: Int, _ place: Int) -> Bool {
             Unicode.Scalar(text[line][place]).map { CharacterSet.alphanumerics.contains($0) } ?? false
         }
-        /// Every letter of the page under a row's box.
+        let inks = ink()
+        /// Every letter of the page whose ink a row's box holds.
         let held: [Set<[Int]>] = rows.map { row in
             guard row.hasBox else { return [] }
             var out: Set<[Int]> = []
@@ -103,7 +129,7 @@ struct ScanScorePage: Sendable {
                 let y = middle(line: line, place: 0).y
                 guard y >= row.normalizedRect.minY, y <= row.normalizedRect.maxY else { continue }
                 for place in text[line].indices where isLetter(line, place)
-                    && row.normalizedRect.contains(middle(line: line, place: place)) { out.insert([line, place]) }
+                    && Self.holds(row.normalizedRect, inks[line][place]) { out.insert([line, place]) }
             }
             return out
         }
@@ -156,8 +182,8 @@ extension ScanScorePage {
         return try Data(contentsOf: url)
     }
 
-    static func recorded() throws -> [String] {
-        String(decoding: try fixture("scan-score-recorded", "txt"), as: UTF8.self).split(separator: "\n").map(String.init)
+    static func recorded(_ name: String = "scan-score-recorded") throws -> [String] {
+        String(decoding: try fixture(name, "txt"), as: UTF8.self).split(separator: "\n").map(String.init)
     }
 
     /// Thirty-six made documents, laid out as their kinds of paper are.
