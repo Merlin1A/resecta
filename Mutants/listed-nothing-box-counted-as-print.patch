@@ -1,0 +1,17 @@
+Property: The run's own boxes are not print. Planted: they are, so a page whose only line is covered reads as not checked.
+Area: the Search Re-check
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter SearchRecheckEmptyReadTests
+Must go red: RedactionEngineTests/SearchRecheckEmptyReadTests lineCovered; RedactionEngineTests/SearchRecheckEmptyReadTests whatCountsAsPrint
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/OutputRecheck+Print.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/OutputRecheck+Print.swift
+@@ -35,7 +35,7 @@
+         context.restoreGState()
+         // The boxes are taken out by painting them the paper's white.
+         let reach = paintReach * scale
+-        for box in boxes {
++        for box in boxes.prefix(0) {
+             context.fill(CGRect(x: box.minX * CGFloat(width), y: box.minY * CGFloat(height),
+                                 width: box.width * CGFloat(width), height: box.height * CGFloat(height))
+                 .insetBy(dx: -reach, dy: -reach))

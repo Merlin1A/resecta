@@ -173,8 +173,20 @@ struct SearchRecheck: Sendable {
         try Task.checkCancellation()
         // Every page of the output, and every request on each page read: a
         // page or a count the pass did not give is a page not checked.
-        let whole = RecheckObservation.completed(
+        var whole = RecheckObservation.completed(
             observed, pageCount: pageCount, requestCount: typedRequests.count)
+        // A search that listed no match is answered by the pages alone, so a
+        // page recognition read nothing on answers it only when nothing is
+        // printed there but the run's boxes; else the page was not read.
+        if typedRequests.contains(where: { $0.origin == .listedNothing }) {
+            for i in whole.indices where whole[i].readAsEmpty {
+                let page = whole[i].pageIndex
+                if OutputRecheck.showsPrint(on: outputDocument.document.page(at: page),
+                                            outside: (regions[page] ?? []).map(\.normalizedRect)) {
+                    whole[i].route = nil
+                }
+            }
+        }
         // The coverage check is owed only where something was applied: a run
         // whose one search listed nothing has no box to compare, so an
         // original that cannot be read leaves nothing of it unchecked.

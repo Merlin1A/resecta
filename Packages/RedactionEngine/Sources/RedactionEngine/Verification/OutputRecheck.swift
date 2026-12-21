@@ -63,6 +63,9 @@ struct RecheckObservation: Sendable, Equatable {
     /// The page's text layer was searched. With `route` `.ocr` the page was
     /// read on both legs: a text layer over image content (the hybrid route).
     var textLayerRead: Bool = false
+    /// The page has no text of its own and recognition returned no line for
+    /// it: blank, wholly covered, or print that recognition did not read.
+    var readAsEmpty: Bool = false
 
     /// The same observation keyed by a subset of the requests, in the
     /// subset's order: `indices[k]` becomes key `k`; the page view follows
@@ -75,7 +78,7 @@ struct RecheckObservation: Sendable, Equatable {
         return RecheckObservation(
             pageIndex: pageIndex, route: route,
             regexTimedOut: subset.values.contains(where: \.timedOut), counts: subset,
-            textLayerRead: textLayerRead)
+            textLayerRead: textLayerRead, readAsEmpty: readAsEmpty)
     }
 
     /// The observations a fold reads, made whole before it reads them: a
@@ -179,6 +182,7 @@ struct OutputRecheck: Sendable {
         private let lock = NSLock()
         private var worst: PageSearchCoverage.Route?
         private var sawTextLayer = false
+        private var sawEmptyRead = false
 
         private static func rank(_ route: PageSearchCoverage.Route?) -> Int {
             switch route {
@@ -191,8 +195,10 @@ struct OutputRecheck: Sendable {
             }
         }
 
-        func record(_ route: PageSearchCoverage.Route) {
+        func record(_ coverage: PageSearchCoverage) {
             lock.lock(); defer { lock.unlock() }
+            let route = coverage.route
+            if coverage.emptyRead != nil { sawEmptyRead = true }
             if Self.rank(route) > Self.rank(worst) { worst = route }
             if route == .textLayer { sawTextLayer = true }
         }
@@ -200,6 +206,11 @@ struct OutputRecheck: Sendable {
         var textLayerSeen: Bool {
             lock.lock(); defer { lock.unlock() }
             return sawTextLayer
+        }
+
+        var readAsEmpty: Bool {
+            lock.lock(); defer { lock.unlock() }
+            return sawEmptyRead && worst == .ocr && !sawTextLayer
         }
 
         var snapshot: PageSearchCoverage.Route? {
@@ -238,7 +249,7 @@ struct OutputRecheck: Sendable {
         let status: [Int: TextLayerStatus] = pageDocument.page(at: 0).map { [0: TextLayerDetector.detectTextLayer($0)] } ?? [:]
         let searcher = DocumentSearcher(regexTimeoutOverride: regexTimeoutOverride, textLayerStatusByPage: status)
         let box = CoverageBox()
-        await searcher.setPageCoverageSink { coverage in box.record(coverage.route) }
+        await searcher.setPageCoverageSink { coverage in box.record(coverage) }
         let wrapped = SendablePDFDocument(pageDocument)
 
         for requestIndex in work.requestIndices {
@@ -313,6 +324,7 @@ struct OutputRecheck: Sendable {
 
         observation.route = box.snapshot
         observation.textLayerRead = box.textLayerSeen
+        observation.readAsEmpty = box.readAsEmpty
         observation.regexTimedOut = observation.counts.values.contains(where: \.timedOut)
         return observation
     }
