@@ -475,7 +475,44 @@ extension VerificationEngine {
     /// ("123- 45- 6789"), so a line that does not hold the term as it stands
     /// is asked again with those spaces closed, in the line and in the term
     /// (`closingHyphenSpaces`). It only ever adds a match.
+    ///
+    /// The term is what the page's text stores, the line what recognition
+    /// reads off the picture: a curly apostrophe reads straight, a long or
+    /// unbroken hyphen reads plain, a mark inside a word is not seen and two
+    /// spaces are one. So a line that holds the term in neither way is asked
+    /// both questions again with line and term in the form Search compares
+    /// (`searchForm`); this too only adds a match. A term with no letter or
+    /// digit is left as it stands: a lone long dash would match each hyphen
+    /// on the page.
     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
+        if containsTermAsWritten(text, term) { return true }
+        guard term.text.contains(where: { $0.isLetter || $0.isNumber }),
+              !(isPlain(text) && isPlain(term.text)) else { return false }
+        let stored = SensitiveTerm(text: searchForm(term.text), requiresTokenBoundary: term.requiresTokenBoundary)
+        return containsTermAsWritten(searchForm(text), stored)
+    }
+
+    /// `text` as typed Search compares it, by the two calls Search itself
+    /// makes for a query with its options at their defaults, so the check
+    /// and Search give one answer. Accents are kept, as they are there.
+    static func searchForm(_ text: String) -> String {
+        let options = SearchOptions()
+        return SearchCore.preparedQuery(normalized: SearchCore.normalizedText(text, options: options), options: options)
+    }
+
+    /// Whether `searchForm` changes nothing in `text` but the case: printable
+    /// ASCII with no two spaces together. Most lines and terms are, and the
+    /// rule runs for each line and term of a page.
+    static func isPlain(_ text: String) -> Bool {
+        var afterSpace = false
+        for byte in text.utf8 {
+            guard (0x20...0x7E).contains(byte), !(byte == 0x20 && afterSpace) else { return false }
+            afterSpace = byte == 0x20
+        }
+        return true
+    }
+
+    private static func containsTermAsWritten(_ text: String, _ term: SensitiveTerm) -> Bool {
         if containsTermAsRead(text, term) { return true }
         guard let number = closingHyphenSpaces(term.text), let line = closingHyphenSpaces(text) else { return false }
         return containsTermAsRead(line, SensitiveTerm(text: number, requiresTokenBoundary: term.requiresTokenBoundary))

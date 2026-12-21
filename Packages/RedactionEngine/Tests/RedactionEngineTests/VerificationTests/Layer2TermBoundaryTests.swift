@@ -149,6 +149,8 @@ struct Layer2TermBoundaryTests {
         ("O'Briens attended", "O\u{2019}Brien"),
         ("Deposits", "POS"),
         ("ref 512-345", "12\u{2013}34"),
+        ("ID 1123-45-6789 here", "123\u{2011}45\u{2011}6789"),
+        ("Balance 100 -25 due", "100\u{2013}25"),
         // A box over a lone dash: a term with no letter or digit in it.
         ("a - b", "\u{2013}"),
     ]
@@ -157,6 +159,27 @@ struct Layer2TermBoundaryTests {
     func otherWordIsNotMatched(line: String, stored: String) {
         #expect(!VerificationEngine.containsTerm(line, SensitiveTerm(text: stored, requiresTokenBoundary: true)),
                 "\(stored.debugDescription) on \(line.debugDescription)")
+    }
+
+    /// The rule skips Search's form for a plain line and a plain term. That
+    /// is right only while the form changes nothing in them but the case.
+    @Test("Search's form of a plain text is the text in lower case, for every pair of characters")
+    func plainTextIsItsOwnSearchForm() {
+        let characters = (UInt8(0x20)...0x7E).map { String(UnicodeScalar($0)) }
+        var pairs = 0
+        for first in characters {
+            for second in characters where first + second != "  " {
+                let text = "a" + first + second + "1"
+                if !VerificationEngine.isPlain(text) || VerificationEngine.searchForm(text) != text.lowercased() {
+                    Issue.record("\(text.debugDescription)")
+                }
+                pairs += 1
+            }
+        }
+        #expect(pairs == 95 * 95 - 1)
+        for text in ["Jane  Doe", "Jane\tDoe", "O\u{2019}Brien", "Johan\u{00AD}son", "Jos\u{00E9}"] {
+            #expect(!VerificationEngine.isPlain(text), "\(text.debugDescription)")
+        }
     }
 
     @Test("out-of-region embedded match stays quiet; standalone still signals")
