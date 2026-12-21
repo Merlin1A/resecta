@@ -44,15 +44,20 @@
 #   F8  The verifier uses nothing new of the code that makes the file. A check
 #       that asks the maker's own code cannot see that code's mistake. In the
 #       engine's Verification folder, each file may use only the maker's names
-#       on its list. A maker's name is any top-level type or function declared
-#       under the engine's Pipeline or Utilities folder, and the members in
-#       F8_MEMBERS, which decide which boxes are painted and where. A file
-#       that is listed for a name may use it more than once. What the verifier
-#       takes from Search and Detection is F2's.
+#       on its list. A maker's name is any top-level type, function or
+#       constant, not a private one, declared under the engine's Pipeline or
+#       Utilities folder, and the members in F8_MEMBERS: a member the maker
+#       adds to another's type is not covered until it is listed there. A
+#       private type or constant of a check file's own covers its plain name
+#       in that file and in no other; the name with the module's before it is
+#       always the maker's. A file that is listed for a name may use it more
+#       than once. The list counts down: a change that ends a file's use
+#       takes the name off, and a name left on is an offence, as with F7.
+#       What the verifier takes from Search and Detection is F2's.
 #
 # Comments are never read. String literals are read by F3 alone. A listed
 # site that is no longer in the tree is reported as gone; it may be taken off
-# its list, and it fails nothing, but for F7's.
+# its list, and it fails nothing, but for F7's and F8's.
 #
 # A fence that reads nothing holds nothing, so the tree must give each rule
 # something to read: every folder the rules read must exist (the core's
@@ -66,12 +71,12 @@
 #   Scripts/seam-fence.sh                      the fences over the tree
 #   Scripts/seam-fence.sh --files              the same, and the files each
 #       rule read. The base branch's copy is run so over a change: its lists
-#       are from before the change, so a gone F7 site fails nothing here
+#       are from before the change, so a gone F7 or F8 site fails nothing here
 #   Scripts/seam-fence.sh --self-test          three planted spellings per
 #       rule each read as an offence; their clean twins and the stated
 #       exceptions read as none; a listed site that has gone is reported and
-#       fails nothing, but for F7's; a tree that gives a rule nothing to read is a setup
-#       error; then the fences over the tree. Exit 0 when all hold.
+#       fails nothing, but for F7's and F8's; a tree that gives a rule nothing
+#       to read is a setup error; then the fences over the tree. Exit 0 when all hold.
 #   Scripts/seam-fence.sh --lists              this copy's lists, as JSON
 #   Scripts/seam-fence.sh --compare-lists BASE this copy's lists against those
 #       of BASE (another copy of this script, the base branch's): an entry of
@@ -259,7 +264,7 @@ F7_FILES = [
 F7_SITE = "asks for the Searchable mode"
 F7_LIST = {f: [F7_SITE] for f in F7_FILES}
 
-F8_MEMBERS = ["clampedToNormalized", "isAdmitted"]
+F8_MEMBERS = ["bitmapRect", "clampedToNormalized", "isAdmitted", "pixelAligned"]
 
 F8_LIST = {
     E + "Verification/AhoCorasick.swift": ["TextNormalizer"],
@@ -539,29 +544,34 @@ def rule_f7(root):
               for f in swift_files(root, [T, ET])}
     return {f: [(lines[0][0], F7_SITE)] if lines else [] for f, lines in asking.items()}
 
-TOP_FUNC = re.compile(
-    r'^(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|nonisolated)\s+)*func\s+(\w+)', re.M)
+TOP_NAME = re.compile(
+    r'^((?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private|final|open|indirect'
+    r'|nonisolated(?:\(unsafe\))?)\s+)*)(struct|class|enum|actor|protocol|typealias|func|let|var)\s+(\w+)', re.M)
 
-def top_names(root, prefixes):
-    """The top-level types and functions declared under `prefixes`."""
-    names = set()
-    for f in swift_files(root, prefixes):
-        code = blank(read(root, f), False)[0]
-        names |= set(TOP_DECL.findall(code)) | set(TOP_FUNC.findall(code))
-    return names
+def top_names(code):
+    """(private, keyword, name) of each top-level declaration in `code`."""
+    return [("private" in m[1], m[2], m[3]) for m in TOP_NAME.finditer(code)]
 
 def maker_names(root):
-    return top_names(root, [E + "Pipeline/", E + "Utilities/"]) - top_names(root, [E + "Verification/"])
+    names = set()
+    for f in swift_files(root, [E + "Pipeline/", E + "Utilities/"]):
+        names |= {name for private, _, name in top_names(blank(read(root, f), False)[0]) if not private}
+    return names
 
 def rule_f8(root):
-    patterns = {name: r'(?<![\w.])' + re.escape(name) + r'\b' for name in maker_names(root)}
-    patterns.update({name: r'(?<!\w)' + re.escape(name) + r'\b' for name in F8_MEMBERS})
+    makers = maker_names(root)
     sites = {}
     for f in swift_files(root, [E + "Verification/"]):
         code = blank(read(root, f), False)[0]
+        # A private function hides nothing: the maker's of that name can
+        # still be called beside it.
+        own = {name for private, keyword, name in top_names(code) if private and keyword != "func"}
         found = []
-        for name, pattern in sorted(patterns.items()):
-            m = re.search(pattern, code)
+        for name in sorted(makers | set(F8_MEMBERS)):
+            before = r'(?<!\w)' if name in F8_MEMBERS else r'(?<![\w.])'
+            plain = before + re.escape(name) + r'\b'
+            qualified = r'\bRedactionEngine\s*\.\s*' + re.escape(name) + r'\b'
+            m = re.search(qualified if name in own else qualified + "|" + plain, code)
             if m:
                 found.append((line_of(code, m.start()), name))
         sites[f] = found
@@ -666,12 +676,20 @@ def setup_errors(root, lists, files_read):
     return errors
 
 def split_gone(gone):
-    """F7's gone sites as offences, each naming the line to take out, and the
-    other rules' gone sites as they are."""
-    ended = [g for g in gone if g.startswith("F7 ")]
-    offences = [f'F7 {g[3:].split(": ", 1)[0]}: asks no more; take its line out of F7_FILES in Scripts/seam-fence.sh'
-                for g in ended]
-    return offences, [g for g in gone if g not in ended]
+    """The gone sites of the rules whose lists count down, F7 and F8, as
+    offences, each naming the entry to take out; the other rules' gone sites
+    as they are."""
+    offences, left = [], []
+    for g in gone:
+        f, _, rest = g[3:].partition(": ")
+        if g.startswith("F7 "):
+            offences.append(f"F7 {f}: asks no more; take its line out of F7_FILES in Scripts/seam-fence.sh")
+        elif g.startswith("F8 "):
+            name = rest.split(" (listed ")[0]
+            offences.append(f"F8 {f}: uses {name} no more; take it off F8_LIST in Scripts/seam-fence.sh")
+        else:
+            left.append(g)
+    return offences, left
 
 def run_tree(root, show_files=False, quiet=False):
     """The fences over `root`: 0 clean, 1 an offence, 2 a setup error."""
@@ -789,7 +807,7 @@ def self_test():
         write(tmp, E + "Search/PlantedProducers.swift",
               "struct PlantedProducerOne {}\nfinal class PlantedProducerTwo {}\nenum PlantedProducerThree {}\n")
         # The maker's names F8 reads, declared where the engine declares them.
-        write(tmp, E + "Pipeline/PlantedMaker.swift", "struct PlantedMaker {}\npublic func plantedPaint() {}\n")
+        write(tmp, E + "Pipeline/PlantedMaker.swift", "struct PlantedMaker {}\npublic func plantedPaint() {}\nlet plantedRows = 4\n")
         names = [{"name": "plantedName", "owners": [A + "State/PlantedState*.swift"]}]
         write(tmp, A + "State/PlantedState.swift",
               "final class PlantedState { var plantedName = 0\n func own() { plantedName = 2 } }\n")
@@ -862,10 +880,30 @@ def self_test():
         write(tmp, E + "Verification/PlantedOther.swift", head + offending[0] + "\n")
         offences, _ = judge(tmp, listed, names, quiet=True)
         check("F8 the same name in another file reads as one offence", len(offences) == 1)
-        # A name the verifier declares itself is its own.
-        write(tmp, E + "Verification/PlantedOther.swift", "struct PlantedMaker {}\n")
-        offences, _ = judge(tmp, empty, names, quiet=True)
-        check("F8 a name the verifier declares itself reads as none", not offences)
+        # A listed name that is used no more is an offence that names it.
+        write(tmp, path, head)
+        _, gone = judge(tmp, listed, names, quiet=True)
+        ended, left = split_gone(gone)
+        check("F8 a listed name used no more reads as one offence that names it",
+              len(ended) == 1 and path in ended[0] and "PlantedMaker" in ended[0] and not left)
+
+        def f8_reads(reader, other):
+            write(tmp, path, head + reader + "\n")
+            write(tmp, E + "Verification/PlantedOther.swift", head + other + "\n")
+            return [o.split(" ")[1].split("/")[-1].split(":")[0] for o in judge(tmp, empty, names, quiet=True)[0]]
+
+        check("F8 the name with the module's before it reads as an offence",
+              f8_reads("func a() { _ = RedactionEngine.PlantedMaker.self }", "") == ["PlantedReader.swift"])
+        check("F8 a constant of the maker reads as an offence",
+              f8_reads("func a() -> Int { plantedRows }", "") == ["PlantedReader.swift"])
+        check("F8 a private type covers its name in its own file and in no other",
+              f8_reads(offending[0], "private struct PlantedMaker {}\nfunc o() { _ = PlantedMaker.self }")
+              == ["PlantedReader.swift"])
+        check("F8 a private type does not cover the name with the module's before it",
+              f8_reads("", "private struct PlantedMaker {}\nfunc o() { _ = RedactionEngine.PlantedMaker.self }")
+              == ["PlantedOther.swift"])
+        check("F8 a private function of the same name covers nothing",
+              f8_reads("private func plantedPaint(_ n: Int) { plantedPaint() }", "") == ["PlantedReader.swift"])
         os.remove(os.path.join(tmp, path))
         os.remove(os.path.join(tmp, E + "Verification/PlantedOther.swift"))
         # A widened name written from its own type's files is no offence.
@@ -940,7 +978,7 @@ def self_test():
     grown = json.loads(json.dumps(base))
     grown["F8"].setdefault(E + "Verification/Planted.swift", []).append("PlantedMaker")
     check("a name that joins F8's list reads as an offence", len(list_growth(base, grown)) == 1)
-    expected = 8 * 4 + 4 + 2 + 2 + 1 + 1 + 1 + 12 + 4 + 5
+    expected = 8 * 4 + 4 + 2 + 2 + 1 + 1 + 1 + 12 + 4 + 10
     check(f"the self-test ran its {expected} cases", len(results) == expected)
     failed = [n for n, ok in results if not ok]
     print(f"self-test: {len(results) - len(failed)} of {len(results)} cases passed")
