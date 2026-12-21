@@ -1,0 +1,206 @@
+# A trial, not a check: do the engine's tests run on an iOS 27.2 simulator on
+# GitHub's xcode-27 Mac? The macos-26 image that the other workflows use has
+# iOS 26 simulators only. This runs four search suites at one commit of the
+# branch fix/search-copy-from-bytes, which is on GitHub already, and only when
+# this branch is pushed. Nothing here is required for a merge, and this branch
+# is not meant to be merged.
+#
+# Two ways, side by side:
+# - handed-over: built with Xcode 26.6 on macos-26, as the shipped app is, and
+#   run on iOS 27.2 on the other machine. The products carry the paths of the
+#   checkout they were built in; both machines check out to the same path.
+# - built-here: built and run with Xcode 27.2 on the xcode-27 machine alone.
+#
+# Each suite runs by itself under a time limit: some passes hang on hosted
+# Macs (see sim-suite.yml), and one that does must not hide the others. A suite
+# counts only when it reports at least the number of tests it declares.
+name: ios27-simulator-trial
+
+on:
+  push:
+    branches: [ci/ios-27-simulator-trial]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios27-simulator-trial
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TESTED_COMMIT: 203f68d6581af81105e1bd3ef7fc14008cc9dc12
+  XCODEGEN_VERSION: 2.45.3
+  XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
+
+jobs:
+  build:
+    name: build with Xcode 26.6
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TESTED_COMMIT }}
+          persist-credentials: false
+
+      - name: XcodeGen (pinned release, digest-checked)
+        run: |
+          curl -fsSL --retry 3 -o xcodegen.zip \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
+          unzip -q xcodegen.zip -d "${RUNNER_TEMP}/xcodegen"
+          echo "${RUNNER_TEMP}/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Build the engine's tests
+        run: |
+          xcodebuild -version
+          ./regenerate.sh
+          t0=$SECONDS
+          xcodebuild build-for-testing -scheme RedactionEngine \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            -derivedDataPath "${RUNNER_TEMP}/dd" > build.log 2>&1 || { grep -m 20 -E 'error:' build.log || true; tail -n 30 build.log; exit 1; }
+          echo "build: $((SECONDS - t0)) s"
+          ls "${RUNNER_TEMP}/dd/Build/Products"
+
+      # A tar keeps the file modes and links that an artifact upload drops.
+      - name: Pack the products
+        run: |
+          tar -C "${RUNNER_TEMP}/dd/Build" -czf products.tar.gz Products
+          du -h products.tar.gz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: products
+          path: products.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    name: iOS 27.2 (${{ matrix.products }})
+    needs: build
+    # The built-here way does not use the other machine's products, so it runs
+    # when that build failed too.
+    if: ${{ !cancelled() }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        products: [handed-over, built-here]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TESTED_COMMIT }}
+          persist-credentials: false
+
+      - name: The machine
+        run: |
+          sw_vers
+          xcodebuild -version
+          sysctl -n hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.products == 'handed-over'
+        with:
+          name: products
+
+      - name: Unpack the products
+        if: matrix.products == 'handed-over'
+        run: |
+          mkdir -p "${RUNNER_TEMP}/dd/Build"
+          tar -C "${RUNNER_TEMP}/dd/Build" -xzf products.tar.gz
+
+      - name: XcodeGen (pinned release, digest-checked)
+        if: matrix.products == 'built-here'
+        run: |
+          curl -fsSL --retry 3 -o xcodegen.zip \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
+          unzip -q xcodegen.zip -d "${RUNNER_TEMP}/xcodegen"
+          echo "${RUNNER_TEMP}/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+
+      # Built before the simulator starts: the machine has 7 GB of memory.
+      - name: Build the engine's tests
+        if: matrix.products == 'built-here'
+        run: |
+          ./regenerate.sh
+          t0=$SECONDS
+          xcodebuild build-for-testing -scheme RedactionEngine \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
+            -derivedDataPath "${RUNNER_TEMP}/dd" > build.log 2>&1 || { grep -m 20 -E 'error:' build.log || true; tail -n 30 build.log; exit 1; }
+          echo "build: $((SECONDS - t0)) s"
+
+      - name: Boot an iPhone 17 on iOS 27.2
+        timeout-minutes: 20
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              for d in devices:
+                  if runtime.endswith("iOS-27-2") and d["name"] == "iPhone 17":
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit("no iPhone 17 on iOS 27.2")
+          ')
+          t0=$SECONDS
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "boot: $((SECONDS - t0)) s"
+          memory_pressure -Q
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Run the four suites, one at a time
+        run: |
+          mkdir -p logs
+          files=("${RUNNER_TEMP}"/dd/Build/Products/*.xctestrun)
+          testrun=${files[0]}
+          echo "test run file: ${testrun##*/}"
+          [ -f "$testrun" ]
+          failed=0
+          {
+            echo "## iOS 27.2 (${{ matrix.products }})"
+            echo
+            echo "| suite | tests reported | declared | result | seconds |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for entry in SearchCopyTextTests:4 SearchCopyMakerTests:3 SearchBoxOnOffsetPageTests:1 OCRHyphenSpaceSearchTests:6; do
+            suite=${entry%%:*}
+            declared=${entry##*:}
+            log="logs/$suite.log"
+            t0=$SECONDS
+            rc=0
+            # The alarm ends xcodebuild after fifteen minutes.
+            perl -e 'alarm shift; exec @ARGV' 900 \
+              xcodebuild test-without-building -xctestrun "$testrun" \
+              -destination "id=$SIM_UDID" -parallel-testing-enabled NO \
+              -only-testing:"RedactionEngineTests/$suite" > "$log" 2>&1 || rc=$?
+            reported=$(awk 'match($0, /Test run with [0-9]+ test/) { split(substr($0, RSTART), w, " "); n += w[4] } END { print n + 0 }' "$log")
+            result=passed
+            if [ "$rc" -ne 0 ] || [ "$reported" -lt "$declared" ]; then
+              result="FAILED (exit $rc)"
+              failed=1
+              grep -m 20 -aE '✘|error:' "$log" || true
+              tail -n 15 "$log"
+            fi
+            echo "$suite: $result, $reported of $declared tests, $((SECONDS - t0)) s"
+            echo "| $suite | $reported | $declared | $result | $((SECONDS - t0)) |" >> "$GITHUB_STEP_SUMMARY"
+            memory_pressure -Q
+          done
+          exit "$failed"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: logs-${{ matrix.products }}
+          path: logs
+          retention-days: 14
+          if-no-files-found: warn
