@@ -114,6 +114,19 @@ struct InkFitCopiesOnAScanTests {
         }
     }
 
+    @Test("A name printed on two rows, hidden text on the lower one alone: the lower one is covered", arguments: [0, 3] as [CGFloat])
+    func hiddenOnTheLowerRowAlone(raised: CGFloat) async throws {
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: "", printed: name, x: 72, y: 700), Line(hidden: name, x: 72, y: 687.35)]
+        let document = try Self.scan(lines, points: points, raised: raised)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, name)
+        try #require(found.count == 1)
+        let box = PageImageInkFitTests.points(found[0].normalizedRect, Self.size)
+        let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[1], points: points), boxes: [box])
+        #expect(outside.share == 0, "\(outside.share) of its ink is outside the box; box \(box)")
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10

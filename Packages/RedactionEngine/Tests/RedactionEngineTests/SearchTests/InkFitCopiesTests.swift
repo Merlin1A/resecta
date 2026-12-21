@@ -124,6 +124,19 @@ struct InkFitCopiesTests {
         for line in page.lines.indices { #expect(try page.aligned(line) == nil, "copy \(line + 1)") }
     }
 
+    @Test("A line hidden once and printed on two rows is never placed on the other row's print", arguments: [-7, 0, 3, 7] as [CGFloat], [-pitch, pitch])
+    func hiddenOncePrintedTwice(shift: CGFloat, other: CGFloat) throws {
+        // The other print, a row above or below, has no hidden text.
+        let lines = [Line(text: Self.name, x: 72, y: 700), Line(text: "", x: 72, y: 700 + other, read: Self.name)]
+        let page = Page(lines, shift: shift)
+        for box in [try page.aligned(0), try page.placed(0, Self.name)] {
+            #expect(box == nil || box == lines[0].print, "placed at \(String(describing: box))")
+        }
+        // The same print far below is no rival: placed on its own.
+        let far = [lines[0], Line(text: "", x: 72, y: 300, read: Self.name)]
+        #expect(try Page(far, shift: shift).aligned(0) == far[0].print)
+    }
+
     @Test("A copy far from the others is not counted with them")
     func farCopy() throws {
         // Two rows, and the same line 300 points down, misread there.
