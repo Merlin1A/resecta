@@ -96,7 +96,8 @@ final class InkLayerTextCache: @unchecked Sendable {
 extension DocumentSearcher {
     /// The read words a hidden line may be placed on.
     enum InkLineCopies: Sendable {
-        /// The hidden text holds the line once: the read words near its box.
+        /// The hidden text holds the line once, and no two prints of it stand
+        /// around its place: the read words near its box.
         case once
         /// It holds it more than once: the read words of this one's own print.
         case own([InkToken])
@@ -135,12 +136,12 @@ extension DocumentSearcher {
         if let known = layer.known(at: start) { return known }
         let text = words.map(\.key).joined()
         let hidden = layer.copies(of: text)
-        guard hidden.count > 1, let mine = hidden.firstIndex(where: { $0.start == start }) else {
-            layer.keep([start: .once])
-            return .once
-        }
         let read = readRows(near: .infinite, tokens: tokens).flatMap { row in
             runs(of: text, in: row.map(\.key)).map { Array(row[$0]) }
+        }
+        guard hidden.count > 1 || read.count > 1, let mine = hidden.firstIndex(where: { $0.start == start }) else {
+            layer.keep([start: .once])
+            return .once
         }
         let prints = read.map { copy in copy.dropFirst().reduce(copy[0].rect) { $0.union($1.rect) } }
         let places = hidden.map { layer.place(of: $0, layerBox: layerBox) }
@@ -160,6 +161,10 @@ extension DocumentSearcher {
         let group = chained(from: mine, known + prints, along: 2 * (own.minX - bound.minX), across: 2 * (own.minY - bound.minY))
         let inLayer = group.filter { $0 < known.count }, onPage = group.filter { $0 >= known.count }.map { $0 - known.count }
         if inLayer.count == 1, onPage.count < 2 {
+            guard hidden.count > 1 else {
+                layer.keep([start: .once])
+                return .once
+            }
             let apart = InkLineCopies.apart(notOfOthers(
                 tokens.filter { $0.rect.maxY > bound.minY && $0.rect.minY < bound.maxY }, within: bound,
                 prints: prints.indices.filter { !onPage.contains($0) }.map { prints[$0] },
