@@ -43,11 +43,11 @@ struct EffectivePipelineModeTests {
     @Test("A run asked for Searchable, over a stored Searchable setting, writes its text page as a picture with no text",
           .timeLimit(.minutes(3)))
     func runAskedForSearchableIsSecure() async throws {
-        let coord = try InkStripRunEntryTests.coordinator()
+        let coord = try DriftedScanPage.coordinator()
         coord.settingsState.paranoidMode = false
         coord.settingsState.pipelineMode = .searchableRedaction
-        let region = InkStripRunEntryTests.hand(
-            InkStripRunEntryTests.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
+        let region = DriftedScanPage.hand(
+            DriftedScanPage.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
         coord.redactionState.addRegion(region, page: 0, undoManager: nil)
         coord.runFullPipeline(documentOverride: .searchableRedaction)
         let run = try #require(coord.documentState.activePipelineTask, "the run started")
