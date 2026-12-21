@@ -58,6 +58,20 @@ struct Layer2CrossLineFragmentTests {
         #expect(VerificationEngine.fragmentTermTexts(hits: hits, pageRegions: regions, sensitiveTerms: [term]) == ["Marisol Vance-Oduya"])
     }
 
+    @Test("A name with an apostrophe goes on below the box, whichever apostrophe the page stores and recognition reads")
+    func apostropheAcrossALineBreak() {
+        for (stored, read) in [("Marisol O\u{2019}Dell", "O'Dell"), ("Marisol O'Dell", "O\u{2019}Dell")] {
+            let name = SensitiveTerm(text: stored)
+            let regions = [box(x: 0.31, width: 0.12, y: Self.upperY, source: .searchMatch(term: stored))]
+            func page(_ below: String) -> VerificationEngine.PageOCRFinding {
+                classify([hit("The claimant is", x: 0.10, width: 0.20, y: Self.upperY),
+                          hit("\(below) and her counsel.", x: 0.10, width: 0.35, y: Self.lowerY)], regions, [name])
+            }
+            #expect(page(read) == .sensitiveTermFragmentBesideRegion, "\(stored.debugDescription)")
+            #expect(page("McDell") == .textOutsideRegionsOnly, "another name")
+        }
+    }
+
     @Test("Every line of the match boxed: no fragment")
     func bothLinesBoxed() {
         let hits = [hit("The claimant is", x: 0.10, width: 0.20, y: Self.upperY),

@@ -541,6 +541,23 @@ struct Layer2FragmentBesideRegionTests {
         #expect(VerificationEngine.classifyPageOCR(hits: [hit("SSN 12", x: 0.05, width: 0.10)], pageRegions: [box], sensitiveTerms: [term]) == .textOutsideRegionsOnly)
     }
 
+    @Test("A piece of a word with an apostrophe is a fragment beside the box, whichever apostrophe the page stores and recognition reads")
+    func pieceOfAWordWithAnApostrophe() {
+        func page(_ hits: [VerificationEngine.OCRHit], _ name: SensitiveTerm) -> VerificationEngine.PageOCRFinding {
+            VerificationEngine.classifyPageOCR(hits: hits, pageRegions: [box], sensitiveTerms: [name])
+        }
+        for (stored, read) in [("O\u{2019}Brien", "'"), ("O'Brien", "\u{2019}")] {
+            let name = SensitiveTerm(text: stored, requiresTokenBoundary: true)
+            let before = [hit("Signed by O\(read)Bri", x: 0.30, width: 0.19)]
+            #expect(page(before, name) == .sensitiveTermFragmentBesideRegion, "\(stored.debugDescription), its start before the box")
+            #expect(VerificationEngine.fragmentTermTexts(hits: before, pageRegions: [box], sensitiveTerms: [name]) == [stored])
+            #expect(page([hit("\(read)Brien today", x: 0.61, width: 0.15)], name) == .sensitiveTermFragmentBesideRegion,
+                    "\(stored.debugDescription), its end after the box")
+            // The start of another name is no piece of this one.
+            #expect(page([hit("Signed by D\(read)Bri", x: 0.30, width: 0.19)], name) == .textOutsideRegionsOnly)
+        }
+    }
+
     @Test("The fragment page folds to ATTENTION with the term texts, below the whole-term arm and above the in-region WARN")
     func foldOrder() {
         #expect(VerificationEngine.pageBucket(for: .sensitiveTermFragmentBesideRegion, effectiveMode: .searchableRedaction) == .sensitiveTermFragmentBesideRegion)
