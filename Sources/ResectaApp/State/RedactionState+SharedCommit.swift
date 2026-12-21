@@ -9,12 +9,14 @@ extension RedactionState {
     /// insert, metadata + audit merge, verification/output
     /// invalidation, the run's deselection parts, and ONE two-leg undo
     /// registration. Undo removes the created regions with their metadata
-    /// AND audit records in lockstep and gives back the deselection parts
+    /// AND audit records in lockstep, takes off the words the apply put
+    /// under earlier boxes (`WordsUnderBox`) and gives back the deselection parts
     /// it found; redo re-inserts all three and the parts it set.
     func commitApply(
         createdRegions: [Int: [RedactionRegion]],
         createdMetadata: [UUID: RegionMetadata],
         createdAudit: [UUID: MatchAuditSnapshot],
+        words: [UUID: [WordsUnderBox]] = [:], apply: UUID = UUID(),
         actionName: String,
         runDeselectionParts: [RunDeselectionPart],
         undoManager: UndoManager?
@@ -28,6 +30,7 @@ extension RedactionState {
         }
         regionMetadata.merge(createdMetadata) { _, new in new }
         appliedMatchAudit.merge(createdAudit) { _, new in new }
+        putWords(words)
         regionsModifiedSinceVerification = true
         clearOutput()
 
@@ -50,6 +53,7 @@ extension RedactionState {
             for id in auditSnapshot.keys {
                 target.appliedMatchAudit.removeValue(forKey: id)
             }
+            target.takeWords(ofApply: apply)
             target.regionsModifiedSinceVerification = true
             target.clearOutput()
             target.pendingRunDeselectionParts = partsBefore
@@ -64,6 +68,7 @@ extension RedactionState {
                 }
                 target2.regionMetadata.merge(metaSnapshot) { _, new in new }
                 target2.appliedMatchAudit.merge(auditSnapshot) { _, new in new }
+                target2.putWords(words)
                 target2.regionsModifiedSinceVerification = true
                 target2.clearOutput()
                 target2.pendingRunDeselectionParts = runDeselectionParts

@@ -301,7 +301,61 @@ struct WordsUnderBoxesTests {
         let run = makeLoadedCoordinator(), state = run.redactionState
         _ = await Self.apply(Self.scanSession([Self.row("206-555-0134", x: 0.1, width: 0.5), Self.row("Page", .name, x: 0.2, width: 0.1)], defaults),
                              to: state)
-        #expect(run.collectSensitiveTerms() == [SensitiveTerm(text: "206-555-0134"), SensitiveTerm(text: "Page", requiresTokenBoundary: true)])
+        #expect(run.collectSensitiveTerms().map { "\($0.text): \($0.requiresTokenBoundary)" } == ["206-555-0134: false", "Page: true"])
+    }
+
+    @Test("Two Applies skip the same result, and one is undone: its words are still looked for")
+    func twoAppliesSkipTheSameResult() async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let run = makeLoadedCoordinator(), state = run.redactionState, undo = makeUndoManager()
+        let under = Self.row("206-555-0134", x: 0.2, width: 0.1)
+        _ = await Self.apply(Self.scanSession([Self.row("Jane Ann Doe", .name, x: 0.1, width: 0.5)], defaults), to: state)
+        _ = await Self.apply(Self.scanSession([under], defaults), to: state)
+        _ = await Self.apply(Self.scanSession([under, Self.row("312-621-4862", x: 0.1, y: 0.2, width: 0.2)], defaults), to: state, undo: undo)
+        undo.undo()
+        #expect(Self.lookedFor(run) == ["206-555-0134", "Jane Ann Doe"])
+    }
+
+    @Test("A box moved off the result it covered keeps the words")
+    func movedBoxKeepsTheWords() async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let run = makeLoadedCoordinator(), state = run.redactionState
+        _ = await Self.apply(Self.scanSession([Self.row("Jane Ann Doe", .name, x: 0.1, width: 0.5),
+                                               Self.row("206-555-0134", x: 0.2, width: 0.1)], defaults), to: state)
+        let box = try #require(state.regions[0]?.first)
+        state.moveRegion(box.id, page: 0, newRect: box.normalizedRect.offsetBy(dx: 0, dy: -0.4), undoManager: nil)
+        #expect(Self.lookedFor(run) == ["206-555-0134", "Jane Ann Doe"])
+    }
+
+    @Test("Every box that holds a skipped result keeps its words, one made later in the same Apply too")
+    func everyCoveringBoxKeepsTheWords() async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let run = makeLoadedCoordinator(), state = run.redactionState
+        _ = await Self.apply(Self.scanSession([Self.row("Jane Ann Doe", .name, x: 0.1, width: 0.3),
+                                               Self.row("206-555-0134", x: 0.2, width: 0.1),
+                                               Self.row("61 Munjoy St", .address, x: 0.15, width: 0.5)], defaults), to: state)
+        let first = try #require(state.regions[0]?.first)
+        try #require(state.regions[0]?.count == 2)
+        state.removeRegion(first.id, page: 0, undoManager: nil)
+        #expect(Self.lookedFor(run) == ["206-555-0134", "61 Munjoy St"])
+    }
+
+    @Test("At the run, a word is marked as added only where no box has it of its own, one a drawn box reads from the page included")
+    func addedWordsAreMarkedAtTheRun() async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let document = try Self.typedPage(["Account holder Delia Hartwell"]), run = makeLoadedCoordinator(document: document)
+        run.documentState.textLayerStatus = [0: .rich]
+        let rows = await Self.ticked(DocumentSearcher().search(
+            SendablePDFDocument(document), mode: .text("Hartwell", options: SearchOptions()), progress: { _, _ in }))
+        let box = try #require(rows.first).normalizedRect
+        run.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: box, source: .manual), page: 0, undoManager: nil)
+        let inside = Self.row("206-555-0134", x: box.minX, y: box.minY, width: box.width)
+        var phone = SearchResult(pageIndex: 0, normalizedRect: box, matchedText: inside.matchedText, contextSnippet: "", source: .ocr(confidence: 0.9),
+                                 term: inside.term, isSelected: true, piiCategory: .phone, piiConfidence: 0.9)
+        phone.isSelected = true
+        _ = await Self.apply(Self.scanSession([phone] + rows, defaults), to: run.redactionState)
+        let terms = await run.collectSensitiveTermSet().terms
+        #expect(terms.map { "\($0.text): \($0.isAddedWord)" } == ["206-555-0134: true", "Hartwell: false"])
     }
 
     @Test("Closing the document forgets the words: a box with the same id on the next one has none of them")
@@ -332,5 +386,31 @@ struct WordsUnderBoxesTests {
             #expect((state.outputURL == nil) == isNew, "\(again)")
             #expect(state.isVerificationStale == isNew, "\(again)")
         }
+    }
+
+    @Test("The same words searched with another option are a new search: the finished file and the inputs its run kept are dropped",
+          arguments: [false, true])
+    func aNewSearchOfTheSameWords(withAnotherOption: Bool) async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let run = makeLoadedCoordinator(), state = run.redactionState, search = SearchState(defaults: defaults)
+        state.addRegion(RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.4, width: 0.6, height: 0.3), source: .manual),
+                        page: 0, undoManager: nil)
+        search.searchModeType = .text
+        search.queryText = "Hartwell"
+        search.results = [SearchResult(pageIndex: 0, normalizedRect: CGRect(x: 0.2, y: 0.5, width: 0.2, height: 0.03), matchedText: "Hartwell",
+                                       contextSnippet: "Hartwell", source: .textLayer, term: "Hartwell", isSelected: true)]
+        _ = await Self.apply(search, to: state)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("words-\(UUID().uuidString).pdf")
+        try makeTestPDFData().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        state.outputURL = file
+        state.recordLastRunInputs(.fixture(sensitiveTerms: run.collectSensitiveTerms(), appliedSearches: run.collectAppliedSearches()))
+        state.markVerificationCurrent()
+        search.options.caseSensitive = withAnotherOption
+        _ = await Self.apply(search, to: state)
+        #expect(Self.lookedFor(run) == ["Hartwell"], "no new word")
+        #expect((state.outputURL == nil) == withAnotherOption)
+        #expect((state.lastRunInputs == nil) == withAnotherOption)
+        #expect(state.isVerificationStale == withAnotherOption)
     }
 }

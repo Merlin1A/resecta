@@ -81,13 +81,14 @@ extension DocumentSearcher {
                 // What these two left off the list though no listed match
                 // holds it, beside the listed ones and boxed from the same
                 // places: it counts apart, and the hybrid merge is not told of it.
-                let left = matchesLeftOut(
-                    of: matches, among: candidates(rawMatches, assembly), assembly: assembly, pageText: pageText)
+                let every = candidates(rawMatches, assembly)
+                let left = matchesLeftOut(of: matches, among: every, assembly: assembly, pageText: pageText)
                 var pageRects: [CGRect] = []
                 var pageWords: [(rect: CGRect, words: String)] = []
                 for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
                     if Task.isCancelled || totalYielded >= Self.resultCap { break }
                     if isAdded, addedYielded >= Self.resultCap { continue }
+                    let inside = matchesTakenIn(by: match, among: isAdded ? every : rawMatches, pageText: pageText)
 
                     // An assembled spatial survivor uses the stored
                     // union rect: its range is either the sentinel (no
@@ -142,7 +143,8 @@ extension DocumentSearcher {
                         piiConfidence: match.confidence,
                         rationale: match.rationale,
                         matchRangeInSnippet: window.matchRange, textLayerRect: box.textLayerRect, inkFitDegraded: box.degraded
-                    ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded))
+                    ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded)
+                        .takingIn(Self.takenIn(inside, tails: tails)))
                     if isAdded { addedYielded += 1 } else { totalYielded += 1 }
 
                     for tail in tails {
@@ -174,7 +176,8 @@ extension DocumentSearcher {
                             piiConfidence: match.confidence,
                             rationale: match.rationale,
                             matchRangeInSnippet: tailWindow.matchRange, textLayerRect: box.textLayerRect, inkFitDegraded: box.degraded
-                        ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded))
+                        ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded)
+                            .takingIn(Self.takenIn(inside, tails: tails, tail: tail)))
                         if isAdded { addedYielded += 1 } else { totalYielded += 1 }
                     }
                 }
@@ -433,8 +436,8 @@ extension DocumentSearcher {
         // NOT a `pageText` variable.
         let matches = gateAndCompose(resolution.surviving, pageText: concatenated, reportsToSinks: reportsToSinks)
         // What these two left off the list, as on the text leg.
-        let left = matchesLeftOut(
-            of: matches, among: candidates(rawMatches, assembly), assembly: assembly, pageText: concatenated)
+        let every = candidates(rawMatches, assembly)
+        let left = matchesLeftOut(of: matches, among: every, assembly: assembly, pageText: concatenated)
         var results: [OCRScanHit] = []
         let lines = Self.lineRanges(normalizedPage)
 
@@ -495,10 +498,12 @@ extension DocumentSearcher {
 
         for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
             let first = results.count
+            let inside = matchesTakenIn(by: match, among: isAdded ? every : rawMatches, pageText: concatenated)
             defer {
                 for index in first..<results.count {
                     let own = results[index].range
                     results[index].result.isAddedBeside = isAdded
+                    results[index].result.takenIn = Self.takenIn(inside, tails: tails, tail: index == first ? nil : own)
                     let characters = own == match.range ? assembly.characters(of: match, isAdded: isAdded) : IndexSet(own)
                     // In a box that is not its own range's, its text is.
                     results[index].words = own.length > 0 && characters == IndexSet(own)

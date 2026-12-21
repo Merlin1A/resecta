@@ -1,0 +1,66 @@
+import CoreGraphics
+import Foundation
+import PDFKit
+import Testing
+@testable import RedactionEngine
+
+// Of several matches that share characters Scan lists one, in a box around
+// them all. The row carries the words of the others, so that the checks after
+// the export can look for each by itself.
+
+@Suite("A listed match carries the words of the matches it took in")
+struct ScanTakenInTests {
+
+    typealias Match = PIIDetector.PIIMatch
+
+    private static let page = CourierPageScan(typed: ["61 Munjoy St, Apt 2  Home 207-555-0161", "Portland, ME 04101-3317"])
+
+    @Test("An address's row that runs over a phone number carries the number, on a typed and on a scanned page", arguments: [false, true])
+    func theAddressCarriesTheNumber(scanned: Bool) async throws {
+        let page = scanned ? CourierPageScan(read: Self.page.typed) : Self.page
+        let rows = try await page.rows(at: .balanced)
+        let holding = rows.filter { $0.matchedText.contains("207-555-0161") }
+        try #require(!holding.isEmpty, "\(rows.map(CourierPageScan.name))")
+        for row in holding where row.matchedText != "207-555-0161" {
+            #expect(row.takenIn.contains(TakenInMatch(text: "207-555-0161", category: .phone)), "\(CourierPageScan.name(row)): \(row.takenIn)")
+        }
+    }
+
+    // MARK: - Which matches
+
+    private static let text = "61 Munjoy St, Portland, ME 04101 jane@example.com"
+
+    private static func match(_ words: String, _ kind: RedactionRegion.PIIKind, _ confidence: Double = 0.99) -> Match {
+        Match(text: words, range: (text as NSString).range(of: words), kind: kind, confidence: confidence)
+    }
+
+    private static func taken(_ matches: [Match], by row: Match) async throws -> [String] {
+        let searcher = DocumentSearcher()
+        await searcher.setThresholdVector(try #require(PresetThresholdBundle.loadFromEngineBundle().presets[.balanced]))
+        return await searcher.matchesTakenIn(by: row, among: matches, pageText: text).map(\.text)
+    }
+
+    @Test("Taken in is what lies inside the row, clears its own cutoff and has other words than the row's")
+    func whatIsTakenIn() async throws {
+        let row = Self.match(Self.text, .address), short = Self.match("61 Munjoy St, Portland, ME 04101", .address)
+        #expect(try await Self.taken([row, Self.match("jane@example.com", .email)], by: row) == ["jane@example.com"])
+        #expect(try await Self.taken([Self.match("jane@example.com", .email, 0.01)], by: row).isEmpty, "under its cutoff")
+        #expect(try await Self.taken([Self.match("jane@example.com", .email)], by: short).isEmpty, "outside the row")
+        #expect(try await Self.taken([Self.match("ME", .email)], by: row).isEmpty, "too short to be searched for")
+    }
+
+    @Test("A name of one word that the row holds, a town or a street, is not taken in")
+    func aTownReadAsAName() async throws {
+        let row = Self.match(Self.text, .address)
+        #expect(try await Self.taken([Self.match("Portland", .name)], by: row).isEmpty)
+    }
+
+    @Test("A match goes with the part of the row that holds it whole, else with the row's own box")
+    func partsOfARow() {
+        let number = Match(text: "207-555-0161", range: NSRange(location: 27, length: 12), kind: .phone, confidence: 0.9)
+        let across = Match(text: "2  Home 207", range: NSRange(location: 19, length: 11), kind: .account, confidence: 0.9)
+        let tail = NSRange(location: 22, length: 20)
+        #expect(DocumentSearcher.takenIn([number, across, number], tails: [tail]).map(\.text) == ["2  Home 207"])
+        #expect(DocumentSearcher.takenIn([number, across, number], tails: [tail], tail: tail).map(\.text) == ["207-555-0161"])
+    }
+}

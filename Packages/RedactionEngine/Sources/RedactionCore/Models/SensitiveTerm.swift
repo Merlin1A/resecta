@@ -19,9 +19,16 @@ public struct SensitiveTerm: Sendable, Equatable, Hashable {
     public let text: String
     /// True when byte matches must be token-bounded on both sides.
     public let requiresTokenBoundary: Bool
+    /// True for the words of a result that a box already covered, or that a
+    /// listed one took in, and that are no box's own words. The string search
+    /// takes a limited amount of text: where all the terms together pass it,
+    /// these are left out and the others are searched
+    /// (`SensitiveTermAutomaton`). Every other check asks them like the rest.
+    public let isAddedWord: Bool
 
-    public init(text: String, requiresTokenBoundary: Bool = false) {
+    public init(text: String, requiresTokenBoundary: Bool = false, isAddedWord: Bool = false) {
         self.text = text
         self.requiresTokenBoundary = requiresTokenBoundary
+        self.isAddedWord = isAddedWord
     }
 }

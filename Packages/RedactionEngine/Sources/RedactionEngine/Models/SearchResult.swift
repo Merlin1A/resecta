@@ -107,6 +107,21 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
     /// the run. false on every other result.
     public internal(set) var isAddedBeside: Bool = false
 
+    /// The matches this result took in when Scan listed it: of several that
+    /// share characters it lists one, in a box around them all. Each cleared
+    /// its own cutoff and is on no row of its own, so its words go with this
+    /// result's box and are looked for after the export
+    /// (`DocumentSearcher.matchesTakenIn`). Never shown. Empty on every other
+    /// result.
+    public internal(set) var takenIn: [TakenInMatch] = []
+
+    /// This result with the matches it took in.
+    func takingIn(_ matches: [TakenInMatch]) -> SearchResult {
+        var result = self
+        result.takenIn = matches
+        return result
+    }
+
     /// The limits a run counts its results toward, each apart.
     public enum ScanLimit: CaseIterable, Sendable {
         case listed, uncorrectedReading, addedBeside
@@ -196,3 +211,10 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
 }
 
 extension SearchResult: Hashable {}
+
+/// The words and the kind of a match that a listed result took in
+/// (`SearchResult.takenIn`).
+public struct TakenInMatch: Sendable, Hashable {
+    public let text: String
+    public let category: PIICategory?
+}
