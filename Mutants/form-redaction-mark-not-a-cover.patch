@@ -1,0 +1,19 @@
+Property: Share asks about text under another tool's redaction mark that was never applied. Planted: such a mark is listed as hiding nothing.
+Area: Share's question about covered text
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/FormFilesImportTests
+Must go red: ResectaAppTests/FormFilesImportTests importAndShare
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/ConcealingAnnotations.swift b/Sources/ResectaApp/Views/ConcealingAnnotations.swift
+index 0228bfec9..b7880a0af 100644
+--- a/Sources/ResectaApp/Views/ConcealingAnnotations.swift
++++ b/Sources/ResectaApp/Views/ConcealingAnnotations.swift
+@@ -34,7 +34,7 @@ enum ConcealingAnnotations {
+     /// text, and any kind no list here names. A kind nobody listed is
+     /// drawn and judged, never passed over.
+     nonisolated static let hidesNothingSubtypes: Set<String> = [
+-        "Link", "Text", "Popup", "Underline", "StrikeOut", "Squiggly",
++        "Link", "Text", "Popup", "Underline", "StrikeOut", "Squiggly", "Redact",
+     ]
+ 
+     /// Whether `annotation`'s own drawing hides what is under it: a widget
