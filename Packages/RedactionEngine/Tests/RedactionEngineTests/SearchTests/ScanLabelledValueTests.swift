@@ -184,9 +184,9 @@ struct ScanLabelledValueTests {
         return left
     }
 
-    /// The first is a letter short, the second loses all but its first group,
-    /// the third its first letter.
-    static let exported = [stoppedShort[0], stoppedShort[2], stoppedShort[5]]
+    /// Two are a letter short, one loses all but its first group, and one its
+    /// first letter.
+    static let exported = [stoppedShort[0], stoppedShort[1], stoppedShort[2], stoppedShort[5]]
 
     @Test("In the exported file all of a listed value is under the paint, and if some of it is not, a check says so",
           arguments: exported, [false, true])
