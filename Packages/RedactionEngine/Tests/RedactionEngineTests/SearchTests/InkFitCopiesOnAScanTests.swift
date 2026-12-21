@@ -1,0 +1,114 @@
+import CoreGraphics
+import CoreText
+import Foundation
+import PDFKit
+import Testing
+@testable import RedactionEngine
+
+// A repeated line on a scan, searched whole: the print is a picture that text
+// recognition reads, the hidden text another app's, a little above it. Every
+// printed copy must be inside some match's box. (`InkFitCopiesTests` holds
+// the matching itself; here the fit hands it the page's own hidden text.)
+
+@Suite("Ink fit: a repeated line on a scan, searched", .serialized, .tags(.search))
+struct InkFitCopiesOnAScanTests {
+    struct Line {
+        /// The hidden text, and what is printed where that differs.
+        let hidden: String
+        var printed: String?
+        let x: CGFloat
+        let y: CGFloat
+    }
+
+    static let size = CGSize(width: 612, height: 792)
+
+    static func typeset(_ text: String, _ points: CGFloat) -> CTLine {
+        CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica" as CFString, points, nil),
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1)]))
+    }
+
+    /// One page: a 300 dpi picture of the printed lines, and the hidden text
+    /// over it, line by line in the order given, `raised` points higher.
+    static func scan(_ lines: [Line], points: CGFloat, raised: CGFloat) throws -> PDFDocument {
+        let scale: CGFloat = 300 / 72
+        let picture = try #require(CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
+                                             bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        picture.setFillColor(gray: 1, alpha: 1)
+        picture.fill(CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        picture.scaleBy(x: scale, y: scale)
+        for line in lines {
+            picture.textPosition = CGPoint(x: line.x, y: line.y)
+            CTLineDraw(typeset(line.printed ?? line.hidden, points), picture)
+        }
+        let data = NSMutableData()
+        var media = CGRect(origin: .zero, size: size)
+        let consumer = try #require(CGDataConsumer(data: data as CFMutableData))
+        let page = try #require(CGContext(consumer: consumer, mediaBox: &media, nil))
+        page.beginPDFPage(nil)
+        page.draw(try #require(picture.makeImage()), in: media)
+        page.setTextDrawingMode(.invisible)
+        for line in lines {
+            page.textPosition = CGPoint(x: line.x, y: line.y + raised)
+            CTLineDraw(typeset(line.hidden, points), page)
+        }
+        page.endPDFPage()
+        page.closePDF()
+        return try #require(PDFDocument(data: data as Data))
+    }
+
+    /// Where `word` is printed in `line` (its glyphs' columns, its line's rows).
+    static func print(_ word: String, in line: Line, points: CGFloat) throws -> CGRect {
+        let text = line.printed ?? line.hidden, set = typeset(text, points), at = (text as NSString).range(of: word)
+        try #require(at.location != NSNotFound, "\(word) is printed in \(text)")
+        let x0 = CTLineGetOffsetForStringIndex(set, at.location, nil), x1 = CTLineGetOffsetForStringIndex(set, NSMaxRange(at), nil)
+        return CGRect(x: line.x + x0, y: line.y, width: x1 - x0, height: 0.5 * points)
+    }
+
+    /// The matches of `query` by the hidden text alone, searched again while
+    /// one is degraded (a busy host can leave a fit so), four times at most.
+    static func hits(_ document: PDFDocument, _ query: String) async -> [SearchResult] {
+        var found: [SearchResult] = []
+        for _ in 0..<4 {
+            found = await PageImageInkFitTests.hits(document, query, includeOCR: false)
+            if !found.contains(where: \.inkFitDegraded) { break }
+        }
+        return found
+    }
+
+    @Test("Two columns of one name on two rows at single spacing: each match's own box covers its own copy")
+    func columnsAndRows() async throws {
+        let name = "Maria Jensen", points: CGFloat = 11
+        // Written one column after the other, as the columns of a form are.
+        let lines = [72, 330].flatMap { x in [700, 687.35].map { y in Line(hidden: name, x: x, y: y) } } as [Line]
+        let document = try Self.scan(lines, points: points, raised: 3)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, name)
+        // In the hidden text's order, which is the lines'.
+        try #require(found.count == 4)
+        let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
+        for (index, line) in lines.enumerated() {
+            let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: line, points: points), boxes: [boxes[index]])
+            #expect(outside.share == 0, "copy \(index + 1): \(outside.share) of its ink is outside its match's box; boxes \(boxes)")
+        }
+        if PageImageInkFitTests.expectsEveryFitNotDegraded {
+            #expect(!found.contains(where: \.inkFitDegraded), "each copy was read, so each match has its own box")
+        }
+    }
+
+    @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
+    func misprintedSurname() async throws {
+        let points: CGFloat = 10
+        let lines = [Line(hidden: "Erik Jensen, Oakland", x: 72, y: 700),
+                     Line(hidden: "Maria Jensen, Fresno", printed: "Maria Jenscn, Fresno", x: 72, y: 688)]
+        let document = try Self.scan(lines, points: points, raised: 2)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, "Jensen")
+        #expect(found.count == 2)
+        let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
+        for (line, word) in zip(lines, ["Jensen", "Jenscn"]) {
+            let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(word, in: line, points: points), boxes: boxes)
+            #expect(outside.share == 0, "\(word): \(outside.share) of its ink is outside every box; boxes \(boxes)")
+        }
+    }
+}
