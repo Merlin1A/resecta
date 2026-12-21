@@ -2,9 +2,24 @@
 
 Each file here is a deliberate bug, kept as a patch, that the tests named in its header must fail on.
 The patch headers are the index: each gives the property, the area, the test command and the tests
-that must go red, and any note. `grep -h '^Property:' Mutants/*.patch` lists them; no other list is kept.
+that must go red, and any note. `grep -h '^Property:' Mutants/*.patch` lists them.
 A mutant shows that a check's tests can fail: if a patch applies and every named
 test still passes, the tests do not pin the property the patch breaks.
+
+## Which ones are kept
+
+`KEPT.tsv` names the patches kept for good and gives each one of these words for what it guards against:
+
+- `leak`: content a person marked, or the original's hidden data, survives in the file.
+- `false-clear`: a check, a warning, a confirmation or a stop that should speak stays quiet.
+- `loss`: a crash, a hang, lost work or the wrong file.
+- `miss`: Search or Scan leaves something out and does not say so.
+- `privacy`: content or a search term reaches a place it should not, or a file's protection is weakened.
+- `instrument`: a reading the rest rely on (what was painted, what a release build holds) passes although it read nothing.
+
+The other patches in this folder were stored before the list was made and are not on it. A new patch is stored only
+if it belongs on the list, and the change that adds it adds its line; a change that deletes a listed patch takes its
+line out. Any other bug planted to see a new test fail is run at review and not stored.
 
 ## How to run one
 
