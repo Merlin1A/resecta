@@ -89,32 +89,59 @@ struct ScanLabelledValueTests {
         try await Self.expectCoveredWhole(labelled)
     }
 
+    /// On a scanned page Scan boxes the recognised line, so a row that ends
+    /// inside its value leaves nothing of it open.
+    @Test("On a scanned page the box takes the whole of each of these values", arguments: stoppedShort)
+    func coversOnAScannedPage(labelled: Labelled) async throws {
+        let page = CourierPageScan(read: labelled.page.typed), line = try #require(labelled.line)
+        for setting in labelled.settings {
+            let rows = try await page.rows(at: setting)
+            #expect(page.leftOpen(labelled.value, onLine: line, of: page.read, by: rows) == "", "\(setting): \(rows.map(CourierPageScan.name))")
+        }
+    }
+
     // MARK: - In the exported file
+
+    /// What a run made of a page's file, and what the checks say of it.
+    struct Exported {
+        let before: Data, after: Data
+        let rows: [SearchResult]
+        let report: VerificationReport
+        var checks: [String] { report.layers.map { "\($0.name): \($0.status)" } }
+        /// Whether a check reports something, rather than all of them passing.
+        var isNamedByACheck: Bool {
+            report.layers.contains { layer in
+                switch layer.status {
+                case .fail, .attention, .warn: true
+                default: false
+                }
+            }
+        }
+    }
 
     /// A Scan at the balanced setting, every row applied as the app places
     /// it, and a Secure export at 300 dpi filled black: the paint is planned
     /// from the page's own words with Cover Other Words on or off, and the
     /// checks then read the file as they do in the app.
-    static func export(_ page: CourierPageScan, coverOtherWords: Bool) async throws
-        -> (before: Data, after: Data, rows: [SearchResult], report: VerificationReport) {
+    static func export(_ data: Data, coverOtherWords: Bool) async throws -> Exported {
         typealias Run = VerificationCorpusRunnerTests
-        let data = try #require(page.data()), source = try #require(PDFDocument(data: data))
+        let source = try #require(PDFDocument(data: data))
         defer { withExtendedLifetime(source) {} }
-        let sourcePage = try #require(source.page(at: 0))
-        let rows = try await page.rows(at: .balanced)
+        let page = try #require(source.page(at: 0))
+        let rows = await Run.scanSource(try #require(PDFDocument(data: data)))
         let regions = rows.filter(\.hasBox).map { row in
             var region = RedactionRegion(placing: row)
             region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect).clampedToNormalized()
             return region
         }
-        let geometry = RunRecord.PageGeometry(cropBox: sourcePage.bounds(for: .cropBox), rotation: sourcePage.rotation)
+        let geometry = RunRecord.PageGeometry(cropBox: page.bounds(for: .cropBox), rotation: page.rotation)
         let confirmed = RunRecord.Page(
             pageIndex: 0, regions: regions.map(RunRecord.DrawnRegion.init(region:)), geometry: geometry,
             geometryAtStore: geometry, switchOn: coverOtherWords, read: try await RunRecordPageReadTests.read(data))
         let pages = [PDFPageData(
-            page: sourcePage, pageIndex: 0, regions: regions, fillColor: .black, targetDPI: 300,
-            pipelineMode: .secureRasterization, rotation: sourcePage.rotation,
-            cropBoxBounds: geometry.cropBox, cgPage: sourcePage.pageRef, confirmedPage: confirmed)]
+            page: page, pageIndex: 0, regions: regions, fillColor: .black, targetDPI: 300,
+            pipelineMode: .secureRasterization, rotation: page.rotation,
+            cropBoxBounds: geometry.cropBox, cgPage: page.pageRef, confirmedPage: confirmed)]
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("labelled-value-\(UUID().uuidString).pdf")
         defer { try? FileManager.default.removeItem(at: url) }
         let outcome = try await Run.runRedaction(pages: pages, outputURL: url)
@@ -126,48 +153,70 @@ struct ScanLabelledValueTests {
             appliedSearches: [Run.appliedScanRequest(results: rows, appliedCount: regions.count, appliedPages: [0]), Run.sweepRequest()],
             sourceDocument: SendablePDFDocument(try #require(PDFDocument(data: data))),
             record: Run.record(pages: pages, outcome: outcome))
-        return (data, try Data(contentsOf: url), rows, report)
+        return Exported(before: data, after: try Data(contentsOf: url), rows: rows, report: report)
     }
 
-    /// The last character of a value on `line` of `page`, in the two files:
-    /// how many pixels its own ink has in the first, and how many pixels
-    /// inside that ink's outline the paint left light in the second.
-    static func lastCharacter(of value: String, onLine line: Int, of page: CourierPageScan, before: Data, after: Data) throws -> (ink: Int, light: Int) {
+    /// The letters and digits of `value`, on `line` of `page`, that the paint
+    /// does not cover in the exported file: inside the outline of the
+    /// character's own ink some pixel is still light. The page is drawn, or
+    /// photographed, with each character in a cell of its own.
+    static func leftPrinted(of value: String, onLine line: Int, of page: CourierPageScan, in made: Exported) throws -> String {
         typealias Ink = ContentGlyphExportTests
-        let place = (page.typed[line] as NSString).range(of: value)
+        let text = page.typed[line] as NSString, place = text.range(of: value)
         try #require(place.location != NSNotFound)
-        let cell = CGRect(x: 40 + 6 * Double(NSMaxRange(place) - 1), y: 740 - 22 * Double(line) - 1, width: 6, height: 9)
-        let first = try Ink.render(before), second = try Ink.render(after), scale = Ink.dpi / 72
-        var dark: [(x: Int, y: Int)] = []
-        for y in Int(cell.minY * scale)..<Int(cell.maxY * scale) {
-            for x in Int(cell.minX * scale)..<Int(cell.maxX * scale) where Ink.gray(first, x, y) < 128 { dark.append((x, y)) }
+        let first = try Ink.render(made.before), second = try Ink.render(made.after), scale = Ink.dpi / 72
+        var left = ""
+        for index in place.location..<NSMaxRange(place) {
+            let character = text.substring(with: NSRange(location: index, length: 1))
+            guard character.contains(where: { $0.isLetter || $0.isNumber }) else { continue }
+            let cell = CGRect(x: 40 + 6 * Double(index), y: 740 - 22 * Double(line) - 1, width: 6, height: 9)
+            var dark: [(x: Int, y: Int)] = []
+            for y in Int(cell.minY * scale)..<Int(cell.maxY * scale) {
+                for x in Int(cell.minX * scale)..<Int(cell.maxX * scale) where Ink.gray(first, x, y) < 128 { dark.append((x, y)) }
+            }
+            try #require(dark.count > 60, "\(character) shows \(dark.count) pixels of ink on the page")
+            let columns = dark.map(\.x), rows = dark.map(\.y)
+            let isPainted = (rows.min()!...rows.max()!).allSatisfy { y in
+                (columns.min()!...columns.max()!).allSatisfy { x in Ink.gray(second, x, y) <= 128 }
+            }
+            if !isPainted { left += character }
         }
-        guard let left = dark.map(\.x).min(), let right = dark.map(\.x).max(),
-              let bottom = dark.map(\.y).min(), let top = dark.map(\.y).max() else { return (0, 0) }
-        var light = 0
-        for y in bottom...top { for x in left...right where Ink.gray(second, x, y) > 128 { light += 1 } }
-        return (dark.count, light)
+        return left
     }
 
-    @Test("In the exported file the last letter of a licence number is under the paint, and if it is not, a check says so",
-          arguments: [false, true])
-    func lastLetterInTheExportedFile(coverOtherWords: Bool) async throws {
+    /// The first is a letter short, the second loses all but its first group,
+    /// the third its first letter.
+    static let exported = [stoppedShort[0], stoppedShort[2], stoppedShort[5]]
+
+    @Test("In the exported file all of a listed value is under the paint, and if some of it is not, a check says so",
+          arguments: exported, [false, true])
+    func valueInTheExportedFile(labelled: Labelled, coverOtherWords: Bool) async throws {
+        let page = labelled.page, line = try #require(labelled.line)
+        let made = try await Self.export(try #require(page.data()), coverOtherWords: coverOtherWords)
+        let listed = made.rows.map(CourierPageScan.name)
+        try #require(made.rows.contains { $0.piiCategory == labelled.kind }, "\(listed)")
+        let left = try Self.leftPrinted(of: labelled.value, onLine: line, of: page, in: made)
+        #expect(left == "", "printed beside the paint; rows \(listed)")
+        #expect(left == "" || made.isNamedByACheck, "the report says \(made.report.overallStatus): \(made.checks)")
+    }
+
+    /// The same page as a picture alone, read by text recognition.
+    @Test("In the exported file of a scanned page all of the value is under the paint")
+    func valueInTheExportedFileOfAScannedPage() async throws {
         let labelled = Self.stoppedShort[0], page = labelled.page, line = try #require(labelled.line)
-        let made = try await Self.export(page, coverOtherWords: coverOtherWords)
-        try #require(made.rows.contains { $0.piiCategory == labelled.kind }, "\(made.rows.map(CourierPageScan.name))")
-        let letter = try Self.lastCharacter(of: labelled.value, onLine: line, of: page, before: made.before, after: made.after)
-        try #require(letter.ink > 100, "the letter's ink on the page: \(letter.ink) pixels")
-        #expect(letter.light == 0, "\(letter.light) pixels inside the letter's outline are not painted; rows \(made.rows.map(CourierPageScan.name))")
-        if letter.light > 0 {
-            let checks = made.report.layers.map { "\($0.name): \($0.status)" }
-            let named = made.report.layers.contains { layer in
-                switch layer.status {
-                case .fail, .attention, .warn: true
-                default: false
-                }
-            }
-            #expect(named, "the letter is printed, the report says \(made.report.overallStatus), and no check names it: \(checks)")
-        }
+        let picture = try #require(try ContentGlyphExportTests.render(try #require(page.data())).makeImage())
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let context = try #require(CGDataConsumer(data: data).flatMap { CGContext(consumer: $0, mediaBox: &box, nil) })
+        context.beginPDFPage(nil)
+        context.draw(picture, in: box)
+        context.endPDFPage()
+        context.closePDF()
+        let made = try await Self.export(data as Data, coverOtherWords: false)
+        let listed = made.rows.map(CourierPageScan.name)
+        try #require(made.rows.contains { $0.piiCategory == labelled.kind }, "\(listed)")
+        let left = try Self.leftPrinted(of: labelled.value, onLine: line, of: page, in: made)
+        #expect(left == "", "printed beside the paint; rows \(listed)")
     }
 
     // MARK: - What stays unlisted
