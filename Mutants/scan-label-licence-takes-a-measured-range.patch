@@ -1,0 +1,29 @@
+Property: A driver's license number with hyphens is not taken on its label alone, so the range in a blood sugar reading is on no list.
+Area: Scan, a value after its label
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.ScanLabelledValueTests/'
+Must go red: RedactionEngineTests/ScanLabelledValueTests staysUnlisted
+Note: the row "mg/dL 70-99".
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift
+index 730667dc9..22eee7b7e 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift
+@@ -31,7 +31,7 @@ struct DriversLicenseDetector: FamilyDetector {
+     // are universally ≥ 6 characters; the label prefix gate narrowed
+     // the blast radius but did not close it (e.g. "DL 123 Main St").
+     static let driversLicensePattern = try! NSRegularExpression(
+-        pattern: #"(?:Driver(?:'?s)?\s+Lic(?:ense)?|DL|D\.?L\.?)\s*[:#]?\s*([A-Z]\d{4,14}|\d{6,12})"#,
++        pattern: #"(?:Driver(?:'?s)?\s+Lic(?:ense)?|DL|D\.?L\.?)\s*[:#]?\s*([A-Z]\d{4,14}|\d{6,12}|\d[\d-]{3,18}\d)"#,
+         options: [.caseInsensitive]
+     )
+ 
+@@ -51,7 +51,7 @@ struct DriversLicenseDetector: FamilyDetector {
+             // preserved — multi-state hits keep the candidate. Confidence
+             // stays at the 0.80 baseline; state-conditioned scanning
+             // with a jurisdiction hint is a possible future refinement.
+-            if let gazetteer = dlPatternGazetteer {
++            if let gazetteer = dlPatternGazetteer, !matchedText.contains("-") {
+                 let normalized = matchedText.uppercased()
+                 if gazetteer.matches(normalized, anyState: ()).isEmpty {
+                     return nil

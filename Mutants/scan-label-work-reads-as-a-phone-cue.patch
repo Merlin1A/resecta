@@ -1,0 +1,20 @@
+Property: The bare word "work" is no cue for a phone, so the ten digits of a work order are on no list.
+Area: Scan, a value after its label
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.ScanLabelledValueTests/'
+Must go red: RedactionEngineTests/ScanLabelledValueTests staysUnlisted
+Note: the row "Work Order 3126214862".
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift
+index fd1b71e13..6d288d1f9 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift
+@@ -52,7 +52,7 @@ struct PhoneDetector: FamilyDetector {
+     // of "number" is carried by the phrases at the end of the list (each read
+     // as a whole token by KeywordMatch).
+     static let phoneContextKeywords = [
+-        "phone", "tel", "fax", "call", "contact", "mobile", "cell",
++        "phone", "tel", "fax", "call", "contact", "mobile", "cell", "work",
+         "dial", "sms", "text", "reach", "voicemail", "ext", "extension",
+         // Whole-token reading (KeywordMatch): `tel`, `phone` and `call` no
+         // longer read inside these two words, so they are listed on their own.
