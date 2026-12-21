@@ -1,0 +1,20 @@
+Property: An address does not start with an apostrophe, so a quote mark before it is not taken.
+Area: Scan, where a printed value starts and ends
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.ValueEndTests/'
+Must go red: RedactionEngineTests/ValueEndTests takesNothingBeside
+Note: the row "'bob@example.com'".
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
+index 9d4f974a5..dcbc8e52f 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
+@@ -22,7 +22,7 @@ struct EmailDetector: FamilyDetector {
+     // an apostrophe, straight or curly, and an ampersand; it starts with none
+     // of the three signs, so a quote mark before an address stays out.
+     static let emailPattern = try! NSRegularExpression(
+-        pattern: #"[\p{Latin}0-9_%+-](?:[\p{Latin}\p{M}0-9_%+&'\u2019-]|\.(?=[\p{Latin}0-9_%+-]))*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)\.[a-zA-Z]{2,}"#
++        pattern: #"[\p{Latin}0-9_%+'-](?:[\p{Latin}\p{M}0-9_%+&'\u2019-]|\.(?=[\p{Latin}0-9_%+-]))*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)\.[a-zA-Z]{2,}"#
+     )
+ 
+     /// The same with a local part of plain letters only: asked where the

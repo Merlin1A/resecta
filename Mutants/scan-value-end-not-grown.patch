@@ -1,0 +1,19 @@
+Property: A licence or passport number that goes on after the detector's pattern ends is covered to its last character.
+Area: Scan, where a printed value starts and ends
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.(DLDetectorIntegrationTests|PassportDetectorTests|ScanLabelledValueTests|ValueEndTests)/'
+Must go red: RedactionEngineTests/ValueEndTests holdsTheWholeValue; RedactionEngineTests/ScanLabelledValueTests coversToTheEnd; RedactionEngineTests/ScanLabelledValueTests valueInTheExportedFile; RedactionEngineTests/DLDetectorIntegrationTests matchHoldsTheWholeNumber; RedactionEngineTests/PassportDetectorTests matchHoldsTheWholeNumber
+Note: the rows of licences and passports; the e-mail rows stay green, their pattern is whole by itself.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Context/ValueEnd.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Context/ValueEnd.swift
+index d9dd7e563..ac472a51e 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Context/ValueEnd.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Context/ValueEnd.swift
+@@ -10,6 +10,7 @@ extension PIIDetector.PIIMatch {
+     /// Where `end` matches nothing there, the match stays as it is: it is
+     /// never dropped here and never gets shorter.
+     func grown(over end: NSRegularExpression, in text: NSString, inside range: NSRange) -> Self {
++        if self.range.length > 0 { return self }
+         let from = NSMaxRange(self.range)
+         let rest = NSRange(location: from, length: NSMaxRange(range) - from)
+         guard let more = end.firstMatch(in: text as String, options: .anchored, range: rest)?.range, more.length > 0 else { return self }

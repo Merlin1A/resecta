@@ -1,0 +1,20 @@
+Property: Two groups of five digits after a space are a licence number's only where its first group is a letter and four digits.
+Area: Scan, where a printed value starts and ends
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.ValueEndTests/'
+Must go red: RedactionEngineTests/ValueEndTests takesNothingBeside
+Note: the row "DL: D1234567 62704 10001".
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift
+index 4ac077abb..b9e689815 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/DriversLicense/DriversLicenseDetector.swift
+@@ -77,7 +77,7 @@ struct DriversLicenseDetector: FamilyDetector {
+             let hit = PIIMatch(text: matchedText, range: match.range, kind: .driversLicense,
+                                confidence: 0.80)
+             // The pattern's one text of five characters: a letter and four digits.
+-            if dlRange.length == 5 {
++            if dlRange.length >= 5 {
+                 let grouped = hit.grown(over: Self.groupedEndPattern, in: text, inside: range)
+                 if grouped.range.length > hit.range.length { return grouped }
+             }
