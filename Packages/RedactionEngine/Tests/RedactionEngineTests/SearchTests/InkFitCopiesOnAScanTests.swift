@@ -93,7 +93,7 @@ struct InkFitCopiesOnAScanTests {
             #expect(outside.share == 0, "copy \(index + 1): \(outside.share) of its ink is outside its match's box; boxes \(boxes)")
         }
         if PageImageInkFitTests.expectsEveryFitNotDegraded {
-            #expect(!found.contains(where: \.inkFitDegraded), "each copy was read, so each match has its own box")
+            #expect(!found.contains { $0.inkFitDegraded }, "each copy was read, so each match has its own box")
         }
     }
 
@@ -162,7 +162,8 @@ struct InkFitCopiesOnAScanTests {
             #expect(share == 0 || found[index].inkFitDegraded, "row \(index + 1): \(share) of its ink is outside, and nothing says so")
         }
         if left == 40, PageImageInkFitTests.expectsEveryFitNotDegraded {
-            #expect(outside == [0, 0] && !found.contains(where: \.inkFitDegraded))
+            #expect(outside == [0, 0])
+            #expect(!found.contains { $0.inkFitDegraded })
         }
     }
 
