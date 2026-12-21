@@ -37,12 +37,14 @@
 #       `searchableRedaction`, or reaches the mode without naming it
 #       (`PipelineMode.allCases`, `PipelineMode(rawValue:`). The files that
 #       ask today are F7_FILES, one site a file, so more lines in a listed
-#       file are no offence. A change that ends a file's asking takes the
-#       file off the list; the number listed is printed on every run.
+#       file are no offence. The list counts down to none: a change that
+#       ends a file's asking takes the file off the list, and a listed file
+#       that asks no more is an offence until it does. The number listed is
+#       printed on every run.
 #
 # Comments are never read. String literals are read by F3 alone. A listed
 # site that is no longer in the tree is reported as gone; it may be taken off
-# its list, and it fails nothing.
+# its list, and it fails nothing, but for F7's.
 #
 # A fence that reads nothing holds nothing, so the tree must give each rule
 # something to read: every folder the rules read must exist (the core's
@@ -55,11 +57,12 @@
 # Run from anywhere in the repo.
 #   Scripts/seam-fence.sh                      the fences over the tree
 #   Scripts/seam-fence.sh --files              the same, and the files each
-#       rule read
+#       rule read. The base branch's copy is run so over a change: its lists
+#       are from before the change, so a gone F7 site fails nothing here
 #   Scripts/seam-fence.sh --self-test          three planted spellings per
 #       rule each read as an offence; their clean twins and the stated
 #       exceptions read as none; a listed site that has gone is reported and
-#       fails nothing; a tree that gives a rule nothing to read is a setup
+#       fails nothing, but for F7's; a tree that gives a rule nothing to read is a setup
 #       error; then the fences over the tree. Exit 0 when all hold.
 #   Scripts/seam-fence.sh --lists              this copy's lists, as JSON
 #   Scripts/seam-fence.sh --compare-lists BASE this copy's lists against those
@@ -586,8 +589,11 @@ def setup_errors(root, lists, files_read):
         errors.append(f"the engine's manifest is missing: {MANIFEST}")
     folders = REQUIRED + ([C] if declared else [])
     # The folder of every listed site's file, so a moved folder cannot
-    # turn its listed sites into gone ones and pass.
+    # turn its listed sites into gone ones and pass. F7's need none: its gone
+    # sites are offences, and a change may delete a folder of tests whole.
     for rid, listed in sorted(lists.items()):
+        if rid == "F7":
+            continue
         for f, entries in sorted(listed.items()):
             folder = os.path.dirname(f) + "/"
             if entries and folder not in folders:
@@ -604,10 +610,21 @@ def setup_errors(root, lists, files_read):
         errors.append("F3 read no file, and the engine's manifest declares the core target")
     return errors
 
+def split_gone(gone):
+    """F7's gone sites as offences, each naming the line to take out, and the
+    other rules' gone sites as they are."""
+    ended = [g for g in gone if g.startswith("F7 ")]
+    offences = [f'F7 {g[3:].split(": ", 1)[0]}: asks no more; take its line out of F7_FILES in Scripts/seam-fence.sh'
+                for g in ended]
+    return offences, [g for g in gone if g not in ended]
+
 def run_tree(root, show_files=False, quiet=False):
     """The fences over `root`: 0 clean, 1 an offence, 2 a setup error."""
     files_read = {}
     offences, gone = judge(root, quiet=quiet, files_read=files_read)
+    if not show_files:
+        ended, gone = split_gone(gone)
+        offences += ended
     errors = setup_errors(root, LISTS, files_read)
     if quiet:
         return 2 if errors else (1 if offences else 0)
@@ -738,6 +755,7 @@ def self_test():
         offences, gone = judge(tmp, listed, names, quiet=True)
         check("F6 a listed site that has gone is reported and fails nothing",
               not offences and len(gone) == 1)
+        check("F6 a listed site that has gone stays a report", split_gone(gone) == ([], gone))
         # F4: a comparison with zero is an emptiness guard; any other number is a floor.
         path, head = PLANTED["F4"][0], PLANTED["F4"][1]
         write(tmp, path, head + "func z(_ r: CGRect) -> Bool { r.width > 0 && r.height <= 0 && r.width != 0.0 && 0 < r.height }\n")
@@ -764,6 +782,11 @@ def self_test():
         offences, _ = judge(tmp, asked, names, quiet=True)
         check("F7 a file off the list beside it reads as one offence", len(offences) == 1)
         os.remove(os.path.join(tmp, path))
+        # A listed file that asks no more is an offence that names its line.
+        _, gone = judge(tmp, asked, names, quiet=True)
+        ended, left = split_gone(gone)
+        check("F7 a listed file that asks no more reads as one offence that names it",
+              len(ended) == 1 and path in ended[0] and "F7_FILES" in ended[0] and not left)
         os.remove(os.path.join(tmp, ET + "RedactionEngineTests/PlantedTests.swift"))
         # A widened name written from its own type's files is no offence.
         offences, _ = judge(tmp, empty, names, quiet=True)
@@ -812,6 +835,8 @@ def self_test():
         f4_listed["F4"] = {A + "State/RunInputs.swift": ["x"], E + "Pipeline/Paint.swift": ["y"]}
         check("a listed site whose folder is missing is a setup error",
               len(errors_with(f4_listed)) == 1)
+        check("a folder of F7's listed files that is missing is no setup error",
+              not errors_with(dict(empty, F7={T + "Gone/PlantedTests.swift": [F7_SITE]})))
         write(tmp, E + "Search/Placeholder.swift", "import Foundation\n")
         f2_listed = dict(empty, F2={E + "Verification/Placeholder.swift": ["PlantedProducerOne"]})
         check("F2 with listed sites and no producer type is a setup error",
@@ -827,7 +852,7 @@ def self_test():
     grown = json.loads(json.dumps(base))
     grown["F7"][T + "ResectaAppTests/PlantedTests.swift"] = [F7_SITE]
     check("a test file that joins the asking list reads as an offence", len(list_growth(base, grown)) == 1)
-    expected = 7 * 4 + 4 + 2 + 2 + 1 + 11 + 4
+    expected = 7 * 4 + 4 + 2 + 2 + 1 + 1 + 1 + 12 + 4
     check(f"the self-test ran its {expected} cases", len(results) == expected)
     failed = [n for n, ok in results if not ok]
     print(f"self-test: {len(results) - len(failed)} of {len(results)} cases passed")
