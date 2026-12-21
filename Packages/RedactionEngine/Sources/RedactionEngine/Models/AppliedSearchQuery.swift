@@ -163,10 +163,14 @@ public struct AppliedSearchRecord: Sendable, Hashable {
 /// search never flagged.
 public struct SearchRecheckRequest: Sendable, Hashable {
     /// Where the request came from: an apply the user made (a typed search
-    /// or a Scan), or the sweep the run synthesizes at entry (every
-    /// detector at the current settings; nothing applied, nothing found).
+    /// or a Scan), a typed search that ended with no match listed, or the
+    /// sweep the run synthesizes at entry (every detector at the current
+    /// settings; nothing applied, nothing found).
     public enum Origin: Sendable, Hashable {
         case applied
+        /// Nothing was listed, so there is no box and no match on the
+        /// original to compare: only the output is read for it.
+        case listedNothing
         case sweep
     }
 
@@ -202,5 +206,25 @@ public struct SearchRecheckRequest: Sendable, Hashable {
         self.origin = origin
         self.deselected = deselected
         self.placedForAdditions = placedForAdditions
+    }
+
+    /// The request for a typed search that ended with no match listed. Nil
+    /// for a Scan, which the sweep already covers, and for a search with a
+    /// text too short to tell a word on a page from a stray pair of letters
+    /// (`AhoCorasick.isSearchableTerm`, the floor the other text checks use).
+    /// A pattern has no such floor.
+    public static func forSearchThatListedNothing(_ query: AppliedSearchQuery) -> SearchRecheckRequest? {
+        func longEnough(_ text: String) -> Bool {
+            AhoCorasick.isSearchableTerm(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        switch query.kind {
+        case .piiScan: return nil
+        case .regex: break
+        case .text(let text): guard longEnough(text) else { return nil }
+        case .multiTerm(let terms): guard !terms.isEmpty, terms.allSatisfy(longEnough) else { return nil }
+        }
+        return SearchRecheckRequest(
+            record: AppliedSearchRecord(query: query, foundCount: 0),
+            appliedCount: 0, appliedPages: [], origin: .listedNothing)
     }
 }

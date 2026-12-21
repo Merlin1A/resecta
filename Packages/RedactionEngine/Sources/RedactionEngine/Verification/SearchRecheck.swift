@@ -51,8 +51,8 @@ struct SearchRecheck: Sendable {
 
     // MARK: - Run
 
-    /// The requests this check folds: the typed searches (a Scan is the
-    /// Detection Sweep's).
+    /// The requests this check folds: the typed searches, applied or ended
+    /// with no match listed (a Scan is the Detection Sweep's).
     static func isOwnRequest(_ request: SearchRecheckRequest) -> Bool {
         !request.record.query.isScan
     }
@@ -175,8 +175,11 @@ struct SearchRecheck: Sendable {
         // page or a count the pass did not give is a page not checked.
         let whole = RecheckObservation.completed(
             observed, pageCount: pageCount, requestCount: typedRequests.count)
+        // The coverage check is owed only where something was applied: a run
+        // whose one search listed nothing has no box to compare, so an
+        // original that cannot be read leaves nothing of it unchecked.
         return Self.fold(requests: typedRequests, observations: whole, pageCount: pageCount,
-                         shortfalls: shortfalls, coverageRan: coverageRan, coverageUnreadPages: unreadPages,
+                         shortfalls: shortfalls, coverageRan: coverageRan || !appliedAny, coverageUnreadPages: unreadPages,
                          coverageComparedNothingClauses: comparedNothingClauses, unboxed: unboxed)
     }
 
