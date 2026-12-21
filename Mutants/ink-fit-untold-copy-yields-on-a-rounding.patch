@@ -1,0 +1,18 @@
+Property: A copy leaves a print to a nearer one only where that one takes it for certain: half way between two rows a rounding decides, and the print would be held by neither.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests namedPrintsAreHeld
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -339,7 +339,7 @@ extension DocumentSearcher {
+                   (distance(other.box), line.range.location) < (distance(mine.box), own.location) else { return false }
+             // Half way between two rows a rounding decides which it takes: it
+             // stands in only where a tenth of a point changes nothing.
+-            return [-0.1, 0.1].allSatisfy { step in
++            return [0].allSatisfy { step in
+                 var model: InkLineModel?
+                 return alignedBox(range: other.range, pageText: pageText, near: other.box.offsetBy(dx: 0, dy: step), tokens: tokens,
+                                   lettersAlone: true, model: &model).map { onePlace($0.rect, print) } ?? false

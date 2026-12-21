@@ -1,0 +1,18 @@
+Property: Where the copy a repeated line was matched to lies too far above or below it, the print the letters alone name stays covered whole.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests copyTooFarBelow
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -370,7 +370,7 @@ extension DocumentSearcher {
+             let bound = driftBound(around: box).insetBy(dx: 0, dy: -inkFitMargin)
+             guard placed.rect.minY >= bound.minY, placed.rect.maxY <= bound.maxY else {
+                 inkFitLogger.log("ink fit: a repeated line's copy lies above or below the drift bound; the box is the drift envelope")
+-                return wideBox(of: job, box: box, tokens: tokens, layer: layer, copyRefused: true)
++                return job.envelope()
+             }
+         }
+         // A cut from a longer token by the token's own glyphs: its ink split

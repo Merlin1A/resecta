@@ -7,12 +7,15 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
-@@ -360,7 +360,7 @@ extension DocumentSearcher {
+@@ -369,9 +369,9 @@ extension DocumentSearcher {
          // its letters say which print it is.
          if aligned, model?.repeats == true {
              let bound = driftBound(around: box).insetBy(dx: 0, dy: -inkFitMargin)
 -            guard placed.rect.minY >= bound.minY, placed.rect.maxY <= bound.maxY else {
 +            guard bound.contains(placed.rect) else {
                  inkFitLogger.log("ink fit: a repeated line's copy lies above or below the drift bound; the box is the drift envelope")
-                 return job.envelope()
+-                return wideBox(of: job, box: box, tokens: tokens, layer: layer, copyRefused: true)
++                return job.envelope()
              }
+         }
+         // A cut from a longer token by the token's own glyphs: its ink split
