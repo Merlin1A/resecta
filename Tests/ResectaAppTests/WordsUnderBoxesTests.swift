@@ -24,17 +24,17 @@ struct WordsUnderBoxesTests {
     private static let page = CGRect(x: 0, y: 0, width: 612, height: 792)
     private static let font = UIFont(name: "Courier", size: 14)!
 
-    private static func draw(_ lines: [String]) {
+    private static func draw(_ lines: [String], font: UIFont = WordsUnderBoxesTests.font, pitch: CGFloat = 30) {
         for (row, line) in lines.enumerated() {
-            (line as NSString).draw(at: CGPoint(x: 40, y: 80 + 30 * CGFloat(row)),
+            (line as NSString).draw(at: CGPoint(x: 40, y: 80 + pitch * CGFloat(row)),
                                     withAttributes: [.font: font, .foregroundColor: UIColor.black])
         }
     }
 
-    private static func typedPage(_ lines: [String]) throws -> PDFDocument {
+    private static func typedPage(_ lines: [String], font: UIFont = WordsUnderBoxesTests.font, pitch: CGFloat = 30) throws -> PDFDocument {
         try #require(PDFDocument(data: UIGraphicsPDFRenderer(bounds: page).pdfData { ctx in
             ctx.beginPage()
-            draw(lines)
+            draw(lines, font: font, pitch: pitch)
         }))
     }
 
@@ -166,6 +166,23 @@ struct WordsUnderBoxesTests {
         try #require(!Self.texts(rows).contains("207-555-0161"), "the number is a row of its own here: \(Self.texts(rows))")
         _ = await Self.apply(Self.scanSession(rows, defaults), to: run.redactionState)
         #expect(Self.lookedFor(run).contains("207-555-0161"), "\(Self.lookedFor(run))")
+    }
+
+    /// The page of `ScanRowsBesideApplyTests`: the number has a row of its
+    /// own and the address over it is listed beside the rest. Unticked, the
+    /// number was kept on purpose, and no check may ask for it.
+    @Test("A number with a row of its own is looked for when that row is applied, and not because of the address over it", arguments: [false, true])
+    func numberWithARowOfItsOwn(isTicked: Bool) async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let document = try Self.typedPage(["500 Oak Street", "Suite 12", "Kansas City, MO 64108  Phone 555-201-0147"],
+                                          font: UIFont(name: "Courier", size: 10)!, pitch: 22)
+        let run = makeLoadedCoordinator(document: document)
+        var rows = try await Self.scan(document)
+        let phone = try #require(rows.firstIndex { $0.piiCategory == .phone && !$0.isAddedBeside }, "\(Self.texts(rows))")
+        try #require(rows.contains { $0.isAddedBeside && $0.matchedText.contains(rows[phone].matchedText) }, "\(Self.texts(rows))")
+        rows[phone].isSelected = isTicked
+        _ = await Self.apply(Self.scanSession(rows, defaults), to: run.redactionState)
+        #expect(Self.lookedFor(run).contains(rows[phone].matchedText) == isTicked, "\(Self.lookedFor(run))")
     }
 
     // MARK: - Under a box drawn by hand

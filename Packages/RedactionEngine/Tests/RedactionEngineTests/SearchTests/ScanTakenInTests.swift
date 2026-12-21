@@ -21,9 +21,19 @@ struct ScanTakenInTests {
         let rows = try await page.rows(at: .balanced)
         let holding = rows.filter { $0.matchedText.contains("207-555-0161") }
         try #require(!holding.isEmpty, "\(rows.map(CourierPageScan.name))")
-        for row in holding where row.matchedText != "207-555-0161" {
+        let isListed = holding.contains { !$0.isAddedBeside }
+        for row in holding where row.matchedText != "207-555-0161" && !(row.isAddedBeside && isListed) {
             #expect(row.takenIn.contains(TakenInMatch(text: "207-555-0161", category: .phone)), "\(CourierPageScan.name(row)): \(row.takenIn)")
         }
+    }
+
+    @Test("A row listed beside the rest does not carry a number that has a row of its own")
+    func aRowBesideLeavesAListedNumber() async throws {
+        let page = CourierPageScan(typed: ["500 Oak Street", "Suite 12", "Kansas City, MO 64108  Phone 555-201-0147"])
+        let rows = try await page.rows(at: .balanced), names = rows.map(CourierPageScan.name)
+        try #require(rows.contains { !$0.isAddedBeside && $0.matchedText.contains("555-201-0147") }, "\(names)")
+        let wide = try #require(rows.first { $0.isAddedBeside && $0.matchedText.contains("555-201-0147") }, "\(names)")
+        #expect(!wide.takenIn.contains { $0.text.contains("555-201-0147") }, "\(wide.takenIn)")
     }
 
     // MARK: - Which matches
