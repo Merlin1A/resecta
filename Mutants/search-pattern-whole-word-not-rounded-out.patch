@@ -1,0 +1,20 @@
+Property: A pattern's match is rounded out to whole characters before the whole-word check reads the text around it. Planted: the check reads the match as the pattern returned it, and stops the process where the match starts inside the text's first letter.
+Area: Search, a pattern with Whole word on
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.WholeWordRegexFirstLetterTests/'
+Must go red: RedactionEngineTests/WholeWordRegexFirstLetterTests previewHebrew; RedactionEngineTests/WholeWordRegexFirstLetterTests previewLetterInside; RedactionEngineTests/WholeWordRegexFirstLetterTests previewConjunct; RedactionEngineTests/WholeWordRegexFirstLetterTests previewKorean; RedactionEngineTests/WholeWordRegexFirstLetterTests previewEmoji; RedactionEngineTests/WholeWordRegexFirstLetterTests typedLetterInside; RedactionEngineTests/WholeWordRegexFirstLetterTests scannedLetterInside; RedactionEngineTests/WholeWordRegexFirstLetterTests sameAnswerAsTypedSearch
+Note: on macOS each stop is in a child process and reads as a signal.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+index 0695e366e..6605566a6 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+@@ -534,7 +534,7 @@ enum SearchCore {
+ 
+             if wholeWord {
+                 if let found = Range(match.range, in: searchText) {
+-                    if !isWholeWord(asMatched: found, in: searchText) { return }
++                    if !isWholeWord(found, in: searchText) { return }
+                 } else if !unconvertibleRangePasses {
+                     return
+                 }

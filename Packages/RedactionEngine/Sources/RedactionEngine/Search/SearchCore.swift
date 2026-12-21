@@ -533,8 +533,8 @@ enum SearchCore {
             guard let match, match.range.location != NSNotFound else { return }
 
             if wholeWord {
-                if let swiftRange = Range(match.range, in: searchText) {
-                    if !isWholeWord(swiftRange, in: searchText) { return }
+                if let found = Range(match.range, in: searchText) {
+                    if !isWholeWord(asMatched: found, in: searchText) { return }
                 } else if !unconvertibleRangePasses {
                     return
                 }
@@ -601,6 +601,20 @@ enum SearchCore {
             }
         }
         return true
+    }
+
+    /// Whole word for a match as a pattern returns it. A pattern matches scalar
+    /// by scalar, so a match can start or end inside a Character. It is
+    /// rounded out first (`wholeCharacters`), as the literal walk rounds its
+    /// own: the check before it then starts at a Character, and at the start
+    /// of the text there is nothing before it to read. After it, a match that
+    /// ends inside a Character is decided on that Character, which holds the
+    /// page's next letter or sign, so a pattern and a typed term get one
+    /// answer for the same letters.
+    static func isWholeWord(asMatched found: Range<String.Index>, in text: String) -> Bool {
+        let whole = wholeCharacters(found, in: text)
+        let end = whole.upperBound == found.upperBound ? whole.upperBound : text.index(before: whole.upperBound)
+        return isWholeWord(whole.lowerBound ..< end, in: text)
     }
 
     /// Whole word for a match rounded out to whole Characters

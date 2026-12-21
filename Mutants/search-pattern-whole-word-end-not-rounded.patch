@@ -1,0 +1,19 @@
+Property: A pattern's match that ends inside a character is no whole word, as for typed Search. Planted: only its start is rounded out, and the check after it reads the rest of that character, which can start with a sign that is no letter.
+Area: Search, a pattern with Whole word on
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.WholeWordRegexFirstLetterTests/'
+Must go red: RedactionEngineTests/WholeWordRegexFirstLetterTests sameAnswerAsTypedSearch
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+index 0695e366e..5a4d0b1e8 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+@@ -613,7 +613,7 @@ enum SearchCore {
+     /// answer for the same letters.
+     static func isWholeWord(asMatched found: Range<String.Index>, in text: String) -> Bool {
+         let whole = wholeCharacters(found, in: text)
+-        let end = whole.upperBound == found.upperBound ? whole.upperBound : text.index(before: whole.upperBound)
++        let end = found.upperBound
+         return isWholeWord(whole.lowerBound ..< end, in: text)
+     }
+ 
