@@ -33,15 +33,21 @@ extension ExportControls {
     }
 
     /// Runs what `session` asks for over the coordinator's document and waits
-    /// for the run to end, as the sheet's own button does.
-    static func run(_ session: SearchState, on coord: PipelineCoordinator) async throws {
+    /// for the run to end, as the sheet's own button does. A Scan also looks
+    /// for `alwaysFlag`, the terms on the person's Always Flag list.
+    static func run(_ session: SearchState, on coord: PipelineCoordinator, alwaysFlag: [String] = []) async throws {
         let terms = FileManager.default.temporaryDirectory.appendingPathComponent("export-controls-terms-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: terms) }
+        let store = UserTermsStore(fileURL: terms, legacyDefaults: makeScratchDefaults().0)
+        for term in alwaysFlag {
+            store.addAlwaysFlag(UserTerm(pattern: term, isRegex: false))
+        }
+        try #require(store.blob.alwaysFlag.map(\.pattern) == alwaysFlag, "every term is on the list")
         coord.redactionState.activeSearch = session
         let before = session.runToken
         SearchRun(searchState: session, redactionState: coord.redactionState, documentState: coord.documentState,
                   toastManager: ToastQueueManager(), settingsState: coord.settingsState,
-                  userTermsStore: UserTermsStore(fileURL: terms, legacyDefaults: makeScratchDefaults().0),
+                  userTermsStore: store,
                   searcher: DocumentSearcher(), messageLayerID: nil).trigger()
         let deadline = ContinuousClock.now + .seconds(90)
         while session.runToken == before || session.isSearching || !session.hasCompletedRunSinceClear {
