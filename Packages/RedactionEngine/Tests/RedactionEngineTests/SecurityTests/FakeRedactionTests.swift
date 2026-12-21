@@ -77,6 +77,8 @@ struct FakeRedactionTests {
     @Test("Secure output carries no text under the annotation (a mode invariant: no text layer)")
     func secureOutputCarriesNoText() async throws {
         let fixture = TestFixtures.fakeRedaction(text: "CLASSIFIED SECRET")
+        #expect(PDFDocument(data: fixture)?.page(at: 0)?.string?.contains("CLASSIFIED SECRET") == true,
+                "Fixture broken: the source page's text must hold the term before the export")
         let output = try await TestPipeline.processAndExport(fixture)
         defer { try? FileManager.default.removeItem(at: output) }
 
