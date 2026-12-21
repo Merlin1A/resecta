@@ -107,6 +107,38 @@ struct Layer2TermBoundaryTests {
 
     // MARK: - One word, as the page stores it and as recognition reads it
 
+    /// The line as text recognition reads it, and the words under a box as
+    /// the page's text holds them. A reader sees one and the same word.
+    static let sameWord: [(line: String, stored: String)] = [
+        ("Signed by O'Brien today", "O\u{2019}Brien"),
+        ("Signed by O\u{2019}Brien today", "O'Brien"),
+        ("Call 208-555-0147 now", "208\u{2013}555\u{2013}0147"),
+        ("ID 123-45-6789 here", "123\u{2011}45\u{2011}6789"),
+        ("ID 123-45-6789 here", "123\u{2010}45\u{2010}6789"),
+        ("Johanson attended", "Johan\u{00AD}son"),
+        ("Johanson attended", "Johan\u{200B}son"),
+        ("paid to Jane Doe", "Jane  Doe"),
+        // The dash and the space recognition adds after it, together.
+        ("Call 208- 555- 0147", "208\u{2013}555\u{2013}0147"),
+    ]
+
+    @Test("A word stored with a curly apostrophe, a long dash or a mark no reader sees is matched on the line that shows it", arguments: sameWord)
+    func storedFormIsMatched(line: String, stored: String) {
+        #expect(VerificationEngine.containsTerm(line, SensitiveTerm(text: stored, requiresTokenBoundary: true)),
+                "\(stored.debugDescription) on \(line.debugDescription)")
+    }
+
+    @Test("Such a word is reported outside every box, and Failed inside one")
+    func storedFormOnThePage() {
+        let terms = [SensitiveTerm(text: "O\u{2019}Brien", requiresTokenBoundary: true)]
+        func page(_ box: CGRect) -> VerificationEngine.PageOCRFinding {
+            VerificationEngine.classifyPageOCR(
+                hits: [Self.hit("Signed by O'Brien today", box: box)], pageRegions: [Self.pageRegion], sensitiveTerms: terms)
+        }
+        #expect(page(Self.outsideBox) == .sensitiveTermOutsideRegions)
+        #expect(page(Self.insideBox) == .sensitiveTermInRegion)
+    }
+
     /// Lines that hold another word or number than the stored one, and must
     /// stay quiet however the forms above come to be matched.
     static let otherWord: [(line: String, stored: String)] = [
