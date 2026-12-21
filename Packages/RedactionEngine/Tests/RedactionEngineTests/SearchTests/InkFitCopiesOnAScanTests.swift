@@ -173,9 +173,10 @@ struct InkFitCopiesOnAScanTests {
         // What is so today, not what is wanted. The hidden name stands twice
         // and was read once, so which print is whose is not known; both
         // matches get the wide box, which ends short of the prints' right end.
-        // Before copies were counted, the upper row was covered whole and the
-        // lower one was bare, with no box marked as wide. A change that covers
-        // a row whole turns this red: it then asks for less.
+        // Before copies were counted, this page did better: the upper row was
+        // covered whole by its own box, and only the lower one in part, by a
+        // box marked as wide. A change that covers a row whole again turns
+        // this red: ask for that row then.
         let (found, outside) = try await Self.farLayer(left: 80, raised: 0, includeOCR: includeOCR, lower: "Varia Jensen")
         #expect(found.count == 2, "a recognised row that is half covered is not listed: \(found.map(\.source))")
         let wide = found.map(\.inkFitDegraded)
