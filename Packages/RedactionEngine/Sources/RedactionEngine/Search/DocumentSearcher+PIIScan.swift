@@ -83,12 +83,13 @@ extension DocumentSearcher {
                 // places: it counts apart, and the hybrid merge is not told of it.
                 let every = candidates(rawMatches, assembly)
                 let left = matchesLeftOut(of: matches, among: every, assembly: assembly, pageText: pageText)
+                let unlisted = Self.heldByNoListedRow(every, listed: matches)
                 var pageRects: [CGRect] = []
                 var pageWords: [(rect: CGRect, words: String)] = []
                 for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
                     if Task.isCancelled || totalYielded >= Self.resultCap { break }
                     if isAdded, addedYielded >= Self.resultCap { continue }
-                    let inside = matchesTakenIn(by: match, among: isAdded ? every : rawMatches, pageText: pageText)
+                    let inside = matchesTakenIn(by: match, among: isAdded ? unlisted : rawMatches, pageText: pageText)
 
                     // An assembled spatial survivor uses the stored
                     // union rect: its range is either the sentinel (no
@@ -438,6 +439,7 @@ extension DocumentSearcher {
         // What these two left off the list, as on the text leg.
         let every = candidates(rawMatches, assembly)
         let left = matchesLeftOut(of: matches, among: every, assembly: assembly, pageText: concatenated)
+        let unlisted = Self.heldByNoListedRow(every, listed: matches)
         var results: [OCRScanHit] = []
         let lines = Self.lineRanges(normalizedPage)
 
@@ -498,7 +500,7 @@ extension DocumentSearcher {
 
         for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
             let first = results.count
-            let inside = matchesTakenIn(by: match, among: isAdded ? every : rawMatches, pageText: concatenated)
+            let inside = matchesTakenIn(by: match, among: isAdded ? unlisted : rawMatches, pageText: concatenated)
             defer {
                 for index in first..<results.count {
                     let own = results[index].range

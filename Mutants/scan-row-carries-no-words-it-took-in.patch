@@ -14,4 +14,4 @@ Apply in a scratch worktree with `git apply`; discard after.
 +        return []
      }
  
-     /// Of the matches a listed match took in, those for its own box, or for
+     /// What a row listed beside the rest may take in: of `matches`, those that

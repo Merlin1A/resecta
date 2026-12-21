@@ -23,6 +23,17 @@ extension DocumentSearcher {
         return gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
     }
 
+    /// What a row listed beside the rest may take in: of `matches`, those that
+    /// no single match of `listed` holds whole. The words of the others go
+    /// with that listed row: applied, it brings them itself; left out, the
+    /// person kept them, and the wide row would have them reported on every
+    /// page where they stay.
+    nonisolated static func heldByNoListedRow(
+        _ matches: [PIIDetector.PIIMatch], listed: [PIIDetector.PIIMatch]
+    ) -> [PIIDetector.PIIMatch] {
+        matches.filter { match in !listed.contains { lies(match.range, in: $0.range) } }
+    }
+
     /// Of the matches a listed match took in, those for its own box, or for
     /// the box of one of its `tails` (the parts of its range its own box does
     /// not reach): a match goes with the tail that holds it whole, else with

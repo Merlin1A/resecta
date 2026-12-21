@@ -109,8 +109,9 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
 
     /// The matches this result took in when Scan listed it: of several that
     /// share characters it lists one, in a box around them all. Each cleared
-    /// its own cutoff and is on no row of its own, so its words go with this
-    /// result's box and are looked for after the export
+    /// its own cutoff and is on no row of its own, or goes with a listed row
+    /// that holds it, so its words go with this result's box and are looked
+    /// for after the export
     /// (`DocumentSearcher.matchesTakenIn`). Never shown. Empty on every other
     /// result.
     public internal(set) var takenIn: [TakenInMatch] = []
