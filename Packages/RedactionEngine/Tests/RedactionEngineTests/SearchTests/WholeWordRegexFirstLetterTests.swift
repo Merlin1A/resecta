@@ -22,6 +22,7 @@ struct WholeWordRegexFirstLetterTests {
 
     enum Row: CaseIterable, Sendable {
         case hebrew, letterInside, conjunct, korean, emoji
+        case telephoneSign, mean, lineBreak
     }
 
     /// The page's text, the pattern, and how many whole words it matches.
@@ -37,6 +38,12 @@ struct WholeWordRegexFirstLetterTests {
         case .korean: ("\u{110F}\u{CE74} file", "\u{CE74}", 1)
         // One person of a family.
         case .emoji: ("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} file", "\u{1F469}", 1)
+        // A telephone sign and the mark that draws it in colour, before a number.
+        case .telephoneSign: ("\u{260E}\u{FE0F} 555-0144 office", #".{1,2}\d{3}-\d{4}"#, 1)
+        // A letter with a line over it, as a mean is written.
+        case .mean: ("x\u{0304} = 5.2 mmol", #". = \d"#, 1)
+        // A page that begins with a line break of two characters.
+        case .lineBreak: ("\r\nHartwell file", #"\n\w+"#, 1)
         }
     }
 
@@ -137,10 +144,40 @@ struct WholeWordRegexFirstLetterTests {
         #endif
     }
 
+    @Test("Live preview: a number after a telephone sign that begins the page counts 1")
+    func previewTelephoneSign() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.telephoneSign, .preview) }
+        #else
+        #expect(try await Self.count(.telephoneSign, .preview) == Self.row(.telephoneSign).count)
+        #endif
+    }
+
+    @Test("Live preview: a value after a letter with a line over it counts 1")
+    func previewMean() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.mean, .preview) }
+        #else
+        #expect(try await Self.count(.mean, .preview) == Self.row(.mean).count)
+        #endif
+    }
+
+    @Test("Live preview: a word after the line break that begins the page counts 1")
+    func previewLineBreak() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.lineBreak, .preview) }
+        #else
+        #expect(try await Self.count(.lineBreak, .preview) == Self.row(.lineBreak).count)
+        #endif
+    }
+
     @Test("The same letters after a word count the same, on each route", arguments: Row.allCases)
     func afterAWord(row: Row) async throws {
         #expect(try await Self.count(row, .preview, after: "Patient ") == Self.row(row).count, "the live preview")
-        #expect(try await Self.count(row, .scannedPage, after: "Patient ") == Self.row(row).count, "a scanned page")
+        // A recognised line holds no line break.
+        if row != .lineBreak {
+            #expect(try await Self.count(row, .scannedPage, after: "Patient ") == Self.row(row).count, "a scanned page")
+        }
     }
 
     // MARK: - One answer with typed Search
