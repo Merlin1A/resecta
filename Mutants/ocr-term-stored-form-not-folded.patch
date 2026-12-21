@@ -1,0 +1,20 @@
+Property: Text Recognition of Each Page matches a word however the page's text stores it: a curly apostrophe, a long dash, a mark inside the word, a run of spaces. Planted: line and word are asked only as they stand.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests --filter WrittenFormsMatrixTests --filter VerificationEngineTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests storedFormIsMatched (all nine rows); RedactionEngineTests/Layer2TermBoundaryTests storedFormOnThePage; RedactionEngineTests/Layer2TermBoundaryTests plainTextIsItsOwnSearchForm; RedactionEngineTests/VerificationEngineTests layer2ScopedOCR_curlyApostropheOutsideRegion_raisesAttention; RedactionEngineTests/WrittenFormsMatrixTests number (the four rows of hyphens and dashes, in the column Check); RedactionEngineTests/WrittenFormsMatrixTests word (the two rows of an apostrophe, the soft hyphen, the zero-width space, the two spaces and the tab, in the column Check)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index c0b447e32..3da3b0a4d 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -497,7 +497,8 @@ extension VerificationEngine {
+     /// and Search give one answer. Accents are kept, as they are there.
+     static func searchForm(_ text: String) -> String {
+         let options = SearchOptions()
+-        return SearchCore.preparedQuery(normalized: SearchCore.normalizedText(text, options: options), options: options)
++        _ = options
++        return text
+     }
+ 
+     /// Whether `searchForm` changes nothing in `text` but the case: printable
