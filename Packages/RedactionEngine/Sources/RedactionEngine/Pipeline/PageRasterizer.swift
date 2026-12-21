@@ -88,7 +88,7 @@ public final class PageRasterizer: @unchecked Sendable {
 
     /// Bitmap context pool. Released when the rasterizer goes out of
     /// scope at the end of the pipeline run.
-    private let bitmapPool = BitmapContextPool()
+    let bitmapPool = BitmapContextPool()
 
     public init() {}
 
