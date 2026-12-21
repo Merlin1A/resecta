@@ -160,11 +160,11 @@ Each of these is **Open:**
 
 ## 6. A document may be built against you
 
-Three parts of the app look at "the page" and do not see the same thing. **The editor** shows the original as Apple's PDF view draws it, with comments, stamps, shapes and form fields. **Search and Scan** read the characters the page stores or, on a scan or photo, what text recognition reads. **The exported file** is painted from the page's own content, without those.
+Three parts of the app look at "the page" and do not see the same thing. **The editor** shows the original as Apple's PDF view draws it, with comments, stamps, shapes and form fields. **Search and Scan** read the characters the page stores or, on a scan or photo, what text recognition reads: from a picture of the page with its annotations and form fields drawn on it, so a word one of them hides can go unread (`KNOWN_ISSUES.md`, KI-81). **The exported file** is painted from the page's own content, without those.
 
 A page can fall between the three by accident (4.1) or by design:
 
-- *A cover the app does not name.* **Open:** a shape laid over text looks like a redaction in the editor, and the confirmation before a share does not name every cover: a line or other mark is named only where it hides at least three fifths of a word under it; an underline, strike-out or note never is; on a scan or photo a field, highlight or line that hides less than three fifths of its own area can be missed; and on a typed page a mark over a picture alone is never named. Against a document built for this, the confirmation is worth little.
+- *A cover the app does not name.* **Open:** a shape laid over text looks like a redaction in the editor, and the confirmation before a share does not name every cover: a line or other mark is named only where it hides at least three fifths of a word under it; an underline, strike-out or note never is; on a scan or photo a field, highlight or line that hides less than three fifths of its own area can be missed; and on a typed page a mark over a picture alone is never named (ten stored characters, even hidden ones, make a scan a typed page here). Against a document built for this, the confirmation is worth little.
 - *Characters that are not the ink.* **Open:** a page can show one word and store another, or draw text as shapes. You search for what you see and are told "No matches" (row 24).
 
 **Reviewing on a phone.** You see the editor's page, not the exported one, unless you open Preview Redacted Document; and print too small or faint to notice at a phone's size is still in the exported file.
