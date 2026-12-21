@@ -57,20 +57,20 @@ struct Layer2FoldOrderTests {
         ]
         let terms = [4: ["CONFIDENTIAL"]]
 
-        var r = fold(outcomes, terms: terms)
+        var r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status.isFail, "term in region outranks every arm — got \(r.status)")
         #expect(message(r.status).contains("Sensitive text detected within a redacted region"))
         #expect(r.pages == [0])
         #expect(r.terms == nil, "only the attention arm carries term texts")
 
         outcomes.removeAll { $0.bucket == .sensitiveTermInRegion }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status.isFail, "in-region text on a rasterized page FAILs next — got \(r.status)")
         #expect(message(r.status).contains("Readable text detected within a redacted region"))
         #expect(r.pages == [1])
 
         outcomes.removeAll { $0.bucket == .textInRegionSecureRaster }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         // A redacted term readable outside every region: ATTENTION, above the
         // whole WARN tier (the aggregate ranks attention above warn), with the
         // term texts threaded and the message content-free.
@@ -84,7 +84,7 @@ struct Layer2FoldOrderTests {
         // The could-not-verify WARNs lead every note; the in-region text
         // warning is joined after them, and their pages are the row's.
         outcomes.removeAll { $0.bucket == .sensitiveTermOutsideRegions }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status.isWarn, "unmappable WARN returns ahead of the notes — got \(r.status)")
         #expect(message(r.status).hasPrefix("OCR coordinates could not be mapped to page space"))
         #expect(message(r.status).hasSuffix("; OCR could not be run on 1 page; OCR detected text within a redacted region on page 3"))
@@ -93,14 +93,14 @@ struct Layer2FoldOrderTests {
         #expect(r.terms == nil)
 
         outcomes.removeAll { $0.bucket == .unmappable }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status.isWarn, "unchecked pages WARN ahead of the notes — got \(r.status)")
         #expect(message(r.status) == "OCR could not be run on 1 page; OCR detected text within a redacted region on page 3")
         #expect(r.couldNotVerify, "unchecked pages: the check did not fully run")
         #expect(r.pages == [7])
 
         outcomes.removeAll { $0.bucket == .unchecked }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status.isWarn, "in-region text on a Searchable page WARNs next — got \(r.status)")
         #expect(message(r.status).contains("OCR detected text within a redacted region"))
         #expect(r.pages == [2])
@@ -109,23 +109,67 @@ struct Layer2FoldOrderTests {
         // Note tier, most specific first: fill artifact ahead of generic
         // outside text.
         outcomes.removeAll { $0.bucket == .textInRegionSearchable }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status.isInfo, "fill note wins the note tier — got \(r.status)")
         #expect(message(r.status).contains("no readable text recovered"))
         #expect(r.pages == [5])
 
         outcomes.removeAll { $0.bucket == .fillArtifactInRegion }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status == .pass, "outside-text-only pages fold to PASS with a detail — got \(r.status)")
         #expect(r.copy?.detail == VerificationEngine.layer2OutsideTextDetail)
         #expect(r.pages == nil)
 
         outcomes.removeAll { $0.bucket == .textOutsideRegionsOnly }
-        r = fold(outcomes, terms: terms)
+        r = fold(outcomes, mode: .searchableRedaction, terms: terms)
         #expect(r.status == .pass, "clean pages alone fold to PASS — got \(r.status)")
         #expect(r.copy == nil, "a clean fold carries no detail")
         #expect(r.pages == nil)
         #expect(r.terms == nil)
+    }
+
+    /// The same walk over the nine results a picture page can have, a
+    /// fragment beside a box among them. Each step pins the winning result's
+    /// tier, its whole message, its pages, its terms and its mark, then takes
+    /// that result away and reads the next one.
+    @Test("full precedence walk over a picture page's results pins every arm's position")
+    func fullPrecedenceWalkOnPicturePages() {
+        typealias Step = (top: Bucket, status: VerificationStatus, pages: [Int]?, terms: [String]?, mark: Bool)
+        let unmapped = "OCR coordinates could not be mapped to page space on page 5 — text could not be confirmed inside or outside a redacted region"
+        let unrun = "OCR could not be run on 1 page"
+        let steps: [Step] = [
+            (.sensitiveTermInRegion,
+             .fail("Sensitive text detected within a redacted region on page 1"), [0], nil, false),
+            (.textInRegionSecureRaster,
+             .fail("Readable text detected within a redacted region on page 2"), [1], nil, false),
+            (.sensitiveTermOutsideRegions,
+             .attention("Text matching your redactions is still readable on page 3 — read by OCR outside every redacted region"),
+             [2], ["CONFIDENTIAL"], false),
+            (.sensitiveTermFragmentBesideRegion,
+             .attention("Part of a redacted term is readable beside a redaction box on page 4 — read by OCR at the box's edge"),
+             [3], ["INTERNAL"], false),
+            (.unmappable, .warn("\(unmapped); \(unrun)"), [4, 5], nil, true),
+            (.unchecked, .warn(unrun), [5], nil, true),
+            (.fillArtifactInRegion,
+             .info("OCR detected likely fill artifacts within a redacted region on page 7 — no readable text recovered"),
+             [6], nil, false),
+            (.textOutsideRegionsOnly, .pass, nil, nil, false),
+            (.clean, .pass, nil, nil, false),
+        ]
+        var outcomes: [(page: Int, bucket: Bucket)] = steps.enumerated().map { ($0.offset + 1, $0.element.top) }
+        let terms = [3: ["CONFIDENTIAL"], 4: ["INTERNAL"]]
+        for step in steps {
+            let r = fold(outcomes, mode: .secureRasterization, terms: terms)
+            #expect(r.status == step.status, "\(step.top) is next; got \(r.status)")
+            #expect(message(r.status) == message(step.status), "\(step.top): got \(message(r.status))")
+            #expect(r.pages == step.pages, "\(step.top): got \(String(describing: r.pages))")
+            #expect(r.terms == step.terms, "\(step.top): got \(String(describing: r.terms))")
+            #expect(r.couldNotVerify == step.mark, "\(step.top): the could-not-verify mark")
+            #expect(r.copy?.detail == (step.top == .textOutsideRegionsOnly ? VerificationEngine.layer2OutsideTextDetail : nil),
+                    "\(step.top): got \(r.copy?.detail ?? "no detail")")
+            outcomes.removeAll { $0.bucket == step.top }
+        }
+        #expect(outcomes.isEmpty, "every result had its step")
     }
 
     /// Pages carrying only the page's own un-redacted content (no term
@@ -231,7 +275,7 @@ struct Layer2FoldOrderTests {
     @Test("term-outside ATTENTION outranks the Searchable in-region WARN")
     func attention_aboveSearchableInRegionWarn() {
         let r = fold([(1, .textInRegionSearchable), (2, .sensitiveTermOutsideRegions)],
-                     terms: [2: ["SYNTH-TERM"]])
+                     mode: .searchableRedaction, terms: [2: ["SYNTH-TERM"]])
         #expect(r.status.isAttention, "got \(r.status)")
         #expect(r.terms == ["SYNTH-TERM"])
         #expect(r.pages == [1])
@@ -273,6 +317,8 @@ struct Layer2FoldOrderTests {
         }
         #expect(bucket(.textInRegion, .secureRasterization) == .textInRegionSecureRaster)
         #expect(bucket(.textInRegion, .searchableRedaction) == .textInRegionSearchable)
+        #expect(bucket(.textInRegionAndSensitiveTermOutsideRegions, .secureRasterization) == .textInRegionSecureRaster)
+        #expect(bucket(.textInRegionAndSensitiveTermOutsideRegions, .searchableRedaction) == .sensitiveTermOutsideRegions)
         #expect(bucket(.textInRegionAndSensitiveTermFragmentBesideRegion, .secureRasterization) == .textInRegionSecureRaster)
         #expect(bucket(.textInRegionAndSensitiveTermFragmentBesideRegion, .searchableRedaction) == .sensitiveTermFragmentBesideRegion)
     }
