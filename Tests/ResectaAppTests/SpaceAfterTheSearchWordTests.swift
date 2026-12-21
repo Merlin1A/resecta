@@ -58,6 +58,33 @@ struct SpaceAfterTheSearchWordTests {
         #expect(state.returnStartsRun)
     }
 
+    /// The option chips and the filters start a run for whatever the field
+    /// holds. A field of spaces holds no search: the listed rows, their ticks
+    /// and their record stay.
+    @Test("A field that holds only spaces starts no run, and keeps what is listed", .timeLimit(.minutes(1)))
+    func onlySpacesStartNoRun() async throws {
+        let coord = try ExportControls.printed(["Signed by Hartwell, clerk", "Hartwell signed again"])
+        let session = SearchState()
+        session.searchModeType = .text
+        session.queryText = Self.word
+        try await ExportControls.run(session, on: coord)
+        session.toggleSelectAll()
+        let listed = session.results, run = session.runToken
+        try #require(listed.count == 2)
+        let terms = FileManager.default.temporaryDirectory.appendingPathComponent("only-spaces-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: terms) }
+        session.queryText = "   "
+        SearchRun(searchState: session, redactionState: coord.redactionState, documentState: coord.documentState,
+                  toastManager: ToastQueueManager(), settingsState: coord.settingsState,
+                  userTermsStore: UserTermsStore(fileURL: terms, legacyDefaults: makeScratchDefaults().0),
+                  searcher: DocumentSearcher(), messageLayerID: nil).trigger()
+        // Long enough for a run on this one page to begin and replace the list.
+        try await Task.sleep(for: .seconds(1))
+        #expect(session.runToken == run, "no run began")
+        #expect(session.results == listed)
+        #expect(session.runQuery()?.kind == .text(Self.word))
+    }
+
     @Test("A pattern keeps the space it ends in")
     func patternIsRunAsTyped() {
         let state = SearchState(defaults: makeScratchDefaults().0)
