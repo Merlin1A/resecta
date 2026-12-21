@@ -96,6 +96,24 @@ struct InkFitCopiesOnAScanTests {
         }
     }
 
+    @Test("A name on two rows, the lower one printed with a wrong letter, and printed once more below without hidden text: the lower one is covered")
+    func misprintedRowAboveAPrintOnlyRow() async throws {
+        // As many copies hidden as read, but the second read one is the
+        // print without hidden text, farther down than any layer drifts.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: name, x: 72, y: 700), Line(hidden: name, printed: "Varia Jensen", x: 72, y: 687.35),
+                     Line(hidden: "", printed: name, x: 72, y: 650)]
+        let document = try Self.scan(lines, points: points, raised: 0)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, name)
+        try #require(found.count == 2)
+        let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
+        for (index, word) in [name, "Varia Jensen"].enumerated() {
+            let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(word, in: lines[index], points: points), boxes: boxes)
+            #expect(outside.share == 0, "\(word): \(outside.share) of its ink is outside every box; boxes \(boxes)")
+        }
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10
