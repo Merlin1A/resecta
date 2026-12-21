@@ -1,5 +1,6 @@
 # One written form a line, each scored on its own five-line page (ScanScoreTests).
 # <kind><TAB><line>, the value between [[ and ]]; " // " starts a new line.
+# A mark that begins with Name= is a name, whatever the kind of its line.
 # The kind "leave" marks what Scan should not list. All values are made.
 SSN	SSN: [[123-45-6789]]
 SSN	Social Security Number: [[123-45-6789]]
@@ -24,9 +25,9 @@ Phone	Work: [[206-555-0134]]
 Phone	Office: [[206-555-0134]]
 Phone	Mother: [[206-555-0134]]
 Phone	Pharmacy: [[206-555-0134]]
-Phone	Emergency contact: Ann Lee, sister, [[206-555-0134]]
+Phone	Emergency contact: [[Name=Ann Lee]], sister, [[206-555-0134]]
 Phone	Ref: [[555-201-0147]]
-Phone	Claim #: 88213 // Adjuster: Ann Lee [[(206) 555-0134]]
+Phone	Claim #: 88213 // Adjuster: [[Name=Ann Lee]] [[(206) 555-0134]]
 Phone	Day phone [[206-555-0134]] ext. 12
 Phone	Phone: [[+1 206 555 0134]]
 Phone	Phone: [[1-206-555-0134]]

@@ -183,18 +183,19 @@ extension ScanScorePage {
         return String(decoding: try fixture("scan-score-forms", "txt"), as: UTF8.self).split(separator: "\n")
             .filter { !$0.hasPrefix("#") }.map { entry in
                 let fields = entry.split(separator: "\t", maxSplits: 1).map(String.init)
-                var printed: [String] = [], values: [Value] = [], open: [Part]?
+                var printed: [String] = [], values: [Value] = [], open: [Part]?, kind = fields[0]
                 for (index, marked) in fields[1].components(separatedBy: " // ").enumerated() {
                     var line = "", start = 0
                     func close() { open?.append(Part(line: before.count + index, start: start, count: line.utf16.count - start)) }
                     var rest = Substring(marked)
                     while !rest.isEmpty {
                         if rest.hasPrefix("[[") {
-                            open = []; start = line.utf16.count; rest = rest.dropFirst(2)
+                            open = []; start = line.utf16.count; rest = rest.dropFirst(2); kind = fields[0]
+                            if rest.hasPrefix("Name=") { kind = "Name"; rest = rest.dropFirst(5) }
                         } else if rest.hasPrefix("]]") {
                             close()
-                            values.append(Value(parts: open ?? [], kind: fields[0] == "leave" ? "none" : fields[0],
-                                                leave: fields[0] == "leave" ? "other" : nil))
+                            values.append(Value(parts: open ?? [], kind: kind == "leave" ? "none" : kind,
+                                                leave: kind == "leave" ? "other" : nil))
                             open = nil; rest = rest.dropFirst(2)
                         } else { line.append(rest.removeFirst()) }
                     }
