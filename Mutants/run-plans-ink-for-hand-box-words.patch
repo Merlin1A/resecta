@@ -1,7 +1,7 @@
 Property: A run takes a hand-drawn box's words by place: the words whose text lies under the box. It makes no ink plan, on a scan whose hidden text sits off its print too.
 Area: the run's inputs
-Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/HandBoxWordsByPlaceTests
-Must go red: ResectaAppTests/HandBoxWordsByPlaceTests boxOnANameTakesWordsByPlace(); ResectaAppTests/HandBoxWordsByPlaceTests boxOnAShortWordTakesWordsByPlace()
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/HandBoxWordsByPlaceTests -only-testing:ResectaAppTests/BoxedWordOnDriftedScanTests
+Must go red: ResectaAppTests/HandBoxWordsByPlaceTests boxOnANameTakesWordsByPlace(); ResectaAppTests/HandBoxWordsByPlaceTests boxOnAShortWordTakesWordsByPlace(); ResectaAppTests/BoxedWordOnDriftedScanTests checksLookForTheBoxedWord
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
