@@ -1,7 +1,7 @@
 Property: When colours tie for the paper around a box, the growth is read against every tied colour and the boxes joined, never against the one with the lowest packed value alone (the darker of two greys).
 Area: the paper colour ink growth reads around a box
 Test command: cd Packages/RedactionEngine && swift test --skip-build --no-parallel --filter BoxedTextAndInkGrowthTests (after swift build --build-tests)
-Must go red: RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieOnAPage; RedactionEngineTests/BoxedTextAndInkGrowthTests tieMirroredCoversTheGlyph
+Must go red: RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieOnAPage; RedactionEngineTests/BoxedTextAndInkGrowthTests tieMirroredCoversTheGlyph; RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieWithAWiderLimit; RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieThreeWays
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift
