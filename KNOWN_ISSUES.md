@@ -496,6 +496,8 @@ It can happen while you enter the term, on the page you are viewing, and when yo
 
 Seen on 18 December 2026 on the iOS 26.4.1 simulator, with pages made for the test in Hindi, Hebrew and Korean. With the same letters after another word, the app stayed open.
 
+A Regex search with "Whole word" on can do the same, when a match of the pattern starts inside that first letter. On a Mac, the 1.4.0 code stopped in this way in the count shown while you type, which reads typed pages, and in a search of a scanned page. A search of a typed page uses the same check, and stopped too in a test of the code on `main`.
+
 If the app closes, the document is no longer open and the boxes placed in it are not kept.
 
 **Workaround:** Leave "Whole word" off when you search a document in one of these languages. If the app has closed, open the document again and place the boxes again.
@@ -617,6 +619,52 @@ Going back with Home can leave the app frozen: taps do nothing. In tests on the 
 **Workaround:** Before you close a document, tap Redact and share or save the copy. Closing a document always clears it and its boxes from Resecta; the original file stays where it was. If the app stops responding, close it from the app switcher and open it again.
 
 **Fix:** A change on `main`, which has not been released, takes the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
+
+---
+
+### KI-78: Scan's Box Can Leave Part of a Driver's License or Passport Number or an Email Address Printed (High)
+**Affects:** Resecta 1.4.0, Scan, on pages with text you can select, which includes a scan that carries its own text. On a page that is only a picture, a box from Scan covers the whole line as text recognition read it (KI-17); these numbers have not been tested there. Earlier versions have not been tested.
+
+When a license or passport number ends in a letter, holds hyphens or spaces, or is longer than the pattern Scan knows, Scan can list only its first part and box only that part. An email address with an apostrophe can lose its first letters in the same way. The rest, which can be most of the number, stays printed beside the box. The checks look for the part that was listed, so they can all pass with the rest still printed.
+
+In tests with the 1.4.0 code on a Mac, on typed pages, at Conservative, Balanced and Sensitive, Scan listed "8205059" for "DL: 8205059A", "P1234567" for "Passport No: P1234567A", "V5527" for "Driver's License: V5527-7304-4172-06", "S1234" for "DL: S1234 56789 01234", 12 of the 13 digits of "DL: 0312345200141", and "brien@example.com" for "o'brien@example.com". At Sensitive, for "MRN Number: 12345678", it boxed the words "MRN Number" and left the number. Only the page with the first of these was exported, at Balanced: the export printed the "A", and every check passed. With the setting Cover Other Words on, which is off unless you turn it on, the "A" was covered on that page too. Do not rely on it: on a scan, the setting leaves boxes as they are. None of this has been tested on iOS.
+
+**Workaround:** Before you tap Redact, zoom in and look at both ends of each box Scan placed on a number, of any kind, or on an email address. If any character is left outside:
+- Run a Text search for the whole number or address, typed as the page prints it, then tick each match and tap Apply. The search places a box over the whole of it, and the checks then look for the whole of it.
+- If the search does not list it, draw one box with Rectangle over the whole number or address, Scan's box included: start above and before its first character, and end below and well past its last. An edge you let go close to another box jumps to the edge of that box, so look again: no character should show outside the boxes.
+
+Then look at the exported page. These steps were not tried in the tests. For numbers Scan did not list at all, see KI-79.
+
+---
+
+### KI-79: Scan Does Not List Some Phone, License and Passport Numbers After Common Labels (Medium)
+**Affects:** Resecta 1.4.0, Scan: for the numbers in the list below, at every Detection Sensitivity setting; for record and plate numbers, as said below the list. Tested on typed pages; scanned pages are read by the same rules and have not been tested. Earlier versions have not been tested.
+
+For a phone number, Scan weighs the words beside it; for a license or passport number, it knows only some ways to write the label. After some common labels it lists nothing. By its rules it also leaves out a license number whose first group is short, such as "DL: 123 456 789" or "DL: S123-4567-8901", and a ten-digit phone number with no spaces, dashes or dots when no word such as Phone is near it; these have not been tested. In tests with the 1.4.0 code on a Mac, it did not list:
+- a phone number right after a label that ends in a colon, when no word such as Phone, Tel or Cell is near it: tested with "Home:", "Work:", "Mother:" and "Ref:";
+- a phone number below a line with a label such as "Claim #:", with no such word near it;
+- a license number after "Driver's License Number:", "Driver's License No.", "Driver’s License:" with a curly apostrophe, or "DL#:";
+- a passport number after "Passport No." with a full stop, "Passport #:" or, for one that starts with 9, "Passport Number:";
+- a Social Security number that follows two shorter numbers, as in "SSN 104 25 219-09-9998".
+
+In the same tests, "MRN: 12345678" and "License Plate: ABC1234" were listed at Sensitive but not at Balanced, which is the default; Conservative was not tested. "Medical Record Number: 12345678" and "License Plate Number: ABC1234" were not listed at Sensitive, the only setting tried for them. "Passport No: 512345678", a number of digits only, was not listed at Conservative; at the other two settings it was, as a Social Security number.
+
+The Detection Sweep uses the same rules on the exported page, so it is not expected to report most of these. It may report a license number after a label with a curly apostrophe, because text recognition can read that apostrophe as a straight one. This was not tested. None of this has been tested on iOS.
+
+**Workaround:** Look through each page for numbers Scan did not list, and search for them, or draw a box with Rectangle over them.
+
+---
+
+### KI-80: Text Recognition of Each Page Can Miss a Word Printed with a Curly Apostrophe or a Dash (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for words you boxed by hand, for names and addresses Scan boxed, and for terms on your Always Flag list. Earlier versions have not been tested.
+
+This check reads the exported pages with text recognition and looks for the words you boxed. Text recognition can read a curly apostrophe as a straight one, and may read a dash as a hyphen. The check takes the two for different characters, so it can miss another copy of the word that has no box.
+
+In a test with the 1.4.0 code on a Mac, the check was given a picture of a page that still showed "O’Brien" outside the box. Looking for the name as the page stored it, with the curly apostrophe, it passed. Looking for it with a straight apostrophe, it reported the name. Asked on its own, without a page, the rule it compares words with also missed a word stored with a dash in place of a hyphen, a soft hyphen or two spaces. None of this has been tested on iOS.
+
+A Text or Multi-term search is not affected in this way while its option "Quotes & dashes" is on, as it is unless you turn it off: the Search Re-check runs that search again on the export and reads the two kinds of apostrophe as one. With the option off, it can miss the word too.
+
+**Workaround:** Search for the word with a Text search as well as boxing it by hand, with the option "Quotes & dashes" on, and redact each match. Then look at the exported page.
 
 ---
 
