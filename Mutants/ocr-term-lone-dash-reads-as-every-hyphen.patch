@@ -5,16 +5,15 @@ Must go red: RedactionEngineTests/Layer2TermBoundaryTests otherWordIsNotMatched 
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-index c0b447e32..892c25bd7 100644
+index fa31bb34f..a0974b879 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-@@ -486,8 +486,7 @@ extension VerificationEngine {
-     /// on the page.
-     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
-         if containsTermAsWritten(text, term) { return true }
--        guard term.text.contains(where: { $0.isLetter || $0.isNumber }),
--              !(isPlain(text) && isPlain(term.text)) else { return false }
-+        guard !(isPlain(text) && isPlain(term.text)) else { return false }
-         let stored = SensitiveTerm(text: searchForm(term.text), requiresTokenBoundary: term.requiresTokenBoundary)
-         return containsTermAsWritten(searchForm(text), stored)
+@@ -492,7 +492,7 @@ extension VerificationEngine {
+     /// The same question for a line and a word whose forms are made already.
+     static func containsTerm(_ line: ComparedLine, _ word: ComparedTerm) -> Bool {
+         if containsTermAsWritten(line.text, word.term) { return true }
+-        guard word.hasLetterOrDigit, !(line.isPlain && word.isPlain) else { return false }
++        guard !(line.isPlain && word.isPlain) else { return false }
+         return containsTermAsWritten(line.form, word.form)
      }
+ 

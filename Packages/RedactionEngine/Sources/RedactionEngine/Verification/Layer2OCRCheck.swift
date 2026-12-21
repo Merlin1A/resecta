@@ -172,6 +172,7 @@ extension VerificationEngine {
         // `AhoCorasick.isSearchableTerm`). The memo's "filtered upstream ≥4"
         // cited spec text, not code — this helper receives raw terms.
         let validTerms = sensitiveTerms.filter { AhoCorasick.isSearchableTerm($0.text) }
+        let words = validTerms.map(ComparedTerm.init)
 
         var sawTextInRegion = false
         var sawFillArtifactInRegion = false
@@ -186,6 +187,7 @@ extension VerificationEngine {
             // Part A: `boxFill` is index-parallel to these boxes (empty ⇒ unknown).
             let boxes = inRegionCandidateBoxes(of: hit)
             let samples = hit.boxFill
+            let line = hit.text.map(ComparedLine.init)
 
             var hitHasReadableInRegionBox = false
             var hitHasFillArtifactInRegionBox = false
@@ -236,8 +238,7 @@ extension VerificationEngine {
             // the term texts the results row names.
             if hitHasOutOfRegionBox || hitHasStraddleOutside,
                hit.confidence >= sensitiveTermFailConfidenceThreshold,
-               let text = hit.text,
-               validTerms.contains(where: { containsTerm(text, $0) }) {
+               let line, words.contains(where: { containsTerm(line, $0) }) {
                 sawSensitiveTermOutsideRegions = true
             }
             // The same hit read at a box's edge with a fragment of a term:
@@ -262,8 +263,7 @@ extension VerificationEngine {
                 // hallucinated off the bar that happens to match a term cannot FAIL
                 // — there is no readable ink to leak.
                 if hit.confidence >= sensitiveTermFailConfidenceThreshold,
-                   let text = hit.text,
-                   validTerms.contains(where: { containsTerm(text, $0) }) {
+                   let line, words.contains(where: { containsTerm(line, $0) }) {
                     return .sensitiveTermInRegion   // fail outranks every other case
                 }
             } else if hitHasFillArtifactInRegionBox {
@@ -425,7 +425,7 @@ extension VerificationEngine {
         pageRegions: [RedactionRegion],
         sensitiveTerms: [SensitiveTerm]
     ) -> [String] {
-        let validTerms = sensitiveTerms.filter { AhoCorasick.isSearchableTerm($0.text) }
+        let words = sensitiveTerms.filter { AhoCorasick.isSearchableTerm($0.text) }.map(ComparedTerm.init)
         var seen = Set<String>()
         var texts: [String] = []
         for hit in hits {
@@ -438,8 +438,9 @@ extension VerificationEngine {
                     || (index < samples.count && isFillConsistent(samples[index])
                         && outsideFraction(of: box, regions: pageRegions) >= straddleOutsideFraction)
             }) else { continue }
-            for term in validTerms where containsTerm(text, term) && seen.insert(term.text).inserted {
-                texts.append(term.text)
+            let line = ComparedLine(text)
+            for word in words where containsTerm(line, word) && seen.insert(word.term.text).inserted {
+                texts.append(word.term.text)
             }
         }
         return texts
@@ -485,11 +486,46 @@ extension VerificationEngine {
     /// digit is left as it stands: a lone long dash would match each hyphen
     /// on the page.
     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
-        if containsTermAsWritten(text, term) { return true }
-        guard term.text.contains(where: { $0.isLetter || $0.isNumber }),
-              !(isPlain(text) && isPlain(term.text)) else { return false }
-        let stored = SensitiveTerm(text: searchForm(term.text), requiresTokenBoundary: term.requiresTokenBoundary)
-        return containsTermAsWritten(searchForm(text), stored)
+        containsTerm(ComparedLine(text), ComparedTerm(term))
+    }
+
+    /// The same question for a line and a word whose forms are made already.
+    static func containsTerm(_ line: ComparedLine, _ word: ComparedTerm) -> Bool {
+        if containsTermAsWritten(line.text, word.term) { return true }
+        guard word.hasLetterOrDigit, !(line.isPlain && word.isPlain) else { return false }
+        return containsTermAsWritten(line.form, word.form)
+    }
+
+    /// A line of a page with its Search form, made once for all the words the
+    /// line is asked for. A plain line stands for its own form: they differ in
+    /// case alone, which the comparison sets aside.
+    struct ComparedLine {
+        let text: String
+        let isPlain: Bool
+        let form: String
+
+        init(_ text: String) {
+            self.text = text
+            isPlain = VerificationEngine.isPlain(text)
+            form = isPlain ? text : VerificationEngine.searchForm(text)
+        }
+    }
+
+    /// A word looked for with its Search form, made once for all the lines of
+    /// a page; a plain word stands for its own form, as a plain line does.
+    struct ComparedTerm {
+        let term: SensitiveTerm
+        let hasLetterOrDigit: Bool
+        let isPlain: Bool
+        let form: SensitiveTerm
+
+        init(_ term: SensitiveTerm) {
+            self.term = term
+            hasLetterOrDigit = term.text.contains { $0.isLetter || $0.isNumber }
+            isPlain = VerificationEngine.isPlain(term.text)
+            form = isPlain ? term : SensitiveTerm(
+                text: VerificationEngine.searchForm(term.text), requiresTokenBoundary: term.requiresTokenBoundary)
+        }
     }
 
     /// `text` as typed Search compares it, by the two calls Search itself
@@ -501,8 +537,8 @@ extension VerificationEngine {
     }
 
     /// Whether `searchForm` changes nothing in `text` but the case: printable
-    /// ASCII with no two spaces together. Most lines and terms are, and the
-    /// rule runs for each line and term of a page.
+    /// ASCII with no two spaces together. Most lines and terms are, and a
+    /// plain line is not asked a second time for a plain term.
     static func isPlain(_ text: String) -> Bool {
         var afterSpace = false
         for byte in text.utf8 {
