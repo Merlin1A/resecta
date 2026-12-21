@@ -228,7 +228,7 @@ An annotation, such as a highlight, a form field, a box or a stamp, is kept with
 ### KI-38: A Phrase That Continues on the Next Page Is Not Found by Search (Low–Medium)
 **Affects:** Search
 
-**Fixed in 1.4.0 for most such phrases:** Search now matches a phrase that starts on the last line of one page and continues on the first line of the next, past a running header or footer that repeats on both pages, with a box on each page. Still affected: a Regex search; a phrase where either page is read by text recognition, such as a scan or a photo; and a phrase with other text between its two parts, such as a footnote.
+**Fixed in 1.4.0 for most such phrases:** Search now matches a phrase that starts on the last line of one page and continues on the first line of the next, with a box on each page. It looks past a running header or footer of up to three lines that is the same on both pages apart from its digits. Still affected: a Regex search; a phrase where either page is read by text recognition, such as a scan or a photo; a phrase that takes more than one line on either page, such as a name and address on three lines; a phrase with other text between its two parts, such as a footnote, a longer header or footer, a header that starts on the second page, or a page number in Roman numerals or in words; and a phrase whose first line on the new page is like one of the first three lines of the page before, or whose last line on the old page is like one of the last three lines of the new page, such as the same city in an address list.
 
 Before 1.4.0, Search read one page at a time. Then, and still in the cases above, a name, address or other phrase that starts on the last line of one page and continues at the top of the next is not found by a search for the whole phrase. No box is placed on it, so it stays readable in the export. If the phrase appears nowhere else, Search shows its no-match message; if it does, nothing marks the one at the page break. Verification does not report it: its Search Re-check looks for the phrase the same way, and a search that found nothing is not run again after export.
 
@@ -550,7 +550,7 @@ The Detection Sweep reported one item remaining on each of these exports, withou
 
 **An account number, at Conservative.** Scan can read the number in "Acct 123456789" both as an account number and as a Social Security number. In tests, it listed neither, on a scanned and on a typed page. The number stayed printed in the export, and every check passed.
 
-On typed pages, Scan listed the date or the address on the other lines above. These tests ran the 1.4.0 code on a Mac. Only the line with the chart number has also been tested on the iOS 26.4.1 simulator, with the same result.
+On typed pages, Scan listed the date or the address on the other lines above. These tests ran the 1.4.0 code on a Mac. All of them ran again on the iOS 26.4.1 simulator, where Scan listed the same items with the same number of boxes, and the checks gave the same results.
 
 **Workaround:** Set Detection Sensitivity to Sensitive before you run Scan: in the tests, none of the dates, addresses and account numbers it had missed stayed printed. Or look at each line that holds a date, an address or an account number before you tap Redact, and draw a box with Rectangle over anything that has none. A Text search covers only the item you search for.
 
@@ -573,6 +573,21 @@ Verification does not always report it. On some of the exported pages, Text Reco
 
 ---
 
+### KI-75: On a Typed Page, Scan Can Miss a Date or a Number Shown in a Picture Beside Typed Text (Medium)
+**Affects:** Resecta 1.4.0, Scan, on typed pages where a picture on the same line as typed text shows an item, such as a pasted strip of a scan. A small picture, such as a stamp, may not be read at all (KI-13). Earlier versions have not been tested. For scanned pages, see KI-73.
+
+On a typed page, Scan reads the typed text. Where the page holds a large enough picture, it also reads the page with text recognition. Where one line holds both, Scan can take the item in the picture for a repeat of the typed text and leave it off the list.
+
+In tests, a page printed the typed address "12 Main St, Tacoma, WA 98402" with a picture beside it on the same line that reads "DOB 04/12/1980". At Conservative, Balanced and Sensitive, Scan listed the address twice and did not list the date. The date stayed printed in the export. The Detection Sweep reported one item remaining; the other checks passed. On seven other lines that mixed typed text and a picture, nothing stayed printed. On one of them, a picture with a Social Security number before a typed phone number, Scan did not list the Social Security number either: it was covered only because a second box for the phone number ran over the whole line.
+
+These tests ran the 1.4.0 code on a Mac. On the iOS 26.4.1 simulator, Scan listed the same items on the line with the date, and the checks gave the same results; on the line with the Social Security number, it did list that number. One other line came out differently there: at Conservative, the typed name in "Patient Virginia Miller", beside a picture with a date of birth, stayed printed, and every check passed. At that setting Scan did not list the name on the Mac either; it was covered only because the box for the date ran over the whole line.
+
+**Workaround:** Look at each line that holds a picture before you tap Redact, and draw a box with Rectangle over anything that has none. Or search for the item as it is printed, such as "04/12/1980", and redact the match. In the tests, Search listed the date in the picture and its box covered it, on its own and after Scan. After Scan and that search, every check passed. If the search does not list the one in the picture, the picture may be too small to be read (KI-13): draw a box over the item.
+
+**Fix:** In a test on a Mac with the code on `main`, which has not been released, the date on this line did not stay printed after Scan at any of the three settings, and every check passed. Scan listed the address four times, and two of those rows have a box over the whole line; if those two are left unticked, the date has no box. Scan still did not list the date itself. This has not been tested on the iOS simulator.
+
+---
+
 ### KI-76: On iOS 26, Search May Miss a Word Written with Joined Letters, or Under a Redaction Mark That Has Not Been Applied (High)
 **Affects:** May affect Resecta 1.4.0 on iOS 26 (seen on the iOS 26.4.1 simulator): Search (Text) on typed pages, and Scan (seen on one test page). On the iOS 27.2 simulator, the copy kept the text of every test page; Search and the export were not tested there. Earlier versions of Resecta read pages the same way and may be affected; they have not been tested.
 
@@ -591,6 +606,17 @@ Before it searches, Resecta makes its own copy of the open document. On iOS 26 t
 **Workaround:** On iOS 26, before you tap Redact, look over each page for the words you searched for and the items you expect Scan to find. Draw a box with Rectangle over any that has no box, and over each black mark that came with the file. These steps have not been tested. <!-- LegalPhrases:safe -->
 
 **Fix:** Planned for 1.4.1.
+
+---
+
+### KI-77: The App Can Freeze When You Go Back to Home from an Open Document (Low–Medium)
+**Affects:** Resecta 1.4.0, going back with Home from a document open in the editor. Resecta 1.3.1 closes a document in the same way; it did not freeze in 6 long runs.
+
+Going back with Home can leave the app frozen: taps do nothing. In tests on the iOS 26.4.1 simulator, a long run opened and closed four documents one after another, most in under three minutes. 1.4.0 froze in 5 of 28 long runs in which the test tool read the screen through accessibility, and in none of 5 with plain touches. It did not freeze in 8 short runs that closed one document just after the app was opened. A long run with VoiceOver on from the start has not been tested.
+
+**Workaround:** Before you close a document, tap Redact and share or save the copy. Closing a document always clears it and its boxes from Resecta; the original file stays where it was. If the app stops responding, close it from the app switcher and open it again.
+
+**Fix:** A change on `main`, which has not been released, takes the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
 
 ---
 

@@ -102,7 +102,7 @@ Status: Checked on each file (S2 removed), while Verify Before Export is on: Box
 A pass does not mean:
 - that the boxes sit on the ink: a box from Search or Scan is placed from the page's stored text or from text recognition, and the re-run on the original reads the page the same way (2.4);
 - that a typed search's match no box touches is covered: the comparison reads it as one you left unselected, unless a box placed for that text on the page touches no match of it; nor a scan's with no place on the page, or of a scan with every box deleted;
-- that every box was compared: the comparison leaves out a box that only Scan's second reading of a scan or photo placed, and for a box added with Add Nearby Match no search is run again;
+- that every box was compared: the comparison leaves out a box that only Scan's second reading of a scan or photo placed; for a box added with Add Nearby Match no search is run again; and after a second scan with other settings, a box from the earlier one may have no match to be compared with;
 - that every line of a match has a box: one without area on the page gets none and, on a made page, showed in the exported file; only a typed search's boxed match on one page then reads "Failed";
 - that the detectors looked again for names and addresses in the exported file: the sweep leaves them out;
 - that the sweep read every item: paint past a box (2.2) can cover part of an unboxed item, which can then go unread;
