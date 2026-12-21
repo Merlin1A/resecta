@@ -204,7 +204,9 @@ struct ScanLabelledValueTests {
     @Test("In the exported file of a scanned page all of the value is under the paint")
     func valueInTheExportedFileOfAScannedPage() async throws {
         let labelled = Self.stoppedShort[0], page = labelled.page, line = try #require(labelled.line)
-        let picture = try #require(try ContentGlyphExportTests.render(try #require(page.data())).makeImage())
+        let typed = try #require(page.data())
+        let drawn = try ContentGlyphExportTests.render(typed)
+        let picture = try #require(drawn.makeImage())
         let data = NSMutableData()
         var box = CGRect(x: 0, y: 0, width: 612, height: 792)
         let context = try #require(CGDataConsumer(data: data).flatMap { CGContext(consumer: $0, mediaBox: &box, nil) })
