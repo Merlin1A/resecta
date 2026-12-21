@@ -1,0 +1,17 @@
+Property: A typed search that listed no match is asked again on the export. Planted: the run hands none over.
+Area: the Search Re-check
+Test command: xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchThatListedNothingRunTests
+Must go red: ResectaAppTests/SearchesThatListedNothingTests handedToTheRun; ResectaAppTests/SearchThatListedNothingRunTests printedWordIsNamed
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/PipelineCoordinator.swift
++++ b/Sources/ResectaApp/State/PipelineCoordinator.swift
+@@ -686,7 +686,7 @@
+             audit: redactionState.appliedMatchAudit,
+             deselected: deselected,
+             covered: redactionState.coveredSearchRecords, accounts: redactionState.searchAccounts
+-        ) + redactionState.searchesThatListedNothing.compactMap(SearchRecheckRequest.forSearchThatListedNothing)
++        )
+     }
+ 
+     // MARK: - Build PDFPageData

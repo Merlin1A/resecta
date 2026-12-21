@@ -1,0 +1,17 @@
+Property: A text typed on the way to a longer one is not asked for. Planted: it is.
+Area: the Search Re-check
+Test command: xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchesThatListedNothingTests
+Must go red: ResectaAppTests/SearchesThatListedNothingTests typedOnTheWay
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+SearchesThatListedNothing.swift
++++ b/Sources/ResectaApp/State/RedactionState+SearchesThatListedNothing.swift
+@@ -45,7 +45,7 @@
+         var typed = log[index].query.kind
+         for later in log[(index + 1)...] {
+             guard lengthens(later.query.kind, typed) else { return false }
+-            if accounts[later.token]?.ending == .completed { return true }
++            if accounts[later.token]?.ending == .completed { return false }
+             typed = later.query.kind
+         }
+         return false

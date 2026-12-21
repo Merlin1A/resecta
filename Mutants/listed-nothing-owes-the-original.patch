@@ -1,0 +1,17 @@
+Property: An original that cannot be read leaves nothing unchecked when nothing was applied. Planted: the row says the coverage check did not run.
+Area: the Search Re-check
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter SearchRecheckListedNothingTests
+Must go red: RedactionEngineTests/SearchRecheckListedNothingTests originalNotReadable
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+@@ -179,7 +179,7 @@
+         // whose one search listed nothing has no box to compare, so an
+         // original that cannot be read leaves nothing of it unchecked.
+         return Self.fold(requests: typedRequests, observations: whole, pageCount: pageCount,
+-                         shortfalls: shortfalls, coverageRan: coverageRan || !appliedAny, coverageUnreadPages: unreadPages,
++                         shortfalls: shortfalls, coverageRan: coverageRan, coverageUnreadPages: unreadPages,
+                          coverageComparedNothingClauses: comparedNothingClauses, unboxed: unboxed)
+     }
+ 
