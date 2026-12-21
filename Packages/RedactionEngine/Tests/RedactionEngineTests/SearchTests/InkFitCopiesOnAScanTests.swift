@@ -131,15 +131,17 @@ struct InkFitCopiesOnAScanTests {
     /// A name on two rows at single spacing, its hidden text `left` points to
     /// the left of the print and `raised` above it: the page, and the share
     /// of each print's ink outside every box of the matches found.
-    static func farLayer(left: CGFloat, raised: CGFloat, includeOCR: Bool) async throws -> (found: [SearchResult], outside: [Double]) {
+    /// `lower` is what the lower row prints, where that differs.
+    static func farLayer(left: CGFloat, raised: CGFloat, includeOCR: Bool, lower: String? = nil) async throws
+        -> (found: [SearchResult], outside: [Double]) {
         let name = "Maria Jensen", points: CGFloat = 11
-        let lines = [700, 687.35].map { Line(hidden: name, x: 200, y: $0) }
+        let lines = [Line(hidden: name, x: 200, y: 700), Line(hidden: name, printed: lower, x: 200, y: 687.35)]
         let document = try scan(lines, points: points, raised: raised, left: left)
         let page = try #require(document.page(at: 0))
         let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await hits(document, name)
         let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, size) }
         return (found, try lines.map {
-            try PageImageInkFitTests.inkOutside(page, word: try print(name, in: $0, points: points), boxes: boxes).share
+            try PageImageInkFitTests.inkOutside(page, word: try print($0.printed ?? name, in: $0, points: points), boxes: boxes).share
         })
     }
 
@@ -161,6 +163,24 @@ struct InkFitCopiesOnAScanTests {
         }
         if left == 40, PageImageInkFitTests.expectsEveryFitNotDegraded {
             #expect(outside == [0, 0] && !found.contains(where: \.inkFitDegraded))
+        }
+    }
+
+    @Test("A named limit: hidden text 80 points to the left and the lower row printed with a wrong letter: both rows are covered in part, by wide boxes that say so",
+          arguments: [false, true])
+    func farLayerOneMisread(includeOCR: Bool) async throws {
+        // What is so today, not what is wanted. The hidden name stands twice
+        // and was read once, so which print is whose is not known; both
+        // matches get the wide box, which ends short of the prints' right end.
+        // Before copies were counted, the upper row was covered whole and the
+        // lower one was bare, with no box marked as wide. A change that covers
+        // a row whole turns this red: it then asks for less.
+        let (found, outside) = try await Self.farLayer(left: 80, raised: 0, includeOCR: includeOCR, lower: "Varia Jensen")
+        #expect(found.count == 2, "a recognised row that is half covered is not listed: \(found.map(\.source))")
+        let wide = found.map(\.inkFitDegraded)
+        #expect(wide == [true, true], "marked as wide: \(wide)")
+        for (index, share) in outside.enumerated() {
+            #expect(share > 0.1 && share < 0.4, "row \(index + 1): \(share) of its ink is outside every box; boxes \(found.map(\.normalizedRect))")
         }
     }
 
