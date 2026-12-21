@@ -53,9 +53,11 @@ struct WholeWordRegexFirstLetterTests {
                 mode: mode, scope: .wholeDocument, currentPageIndex: 0, totalPageCount: 1,
                 pageTextProvider: { _ in page }).totalCount
         case .typedPage:
-            guard let document = PDFDocument(data: TestFixtures.textLayerPDF(text: page)) else { throw Failure.noPage }
+            // One glyph a scalar, each with its own text, so the page reads back
+            // scalar for scalar; a drawn Hindi word does not.
+            guard let document = PDFDocument(data: TestFixtures.joinedGlyphPDF(lines: [page])) else { throw Failure.noPage }
             let text = document.page(at: 0)?.string ?? ""
-            guard text.unicodeScalars.starts(with: page.unicodeScalars.prefix(4)) else { throw Failure.textNotReadAsDrawn }
+            guard text.unicodeScalars.starts(with: page.unicodeScalars) else { throw Failure.textNotReadAsDrawn }
             var rows = 0
             for await _ in DocumentSearcher().search(SendablePDFDocument(document), mode: mode, progress: { _, _ in }) { rows += 1 }
             return rows
@@ -139,5 +141,34 @@ struct WholeWordRegexFirstLetterTests {
     func afterAWord(row: Row) async throws {
         #expect(try await Self.count(row, .preview, after: "Patient ") == Self.row(row).count, "the live preview")
         #expect(try await Self.count(row, .scannedPage, after: "Patient ") == Self.row(row).count, "a scanned page")
+    }
+
+    // MARK: - One answer with typed Search
+
+    /// A name, and a word on the page that begins with it.
+    static let sameLetters: [(term: String, word: String, count: Int)] = [
+        ("Jane", "Jane", 1),
+        ("Jane", "Janet", 0),
+        // The page's next vowel sign joins the name's last letter.
+        ("\u{0AB0}\u{0AAE}\u{0AC7}\u{0AB6}", "\u{0AB0}\u{0AAE}\u{0AC7}\u{0AB6}\u{0AC7}", 0),
+        // A sign that is no letter by itself joins it to the page's next one.
+        ("\u{0930}\u{093E}\u{092E}", "\u{0930}\u{093E}\u{092E}\u{094D}\u{092F}\u{093E}", 0),
+    ]
+
+    @Test("The same letters are a whole word, or not, for a pattern as for typed Search", arguments: sameLetters)
+    func sameAnswerAsTypedSearch(term: String, word: String, count: Int) async throws {
+        func counted(_ mode: (SearchOptions) -> SearchMode, wholeWord: Bool) async -> Int {
+            var options = SearchOptions()
+            options.wholeWord = wholeWord
+            let page = "Patient " + word + " file"
+            return await DocumentSearcher().previewMatches(
+                mode: mode(options), scope: .wholeDocument, currentPageIndex: 0, totalPageCount: 1,
+                pageTextProvider: { _ in page }).totalCount
+        }
+        let typed = { SearchMode.text(term, options: $0) }, pattern = { SearchMode.regex(term, options: $0) }
+        try #require(await counted(typed, wholeWord: false) == 1, "typed Search matches the letters")
+        try #require(await counted(pattern, wholeWord: false) == 1, "the pattern matches the letters")
+        #expect(await counted(typed, wholeWord: true) == count, "typed Search")
+        #expect(await counted(pattern, wholeWord: true) == count, "the pattern")
     }
 }
