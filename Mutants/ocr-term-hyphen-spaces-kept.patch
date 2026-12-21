@@ -1,7 +1,7 @@
 Property: Text Recognition of Each Page matches a number read with a space after a hyphen. Planted: the line is asked only as it was read.
 Area: Text Recognition of Each Page
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests; and DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/KnownIssuesInVerificationTests
-Must go red: RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphen; RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphenOnThePage; RedactionEngineTests/Layer2TermBoundaryTests storedFormIsMatched (the row "Call 208- 555- 0147"); ResectaAppTests/KnownIssuesInVerificationTests spacedNumberIsTheTerm
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphen; RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphenOnThePage; ResectaAppTests/KnownIssuesInVerificationTests spacedNumberIsTheTerm
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift

@@ -120,6 +120,7 @@ struct Layer2TermBoundaryTests {
         ("paid to Jane Doe", "Jane  Doe"),
         // A match over a line break is stored with the break; a second copy can stand on one line.
         ("paid to Jane Doe", "Jane\nDoe"),
+        ("ID 123-45-6789 here", "123-45-\n6789"),
         // The dash and the space recognition adds after it, together.
         ("Call 208- 555- 0147", "208\u{2013}555\u{2013}0147"),
     ]
@@ -153,6 +154,8 @@ struct Layer2TermBoundaryTests {
         ("ref 512-345", "12\u{2013}34"),
         ("ID 1123-45-6789 here", "123\u{2011}45\u{2011}6789"),
         ("Balance 100 -25 due", "100\u{2013}25"),
+        // Two spaces after a hyphen are a gap between two numbers.
+        ("ID 123-  45-6789 here", "123\u{2011}45\u{2011}6789"),
         // A box over a lone dash: a term with no letter or digit in it.
         ("a - b", "\u{2013}"),
     ]

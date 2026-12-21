@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/Layer2TermBoundaryTests otherWordIsNotMatched 
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-index fa31bb34f..a0974b879 100644
+index 53dccd11e..6a718f818 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-@@ -492,7 +492,7 @@ extension VerificationEngine {
+@@ -494,7 +494,7 @@ extension VerificationEngine {
      /// The same question for a line and a word whose forms are made already.
      static func containsTerm(_ line: ComparedLine, _ word: ComparedTerm) -> Bool {
          if containsTermAsWritten(line.text, word.term) { return true }
 -        guard word.hasLetterOrDigit, !(line.isPlain && word.isPlain) else { return false }
 +        guard !(line.isPlain && word.isPlain) else { return false }
-         return containsTermAsWritten(line.form, word.form)
-     }
- 
+         if containsTermAsRead(line.form, word.form) { return true }
+         guard let number = word.closedForm, let read = line.closedForm else { return false }
+         return containsTermAsRead(read, number)

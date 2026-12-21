@@ -482,9 +482,11 @@ extension VerificationEngine {
     /// unbroken hyphen reads plain, a mark inside a word is not seen and two
     /// spaces are one. So a line that holds the term in neither way is asked
     /// both questions again with line and term in the form Search compares
-    /// (`searchForm`); this too only adds a match. A term with no letter or
-    /// digit is left as it stands: a lone long dash would match each hyphen
-    /// on the page.
+    /// (`searchForm`); this too only adds a match. The line's spaces are
+    /// closed before it is put in that form: two spaces after a hyphen are a
+    /// gap, and the form would make them one. A term with no letter or digit
+    /// is left as it stands: a lone long dash would match each hyphen on the
+    /// page.
     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
         containsTerm(ComparedLine(text), ComparedTerm(term))
     }
@@ -493,7 +495,9 @@ extension VerificationEngine {
     static func containsTerm(_ line: ComparedLine, _ word: ComparedTerm) -> Bool {
         if containsTermAsWritten(line.text, word.term) { return true }
         guard word.hasLetterOrDigit, !(line.isPlain && word.isPlain) else { return false }
-        return containsTermAsWritten(line.form, word.form)
+        if containsTermAsRead(line.form, word.form) { return true }
+        guard let number = word.closedForm, let read = line.closedForm else { return false }
+        return containsTermAsRead(read, number)
     }
 
     /// A line of a page with its Search form, made once for all the words the
@@ -503,11 +507,15 @@ extension VerificationEngine {
         let text: String
         let isPlain: Bool
         let form: String
+        /// The form with the space after a number's hyphens closed; nil when
+        /// the line holds no such hyphen.
+        let closedForm: String?
 
         init(_ text: String) {
             self.text = text
             isPlain = VerificationEngine.isPlain(text)
             form = isPlain ? text : VerificationEngine.searchForm(text)
+            closedForm = VerificationEngine.closingHyphenSpaces(text).map(VerificationEngine.searchForm)
         }
     }
 
@@ -518,6 +526,7 @@ extension VerificationEngine {
         let hasLetterOrDigit: Bool
         let isPlain: Bool
         let form: SensitiveTerm
+        let closedForm: SensitiveTerm?
 
         init(_ term: SensitiveTerm) {
             self.term = term
@@ -525,6 +534,9 @@ extension VerificationEngine {
             isPlain = VerificationEngine.isPlain(term.text)
             form = isPlain ? term : SensitiveTerm(
                 text: VerificationEngine.searchForm(term.text), requiresTokenBoundary: term.requiresTokenBoundary)
+            closedForm = VerificationEngine.closingHyphenSpaces(form.text).map {
+                SensitiveTerm(text: $0, requiresTokenBoundary: term.requiresTokenBoundary)
+            }
         }
     }
 
