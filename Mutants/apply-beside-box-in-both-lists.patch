@@ -4,12 +4,10 @@ Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcod
 Must go red: ResectaAppTests/ScanRowsBesideApplyTests phoneInsideAWideAddress; ResectaAppTests/ScanRowsBesideApplyTests besideRowUnderAListedBox; ResectaAppTests/RowsBesideTwoAppliesTests everyOrderTheSame; ResectaAppTests/RowsBesideTwoAppliesTests randomLists; ResectaAppTests/SearchStateAddedBesideTests appliedLast; ResectaAppTests/ScanRowsBesideApplyTests orderAmongThemselves
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Sources/ResectaApp/State/RedactionApplyEngine.swift b/Sources/ResectaApp/State/RedactionApplyEngine.swift
-index 0130ef8c1..ab2fc7970 100644
 --- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
 +++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
-@@ -386,7 +386,7 @@ nonisolated func prepareApply(
-     var besideByPage = existingBesideByPage
+@@ -399,7 +399,7 @@
+     var wordsUnderBoxes: [UUID: [WordsUnderBox]] = [:]
  
      // A match with no box never becomes a region (it is listed, not applied).
 -    let inOrder = selected.filter { !$0.isAddedBeside } + selected.filter(\.isAddedBeside)
@@ -17,12 +15,12 @@ index 0130ef8c1..ab2fc7970 100644
      for result in inOrder where result.hasBox {
          // Skip results an existing or just-created region already covers.
          if resultIsCovered(result, paints: coveringRectsByPage[result.pageIndex] ?? [],
-@@ -409,6 +409,8 @@ nonisolated func prepareApply(
-         if result.isAddedBeside {
-             besideByPage[result.pageIndex, default: []].append(BesideBox(
-                 paint: region.normalizedRect, strip: result.textLayerRect, words: result.matchedText, listedRect: result.normalizedRect))
+@@ -426,6 +426,8 @@
+             let beside = BesideBox(
+                 paint: region.normalizedRect, strip: result.textLayerRect, words: result.matchedText, listedRect: result.normalizedRect)
+             besideByPage[result.pageIndex, default: []].append(beside)
 +            coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
 +            if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }
+             boxesByPage[result.pageIndex, default: []].append(CoveringBox(id: region.id, paint: region.normalizedRect, beside: beside))
          } else {
-             coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
-             if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }
+             boxesByPage[result.pageIndex, default: []].append(CoveringBox(id: region.id, paint: region.normalizedRect))

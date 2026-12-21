@@ -11,6 +11,6 @@ Apply in a scratch worktree with `git apply`; discard after.
          result.identityRect = rect == identity ? nil : identity
          result.isUncorrectedReadingAddition = isUncorrectedReadingAddition
 -        result.isAddedBeside = isAddedBeside
+         result.takenIn = takenIn
          return result
      }
- }

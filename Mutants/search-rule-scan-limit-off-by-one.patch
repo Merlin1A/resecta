@@ -5,16 +5,14 @@ Must go red: RedactionEngineTests/SearchRuleCaseTests searchLimit
 Note: this mutant also stands in for one with no patch, EQUIVALENT: A search stops reading pages once the limit is reached (the `break` on the limit in the page and term loops of the typed, pattern, several-term and Scan searches). EQUIVALENT for the results: without the `break`, the pages after the limit are still read and the reports of the pages read after the limit still go out, but the per-page caps and the run's own cap list no further row, so no list of results changes. No test records which pages report after the limit, so the extra reading is not caught. Caught in its place, for the results: `search-rule-scan-limit-off-by-one.patch`, `search-rule-always-flag-limit-off-by-one.patch`, `search-rule-pattern-limit-off-by-one.patch`, `search-rule-result-limit-off-by-one.patch`.
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 6667b1043..ca2d819bd 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -86,7 +86,7 @@ extension DocumentSearcher {
+@@ -86,7 +86,7 @@
                  var pageRects: [CGRect] = []
                  var pageWords: [(rect: CGRect, words: String)] = []
                  for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
 -                    if Task.isCancelled || totalYielded >= Self.resultCap { break }
 +                    if Task.isCancelled || totalYielded > Self.resultCap { break }
                      if isAdded, addedYielded >= Self.resultCap { continue }
+                     let inside = matchesTakenIn(by: match, among: isAdded ? every : rawMatches, pageText: pageText)
  
-                     // An assembled spatial survivor uses the stored
