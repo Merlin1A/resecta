@@ -100,9 +100,8 @@ extension DocumentSearcher {
         case once
         /// It holds it more than once: the read words of this one's own print.
         case own([InkToken])
-        /// This one stands apart from the others, and no print around it was
-        /// read letter for letter: the read words around it alone, for the
-        /// ones farther off are another copy's.
+        /// This one stands apart from the others: placed as a line the page
+        /// holds once, on the read words that are not another copy's.
         case apart([InkToken])
         /// Which print is this one's cannot be told: nothing is placed.
         case unsure
@@ -160,10 +159,13 @@ extension DocumentSearcher {
         let bound = driftBound(around: own, wideBefore: wide, fromLineStart: own.width)
         let group = chained(from: mine, known + prints, along: 2 * (own.minX - bound.minX), across: 2 * (own.minY - bound.minY))
         let inLayer = group.filter { $0 < known.count }, onPage = group.filter { $0 >= known.count }.map { $0 - known.count }
-        if inLayer.count == 1, onPage.isEmpty {
-            let around = InkLineCopies.apart(tokens.filter { $0.rect.intersects(bound) })
-            layer.keep([start: around])
-            return around
+        if inLayer.count == 1, onPage.count < 2 {
+            let apart = InkLineCopies.apart(notOfOthers(
+                tokens.filter { $0.rect.maxY > bound.minY && $0.rect.minY < bound.maxY }, within: bound,
+                prints: prints.indices.filter { !onPage.contains($0) }.map { prints[$0] },
+                bounds: known.indices.filter { $0 != mine }.map { driftBound(around: known[$0], wideBefore: wide, fromLineStart: known[$0].width) }))
+            layer.keep([start: apart])
+            return apart
         }
         let layerOrder = readingOrder(inLayer.map { known[$0] }, rowHeight: own.height)
         let readOrder = readingOrder(onPage.map { prints[$0] }, rowHeight: own.height)
@@ -174,6 +176,18 @@ extension DocumentSearcher {
         }
         layer.keep(copies)
         return copies[start] ?? .unsure
+    }
+
+    /// `tokens` less those of a repeated line's other copies: the ones in
+    /// their `prints`, and the ones in their drift `bounds` that lie outside
+    /// this copy's (`own`), where a copy was misread. A word near no other
+    /// copy stays, however far off: a layer can drift past its bound, and a
+    /// line that stands alone is still told by its letters.
+    nonisolated static func notOfOthers(_ tokens: [InkToken], within own: CGRect, prints: [CGRect], bounds: [CGRect]) -> [InkToken] {
+        tokens.filter { token in
+            !prints.contains { $0.insetBy(dx: -0.01, dy: -0.01).contains(token.rect) }
+                && (token.rect.intersects(own) || !bounds.contains { $0.intersects(token.rect) })
+        }
     }
 
     /// The members of `rects` joined to the one at `first` by steps no longer

@@ -25,7 +25,9 @@ struct InkFitCopiesTests {
         var read: String?
         /// How far its print stands above `y`.
         var raised: CGFloat = 0
-        var print: CGRect { CGRect(x: x, y: y + raised, width: CGFloat(text.count) * 5, height: 10) }
+        /// How far its print stands right of `x`.
+        var along: CGFloat = 0
+        var print: CGRect { CGRect(x: x + along, y: y + raised, width: CGFloat(text.count) * 5, height: 10) }
     }
 
     /// A page of `lines`, 5 pt a character: its text, its read words, and the
@@ -43,7 +45,7 @@ struct InkFitCopiesTests {
             self.shift = shift
             text = lines.map { $0.text + "\n" }.joined() as NSString
             tokens = lines.enumerated().flatMap { index, line in
-                InkFitOrdinalTests.row((line.read ?? line.text).components(separatedBy: " "), x: line.x, y: line.print.minY, line: index)
+                InkFitOrdinalTests.row((line.read ?? line.text).components(separatedBy: " "), x: line.print.minX, y: line.print.minY, line: index)
             }
             layer = InkLayerText(text)
             var at = 0
@@ -144,6 +146,26 @@ struct InkFitCopiesTests {
         for line in 0..<2 {
             #expect(try page.aligned(line, "Jensen")?.minX == lines[line].x + 30, "copy \(line + 1)")
         }
+    }
+
+    @Test("The same line in two far columns, both misread: each surname is placed on its own print")
+    func farColumnsBothMisread() throws {
+        let lines = [72, 330].map { Line(text: Self.name, x: $0, y: 600, read: "Varia Jensen") }
+        let page = Page(lines)
+        for line in 0..<2 {
+            #expect(try page.aligned(line, "Jensen")?.minX == lines[line].x + 30, "copy \(line + 1)")
+        }
+    }
+
+    @Test("A line whose hidden text sits 130 points left of its print, past its drift bound, is placed on it, with the same line far below or without")
+    func loneCopyFarAlong() throws {
+        let drifted = Line(text: Self.name, x: 72, y: 700, along: 130)
+        for lines in [[drifted], [drifted, Line(text: Self.name, x: 72, y: 300)]] {
+            #expect(try Page(lines).aligned(0) == drifted.print, "\(lines.count) on the page")
+        }
+        // Its first letter misread: the surname still is.
+        let misread = Line(text: Self.name, x: 72, y: 700, read: "Varia Jensen", along: 130)
+        #expect(try Page([misread, Line(text: Self.name, x: 72, y: 300)]).aligned(0, "Jensen")?.minX == 72 + 130 + 30)
     }
 
     @Test("Where the hidden text's places are not known, copies in two columns whose rows do not line up are not placed")
