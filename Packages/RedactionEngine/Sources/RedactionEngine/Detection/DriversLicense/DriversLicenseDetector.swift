@@ -35,6 +35,23 @@ struct DriversLicenseDetector: FamilyDetector {
         options: [.caseInsensitive]
     )
 
+    // Where the number ends on the page. The pattern above can stop inside
+    // it, and the state table takes no number as long as the longest printed
+    // ones, so the table is asked about the pattern's own text and the match
+    // is grown afterwards (`PIIMatch.grown(over:in:inside:)`).
+    /// The rest of a number of a letter and fourteen digits printed in three
+    /// groups ("S1234 56789 01234"), after its first group.
+    static let groupedEndPattern = try! NSRegularExpression(
+        pattern: #"\u0020[0-9]{5}\u0020[0-9]{5}(?![A-Za-z0-9/-])"#
+    )
+    /// The rest of the number's own characters, then further groups after a
+    /// hyphen or a short dash. Three letters in a row are a word, and a group
+    /// with no digit (a state) or with a slash after it (a date) is not the
+    /// number's.
+    static let endPattern = try! NSRegularExpression(
+        pattern: #"[0-9]*(?:[A-Za-z]{1,2}[0-9]+)*(?:[A-Za-z]{1,2})?(?![A-Za-z0-9])(?:[-\u2010-\u2013][A-Za-z]{0,2}[0-9]+[A-Za-z]{0,2}(?![A-Za-z0-9/]))*"#
+    )
+
     func detect(in text: NSString, range: NSRange) -> [PIIMatch] {
         Self.driversLicensePattern.matches(in: text as String, range: range).compactMap { match in
             // Capture group 1 is the actual DL number
@@ -57,8 +74,14 @@ struct DriversLicenseDetector: FamilyDetector {
                     return nil
                 }
             }
-            return PIIMatch(text: matchedText, range: match.range, kind: .driversLicense,
-                           confidence: 0.80)
+            let hit = PIIMatch(text: matchedText, range: match.range, kind: .driversLicense,
+                               confidence: 0.80)
+            // The pattern's one text of five characters: a letter and four digits.
+            if dlRange.length == 5 {
+                let grouped = hit.grown(over: Self.groupedEndPattern, in: text, inside: range)
+                if grouped.range.length > hit.range.length { return grouped }
+            }
+            return hit.grown(over: Self.endPattern, in: text, inside: range)
         }
     }
 }
