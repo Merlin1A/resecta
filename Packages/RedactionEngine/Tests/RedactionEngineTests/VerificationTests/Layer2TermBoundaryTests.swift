@@ -118,6 +118,8 @@ struct Layer2TermBoundaryTests {
         ("Johanson attended", "Johan\u{00AD}son"),
         ("Johanson attended", "Johan\u{200B}son"),
         ("paid to Jane Doe", "Jane  Doe"),
+        // A match over a line break is stored with the break; a second copy can stand on one line.
+        ("paid to Jane Doe", "Jane\nDoe"),
         // The dash and the space recognition adds after it, together.
         ("Call 208- 555- 0147", "208\u{2013}555\u{2013}0147"),
     ]
