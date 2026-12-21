@@ -29,8 +29,9 @@ struct InkFitCopiesOnAScanTests {
     }
 
     /// One page: a 300 dpi picture of the printed lines, and the hidden text
-    /// over it, line by line in the order given, `raised` points higher.
-    static func scan(_ lines: [Line], points: CGFloat, raised: CGFloat) throws -> PDFDocument {
+    /// over it, line by line in the order given, `raised` points higher and
+    /// `left` points to the left.
+    static func scan(_ lines: [Line], points: CGFloat, raised: CGFloat, left: CGFloat = 0) throws -> PDFDocument {
         let scale: CGFloat = 300 / 72
         let picture = try #require(CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
                                              bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
@@ -49,7 +50,7 @@ struct InkFitCopiesOnAScanTests {
         page.draw(try #require(picture.makeImage()), in: media)
         page.setTextDrawingMode(.invisible)
         for line in lines {
-            page.textPosition = CGPoint(x: line.x, y: line.y + raised)
+            page.textPosition = CGPoint(x: line.x - left, y: line.y + raised)
             CTLineDraw(typeset(line.hidden, points), page)
         }
         page.endPDFPage()
@@ -125,6 +126,42 @@ struct InkFitCopiesOnAScanTests {
         let box = PageImageInkFitTests.points(found[0].normalizedRect, Self.size)
         let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[1], points: points), boxes: [box])
         #expect(outside.share == 0, "\(outside.share) of its ink is outside the box; box \(box)")
+    }
+
+    /// A name on two rows at single spacing, its hidden text `left` points to
+    /// the left of the print and `raised` above it: the page, and the share
+    /// of each print's ink outside every box of the matches found.
+    static func farLayer(left: CGFloat, raised: CGFloat, includeOCR: Bool) async throws -> (found: [SearchResult], outside: [Double]) {
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [700, 687.35].map { Line(hidden: name, x: 200, y: $0) }
+        let document = try scan(lines, points: points, raised: raised, left: left)
+        let page = try #require(document.page(at: 0))
+        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await hits(document, name)
+        let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, size) }
+        return (found, try lines.map {
+            try PageImageInkFitTests.inkOutside(page, word: try print(name, in: $0, points: points), boxes: boxes).share
+        })
+    }
+
+    @Test("A name on two rows whose hidden text lies far to the left of its print, recognition on: both rows are covered",
+          arguments: [40, 80, 110] as [CGFloat], [-3, 0, 3] as [CGFloat])
+    func farLayerWithRecognition(left: CGFloat, raised: CGFloat) async throws {
+        let (found, outside) = try await Self.farLayer(left: left, raised: raised, includeOCR: true)
+        #expect(found.count >= 2)
+        #expect(outside == [0, 0], "the share of each row's ink outside every box; boxes \(found.map(\.normalizedRect))")
+    }
+
+    @Test("The same with recognition off: both rows are covered by boxes of their own, or the match says its box is wide",
+          arguments: [40, 80, 110] as [CGFloat], [-3, 0, 3] as [CGFloat])
+    func farLayerWithoutRecognition(left: CGFloat, raised: CGFloat) async throws {
+        let (found, outside) = try await Self.farLayer(left: left, raised: raised, includeOCR: false)
+        try #require(found.count == 2)
+        for (index, share) in outside.enumerated() {
+            #expect(share == 0 || found[index].inkFitDegraded, "row \(index + 1): \(share) of its ink is outside, and nothing says so")
+        }
+        if left == 40, PageImageInkFitTests.expectsEveryFitNotDegraded {
+            #expect(outside == [0, 0] && !found.contains(where: \.inkFitDegraded))
+        }
     }
 
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
