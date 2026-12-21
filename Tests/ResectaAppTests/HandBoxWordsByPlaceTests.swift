@@ -12,6 +12,13 @@ import PDFKit
 // take the words whose print the box covers. The words are read from the
 // inputs the finished run keeps, so the run's own call is what is tested, and
 // they are written out whole: a change to them changes what the checks look for.
+//
+// These are the lists a run takes today, not the lists it should take. The
+// second is a known fault on a scan whose hidden text has drifted: with the box
+// on "Lee" the checks look for "Signed" and never for "Lee". The first shows
+// the same fault in part: "Contact" is looked for and no box covers it.
+// `BoxedWordOnDriftedScanTests` states the rule, the boxed words and no other,
+// and is red until that is mended; the mend changes the lists below.
 
 @Suite("Words a run takes from a hand-drawn box, by place", .serialized, .tags(.coordination))
 @MainActor
