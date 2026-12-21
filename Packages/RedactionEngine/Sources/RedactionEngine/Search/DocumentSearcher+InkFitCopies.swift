@@ -104,7 +104,8 @@ extension DocumentSearcher {
         /// This one stands apart from the others: placed as a line the page
         /// holds once, on the read words that are not another copy's.
         case apart([InkToken])
-        /// Which print is this one's cannot be told: nothing is placed.
+        /// Which print is this one's cannot be told: nothing is placed, and
+        /// the match gets the wide box (`wideBox`).
         case unsure
     }
 
@@ -242,5 +243,107 @@ extension DocumentSearcher {
                             along: 2 * (box.minX - bound.minX), across: 2 * (box.minY - bound.minY))
         let read = group.filter { $0 > known.count }.count
         return group.count - 1 - read + (hidden.count - known.count) > read
+    }
+
+    // MARK: - A copy that cannot be told
+
+    /// The box of a match no read word was placed for: the drift envelope.
+    /// Where that is because its copy cannot be told from others, or the one
+    /// it was given lies too far off (`copyRefused`), the letters
+    /// alone may still name a print, and a hidden layer far to one side of it
+    /// leaves the envelope short of it. The nearest of the copies they put on
+    /// that print holds it in its box as well: so no print is less covered
+    /// than if the copies had not been counted. The others keep the envelope
+    /// alone, so that no box stretches from one column to the next. Beside
+    /// recognition's own results each is told by the place its letters gave.
+    /// `holding` is where its words stood one by one, when that was set aside.
+    nonisolated static func wideBox(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText,
+                                    copyRefused: Bool = false, holding: CGRect? = nil) -> CGRect {
+        let held = holding.map { job.normalized($0.insetBy(dx: -inkFitMargin, dy: -inkFitMargin)) }
+        let wide = held.map(job.envelope().union) ?? job.envelope()
+        let pageText = job.pageText as NSString
+        let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer, copyRefused: copyRefused)
+        if line == nil {
+            // A word placed without its line reaches four line heights at
+            // most: each copy may hold the print it would have had.
+            let words = (job.text ?? "").split(whereSeparator: \.isWhitespace).map(alignmentKey).filter { !$0.isEmpty }
+            guard words.contains(where: { heldMoreThanRead($0, near: box, tokens: tokens, layer: layer, layerBox: job.layerBox) }),
+                  tokenBox(for: job.text ?? "", near: box, tokens: tokens) != nil else { return wide }
+        }
+        var alone = job
+        alone.lettersAlone = true
+        let byLetters = fit(alone)
+        if job.identity.value == nil { job.identity.set(byLetters) }
+        if let line, let range = job.range,
+           !isNearest(range, to: line, pageText: pageText, tokens: tokens, layer: layer, layerBox: job.layerBox) { return wide }
+        return wide.union(byLetters)
+    }
+
+    /// The print the letters alone name for a match whose line's copy cannot
+    /// be told, or was refused; nil for every other match.
+    nonisolated static func untoldPrint(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText,
+                                        copyRefused: Bool = false) -> CGRect? {
+        let pageText = job.pageText as NSString
+        guard !job.lettersAlone, let range = job.range, range.location >= 0, range.length > 0, NSMaxRange(range) <= pageText.length
+        else { return nil }
+        if !copyRefused {
+            guard case .unsure = lineCopies(at: pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox)
+            else { return nil }
+        }
+        var model: InkLineModel?
+        return alignedBox(range: range, pageText: pageText, near: box, tokens: tokens, lettersAlone: true, model: &model)?.rect
+    }
+
+    /// Whether two read boxes are one print: they share half of what they
+    /// cover together, so a box from one print to the next is neither.
+    nonisolated static func onePlace(_ a: CGRect, _ b: CGRect) -> Bool {
+        let shared = a.intersection(b)
+        guard !shared.isNull else { return false }
+        let both = shared.width * shared.height
+        return both >= 0.5 * (a.width * a.height + b.width * b.height - both)
+    }
+
+    /// Whether, of the page's lines that read as the line of `range` does,
+    /// that line's own match is the nearest one the letters alone put on
+    /// `print` (the first of two equally near). Asked are the copies that
+    /// cannot be told either, which hold it in turn. A copy inside a longer
+    /// line is not: a rule can match the one and not the other.
+    nonisolated static func isNearest(_ range: NSRange, to print: CGRect, pageText: NSString, tokens: [InkToken],
+                                      layer: InkLayerText, layerBox: (Int) -> CGRect?) -> Bool {
+        let own = pageText.lineRange(for: range)
+        guard let words = layer.lines.first(where: { $0.range == own })?.words else { return true }
+        let text = words.map(\.key).joined()
+        let before = pageText.substring(with: NSRange(location: own.location, length: range.location - own.location))
+        let first = alignmentKey(Substring(before)).count
+        let last = first + alignmentKey(Substring(pageText.substring(with: range))).count - 1
+        guard last >= first else { return true }
+        /// The same letters of another such line: their range and place.
+        func match(on line: NSRange) -> (range: NSRange, box: CGRect)? {
+            var letters: [NSRange] = []
+            var at = line.location
+            for character in pageText.substring(with: line) {
+                let length = String(character).utf16.count
+                letters += Array(repeating: NSRange(location: at, length: length), count: alignmentKey(Substring(String(character))).count)
+                at += length
+            }
+            guard last < letters.count else { return nil }
+            let word = InkLayerText.Word(key: "", start: letters[first].location, end: letters[last].location)
+            return layer.place(of: word, layerBox: layerBox).map { (NSUnionRange(letters[first], letters[last]), $0) }
+        }
+        func distance(_ box: CGRect) -> CGFloat { hypot(box.midX - print.midX, box.midY - print.midY) }
+        guard let mine = match(on: own) else { return true }
+        return !layer.lines.contains { line in
+            guard line.range != own, line.words.map(\.key).joined() == text,
+                  case .unsure = lineCopies(at: line.range, layer: layer, tokens: tokens, layerBox: layerBox), let other = match(on: line.range),
+                  abs(other.box.midY - print.midY) <= max(other.box.height, 4),
+                  (distance(other.box), line.range.location) < (distance(mine.box), own.location) else { return false }
+            // Half way between two rows a rounding decides which it takes: it
+            // stands in only where a tenth of a point changes nothing.
+            return [-0.1, 0.1].allSatisfy { step in
+                var model: InkLineModel?
+                return alignedBox(range: other.range, pageText: pageText, near: other.box.offsetBy(dx: 0, dy: step), tokens: tokens,
+                                  lettersAlone: true, model: &model).map { onePlace($0.rect, print) } ?? false
+            }
+        }
     }
 }

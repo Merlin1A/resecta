@@ -133,10 +133,11 @@ extension DocumentSearcher {
 
     /// `alignedBox`, and in `model` the line's drift it read. `layer` is the
     /// page's hidden text (made from `pageText` when not given), `layerBox`
-    /// the place of its character at an index.
+    /// the place of its character at an index. With `lettersAlone` the line's
+    /// other copies are not looked at.
     nonisolated static func alignedBox(range: NSRange, pageText: NSString, near box: CGRect, tokens: [InkToken],
                                        layer: InkLayerText? = nil, layerBox: (Int) -> CGRect? = { _ in nil },
-                                       model: inout InkLineModel?)
+                                       lettersAlone: Bool = false, model: inout InkLineModel?)
         -> (rect: CGRect, growLeft: Bool, growRight: Bool, whole: CGRect?, cuts: [InkCut])? {
         guard range.location >= 0, range.length > 0, NSMaxRange(range) <= pageText.length else { return nil }
         let lineRange = pageText.lineRange(for: range)
@@ -155,7 +156,7 @@ extension DocumentSearcher {
         var lines: [Int: [InkToken]] = [:]
         var candidates = tokens, repeats = false
         var rows: [[InkToken]] = []
-        switch lineCopies(at: lineRange, layer: layer ?? InkLayerText(pageText), tokens: tokens, layerBox: layerBox) {
+        switch lettersAlone ? .once : lineCopies(at: lineRange, layer: layer ?? InkLayerText(pageText), tokens: tokens, layerBox: layerBox) {
         case .once: break
         case .own(let copy): candidates = []; rows = [copy]; repeats = true
         case .apart(let around): candidates = around

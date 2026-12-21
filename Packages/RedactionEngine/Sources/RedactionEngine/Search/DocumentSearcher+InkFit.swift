@@ -221,16 +221,25 @@ extension DocumentSearcher {
         let layer = InkLayerTextCache.shared.text(for: lineRead.key, pageText: job.pageText)
         if let range = job.range {
             anchor = alignedBox(range: range, pageText: job.pageText as NSString, near: box, tokens: tokens,
-                                layer: layer, layerBox: job.layerBox, model: &model)
+                                layer: layer, layerBox: job.layerBox, lettersAlone: job.lettersAlone, model: &model)
         }
         let aligned = anchor != nil
-        if anchor == nil, let text = job.text { anchor = tokenBox(for: text, near: box, tokens: tokens, layer: layer, layerBox: job.layerBox) }
+        var setAside: CGRect?
+        if anchor == nil, let text = job.text {
+            anchor = tokenBox(for: text, near: box, tokens: tokens, layer: job.lettersAlone ? nil : layer, layerBox: job.layerBox)
+            // Word by word, a line whose copy cannot be told can take its words
+            // from two prints: only the print its letters name together.
+            if let word = anchor, let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer), !onePlace(word.rect, line) {
+                setAside = word.rect
+                anchor = nil
+            }
+        }
         // No read word placed: where the word's ink lies is not known, so the
         // box is the envelope (a fit from the drifted box alone can land on
         // the next word's ink).
         guard let placed = anchor else {
             inkFitLogger.log("ink fit: no read word matched a text-layer box; the box is the drift envelope")
-            return job.envelope()
+            return job.lettersAlone ? job.envelope() : wideBox(of: job, box: box, tokens: tokens, layer: layer, holding: setAside)
         }
         // A read word where its line's drift does not put it is a wrong one
         // (another word, another row): the envelope, never a fit there. An
@@ -362,7 +371,7 @@ extension DocumentSearcher {
             let bound = driftBound(around: box).insetBy(dx: 0, dy: -inkFitMargin)
             guard placed.rect.minY >= bound.minY, placed.rect.maxY <= bound.maxY else {
                 inkFitLogger.log("ink fit: a repeated line's copy lies above or below the drift bound; the box is the drift envelope")
-                return job.envelope()
+                return wideBox(of: job, box: box, tokens: tokens, layer: layer, copyRefused: true)
             }
         }
         // A cut from a longer token by the token's own glyphs: its ink split

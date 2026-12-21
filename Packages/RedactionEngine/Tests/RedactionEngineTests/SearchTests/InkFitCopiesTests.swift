@@ -69,6 +69,18 @@ struct InkFitCopiesTests {
                                      near: hidden(line, from: at.location, count: at.length), tokens: tokens,
                                      layer: layer, layerBox: layerBox, model: &model)?.rect
         }
+        /// Where the letters alone put line `line`'s match of the name, and
+        /// whether it is the copy that holds that print in its wide box.
+        func byLetters(_ line: Int) throws -> (print: CGRect, holds: Bool) {
+            let at = (lines[line].text as NSString).range(of: name)
+            try #require(at.location != NSNotFound)
+            let range = NSRange(location: starts[line] + at.location, length: at.length)
+            var model: Search.InkLineModel?
+            let placed = Search.alignedBox(range: range, pageText: text, near: hidden(line, from: at.location, count: at.length),
+                                           tokens: tokens, lettersAlone: true, model: &model)
+            let print = try #require(placed?.rect, "the letters name a print")
+            return (print, Search.isNearest(range, to: print, pageText: text, tokens: tokens, layer: layer, layerBox: layerBox))
+        }
         /// The read box line `line`'s `word` is placed on without its line.
         func placed(_ line: Int, _ word: String) throws -> CGRect? {
             let at = (lines[line].text as NSString).range(of: word)
@@ -193,6 +205,40 @@ struct InkFitCopiesTests {
             #expect(Search.alignedBox(range: NSRange(location: start, length: 12), pageText: page.text, near: page.hidden(line, count: 12),
                                       tokens: page.tokens, model: &model) == nil, "copy \(line + 1)")
         }
+    }
+
+    // MARK: - A copy that cannot be told
+
+    @Test("Of two copies the letters put on one print, the nearer one alone holds it: in two near columns, and on two rows with the hidden text high")
+    func nearestHoldsThePrint() throws {
+        let columns = Page([72, 180].map { Line(text: Self.name, x: $0, y: 700, read: $0 == 180 ? "Varia Jensen" : nil) })
+        let rows = Page([700, 700 - Self.pitch].map { Line(text: Self.name, x: 72, y: $0, read: $0 == 700 ? nil : "Varia Jensen") }, shift: 3)
+        for page in [columns, rows] {
+            #expect(try page.aligned(0) == nil && page.aligned(1) == nil, "neither copy can be told")
+            let first = try page.byLetters(0), second = try page.byLetters(1)
+            #expect(first.print == page.lines[0].print && second.print == page.lines[0].print, "the letters put both on the one read right")
+            #expect(first.holds && !second.holds)
+        }
+    }
+
+    @Test("Rows a line height apart, half way between two prints: each print the letters name is held by a copy")
+    func namedPrintsAreHeld() throws {
+        // Which of two prints such a copy takes, a rounding decides: a copy
+        // never leaves a print to one whose answer hangs on that.
+        let page = Page([(250, 0), (554, 2)].flatMap { x, misread in
+            (0..<5).map { Line(text: Self.name, x: x - 200, y: 700 - CGFloat($0) * Self.pitch, read: $0 == misread ? "Varia Jensen" : nil, along: 200) }
+        })
+        let placed = try page.lines.indices.map { try page.byLetters($0) }
+        for print in placed.map(\.print) {
+            #expect(placed.contains { $0.holds && $0.print == print }, "no copy holds \(print)")
+        }
+    }
+
+    @Test("A box from one print's first word to the next print's last is not taken for either print")
+    func stitchedWordsAreNoPrint() {
+        let print = CGRect(x: 442, y: 641, width: 60, height: 10)
+        #expect(!Search.onePlace(CGRect(x: 472, y: 641, width: 188, height: 10), print))
+        #expect(Search.onePlace(print.insetBy(dx: -5, dy: -1), print), "a little wider is the same print")
     }
 
     // MARK: - A word placed without its line

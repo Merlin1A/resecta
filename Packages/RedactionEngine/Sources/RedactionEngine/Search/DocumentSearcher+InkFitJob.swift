@@ -27,6 +27,9 @@ extension DocumentSearcher {
         /// A layer character's box in the reading frame, by its index in the
         /// page text (read on the caller's thread, from its page).
         var layerBox: (Int) -> CGRect? = { _ in nil }
+        /// Whether the fit goes by the match's letters alone, as for a line
+        /// the page holds once (`wideBox`).
+        var lettersAlone = false
         /// Set by a fit that fell back on a timeout: its box is not cached.
         let uncached = Flag()
         final class Flag: @unchecked Sendable {
@@ -70,6 +73,13 @@ extension DocumentSearcher {
                 .intersection(CGRect(origin: .zero, size: frame.size)))
             return CGRect(x: grown.minX / visual.width, y: grown.minY / visual.height,
                           width: grown.width / visual.width, height: grown.height / visual.height).clampedToNormalized()
+        }
+
+        /// A box of the reading frame, in the page's normalized coordinates.
+        func normalized(_ reading: CGRect) -> CGRect {
+            let back = frame.toVisual(reading)
+            return CGRect(x: back.minX / visual.width, y: back.minY / visual.height,
+                          width: back.width / visual.width, height: back.height / visual.height).clampedToNormalized()
         }
 
         func with(_ page: CGPDFPage) -> InkFitJob {
