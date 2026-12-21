@@ -60,73 +60,12 @@ struct EffectivePipelineModeTests {
         #expect(report.perPageModes == [.secureRasterization], "the page's text layer is not kept")
 
         // The file itself, not the run's account of it: the source page has
-        // text, and each written page has no text to select, no Tj, TJ, ' or "
-        // in its own content, no Font resource, and only image XObjects, at
-        // least one.
+        // text, and each written page is a picture with none.
         let source = try #require(coord.documentState.sourceDocument)
         #expect(source.page(at: 0)?.string?.contains("Marisol") == true, "the source page holds text")
         let url = try #require(coord.redactionState.outputURL, "the run registered its output")
         let output = try #require(PDFDocument(url: url), "the output opens")
-        #expect(output.pageCount == source.pageCount)
-        for index in 0..<output.pageCount {
-            let page = try #require(output.page(at: index))
-            #expect(page.string?.isEmpty ?? true, "page \(index + 1) has text to select")
-            let cgPage = try #require(page.pageRef)
-            #expect(try Self.textShowingOperators(cgPage) == 0, "page \(index + 1) shows text")
-            let resources = Self.resources(cgPage)
-            #expect(resources.fonts == 0, "page \(index + 1) carries a font")
-            #expect(resources.nonImageXObjects == 0, "page \(index + 1) draws something other than a picture")
-            #expect(resources.imageXObjects >= 1, "page \(index + 1) draws its picture")
-        }
-    }
-
-    /// The text-showing operators (Tj, TJ, ' and ") in a page's own content.
-    private static func textShowingOperators(_ page: CGPDFPage) throws -> Int {
-        let table = try #require(CGPDFOperatorTableCreate())
-        defer { CGPDFOperatorTableRelease(table) }
-        let bump: CGPDFOperatorCallback = { _, info in
-            info?.assumingMemoryBound(to: Int.self).pointee += 1
-        }
-        for name in ["Tj", "TJ", "'", "\""] { CGPDFOperatorTableSetCallback(table, name, bump) }
-        let stream = CGPDFContentStreamCreateWithPage(page)
-        defer { CGPDFContentStreamRelease(stream) }
-        var count = 0
-        let scanned = withUnsafeMutablePointer(to: &count) { pointer -> Bool in
-            let scanner = CGPDFScannerCreate(stream, table, pointer)
-            defer { CGPDFScannerRelease(scanner) }
-            return CGPDFScannerScan(scanner)
-        }
-        try #require(scanned, "the page's content scans")
-        return count
-    }
-
-    /// Counts in a page's resources: font entries, and XObjects by subtype.
-    private static func resources(_ page: CGPDFPage) -> (fonts: Int, imageXObjects: Int, nonImageXObjects: Int) {
-        var fonts = 0, images = 0, others = 0
-        guard let pageDict = page.dictionary else { return (0, 0, 0) }
-        var resources: CGPDFDictionaryRef?
-        guard CGPDFDictionaryGetDictionary(pageDict, "Resources", &resources), let resources else { return (0, 0, 0) }
-        var fontDict: CGPDFDictionaryRef?
-        if CGPDFDictionaryGetDictionary(resources, "Font", &fontDict), let fontDict {
-            fonts = CGPDFDictionaryGetCount(fontDict)
-        }
-        var xObjects: CGPDFDictionaryRef?
-        if CGPDFDictionaryGetDictionary(resources, "XObject", &xObjects), let xObjects {
-            CGPDFDictionaryApplyBlock(xObjects, { _, object, _ in
-                var stream: CGPDFStreamRef?
-                var subtype: UnsafePointer<CChar>?
-                if CGPDFObjectGetValue(object, .stream, &stream), let stream,
-                   let dict = CGPDFStreamGetDictionary(stream),
-                   CGPDFDictionaryGetName(dict, "Subtype", &subtype), let subtype,
-                   String(cString: subtype) == "Image" {
-                    images += 1
-                } else {
-                    others += 1
-                }
-                return true
-            }, nil)
-        }
-        return (fonts, images, others)
+        try ExportIsAPictureTests.expectPictureOnly(output, source: source)
     }
 
     @Test("No view offers a mode: no Switch Mode row, no mode picker, no Searchable label")
