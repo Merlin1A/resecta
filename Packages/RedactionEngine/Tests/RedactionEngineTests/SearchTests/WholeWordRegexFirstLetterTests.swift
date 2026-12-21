@@ -1,0 +1,143 @@
+import Foundation
+import PDFKit
+import Testing
+@testable import RedactionEngine
+
+/// Whole word on, Search with the pattern option, and a match that starts
+/// inside the first letter of the searched text, where that letter is made of
+/// more than one scalar. A pattern matches scalar by scalar, so it starts
+/// inside a letter where typed Search does not. The whole-word check then
+/// reads the character before the match, and before the text's first letter
+/// there is none. Each case should count what the same letters count after a
+/// word, which is what `afterAWord` asks.
+///
+/// On macOS each case runs in its own process, so a case that stops the
+/// process fails alone: a stop reads as a signal, a wrong count as exit code
+/// 1, a page whose text does not start as it was drawn as exit code 2.
+/// Elsewhere a stop takes the whole run with it: run this suite by itself.
+@Suite("Whole word with a pattern: a match starting inside the text's first letter")
+struct WholeWordRegexFirstLetterTests {
+    /// Where the pattern is searched, each by the call the app makes.
+    enum Route: Sendable { case preview, typedPage, scannedPage }
+
+    enum Row: CaseIterable, Sendable {
+        case hebrew, letterInside, conjunct, korean, emoji
+    }
+
+    /// The page's text, the pattern, and how many whole words it matches.
+    static func row(_ row: Row) -> (page: String, pattern: String, count: Int) {
+        switch row {
+        // A vowel point inside the first letter: the match ends inside it.
+        case .hebrew: ("\u{05E9}\u{05B8}\u{05C1}\u{05DC}\u{05D5}\u{05B9}\u{05DD} file", "\u{05B8}", 0)
+        // RA, the third of the first letter's four scalars, and a part of two later words.
+        case .letterInside: ("\u{0936}\u{094D}\u{0930}\u{0940} \u{0930}\u{093E}\u{092E} \u{0936}\u{0930}\u{094D}\u{092E}\u{093E} file notes", "\u{0930}", 0)
+        // From the second letter of the first conjunct to the word's end.
+        case .conjunct: ("\u{0915}\u{094D}\u{0937}\u{092E}\u{093E} file", "\u{0937}\u{092E}\u{093E}", 1)
+        // A syllable after a leading consonant, to the word's end.
+        case .korean: ("\u{110F}\u{CE74} file", "\u{CE74}", 1)
+        // One person of a family.
+        case .emoji: ("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} file", "\u{1F469}", 1)
+        }
+    }
+
+    enum Failure: Error { case noPage, textNotReadAsDrawn }
+
+    static func count(_ row: Row, _ route: Route, after word: String = "") async throws -> Int {
+        let (letters, pattern, _) = Self.row(row), page = word + letters
+        var options = SearchOptions()
+        options.wholeWord = true
+        let mode = SearchMode.regex(pattern, options: options)
+        switch route {
+        case .preview:
+            return await DocumentSearcher().previewMatches(
+                mode: mode, scope: .wholeDocument, currentPageIndex: 0, totalPageCount: 1,
+                pageTextProvider: { _ in page }).totalCount
+        case .typedPage:
+            guard let document = PDFDocument(data: TestFixtures.textLayerPDF(text: page)) else { throw Failure.noPage }
+            let text = document.page(at: 0)?.string ?? ""
+            guard text.unicodeScalars.starts(with: page.unicodeScalars.prefix(4)) else { throw Failure.textNotReadAsDrawn }
+            var rows = 0
+            for await _ in DocumentSearcher().search(SendablePDFDocument(document), mode: mode, progress: { _, _ in }) { rows += 1 }
+            return rows
+        case .scannedPage:
+            return try await OCRConfusableSearchTests.results([OCRConfusableSearchTests.line(page)], mode).1.count
+        }
+    }
+
+    /// The child's body: exits 1 when the count differs, 2 when the page is
+    /// not the one asked about.
+    static func exitUnlessCounted(_ row: Row, _ route: Route) async {
+        do {
+            if try await count(row, route) != Self.row(row).count { exit(1) }
+        } catch { exit(2) } // LegalPhrases:safe (Swift keyword)
+    }
+
+    @Test("Live preview: a vowel point inside a Hebrew page's first letter counts 0")
+    func previewHebrew() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.hebrew, .preview) }
+        #else
+        #expect(try await Self.count(.hebrew, .preview) == Self.row(.hebrew).count)
+        #endif
+    }
+
+    @Test("Live preview: a letter that starts and ends inside the page's first letter counts 0")
+    func previewLetterInside() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.letterInside, .preview) }
+        #else
+        #expect(try await Self.count(.letterInside, .preview) == Self.row(.letterInside).count)
+        #endif
+    }
+
+    @Test("Live preview: from the second letter of the page's first conjunct to the word's end counts 1")
+    func previewConjunct() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.conjunct, .preview) }
+        #else
+        #expect(try await Self.count(.conjunct, .preview) == Self.row(.conjunct).count)
+        #endif
+    }
+
+    @Test("Live preview: a syllable after a leading consonant at the page's start counts 1")
+    func previewKorean() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.korean, .preview) }
+        #else
+        #expect(try await Self.count(.korean, .preview) == Self.row(.korean).count)
+        #endif
+    }
+
+    @Test("Live preview: one person of a family emoji at the page's start counts 1")
+    func previewEmoji() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.emoji, .preview) }
+        #else
+        #expect(try await Self.count(.emoji, .preview) == Self.row(.emoji).count)
+        #endif
+    }
+
+    @Test("Search on a typed page: a letter that starts and ends inside the page's first letter lists nothing")
+    func typedLetterInside() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.letterInside, .typedPage) }
+        #else
+        #expect(try await Self.count(.letterInside, .typedPage) == Self.row(.letterInside).count)
+        #endif
+    }
+
+    @Test("Search on a scanned page: a letter that starts and ends inside the line's first letter lists nothing")
+    func scannedLetterInside() async throws {
+        #if os(macOS)
+        await #expect(processExitsWith: .success) { await WholeWordRegexFirstLetterTests.exitUnlessCounted(.letterInside, .scannedPage) }
+        #else
+        #expect(try await Self.count(.letterInside, .scannedPage) == Self.row(.letterInside).count)
+        #endif
+    }
+
+    @Test("The same letters after a word count the same, on each route", arguments: Row.allCases)
+    func afterAWord(row: Row) async throws {
+        #expect(try await Self.count(row, .preview, after: "Patient ") == Self.row(row).count, "the live preview")
+        #expect(try await Self.count(row, .scannedPage, after: "Patient ") == Self.row(row).count, "a scanned page")
+    }
+}
