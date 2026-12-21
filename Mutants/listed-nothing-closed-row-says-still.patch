@@ -1,0 +1,17 @@
+Property: The closed row does not say that a search still has matches when it listed none. Planted: it does.
+Area: findings on the results screen
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchesThatListedNothingTests
+Must go red: ResectaAppTests/SearchesThatListedNothingTests closedFindingsRow
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/FindingRow.swift
++++ b/Sources/ResectaApp/Views/FindingRow.swift
+@@ -101,7 +101,7 @@
+         case .searchesStillMatch:
+             let count = problem.count ?? problem.checks.count
+             return listedNothingSentence(problem, report: report) == nil
+-                ? searchesStillMatch(count) : searchesHaveMatches(count)
++                ? searchesStillMatch(count) : searchesStillMatch(count)
+         case .otherNeedsReview:
+             if let first, first.layer == .detectionSweep {
+                 return VerificationRowModel.sweepRemainingCaption(first, pagesOnChips: chips)

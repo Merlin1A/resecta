@@ -136,6 +136,49 @@ struct SearchesThatListedNothingTests {
         #expect(both.lead == ["Run it again with Include OCR Pages on to redact the rest."])
     }
 
+    /// The Findings row of a report whose one check is the Search Re-check.
+    private static func problemRow(_ lines: [SearchRecheckQueryLine]) throws -> (VerificationProblem, VerificationReport) {
+        let report = VerificationReport(layers: [layer(lines)], overallStatus: .attention("a"), durationSeconds: 0,
+                                        perPageModes: [.secureRasterization])
+        let problems = VerificationProblemModel.derive(report: report, coveredPages: [], formValueCount: 0)
+        try #require(problems.count == 1, "\(problems.map(\.kind))")
+        return (problems[0], report)
+    }
+
+    @Test("The closed Findings row does not say \"still\" of a search that listed nothing, and its spoken label holds no word")
+    func closedFindingsRow() throws {
+        let rows: [([SearchRecheckQueryLine], String)] = [
+            ([Self.line("Dunmore")], "1 search has a match in the PDF."),
+            ([Self.line("Dunmore"), Self.line("Fox")], "2 searches have matches in the PDF."),
+            ([Self.line("Delia", found: 2), Self.line("Dunmore")], "2 searches have matches in the PDF."),
+            ([Self.line("Delia", found: 2)], "1 search still has matches."),
+        ]
+        for (lines, words) in rows {
+            let (problem, report) = try Self.problemRow(lines)
+            for shown in [true, false] {
+                #expect(FindingRowModel.mainLine(problem, report: report, previewAvailable: shown) == words)
+            }
+            #expect(FindingRowModel.subLine(problem, report: report) == nil)
+            #expect(!FindingRowModel.spokenLabel(problem, report: report, previewAvailable: true).contains("Dunmore"))
+        }
+    }
+
+    @Test("The opened Findings row shows the check's own sentence, whole; a row of applied searches alone shows none")
+    func openedFindingsRow() throws {
+        let (one, report) = try Self.problemRow([Self.line("Dunmore")])
+        #expect(FindingRowModel.listedNothingSentence(one, report: report)
+                == "Search listed no match for \u{201C}Dunmore\u{201D}, but it is readable on\u{00A0}page\u{00A0}1. "
+                + "Draw a box over it and redact again.")
+        #expect(FindingRowModel.step(one, report: report, previewAvailable: true) == nil)
+        let (both, mixed) = try Self.problemRow([Self.line("Delia", found: 2), Self.line("Dunmore")])
+        #expect(FindingRowModel.listedNothingSentence(both, report: mixed)
+                == VerificationRowModel(layer: mixed.layers[0], perPageModes: []).caption)
+        #expect(FindingRowModel.step(both, report: mixed, previewAvailable: true)
+                == .sentence("Run it again with Include OCR Pages on to redact the rest."))
+        let (applied, alone) = try Self.problemRow([Self.line("Delia", found: 2)])
+        #expect(FindingRowModel.listedNothingSentence(applied, report: alone) == nil)
+    }
+
     @Test("The masthead asks that the row be read; beside an applied search it still says to run that one again")
     func masthead() {
         func subtitle(_ lines: [SearchRecheckQueryLine]) -> String? {
