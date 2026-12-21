@@ -126,6 +126,11 @@ struct SearchThatListedNothingRunTests {
         #expect(row.pageReferences == [0], "\(row.pageReferences ?? [])")
         #expect(row.queryLines?.map(\.remainingCount) == [1], "\(row.queryLines ?? [])")
         #expect(report.overallStatus.isAttention, "\(report.overallStatus)")
+
+        // Run Verification on the same file asks for the word again.
+        try await Controls.verifyAgain(coord)
+        let again = try #require(try Controls.report(coord).layers.first { $0.layer == .searchRecheck })
+        #expect(again.status.isAttention && again.pageReferences == [0], "\(again.status), \(again.shortDescription)")
     }
 
     @Test("Search lists no match for a word that is nowhere on the page: the checks report nothing about it",

@@ -210,9 +210,12 @@ extension VerificationResultsView {
             }
             return (terms.count > 1 ? "\(lead) the terms below." : "\(lead) the term below.", false)
         }
+        // A search that listed no match is not one to run again: its row
+        // says what to do, and the sentence asks that the row be read.
         let searches = report.layers
             .filter { $0.status.isAttention && $0.layer == .searchRecheck }
             .flatMap(VerificationRowModel.matchingQueryLines)
+            .filter { !VerificationRowModel.listedNothing($0) }
         if !searches.isEmpty {
             return (searches.count == 1
                 ? "\(keepEditing) and run your search again with Include OCR Pages on."
