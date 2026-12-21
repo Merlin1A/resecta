@@ -16,7 +16,7 @@ extension RedactionState {
         createdRegions: [Int: [RedactionRegion]],
         createdMetadata: [UUID: RegionMetadata],
         createdAudit: [UUID: MatchAuditSnapshot],
-        words: [UUID: [WordsUnderBox]] = [:], apply: UUID = UUID(),
+        words: [UUID: [WordsUnderBox]], apply: UUID,
         actionName: String,
         runDeselectionParts: [RunDeselectionPart],
         undoManager: UndoManager?
