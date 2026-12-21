@@ -219,7 +219,7 @@ Some scanned PDFs carry a layer of text with the picture of each page, which is 
 
 **Narrowed in 1.4.0:** a line drawn across text, or an annotation of a kind Share did not check before (other than an underline, a strike-out, a squiggly line, a note, a link or a pop-up, which are never named), is named in Share's "Share with covered text?" question when its drawing hides at least 60% of any one word under it, on a page whose text layer reads.
 
-An annotation, such as a highlight, a form field, a box or a stamp, is kept with the page, not drawn into the page itself. Resecta rebuilds the redacted copy from the page's own content, so the exported file is built without annotations, and text an annotation covered in the original is visible in the export unless a redaction box covers it. For most annotations a notice at import says so, and when you tap Share, Resecta asks "Share with covered text?" and names the pages where an annotation covers text that no redaction box covers. On a page whose text layer does not read, such as a scan or photo, that question can miss a highlight or a form field that is much larger than the text it hides: one drawn over a word or a line at its edge and clear over the rest of its area. The page is then not named at Share, and for a form field with no value the notice at import can be missing too. No check reports such text, because the checks read the exported file, where the annotation is gone and the text is ordinary page text.
+An annotation, such as a highlight, a form field, a box or a stamp, is kept with the page, not drawn into the page itself. Resecta rebuilds the redacted copy from the page's own content, so the exported file is built without annotations, and text an annotation covered in the original is visible in the export unless a redaction box covers it. For most annotations a notice at import says so, and when you tap Share, Resecta asks "Share with covered text?" and names the pages where an annotation covers text that no redaction box covers. On a page whose text layer does not read, such as a scan or photo, that question can miss a highlight or a form field that is much larger than the text it hides: one drawn over a word or a line at its edge and clear over the rest of its area. The page is then not named at Share, and for a form field with no value the notice at import can be missing too. On a scan that also holds ten or more characters of stored text, such as "Page 3 of 12" added by an app or the scan's own hidden text, the question covers only a mark with some of that text under it. No check looks for such text: the checks read the exported file, where the annotation is gone and the text is ordinary page text. A check can report it when you applied a search for the same words, or when it is a kind the Detection Sweep looks for. On a scan, Search and Scan can miss the text too (KI-81).
 
 **Workaround:** Before you tap Redact, draw a box with Rectangle over any text an annotation covers that must stay hidden. Check each such page in the preview before you share: the preview shows the redacted copy, which has no annotations.
 
@@ -496,6 +496,8 @@ It can happen while you enter the term, on the page you are viewing, and when yo
 
 Seen on 18 December 2026 on the iOS 26.4.1 simulator, with pages made for the test in Hindi, Hebrew and Korean. With the same letters after another word, the app stayed open.
 
+A Regex search with "Whole word" on can do the same, when a match of the pattern starts inside that first letter. On a Mac, the 1.4.0 code stopped in this way in the count shown while you type, which reads typed pages, and in a search of a typed page and of a scanned page. This case has not been tested on iOS.
+
 If the app closes, the document is no longer open and the boxes placed in it are not kept.
 
 **Workaround:** Leave "Whole word" off when you search a document in one of these languages. If the app has closed, open the document again and place the boxes again.
@@ -617,6 +619,67 @@ Going back with Home can leave the app frozen: taps do nothing. In tests on the 
 **Workaround:** Before you close a document, tap Redact and share or save the copy. Closing a document always clears it and its boxes from Resecta; the original file stays where it was. If the app stops responding, close it from the app switcher and open it again.
 
 **Fix:** A change on `main`, which has not been released, takes the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
+
+---
+
+### KI-78: Scan's Box Can Leave Part of a Driver's License or Passport Number or an Email Address Printed (High)
+**Affects:** Resecta 1.4.0, Scan, on pages with text you can select, which includes a scan that carries its own text. On a page that is only a picture, a box from Scan covers the whole line as text recognition read it (KI-17); these numbers have not been tested there. Earlier versions have not been tested.
+
+When a license or passport number ends in a letter, holds hyphens or spaces, or is longer than the pattern Scan knows, Scan can list only its first part and box only that part. An email address with an apostrophe can lose its first letters in the same way. The rest, which can be most of the number, stays printed beside the box. The checks look for the part that was listed, so they can all pass with the rest still printed.
+
+In tests with the 1.4.0 code on a Mac, on typed pages, at Conservative, Balanced and Sensitive, Scan listed "8205059" for "DL: 8205059A", "P1234567" for "Passport No: P1234567A", "V5527" for "Driver's License: V5527-7304-4172-06", "S1234" for "DL: S1234 56789 01234", 12 of the 13 digits of "DL: 0312345200141", and "brien@example.com" for "o'brien@example.com". At Sensitive, for "MRN Number: 12345678", it boxed the words "MRN Number" and left the number. Only the page with the first of these was exported, at Balanced: the export printed the "A", and every check passed. With the setting Cover Other Words on, which is off unless you turn it on, the "A" was covered on that page too. Do not rely on it: on a scan, the setting leaves boxes as they are. None of this has been tested on iOS.
+
+**Workaround:** Before you tap Redact, zoom in and look at both ends of each box Scan placed on a number, of any kind, or on an email address. If any character is left outside:
+- Run a Text search for the whole number or address, typed as the page prints it, then tick each match and tap Apply. The search places a box over the whole of it, and the checks then look for the whole of it.
+- If the search does not list it, draw one box with Rectangle over the whole number or address, Scan's box included: start above and before its first character, and end below and well past its last. An edge you let go close to another box jumps to the edge of that box, so look again: no character should show outside the boxes.
+
+Then look at the exported page. These steps were not tried in the tests. For numbers Scan did not list at all, see KI-79.
+
+---
+
+### KI-79: Scan Does Not List Some Phone, License and Passport Numbers After Common Labels (Medium)
+**Affects:** Resecta 1.4.0, Scan: for the numbers in the list below, at every Detection Sensitivity setting; for record and plate numbers, as said below the list. Tested on typed pages; scanned pages are read by the same rules and have not been tested. Earlier versions have not been tested.
+
+For a phone number, Scan weighs the words beside it; for a license or passport number, it knows only some ways to write the label. After some common labels it lists nothing. By its rules it also leaves out a license number whose first group is short, such as "DL: 123 456 789" or "DL: S123-4567-8901", and a ten-digit phone number with no spaces, dashes or dots when no word such as Phone is near it; these have not been tested. In tests with the 1.4.0 code on a Mac, it did not list:
+- a phone number right after a label that ends in a colon, when no word such as Phone, Tel or Cell is near it: tested with "Home:", "Work:", "Mother:" and "Ref:";
+- a phone number below a line with a label such as "Claim #:", with no such word near it;
+- a license number after "Driver's License Number:", "Driver's License No.", "Driver’s License:" with a curly apostrophe, or "DL#:";
+- a passport number after "Passport No." with a full stop, "Passport #:" or, for one that starts with 9, "Passport Number:";
+- a Social Security number that follows two shorter numbers, as in "SSN 104 25 219-09-9998".
+
+In the same tests, "MRN: 12345678" and "License Plate: ABC1234" were listed at Sensitive but not at Balanced, which is the default; Conservative was not tested. "Medical Record Number: 12345678" and "License Plate Number: ABC1234" were not listed at Sensitive, the only setting tried for them. "Passport No: 512345678", a number of digits only, was not listed at Conservative; at the other two settings it was, as a Social Security number.
+
+The Detection Sweep uses the same rules on the exported page, so it is not expected to report most of these. It may report a license number after a label with a curly apostrophe, because text recognition can read that apostrophe as a straight one. This was not tested. None of this has been tested on iOS.
+
+**Workaround:** Look through each page for numbers Scan did not list, and search for them, or draw a box with Rectangle over them.
+
+---
+
+### KI-80: Text Recognition of Each Page Can Miss a Word Printed with a Curly Apostrophe or a Dash (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for words you boxed by hand, for names and addresses Scan boxed, and for terms on your Always Flag list. Earlier versions have not been tested.
+
+This check reads the exported pages with text recognition and looks for the words you boxed. Text recognition can read a curly apostrophe as a straight one, and may read a dash as a hyphen. The check takes the two for different characters, so it can miss another copy of the word that has no box.
+
+In a test with the 1.4.0 code on a Mac, the check was given a picture of a page that still showed "O’Brien" outside the box. Looking for the name as the page stored it, with the curly apostrophe, it passed. Looking for it with a straight apostrophe, it reported the name. Asked on its own, without a page, the rule it compares words with also missed a word stored with a dash in place of a hyphen, a soft hyphen or two spaces. None of this has been tested on iOS.
+
+A Text or Multi-term search is not affected in this way while its option "Quotes & dashes" is on, as it is unless you turn it off: the Search Re-check runs that search again on the export and reads the two kinds of apostrophe as one. With the option off, it can miss the word too.
+
+**Workaround:** Search for the word with a Text search as well as boxing it by hand, with the option "Quotes & dashes" on, and redact each match. Then look at the exported page.
+
+---
+
+### KI-81: On a Scan, Search and Scan Can Miss a Word Under Another App's Mark, and the Export Prints It (High)
+**Affects:** Resecta 1.4.0, Search and Scan, where the words are part of a picture (a scanned page, or a large picture on a typed page) and another app left a mark over them that is kept as an annotation, such as a black box, a black highlight, a pen stroke, a text box or a filled form field. Earlier versions have not been tested.
+
+There, Search and Scan read a picture of the page with its annotations drawn on it, so a word under one can go unlisted. The export is made without annotations (KI-37), so it prints the word.
+
+In a test on the iOS 26.4.1 simulator with the 1.4.0 code, nine kinds of mark each lay over a name and an email address on a scan. Search did not list the name, and Scan did not list the address, under a black square, a black highlight, a pen stroke, a white text box and a filled form field. Under a strike-out, Search did not list the name. Under a yellow highlight, an underline and a stamp that hid little of the name, both were listed. The export printed the name under all nine. A picture on a typed page and iOS 27 were not tested.
+
+When you tap Share, Resecta can ask "Share with covered text?" and name the page. In the test its rule named the page for the first five of these marks and for the stamp, not for the strike-out. On a page that also holds ten or more characters of stored text, such as "Page 3 of 12" added by an app or a scan's own hidden text, it asks only about a mark with some of that text under it. It can miss other marks too (KI-37). If it does not ask, a word can still be uncovered.
+
+After export, Text Recognition of Each Page passed on every test file. The Detection Sweep said on every one, the file with no mark included, that one possible item remains on the page; it does not check names or street addresses. A search that listed nothing is not run again after export, so the Search Re-check does not report the word. If the same search listed another copy and you applied it, those two checks, Text Recognition of Each Page and the Search Re-check, can report the copy left printed.
+
+**Workaround:** Before you tap Redact, draw a box with Rectangle over each mark you cannot see through, and over any other mark with something under it that must stay hidden. Make each box cover the whole of every word the mark touches, not only the line of a strike-out or pen stroke. A white mark may not show on the page. So after Redact, open Preview Redacted Document and look at every page before you share: it shows the copy without the marks. If anything shows that should be covered, tap Keep Editing, draw a box over it and redact again. These steps have not been tested.
 
 ---
 
