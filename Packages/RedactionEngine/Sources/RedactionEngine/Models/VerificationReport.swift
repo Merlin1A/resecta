@@ -25,6 +25,9 @@ public struct VerificationReport: Sendable {
     /// without per-page rasterize artifacts (verify-only resume of an old
     /// session). Empty when per-page data is absent entirely.
     public let perPageFallbackReasons: [TextLayerDetector.FallbackReason?]
+    /// The pages of the run this report is about. 0 when no run is behind it
+    /// (a skipped report).
+    public let pageCount: Int
     public let skipReason: SkipReason
 
     /// Set to true when the user explicitly overrides a FAIL result
@@ -40,6 +43,7 @@ public struct VerificationReport: Sendable {
     public init(layers: [LayerResult], overallStatus: VerificationStatus,
                 durationSeconds: Double, perPageModes: [PipelineMode] = [],
                 perPageFallbackReasons: [TextLayerDetector.FallbackReason?] = [],
+                pageCount: Int = 0,
                 userOverrodeFailure: Bool = false,
                 userAcknowledgedSkippedShare: Bool = false,
                 skipReason: SkipReason = .autoVerifyOff) {
@@ -48,6 +52,7 @@ public struct VerificationReport: Sendable {
         self.durationSeconds = durationSeconds
         self.perPageModes = perPageModes
         self.perPageFallbackReasons = perPageFallbackReasons
+        self.pageCount = pageCount
         self.userOverrodeFailure = userOverrodeFailure
         self.userAcknowledgedSkippedShare = userAcknowledgedSkippedShare
         self.skipReason = skipReason

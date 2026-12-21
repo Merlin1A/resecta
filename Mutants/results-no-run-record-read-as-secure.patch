@@ -1,0 +1,20 @@
+Property: With no record of the run, a skipped report's sentence offers the setting or a full Redact.
+Area: the results screen: the skipped sentences
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/VerificationSkipReasonTests -only-testing:ResectaAppTests/VerificationMastheadTests
+Must go red: ResectaAppTests/VerificationSkipReasonTests noRecordOfTheRunReadsAsUnknown(); ResectaAppTests/VerificationMastheadTests runMode()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/VerificationMasthead.swift b/Sources/ResectaApp/Views/VerificationMasthead.swift
+index a3b29c8c6..becef81ad 100644
+--- a/Sources/ResectaApp/Views/VerificationMasthead.swift
++++ b/Sources/ResectaApp/Views/VerificationMasthead.swift
+@@ -81,8 +81,7 @@ extension VerificationResultsView {
+ 
+         static func of(perPageModes: [PipelineMode],
+                        fallbackReasons: [TextLayerDetector.FallbackReason?]) -> RunMode {
+-            guard !perPageModes.isEmpty,
+-                  perPageModes.allSatisfy({ $0 == .secureRasterization }),
++            guard perPageModes.allSatisfy({ $0 == .secureRasterization }),
+                   !fallbackReasons.contains(where: { $0 != nil })
+             else { return .searchableOrUnknown }
+             return .secure

@@ -1,0 +1,19 @@
+Property: The inputs a run keeps beside its output say how many pages the run made.
+Area: the results screen: the run's page count
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunPageCountTests
+Must go red: ResectaAppTests/RunPageCountTests fullRunThenRunVerification()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+index 3228cd10b..bbe70f8e1 100644
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -233,7 +233,7 @@ struct PipelineRunner {
+             sink(.redactionFinished(
+                 outputURL: outputURL,
+                 inputs: RedactionState.LastRunInputs(
+-                    pageCount: runContext.perPageModes.count,
++                    pageCount: 0,
+                     perPageModes: runContext.perPageModes,
+                     perPageFallbackReasons: runContext.perPageFallbackReasons,
+                     sensitiveTerms: runContext.sensitiveTerms,

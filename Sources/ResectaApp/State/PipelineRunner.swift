@@ -233,6 +233,7 @@ struct PipelineRunner {
             sink(.redactionFinished(
                 outputURL: outputURL,
                 inputs: RedactionState.LastRunInputs(
+                    pageCount: runContext.perPageModes.count,
                     perPageModes: runContext.perPageModes,
                     perPageFallbackReasons: runContext.perPageFallbackReasons,
                     sensitiveTerms: runContext.sensitiveTerms,

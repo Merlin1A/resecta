@@ -1,0 +1,19 @@
+Property: With the record of a run that wrote every page as a picture, a skipped report's sentence names Run Verification alone.
+Area: the results screen: the skipped sentences
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/VerificationSkipReasonTests
+Must go red: ResectaAppTests/VerificationSkipReasonTests recordOfAPictureRunReadsAsSecure()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/VerificationResultsView.swift b/Sources/ResectaApp/Views/VerificationResultsView.swift
+index 6008c0ae3..bef13a125 100644
+--- a/Sources/ResectaApp/Views/VerificationResultsView.swift
++++ b/Sources/ResectaApp/Views/VerificationResultsView.swift
+@@ -288,7 +288,7 @@ struct VerificationResultsView: View {
+             RunFacts(
+                 ocrSkippedPages: inputs?.ocrSkippedPages ?? [],
+                 degradeFailures: inputs?.degradeFailures,
+-                runMode: RunMode.of(perPageModes: inputs?.perPageModes ?? [],
++                runMode: RunMode.of(perPageModes: [],
+                                     fallbackReasons: inputs?.perPageFallbackReasons ?? []),
+                 pageCount: inputs?.pageCount ?? 0,
+                 burnedBoxes: inputs?.burnedRegions?.values.reduce(0) { $0 + $1.count } ?? 0,

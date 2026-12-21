@@ -1,0 +1,19 @@
+Property: The report of a finished run says how many pages the run has.
+Area: verification schedule (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunPageCountTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/VerificationOrchestratorTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter VerificationOrchestratorTests)
+Must go red: RedactionEngineTests/VerificationOrchestratorTests reportCarriesThePageCount(); ResectaAppTests/RunPageCountTests fullRunThenRunVerification(); ResectaAppTests/RunPageCountTests runVerificationWithNoKeptInputs()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index 20f2d3d19..bc9c8a2d0 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -332,7 +332,7 @@ public struct VerificationOrchestrator: Sendable {
+             durationSeconds: durationSeconds,
+             perPageModes: perPageModes,
+             perPageFallbackReasons: perPageFallbackReasons,
+-            pageCount: perPageModes.count
++            pageCount: 0
+         )
+     }
+ 

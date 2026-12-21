@@ -474,6 +474,27 @@ struct FindingRowTests {
         #expect(source[wordsSite.upperBound..<next.lowerBound].count < 160)
     }
 
+    // MARK: - Where a check stopped
+
+    @Test("The line for where the EXIF search stopped reads the report's page count, not its list of page modes")
+    func stopLineReadsTheReportsPageCount() throws {
+        // A Boxed Text in the File row that could not run in full and stopped
+        // its EXIF search at page 1.
+        let row = LayerResult(name: "Check", symbolName: "shield", status: .warn("w"), shortDescription: "Short line.",
+                              detailDescription: "Detail line.", pageReferences: [0], durationSeconds: 0,
+                              layer: .binaryStringSearch, couldNotVerify: true, stopped: .exifSearchStopped(page: 0))
+        func stopLines(pageCount: Int, modes: [PipelineMode]) throws -> [[String]] {
+            let report = VerificationReport(layers: [row], overallStatus: .warn("w"), durationSeconds: 0,
+                                            perPageModes: modes, pageCount: pageCount)
+            let problem = try Self.only(report)
+            return Model.checkLines(problem, report: report).map(\.stopLines)
+        }
+        let onThree = try stopLines(pageCount: 3, modes: [])
+        #expect(onThree == [["The EXIF search stopped at page 1. EXIF in images on later pages was not searched."]])
+        let onOne = try stopLines(pageCount: 1, modes: Array(repeating: .secureRasterization, count: 3))
+        #expect(onOne == [[]])
+    }
+
     // MARK: - The list row
 
     @Test("The list row: the shipped title and the tick on a pass; otherwise P of T checks passed and the list mark")
