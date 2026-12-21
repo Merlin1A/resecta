@@ -607,13 +607,16 @@ enum SearchCore {
     /// by scalar, so a match can start or end inside a Character. It is
     /// rounded out first (`wholeCharacters`), as the literal walk rounds its
     /// own: the check before it then starts at a Character, and at the start
-    /// of the text there is nothing before it to read. After it, a match that
-    /// ends inside a Character is decided on that Character, which holds the
-    /// page's next letter or sign, so a pattern and a typed term get one
-    /// answer for the same letters.
+    /// of the text there is nothing before it to read. After a match that ends
+    /// inside a Character, the word goes on if the rest of that Character
+    /// holds a letter, a vowel sign or a digit. If it holds none (an accent, an
+    /// invisible joiner, a variation selector), the word ends there, and what
+    /// is read is the Character after it.
     static func isWholeWord(asMatched found: Range<String.Index>, in text: String) -> Bool {
         let whole = wholeCharacters(found, in: text)
-        let end = whole.upperBound == found.upperBound ? whole.upperBound : text.index(before: whole.upperBound)
+        let goesOn = text.unicodeScalars[found.upperBound ..< whole.upperBound]
+            .contains { $0.properties.isAlphabetic || $0.properties.numericType != nil }
+        let end = goesOn ? text.index(before: whole.upperBound) : whole.upperBound
         return isWholeWord(whole.lowerBound ..< end, in: text)
     }
 

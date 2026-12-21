@@ -208,4 +208,29 @@ struct WholeWordRegexFirstLetterTests {
         #expect(await counted(typed, wholeWord: true) == count, "typed Search")
         #expect(await counted(pattern, wholeWord: true) == count, "the pattern")
     }
+
+    // MARK: - A sign that is no letter, after the match
+
+    /// A pattern, and the word on the page, whose last letter carries a sign.
+    static let signs: [(pattern: String, word: String, count: Int)] = [
+        // An invisible joiner after the name, and one that joins it to a letter.
+        ("Jane", "Jane\u{200D}", 1),
+        ("Jane", "Jane\u{200C}", 1),
+        ("Jane", "Jane\u{200D}t", 0),
+        // A line over a letter, a variant of a kanji, a digit as a key.
+        ("x", "x\u{0304}", 1),
+        ("\u{845B}", "\u{845B}\u{E0100}", 1),
+        ("1", "1\u{FE0F}\u{20E3}", 1),
+    ]
+
+    @Test("A word ends before a sign that is no letter, and goes on where a letter follows the sign", arguments: signs)
+    func signAfterTheMatch(pattern: String, word: String, count: Int) async {
+        var options = SearchOptions()
+        options.wholeWord = true
+        let page = "Patient " + word + " file"
+        let counted = await DocumentSearcher().previewMatches(
+            mode: .regex(pattern, options: options), scope: .wholeDocument, currentPageIndex: 0, totalPageCount: 1,
+            pageTextProvider: { _ in page }).totalCount
+        #expect(counted == count, "\(word.debugDescription)")
+    }
 }
