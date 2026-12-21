@@ -69,6 +69,12 @@ struct PIIDetectionTests {
         #expect(emailResults.first?.text == "john.doe@example.com")
     }
 
+    @Test("An address with an apostrophe before the at sign is matched from its first letter")
+    func emailWithAnApostrophe() async {
+        let matches = await PIIDetector().detect(in: "Contact: o'brien@example.com for details").filter { $0.kind == .email }
+        #expect(matches.map(\.text) == ["o'brien@example.com"])
+    }
+
     // Email regex tightening
 
     @Test("Email regex still accepts valid addresses", arguments: [
