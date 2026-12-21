@@ -1,0 +1,17 @@
+Property: A box the ink check widens on a page written as a picture gives the page no fallback reason: it has no text layer to drop.
+Area: the producer, a widened box
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'PlanSwitchTests'
+Must go red: RedactionEngineTests/PlanSwitchTests switchPaintsThePlan (on the line that a picture page is given no fallback reason)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
+@@ -551,7 +551,6 @@ extension PageRasterizer {
+     /// that has no text layer, or one already dropped.
+     static func dropTextLayer(_ textLayer: inout TextLayerState, reason: TextLayerDetector.FallbackReason,
+                               page: PDFPageData) {
+-        guard textLayer.entries != nil else { return }
+         textLayer.drop(reason: reason)
+         planLogger.log(
+             "page \(page.pageIndex) fell back to secure rasterization at runtime (\(String(describing: reason), privacy: .public))"

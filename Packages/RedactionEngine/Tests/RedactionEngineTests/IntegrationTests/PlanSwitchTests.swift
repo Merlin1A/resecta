@@ -9,8 +9,9 @@ import PDFKit
 // runs the ink check where growth runs only when a test hands it a plan made
 // under the switch's policy. At "as placed" nothing of the check runs.
 //
-// One 216 × 144 pt Searchable page at 300 dpi: a line of text kept as the
-// text layer, and three black bars on a row below it. Four hand-made boxes:
+// One 216 × 144 pt page at 300 dpi, written as a picture unless a test names
+// the mode: a line of text, and three black bars on a row below it. Four
+// hand-made boxes:
 // 0, a Search box over the left of a bar that runs 12 pt past its right edge;
 // 1, a Search box holding a bar whole; 2, one box holding two Search regions
 // over one bar; 3, a hand-drawn box over paper.
@@ -95,8 +96,8 @@ struct PlanSwitchTests {
     /// boxes, each box as placed, and the check's inputs for `inputsFor`.
     /// Each Search box is marked checkable, as the plan marks one placed from
     /// typed text, except those in `uncheckable` (as for a box placed from
-    /// the page's picture). The page runs in `mode`.
-    static func run(mode: PipelineMode = .searchableRedaction, source: PlanSource, inputsFor: Set<Int>, uncheckable: Set<Int> = [],
+    /// the page's picture). The page runs in `mode`, a picture page unless named.
+    static func run(mode: PipelineMode = .secureRasterization, source: PlanSource, inputsFor: Set<Int>, uncheckable: Set<Int> = [],
                     bars: [CGRect] = bars, boxes: [Box] = boxes,
                     dpi: Int = PlanSwitchTests.dpi, shownDPI: Int? = nil,
                     limitAbove: CGFloat? = nil) async throws -> Run {
@@ -207,14 +208,34 @@ struct PlanSwitchTests {
         #expect(widened.maxX > placed.maxX)
         #expect(widened.minX == placed.minX && widened.minY == placed.minY && widened.maxY == placed.maxY)
         #expect(run.bitmap.misses(Self.pixels(Self.bars[0]), level: 0) == 0)
+        // A picture page has no text layer to drop, so widening gives it no reason.
+        #expect(run.result.fallbackReason == nil, "a picture page is given no fallback reason")
+        #expect(run.result.pageOutput.textLayerEntries == nil)
+    }
+
+    @Test("A Searchable page drops its text layer when a box on it is widened, and only then")
+    func searchablePageDropsItsTextLayerWhenABoxIsWidened() async throws {
+        let mode = PipelineMode.searchableRedaction
+        let run = try await Self.run(mode: mode, source: .switchPolicy, inputsFor: [0, 1, 2])
         // Its page is written as a picture, for the new reason.
         #expect(run.result.fallbackReason == .inkEscapesBox)
         #expect(run.result.pageOutput.textLayerEntries == nil)
         // The drop clears every field the writer reads, its laid-out lines
         // too; the same page as placed keeps them, so the drop is what clears them.
-        let asPlaced = try await Self.run(source: .asPlaced, inputsFor: [0, 1, 2])
+        let asPlaced = try await Self.run(mode: mode, source: .asPlaced, inputsFor: [0, 1, 2])
         #expect(asPlaced.result.pageOutput.hiddenTextLines != nil, "the page as placed has hidden text laid out")
         #expect(run.result.pageOutput.hiddenTextLines == nil, "the widened page writes no hidden text lines")
+        // At "as placed" the check's inputs, handed in, change nothing.
+        #expect(asPlaced.result.fallbackReason == nil)
+        #expect((asPlaced.result.pageOutput.textLayerEntries?.count ?? 0) > 0)
+        // Nothing to read for the boxes: the page keeps what it has as placed.
+        let bare = try await Self.run(mode: mode, source: .switchPolicy, inputsFor: [])
+        let placed = try await Self.run(mode: mode, source: .asPlaced, inputsFor: [])
+        #expect(bare.result.fallbackReason == placed.result.fallbackReason)
+        #expect(bare.result.fallbackReason != .inkEscapesBox)
+        // No box the plan marks checkable: none is widened.
+        let picture = try await Self.run(mode: mode, source: .switchPolicy, inputsFor: [0, 1, 2], uncheckable: [0, 1, 2])
+        #expect(picture.result.fallbackReason != .inkEscapesBox)
     }
 
     @Test("A box the check has nothing to read for paints as at \"as placed\", growth and all, marked not judged")
@@ -223,8 +244,6 @@ struct PlanSwitchTests {
         let placed = try await Self.run(source: .asPlaced, inputsFor: [])
         for i in 0...3 { #expect(try bare.reported(i) == placed.reported(i), "box \(i)") }
         #expect(bare.result.inkVerdicts == [0: .indeterminate, 1: .indeterminate, 2: .indeterminate])
-        #expect(bare.result.fallbackReason == placed.result.fallbackReason)
-        #expect(bare.result.fallbackReason != .inkEscapesBox)
     }
 
     @Test("A box the plan does not mark checkable, as one placed from the page's picture, is never judged and paints as at \"as placed\"")
@@ -233,7 +252,6 @@ struct PlanSwitchTests {
         let placed = try await Self.run(source: .asPlaced, inputsFor: [])
         #expect(picture.result.inkVerdicts.isEmpty, "\(picture.result.inkVerdicts)")
         for i in 0...3 { #expect(try picture.reported(i) == placed.reported(i), "box \(i)") }
-        #expect(picture.result.fallbackReason != .inkEscapesBox)
         // The same page with its Search boxes checkable: box 0 is judged and widened.
         let typed = try await Self.run(source: .switchPolicy, inputsFor: [0, 1, 2])
         #expect(typed.result.inkVerdicts[0] == .escaped)
@@ -245,8 +263,6 @@ struct PlanSwitchTests {
         let bare = try await Self.run(source: .asPlaced, inputsFor: [])
         #expect(handed.result.inkVerdicts.isEmpty)
         for i in 0...3 { #expect(try handed.reported(i) == bare.reported(i), "box \(i)") }
-        #expect(handed.result.fallbackReason == nil)
-        #expect((handed.result.pageOutput.textLayerEntries?.count ?? 0) > 0)
     }
 
     // MARK: - A judged box never paints less than as placed
