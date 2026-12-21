@@ -1,0 +1,18 @@
+Property: The inline-picture operator is read only as a token of its own, never as the first letters of a typed word.
+Area: page content facts, the inline-picture question
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InlinePictureWalkTests|PageContentFactsTests'
+Must go red: RedactionEngineTests/InlinePictureWalkTests typedTextDrawsNone; RedactionEngineTests/InlinePictureWalkTests operatorIsAWholeToken; RedactionEngineTests/PageContentFactsTests inlineImageToken
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
+@@ -174,7 +174,7 @@ public struct PageContentFacts: Equatable, Sendable {
+             for i in 0..<(bytes.count - 1) where bytes[i] == 0x42 && bytes[i + 1] == 0x49 {
+                 let before = i == 0 || separates(bytes[i - 1])
+                 let after = i + 2 >= bytes.count || separates(bytes[i + 2]) || bytes[i + 2] == 0x2F
+-                if before && after { return true }
++                if before || after { return true }
+             }
+             return false
+         }
