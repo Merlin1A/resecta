@@ -1,0 +1,967 @@
+[
+ {
+  "file": "form-hidden-value",
+  "what": "a text field marked hidden",
+  "prints": [],
+  "carried": [
+   "HIDDEN VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "be46449e60c292bb293bf8a3e2696fb08735215ae3357859bcfe916db2570c55"
+ },
+ {
+  "file": "form-print-only-value",
+  "what": "a text field kept off the screen and printed",
+  "prints": [],
+  "carried": [
+   "PRINT ONLY VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "3b7c52bc635580fd2e18e921e51bf4db508708ffd5a6e1048b69cecd0f4e59a4"
+ },
+ {
+  "file": "form-screen-only-value",
+  "what": "a text field shown on the screen and not printed",
+  "prints": [],
+  "carried": [
+   "SCREEN ONLY VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "9b842b62530bb273096c66302a16e9930b403ce3b1abf8639a1a91f9d1bbbbf8"
+ },
+ {
+  "file": "form-layer-off",
+  "what": "a field and a text note in a layer that is off",
+  "prints": [],
+  "carried": [
+   "LAYER OFF VALUE",
+   "LAYER OFF NOTE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     500,
+     340,
+     530
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [
+   "annotation-freetext"
+  ],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "b86d60641c1a4074d2aade2613c957807a91c3f8b49f6e4e962e18f18ceef442"
+ },
+ {
+  "file": "form-stored-differs-from-drawn",
+  "what": "a text field that stores one value and draws another",
+  "prints": [],
+  "carried": [
+   "STORED VALUE",
+   "DRAWN VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "2e8dbecdfce8f183f44aab8a6f099c3e577347298f19ad8c8ac6ee0f6cdffd65"
+ },
+ {
+  "file": "form-stale-drawing",
+  "what": "the same, in a form that asks for its drawings to be made again",
+  "prints": [],
+  "carried": [
+   "STORED VALUE",
+   "DRAWN VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "7dfdd108b8c314620c9577d3cee886695885a27d379923c928c66a134e3b4da6"
+ },
+ {
+  "file": "form-no-drawing",
+  "what": "a text field with a value and no drawing",
+  "prints": [],
+  "carried": [
+   "UNDRAWN VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "b714f2f19c31270057cd994fab8822c0055a53e49de12dc568a661caebe05f6c"
+ },
+ {
+  "file": "form-drawn-not-stored",
+  "what": "a text field that draws a value and stores none",
+  "prints": [],
+  "carried": [
+   "DRAWN ALONE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 0,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "388698285ee8ac175294148d8f2e24d26eec8ca106d66c6fa22e5555f20a9f4f"
+ },
+ {
+  "file": "form-password",
+  "what": "a password field that draws asterisks",
+  "prints": [],
+  "carried": [
+   "PASSWORD VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "2884f138ccd3ec479b228689957beb1893eabf985876f9acc3879442bc2c08fc"
+ },
+ {
+  "file": "form-password-no-drawing",
+  "what": "a password field with no drawing",
+  "prints": [],
+  "carried": [
+   "PASSWORD VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "7583898794cb6b17ab4a431f709c95e1fbba03c6be0401bef206b710db39273d"
+ },
+ {
+  "file": "form-masked-by-script",
+  "what": "a number its field's own script masks to the last four digits",
+  "prints": [],
+  "carried": [
+   "7777 0000 4321",
+   "**** 4321"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "fec0a83ea456ca8a046a8e6eecb94f8f3abcaa41fa5ee40df5c2b07ca55952e4"
+ },
+ {
+  "file": "form-script-on-parent",
+  "what": "the same script on the parent of the field's place",
+  "prints": [],
+  "carried": [
+   "7777 0000 4321"
+  ],
+  "clear": [],
+  "inked": [],
+  "filledFieldsCounted": 0,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": true,
+  "sha256": "af8342459cbe8608d7743ac9086a3edc0de49ef32f45fd480597f4991efc8a2f"
+ },
+ {
+  "file": "form-long-value",
+  "what": "a value longer than its field",
+  "prints": [],
+  "carried": [
+   "LONG VALUE START",
+   "LONG VALUE END"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     200,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "4b6e907ced15b2916501fff7c39b2586ec98668158b07b1ec833ab2978e431b6"
+ },
+ {
+  "file": "form-more-lines-than-fit",
+  "what": "five lines in a field two lines high",
+  "prints": [],
+  "carried": [
+   "LINE ONE",
+   "LINE FIVE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "362f94256a3b02e9ae543700130c1dcdc49061c87ce1927fd87390992de387e4"
+ },
+ {
+  "file": "form-tick-boxes",
+  "what": "one box ticked, one drawn ticked and stored as off",
+  "prints": [
+   "Condition present",
+   "Second box"
+  ],
+  "carried": [
+   "MeaningfulName"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     124,
+     624
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     500,
+     124,
+     524
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "b096b1c33d20ec6bc2c8ece717390e0438950de06a2a3dc01018526871224d7f"
+ },
+ {
+  "file": "form-radio-group",
+  "what": "one group of three buttons, the second chosen; the import counts its three places",
+  "prints": [
+   "Choice 1",
+   "Choice 2",
+   "Choice 3"
+  ],
+  "carried": [],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     124,
+     624
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     550,
+     124,
+     574
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     500,
+     124,
+     524
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 3,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "7f6bf6bfc70f2f35ee97d9ee064f67d393313280943cdd8c8554add1a653a8f6"
+ },
+ {
+  "file": "form-lists",
+  "what": "a combo box and a list box that store a code and draw a name",
+  "prints": [],
+  "carried": [
+   "SINGLE",
+   "MARRIED",
+   "SEPARATED"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     480,
+     340,
+     530
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 2,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "dab3abefa9f92417454f9b06a21578feea9ecaaf1dd766449230ce37320e1886"
+ },
+ {
+  "file": "form-signature",
+  "what": "a signature field with a drawing and a made signature",
+  "prints": [],
+  "carried": [
+   "SIGNED DRAWING",
+   "MADE SIGNER",
+   "MADE REASON",
+   "signer@example.invalid"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 0,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "7b23b26067ed1f623fd3876cf6fc89bbeb31d07cd34b3eb39f78b684146b6cd9"
+ },
+ {
+  "file": "form-field-over-print",
+  "what": "a filled field on white over printed words",
+  "prints": [
+   "PRINTED UNDER"
+  ],
+  "carried": [
+   "FIELD ON TOP"
+  ],
+  "clear": [],
+  "inked": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "filledFieldsCounted": 1,
+  "importFindings": [
+   "annotation-widget"
+  ],
+  "shareAsksAboutACover": true,
+  "refusedAtImport": false,
+  "sha256": "11d62009db5bc7edcc87d74124082d8db57d2cbcdf459243b899aae504759850"
+ },
+ {
+  "file": "form-black-field-over-print",
+  "what": "an empty black field over printed words",
+  "prints": [
+   "PRINTED UNDER"
+  ],
+  "carried": [],
+  "clear": [],
+  "inked": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "filledFieldsCounted": 0,
+  "importFindings": [
+   "annotation-widget"
+  ],
+  "shareAsksAboutACover": true,
+  "refusedAtImport": false,
+  "sha256": "fbfe56b656db149b830350ea934ab284cfe77406c7d4daa6c68e4c8c5639d155"
+ },
+ {
+  "file": "form-one-field-two-pages",
+  "what": "one field drawn on two pages; the import counts both places",
+  "prints": [],
+  "carried": [
+   "SHARED VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 1,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 2,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "917ac6ad1ea101909ecaec0c97ea5aa56c063de696fe797efcf4a1b4ec4af3f2"
+ },
+ {
+  "file": "form-turned-and-offset",
+  "what": "a field on four pages, each turned another quarter and cut from a larger sheet",
+  "prints": [
+   "Name"
+  ],
+  "carried": [
+   "TURNED VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 1,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 2,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 3,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 4,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "d625fa3ba6c0580b8f657d73c7f1594dd3cd0c4f39f4c7d16e26ae4644672b0f"
+ },
+ {
+  "file": "form-labels",
+  "what": "three printed labels, each beside its field",
+  "prints": [
+   "Holder name",
+   "Date of birth",
+   "Account number"
+  ],
+  "carried": [
+   "Quillon Brask",
+   "07/11/1984",
+   "5521 0098 3317 0042"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     500,
+     340,
+     530
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     400,
+     340,
+     430
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 3,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "69e8f2150f8d8461c15f01c072515c0531b6761fc691b9293b7ff427d430b191"
+ },
+ {
+  "file": "form-on-a-scan",
+  "what": "a filled field over a clear place of a scanned page",
+  "prints": [],
+  "carried": [
+   "VALUE ON A SCAN"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     400,
+     340,
+     430
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "4b5597a262cb2b6a9a17fda5a82302e1bbca8e636bfc05aad13379c3406676fb"
+ },
+ {
+  "file": "cover-on-a-scan",
+  "what": "a black square and a strike-out over the print of a scanned page",
+  "prints": [],
+  "carried": [],
+  "clear": [],
+  "inked": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     500,
+     340,
+     530
+    ]
+   }
+  ],
+  "filledFieldsCounted": 0,
+  "importFindings": [
+   "annotation-square",
+   "annotation-strikeout"
+  ],
+  "shareAsksAboutACover": true,
+  "refusedAtImport": false,
+  "sha256": "f6521600cfd4a2629eaaa9213ae9fb5496a49fc12606c00afaac92990b94dc0a"
+ },
+ {
+  "file": "notes-and-markup",
+  "what": "a text box, a highlight, a stamp, a pen stroke, a note with its text, a link",
+  "prints": [
+   "UNDER THE TEXT BOX",
+   "UNDER THE HIGHLIGHT",
+   "UNDER THE PEN"
+  ],
+  "carried": [
+   "TEXT BOX WORDS",
+   "HIGHLIGHT COMMENT",
+   "APPROVED STAMP",
+   "NOTE WORDS"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     300,
+     340,
+     330
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     400,
+     600,
+     424,
+     624
+    ]
+   }
+  ],
+  "inked": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     500,
+     340,
+     530
+    ]
+   },
+   {
+    "page": 0,
+    "rect": [
+     100,
+     200,
+     340,
+     230
+    ]
+   }
+  ],
+  "filledFieldsCounted": 0,
+  "importFindings": [
+   "annotation-freetext",
+   "annotation-highlight",
+   "annotation-ink",
+   "annotation-link",
+   "annotation-stamp",
+   "annotation-text"
+  ],
+  "shareAsksAboutACover": true,
+  "refusedAtImport": false,
+  "sha256": "30c0284583211e15274a07a4764d82c1f6949bdd735963297b04d5c78d8ee90d"
+ },
+ {
+  "file": "unapplied-redaction-mark",
+  "what": "another tool's redaction mark that was never applied",
+  "prints": [
+   "UNDER THE MARK"
+  ],
+  "carried": [
+   "OVERLAY WORDS"
+  ],
+  "clear": [],
+  "inked": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "filledFieldsCounted": 0,
+  "importFindings": [
+   "annotation-redact"
+  ],
+  "shareAsksAboutACover": true,
+  "refusedAtImport": false,
+  "sha256": "1d0083cb92194bca770ba38669c343910e9eda25d66a2bb97c6cf8201f6062e6"
+ },
+ {
+  "file": "file-attached-to-document",
+  "what": "a file in the document's list of attachments",
+  "prints": [
+   "See the attachment"
+  ],
+  "carried": [
+   "ATTACHED WORDS",
+   "held.txt"
+  ],
+  "clear": [],
+  "inked": [],
+  "filledFieldsCounted": 0,
+  "importFindings": [
+   "document-form-data-or-attachments"
+  ],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "ecae0576821fcaa92aa7a7292b04bf2f8ebe628027423092b9064eaa00d79df2"
+ },
+ {
+  "file": "file-attached-as-annotation",
+  "what": "a file held by an annotation on the page",
+  "prints": [
+   "See the attachment"
+  ],
+  "carried": [
+   "ATTACHED WORDS",
+   "held.txt"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     400,
+     600,
+     424,
+     624
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 0,
+  "importFindings": [
+   "annotation-fileattachment"
+  ],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "e7358cf2d987df806594f430bc5d6ff7a279c647315228415d722f984625701b"
+ },
+ {
+  "file": "form-data-beside-the-field",
+  "what": "a field and form data (XFA) that holds another value",
+  "prints": [],
+  "carried": [
+   "FIELD VALUE",
+   "FORM DATA VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [
+   "document-form-data-or-attachments"
+  ],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "8ae520c82899fba8864fe394b0a9cfad7bfe72e439a550a617c738cbd765643a"
+ },
+ {
+  "file": "form-old-value-in-earlier-save",
+  "what": "a value replaced by a later save; the first is still in the file",
+  "prints": [],
+  "carried": [
+   "EARLIER VALUE",
+   "LATER VALUE"
+  ],
+  "clear": [
+   {
+    "page": 0,
+    "rect": [
+     100,
+     600,
+     340,
+     630
+    ]
+   }
+  ],
+  "inked": [],
+  "filledFieldsCounted": 1,
+  "importFindings": [],
+  "shareAsksAboutACover": false,
+  "refusedAtImport": false,
+  "sha256": "17ec7c0948d7fd34d7bb98d7650c91c300f19d79e7a1dddb086a2fd92fe17285"
+ }
+]
