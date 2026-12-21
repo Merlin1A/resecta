@@ -63,6 +63,12 @@ struct PipelineCoordinatorParityEmitterTests {
         "factory-rotated-text-90", "factory-two-image",
     ]
 
+    /// The documents in the repository with a ground truth. Each has two cells
+    /// whose boxes Search placed; they carry each page's read, which this
+    /// emitter does not seed, so exactly those are skipped.
+    static let placedCellDocs: Set<String> = ["packet", "packet-rotate-trigger", "packet-scan-sim-150dpi"]
+    static let placedCellSets = ["placed", "placed-cover-other-words"]
+
     // MARK: - The mirror's regions.json (the decoded subset this emitter reads)
 
     struct RegionRow: Decodable {
@@ -410,6 +416,7 @@ struct PipelineCoordinatorParityEmitterTests {
         var cellsRun: [String] = []
         var cellsSkipped: [String: String] = [:]
         var cellsFailed: [String: String] = [:]
+        var placedSkipped: [String] = []
         var docCache: [String: Data] = [:]
 
         for rel in cellPaths {
@@ -428,8 +435,7 @@ struct PipelineCoordinatorParityEmitterTests {
                 continue
             }
             guard cell.region_source != "typed-search" else {
-                // Its boxes were placed by Search and carry each page's read;
-                // this emitter seeds boxes without either.
+                placedSkipped.append(cellName)
                 cellsSkipped[cellName] = "boxes placed by Search are not seeded here"
                 continue
             }
@@ -482,7 +488,11 @@ struct PipelineCoordinatorParityEmitterTests {
                 cells_skipped: cellsSkipped,
                 cells_failed: cellsFailed),
             to: "\(out)/parity-summary.json")
-        print("[PARITY] done: \(cellsRun.count) cells -> \(out); skipped: \(cellsSkipped.count); failed: \(cellsFailed.count)")
+        print("[PARITY] done: \(cellsRun.count) cells -> \(out); skipped: \(cellsSkipped.count), \(placedSkipped.count) of them with boxes placed by Search; failed: \(cellsFailed.count)")
         #expect(cellsFailed.isEmpty, "every seeded cell must reach .verified: \(cellsFailed)")
+        let documents = Set(cellPaths.compactMap { $0.split(separator: "/").first.map(String.init) })
+        let placed = documents.intersection(Self.placedCellDocs).filter { only?.contains($0) ?? true }
+            .flatMap { doc in Self.placedCellSets.map { "\(doc)/secureRasterization/\($0)" } }
+        #expect(placedSkipped.sorted() == placed.sorted(), "the cells skipped because Search placed their boxes")
     }
 }
