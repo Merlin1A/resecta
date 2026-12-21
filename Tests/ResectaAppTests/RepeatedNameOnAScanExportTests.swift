@@ -104,6 +104,12 @@ struct RepeatedNameOnAScanExportTests {
         try await ExportControls.run(session, on: coord)
         let listed = session.results.map { "\($0.matchedText) [\($0.source)] x \(Int($0.normalizedRect.minX * 612))-\(Int($0.normalizedRect.maxX * 612))" }
         try await ExportControls.apply(session, on: coord) { _ in true }
+        // With recognition off, Redact stops and names the page as one Search
+        // read only by its hidden text; the person says to go on.
+        let state = coord.redactionState
+        let asked = RedactStop.namedPages(runs: state.closedSearchRuns, answered: state.redactStopAnswered)
+        #expect(asked.isEmpty == includeOCR, "Redact asks first, naming \(asked)")
+        state.answerRedactStop(asked)
         let report = try await ExportControls.rowsAfterRedacting(coord)
         let file = try GrayPage(output: try #require(coord.redactionState.outputURL, "the run made a file"))
         let covered = [0, 1].map { file.black(in: Self.pixels($0)) }
