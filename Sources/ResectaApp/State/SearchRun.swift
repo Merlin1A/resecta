@@ -39,6 +39,10 @@ import RedactionEngine
     }
 
     func trigger() {
+        // A Text search with no words to look for (a field that is empty or
+        // holds only spaces) is no search, whoever asks for the run: the
+        // listed rows stay.
+        if searchState.searchModeType == .text, searchState.textSearchWords.isEmpty { return }
         // Single-flight: setup below spans real suspension points
         // (cancel-await, detached document copy) before
         // `activeSearchTask` is assigned. Overlapping callers — rapid
