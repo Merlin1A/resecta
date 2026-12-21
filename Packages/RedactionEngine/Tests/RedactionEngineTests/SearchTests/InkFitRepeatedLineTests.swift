@@ -69,15 +69,22 @@ struct InkFitRepeatedLineTests {
                 "copy \(copy + 1) is printed at \(own), its box was placed at \(String(describing: placed?.rect))")
     }
 
-    @Test("Neighbouring rows print the same line: each copy's match is placed on its own row", arguments: [0, 1])
-    func neighbouringRows(copy: Int) throws {
-        let pageText = "\(Self.name)\n\(Self.name)\n" as NSString
-        let rows: [CGFloat] = [612, 603]
+    /// How far the hidden text sits above its print (below it where
+    /// negative). 7 points below is about the most measured on real pages.
+    static let shifts: [CGFloat] = [-7, -3, 2, 3]
+
+    @Test("Three rows print the same line at single spacing: each copy's match is placed on its own row",
+          arguments: shifts, [0, 1, 2])
+    func neighbouringRows(shift: CGFloat, copy: Int) throws {
+        let pageText = "\(Self.name)\n\(Self.name)\n\(Self.name)\n" as NSString
+        let rows: [CGFloat] = [612, 612 - 12.65, 612 - 2 * 12.65]
         let tokens = rows.enumerated().flatMap { read(Self.name, x: Self.left, y: $1, line: $0) }
         let range = try #require(copies(of: Self.name, in: pageText).dropFirst(copy).first)
         let own = box(Self.name, x: Self.left, y: rows[copy])
+        // The hidden text's box is a line tall, the read word's a capital.
+        let hidden = CGRect(x: own.minX, y: own.midY + shift - 12.65 / 2, width: own.width, height: 12.65)
         var model: DocumentSearcher.InkLineModel?
-        let placed = DocumentSearcher.alignedBox(range: range, pageText: pageText, near: own, tokens: tokens, model: &model)
+        let placed = DocumentSearcher.alignedBox(range: range, pageText: pageText, near: hidden, tokens: tokens, model: &model)
         #expect(placed.map { abs($0.rect.midY - own.midY) < 4 } ?? true,
                 "copy \(copy + 1) is printed at \(own), its box was placed at \(String(describing: placed?.rect))")
     }
