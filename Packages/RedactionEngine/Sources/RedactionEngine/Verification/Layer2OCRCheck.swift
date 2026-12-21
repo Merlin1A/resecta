@@ -305,10 +305,13 @@ extension VerificationEngine {
         " ", "\u{00A0}", "-", "\u{2010}", "\u{2011}", "\u{2012}", "\u{2013}", "\u{2014}", "\u{2212}",
     ]).union(TextNormalizer.breakMarks.map(Character.init))
 
-    /// `text` in the search path's normalized form, lowercased, minus the
-    /// separators.
+    /// `text` in the search path's normalized form, with quotes and dashes made
+    /// plain as Search makes them, lowercased, minus the separators: a piece of
+    /// a name read with a straight apostrophe is a piece of the name stored
+    /// with a curly one.
     static func fragmentFold(_ text: String) -> [Character] {
-        TextNormalizer.normalize(text).lowercased().filter { !fragmentSeparators.contains($0) }
+        TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
+            .filter { !fragmentSeparators.contains($0) }
     }
 
     /// A fragment of `term` at the edge of a box: `text` (the OCR line, in

@@ -1,0 +1,20 @@
+Property: A piece of a word left printed beside a box is matched whichever apostrophe the page stores and recognition reads, on the box's line and on the line below a search's box. Planted: quotes stay as they are in the comparison.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FragmentBesideRegionTests --filter Layer2CrossLineFragmentTests
+Must go red: RedactionEngineTests/Layer2FragmentBesideRegionTests pieceOfAWordWithAnApostrophe; RedactionEngineTests/Layer2CrossLineFragmentTests apostropheAcrossALineBreak
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 368a2f306..e6f76abb9 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -310,8 +310,7 @@ extension VerificationEngine {
+     /// a name read with a straight apostrophe is a piece of the name stored
+     /// with a curly one.
+     static func fragmentFold(_ text: String) -> [Character] {
+-        TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
+-            .filter { !fragmentSeparators.contains($0) }
++        TextNormalizer.normalize(text).lowercased().filter { !fragmentSeparators.contains($0) }
+     }
+ 
+     /// A fragment of `term` at the edge of a box: `text` (the OCR line, in
