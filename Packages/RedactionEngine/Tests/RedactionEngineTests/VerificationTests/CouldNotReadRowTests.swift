@@ -154,8 +154,8 @@ struct CouldNotReadRowTests {
 
     typealias Bucket = VerificationEngine.PageOCRBucket
 
-    static func fold(_ outcomes: [(page: Int, bucket: Bucket)]) -> LayerResult {
-        let f = VerificationEngine.foldLayer2PageOutcomes(outcomes, pipelineMode: .searchableRedaction, documentHasRegions: true)
+    static func fold(_ outcomes: [(page: Int, bucket: Bucket)], mode: PipelineMode = .secureRasterization) -> LayerResult {
+        let f = VerificationEngine.foldLayer2PageOutcomes(outcomes, pipelineMode: mode, documentHasRegions: true)
         return row(f.0, pages: f.1, couldNotVerify: f.3, part: f.6, partPages: f.7, terms: f.2)
     }
 

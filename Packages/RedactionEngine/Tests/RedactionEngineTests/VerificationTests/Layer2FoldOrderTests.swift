@@ -21,7 +21,7 @@ struct Layer2FoldOrderTests {
 
     private func fold(
         _ outcomes: [(page: Int, bucket: Bucket)],
-        mode: PipelineMode = .searchableRedaction,
+        mode: PipelineMode = .secureRasterization,
         hasRegions: Bool = true,
         terms: [Int: [String]] = [:]
     ) -> (status: VerificationStatus, pages: [Int]?, terms: [String]?, couldNotVerify: Bool, copy: LayerCopy?) {

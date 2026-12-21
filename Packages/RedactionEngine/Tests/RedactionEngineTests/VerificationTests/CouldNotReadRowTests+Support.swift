@@ -116,7 +116,7 @@ extension CouldNotReadRowTests {
     // MARK: - Running a check
 
     static func run(
-        _ layer: VerificationLayer, _ doc: PDFDocument, mode: PipelineMode = .searchableRedaction,
+        _ layer: VerificationLayer, _ doc: PDFDocument, mode: PipelineMode = .secureRasterization,
         modes: [PipelineMode]? = nil, digests: [PageFilterDigest?]? = nil, terms: [String] = [],
         regions: [Int: [RedactionRegion]] = [:], searches: [SearchRecheckRequest] = [],
         source: PDFDocument? = nil
