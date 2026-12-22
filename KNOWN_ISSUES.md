@@ -666,7 +666,7 @@ In a test with the 1.4.0 code on a Mac, the check was given a picture of a page 
 
 A Text or Multi-term search is not affected in this way while its option "Quotes & dashes" is on, as it is unless you turn it off: the Search Re-check runs that search again on the export and reads the two kinds of apostrophe as one. With the option off, it can miss the word too.
 
-**Workaround:** Search for the word with a Text search as well as boxing it by hand, with the option "Quotes & dashes" on, and redact each match. Then look at the exported page.
+**Workaround:** Search for the word with a Text search before you box it by hand, with the option "Quotes & dashes" on, and redact each match. As a rule, a search is not run again after export if boxes you drew already cover every match. Then look at the exported page.
 
 ---
 
@@ -789,7 +789,7 @@ If you have tapped Undo since that Redo, look at every page before you tap Redac
 ---
 
 ### KI-89: In Japanese, Arabic, Greek and Other Scripts, the Checks Can Pass with a Name Left Printed, and Search Can Miss a Name in a Picture (High)
-**Affects:** Resecta 1.4.0, for text that is not in Latin letters (A to Z), such as Japanese, Chinese, Korean, Thai, Arabic, Hebrew, Greek, Hindi or Russian, even where that is only part of a document: the checks after export that read the pages by text recognition, and Search on pages that are pictures, such as a scan or a photo. A page that mixes languages has not been tested, nor have languages in Latin letters other than English, nor earlier versions.
+**Affects:** Resecta 1.4.0, for text that is not in Latin letters (A to Z), such as Japanese, Chinese, Korean, Thai, Arabic, Hebrew, Greek, Hindi or Russian, even where that is only part of a document: the checks after export that read the pages by text recognition, and Search on pages that are pictures, such as a scan or a photo. For names with accents in languages in Latin letters, see KI-90. A page that mixes languages has not been tested, nor have earlier versions.
 
 Resecta 1.4.0 asks Apple's text recognition for English only, and one check, Text Recognition of Each Page, uses a setting that on iOS 26.4.1 reads Latin letters only. Of a page in another script recognition can return nothing, or wrong letters. The checks that read the exported pages this way can then miss a name that was left printed, and pass. This concerns copies that no box covers: in the tests below, each box covered the copy under it.
 
@@ -813,6 +813,23 @@ On a page that was a picture, Search listed the name in English and in Russian, 
 - After Redact, open Preview Redacted Document on the results screen and read every page before you share. If a name still shows, tap Keep Editing, draw a box over it and redact again.
 
 These steps have not been tested.
+
+---
+
+### KI-90: For a Name with an Accent, Such as Müller or Núñez, the Checks Can Pass with a Copy Left Printed (High)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for words that hold a letter such as é, ü, ñ, ç, ß or Ł, when you boxed them by hand. By the app's rules the same goes for a name or street address boxed by Scan; this has not been tested. Earlier versions have not been tested.
+
+This check reads the exported pages with text recognition and looks for the words you boxed. In 1.4.0 it asks for English only (KI-89), and it can drop an accent or misread such a letter: "Muller" for "Müller", "Wei" for "Weiß". It takes the two for different words, so it does not report another copy of the name that has no box. Where a Search result was applied instead, another check, the Search Re-check, reported the other copy. The box you drew still covers what is under it.
+
+The tests ran on the iOS 26.4.1 simulator with the 1.4.0 code, on pages made for the test in German, French, Spanish, Portuguese, Italian, Polish and Czech. Each page printed one of nine names twice: Müller, Weiß, François, Hélène, Núñez, João, Niccolò, Łukasz or Dvořák. One copy was covered and the other was left printed. With a box drawn by hand, all nine exports read "Checks Passed". With one of the two Search rows applied instead, all nine read "Needs Review", because the Search Re-check reported the other copy.
+
+On pages that were pictures, Search listed eight of the nine names, and missed "Łukasz". Such a name on an English page has not been tested. No iPhone was used, and iOS 27 was not tested.
+
+**Workaround:** For a name with an accent, search before you draw. Run a Text search for the name, typed with its accents, and apply every match. In the tests, where one of two matches was applied, the Search Re-check reported the other. Then draw a box by hand only over a copy Search did not list: on some typed pages it lists none of a name with an accent (KI-83), and on a scan or photo it can miss one.
+
+The order matters. As a rule the Search Re-check runs only for a search that placed a box: if boxes you drew already cover every match, Apply stays gray, and that search is not run again after export.
+
+After Redact, open Preview Redacted Document on the results screen and read every page before you share. If a copy still shows, tap Keep Editing, draw a box over it and redact again. Apart from the search, these steps have not been tested.
 
 ---
 

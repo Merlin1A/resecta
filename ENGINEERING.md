@@ -134,7 +134,8 @@ and the detection sweep on image-only output are OCR-bounded the same way and
 say so in their rows. That is the standing posture everywhere: mechanism
 claims, not outcome promises. In 1.4.0 OCR is asked for English only, so a
 page in another script can go unread while every check passes, and no row
-says so (`KNOWN_ISSUES.md`, KI-89).
+says so (`KNOWN_ISSUES.md`, KI-89); and OCR can drop an accent that the
+comparison keeps (KI-90).
 
 ## 3. The classic fake-redaction failures are pinned by name
 
