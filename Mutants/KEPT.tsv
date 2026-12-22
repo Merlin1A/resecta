@@ -9,8 +9,10 @@ apply-addition-box-not-recorded.patch	false-clear
 apply-beside-box-covers-every-row.patch	leak
 apply-beside-box-in-both-lists.patch	leak
 apply-beside-box-not-marked.patch	leak
+audit-lint-test-json-not-read.patch	instrument
 band-read-from-the-name-widened.patch	searchable
 banded-region-drops-hidden-and-strips.patch	searchable
+batched-runner-nothing-verified-not-pass.patch	instrument
 box-card-delete-removes-the-walks-box.patch	leak
 box-check-black-bound-loosened.patch	false-clear
 box-check-drawing-not-held.patch	false-clear
@@ -524,6 +526,7 @@ screen-fill-projected-at-300.patch	leak
 screen-link-check-after-the-cull.patch	false-clear
 screen-link-failure-not-kept.patch	leak
 screen-link-pass-clears-the-probe.patch	leak
+screen-read-out-says-every-band-kept.patch	instrument
 screen-thin-box-drawn-not-painted-unsaid.patch	leak
 search-account-any-runs-report-counts.patch	miss
 search-account-applied-replaced-dropped.patch	miss
