@@ -31,6 +31,9 @@ struct PageBoxCopyTests {
         BoxForm(name: "a page that starts at 50,50", boxes: "/MediaBox [50 50 662 842]", turn: "0"),
         BoxForm(name: "a page that starts at 50,50", boxes: "/MediaBox [50 50 662 842]", turn: "270"),
         BoxForm(name: "a crop box inside a page that starts at -20,-30", boxes: "/MediaBox [-20 -30 592 762] /CropBox [16 6 556 726]", turn: "0"),
+        BoxForm(name: "a crop box inside a page that starts at -20,-30", boxes: "/MediaBox [-20 -30 592 762] /CropBox [16 6 556 726]", turn: "90"),
+        BoxForm(name: "a crop box inside a page that starts at -20,-30", boxes: "/MediaBox [-20 -30 592 762] /CropBox [16 6 556 726]", turn: "180"),
+        BoxForm(name: "a crop box inside a page that starts at -20,-30", boxes: "/MediaBox [-20 -30 592 762] /CropBox [16 6 556 726]", turn: "270"),
         BoxForm(name: "a crop box larger than the page", boxes: "/MediaBox [0 0 612 792] /CropBox [-50 -50 700 900]", turn: "0"),
         BoxForm(name: "a crop box larger than the page", boxes: "/MediaBox [0 0 612 792] /CropBox [-50 -50 700 900]", turn: "90"),
     ]
@@ -248,7 +251,11 @@ struct PageBoxCopyTests {
         print("\(label) | listed \(listed.map(\.matchedText)) at \(fitted), the print is at \(place)")
         try #require(!fitted.isNull, "\(label): the address is listed")
         // A close fit was 1.3 to 2.4 times its print's area, the fit's wide fall-back 7 to 12 times: printed, not asked.
-        print("\(label) | the box is \(Self.timesItsSize(fitted, place)) times the print, which reaches \(Self.bare(place, under: fitted)) of the page out of it")
+        let bare = Self.bare(place, under: fitted)
+        print("\(label) | the box is \(Self.timesItsSize(fitted, place)) times the print, which reaches \(bare) of the page out of it")
+        // Asked of the box itself: the export grows a box to the ink it touches,
+        // so the picture alone can hide a box a few points off its print.
+        #expect(bare < 0.005, "\(label): the print reaches \(bare) of the page out of its box")
         #expect(PrivatePDFCopies.shared.madeCount(of: copy.document) - before == 1, "\(label): the box was fitted on a further copy of the page")
         try await Self.exportAndMeasure(label, bytes: bytes, page: page, place: place, listed: listed, query: query, copy: copy)
     }
