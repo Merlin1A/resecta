@@ -859,7 +859,7 @@ When you draw a box by hand, Resecta works out which words are under it, and the
 
 The results then say at the top, for example: Keep editing, then use text search to redact "by Maria Jensen in". Lower down they say "Part of boxed text is readable beside its box." That line, when you tap it, says "Adjust the box and redact again.", or "Adjust the boxes and redact again." when it names more than one text. The same words can also appear when a box really is too short, and then they are right. Look at the page first, by the steps below. If the box covers everything, leave it as it is: a box made smaller can leave part of a letter readable.
 
-One message can also hide another. If the word beside the box is a longer word, a name or a number, the results can say instead "Text matching what you boxed is still readable." and name that word. If it names something you meant to cover, take it as true: that word can still be read on the page. The check gives one of these two messages for the whole document, and this one comes first. In a test, a box on page 1 covered a name whole, with the word "Hospital" beside it, and a box on page 2 left the last three letters of another name printed. The results named "Hospital" and page 1, and said nothing about page 2. When page 2 was exported by itself, they did report it. So look at every box, not only at the one the results point to.
+One message can also hide another. If the word beside the box is a longer word, a name or a number, the results can say instead "Text matching what you boxed is still readable." and name that word. If it names something you meant to cover, take it as true: that word can still be read on the page. The check gives one of these two messages for the whole document, and this one comes first. In a test, a box on page 1 covered a name whole, with the word "Hospital" beside it, and a box on page 2 left the last three letters of another name printed. The results named "Hospital" and page 1, and said nothing about page 2. When page 2 was exported by itself, they did report it. So look at every box, not only at the one the results point to. A box that leaves only one or two letters printed may bring no message at all (KI-93).
 
 In a test of the 1.4.0 code on the iOS 26.4.1 simulator, the name "Maria Jensen" stood between "by" and "in" in an English sentence, with a box over the whole name, in two typefaces and three sizes. Of 18 exports, 16 read "Needs Review", some with a little room at the sides of the name and some with none. With the name alone on its line, two more exports read "Checks Passed". The sentences quoted here are the ones the app's code gave in the tests; the screen itself was not looked at. What happens when a box covers part of the next word, or when the word beside the box is a name or a number, and what a box made with Duplicate does, are taken from the app's code and have not been tested. No iPhone was used, and iOS 27 was not tested.
 
@@ -875,6 +875,35 @@ A box that covers part of the next word can also read "Needs Review", because th
 When no part of anything you meant to cover shows on any page, and the results ask for nothing beyond the lines quoted above, these messages alone are no reason to change a box. There is one exception: if "Text matching what you boxed is still readable." names a word you meant to cover, do not share yet. Take it as true, look again on the pages it gives until you see that word, cover it and redact again.
 
 A box placed by Search does not count the words beside it. A box made with Duplicate counts them, as a drawn box does. For a name in a sentence, search first, and draw a box only over a copy Search did not list.
+
+---
+
+### KI-93: When a Box You Drew Ends Before the End of a Name, the Checks Can Pass with One or Two Letters Left Printed (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for a box drawn by hand that leaves the last letters of a word outside it. Earlier versions have not been tested.
+
+Before you share, open Preview Redacted Document and look at both ends of every box, also when the results read "Checks Passed".
+
+If a box you drew is too short, the letters outside it stay printed in the exported copy. Text Recognition of Each Page reads the exported pages and looks beside each box for the start or the end of what you covered. For one letter, or for two with no other word on their line, text recognition can return nothing. The check then has nothing to report, the results can read "Checks Passed", and no message tells you to look at the box.
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a box over the name "Anna Marek" ended before its last one, two or three letters. The name was printed in one typeface, at 11 and at 16 points. The results were the same at both sizes:
+
+| Letters left printed | Name alone on its line | Name in a sentence |
+|---|---|---|
+| k | Checks Passed | Checks Passed |
+| ek | Checks Passed | Needs Review |
+| rek | Needs Review | Needs Review |
+
+So 6 of these 12 exports read "Checks Passed" with one or two letters of the name printed. With three letters left, the check reported it every time, and the results read "Needs Review". They did so too when the box covered another copy of the name on the page and this one was left whole. Letters left at the start of a name, a box that ends inside a letter, other names, other typefaces, and boxes placed by Search or Scan have not been tested. The boxes were placed by the test, not drawn with a finger. No iPhone was used, and iOS 27 was not tested.
+
+On a page with no text of its own, such as a photo or a scan, the checks do not know what a box you drew covers, so as a rule they do not report letters left beside it. The results list such boxes under "Text under hand-drawn boxes not read" (KI-17).
+
+**Workaround:** Do not take "Checks Passed" to mean that a box you drew is long enough. Look at it yourself.
+
+1. Where Search lists the name, apply every match instead of drawing a box. A box from Search can also leave part of a word printed (KI-33, KI-69), so look at it too in step 2. Draw a box only over what Search does not list. Start it before the first letter and end it past the last one, even if it then touches the next word. If another box is near, look again when you lift your finger: the edge can jump to that box.
+2. After Redact, also when the results read "Checks Passed", tap Preview Redacted Document on the results screen and go through every page. Zoom in on each box, one you drew or one from Search, and look at both of its ends. A letter left there can stand right against the box.
+3. If any part of a letter you meant to cover shows, tap Keep Editing, make that box larger and redact again. Then look at the new copy in the same way.
+
+If the results then say to adjust a box that covers everything, see KI-92. These steps have not been tested.
 
 ---
 
