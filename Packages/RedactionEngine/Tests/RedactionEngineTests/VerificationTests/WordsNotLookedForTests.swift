@@ -151,7 +151,8 @@ struct WordsNotLookedForTests {
     /// without it. An issue keeps its status, its pages and its terms, and
     /// its sentence stays whole at the front.
     static func holdsTheRule(_ before: Row, _ after: Row, reason: String, _ name: String) {
-        let reason = stem(reason), said = words(before.status), says = words(after.status)
+        // Its first letter is a capital only where the sentence stands first.
+        let reason = String(stem(reason).dropFirst()), said = words(before.status), says = words(after.status)
         switch before.status {
         case .pass, .info:
             #expect(after.status.isWarn && says.contains(reason), "\(name): \(after.status)")
@@ -280,10 +281,30 @@ struct WordsNotLookedForTests {
         #expect(itemRows == 1)
     }
 
-    @Test("The Search Re-check's reason names how many of the searches it means")
-    func searchesNamed() {
-        #expect(WordsNotLookedForCopy.searches(1, of: 1).hasPrefix("could not check it: "))
-        #expect(WordsNotLookedForCopy.searches(2, of: 2).hasPrefix("could not check them: "))
-        #expect(WordsNotLookedForCopy.searches(1, of: 3).hasPrefix("could not check 1 of them: "))
+    // MARK: - The sentences
+
+    @Test("The sentences on screen, word for word")
+    func sentences() {
+        #expect(WordsNotLookedForCopy.covered
+                == "Could not look for some covered words: this check cannot read some of their letters. Look for them on the exported pages yourself.")
+        #expect(WordsNotLookedForCopy.scanTerms == "could not look for some of your custom terms: this check cannot read some of their letters")
+        // The Search Re-check's says how many of the searches it means.
+        #expect(WordsNotLookedForCopy.searches(1, of: 1) == "could not check it: this check cannot read some of its letters")
+        #expect(WordsNotLookedForCopy.searches(2, of: 2) == "could not check them: this check cannot read some of their letters")
+        #expect(WordsNotLookedForCopy.searches(1, of: 3) == "could not check 1 of them: this check cannot read some of its letters")
+        #expect(WordsNotLookedForCopy.searches(2, of: 3) == "could not check 2 of them: this check cannot read some of their letters")
+    }
+
+    @Test("The covered words' sentence begins with a capital alone, and goes on small after another reason")
+    func coveredWordsAfterAnotherReason() {
+        func row(_ first: VerificationEngine.PageOCRBucket) -> String {
+            Self.words(VerificationEngine.foldLayer2PageOutcomes(
+                [(1, first), (2, .clean)], pipelineMode: .secureRasterization, documentHasRegions: true, notLookedFor: Self.unread).0)
+        }
+        #expect(row(.clean) == WordsNotLookedForCopy.covered)
+        #expect(row(.unchecked) == "OCR could not be run on 1 page; could not look for some covered words: "
+                + "this check cannot read some of their letters. Look for them on the exported pages yourself.")
+        #expect(CheckRowComposition.join(["Could not inspect metadata", "Could not inspect metadata"])
+                == "Could not inspect metadata; Could not inspect metadata", "no other sentence changes")
     }
 }

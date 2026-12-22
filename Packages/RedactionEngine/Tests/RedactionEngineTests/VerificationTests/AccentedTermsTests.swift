@@ -139,11 +139,15 @@ struct AccentedTermsTests {
                 #expect(after.status == before.status && after.pageReferences == before.pageReferences && after.reviewTermTexts == before.reviewTermTexts)
                 #expect(after.couldNotVerifyPart == reason && after.reviewIsFragment == before.reviewIsFragment)
             } else {
-                #expect(after.couldNotVerify && after.status.isWarn && after.shortDescription.hasSuffix(reason), "\(after.status)")
+                #expect(after.couldNotVerify && after.status.isWarn && after.shortDescription.hasSuffix(reason.dropFirst()), "\(after.status)")
             }
         }
         let twice = Self.result(.warn(reason), couldNot: true)
         #expect(Shape(AccentedTerms.result(twice, adding: AccentedTerms.Answer(unanswered: true))).status == .warn(reason), "said once")
+        // Said already behind another reason, where it goes on with a small letter.
+        let behind = "OCR could not be run on 1 page; " + reason.prefix(1).lowercased() + reason.dropFirst()
+        let still = Self.result(.warn(behind), pages: [2], couldNot: true)
+        #expect(Shape(AccentedTerms.result(still, adding: AccentedTerms.Answer(unanswered: true))).status == .warn(behind), "said once")
     }
 
     // MARK: - The schedule
