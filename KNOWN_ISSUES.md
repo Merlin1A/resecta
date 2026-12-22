@@ -146,7 +146,7 @@ On a page that is a picture, such as a photo, a screenshot or a scan without its
 
 A box you draw by hand on a page with no text layer (a photo, a screenshot or a scan without its own text) is not read by any check: no words are captured under it, so the checks cannot tell what it covers. The Boxed Text in the File check notes how many hand-drawn boxes added no term (a box that covers its whole page, or one on a page with no text layer). The results also list the second kind, under "Text under hand-drawn boxes not read", with links to their pages.
 
-**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. A box that fits a word shows how long the word was. Where that matters, leave the box as wide as the line. Check the page in the preview before you share. For a box you drew by hand on a page with no text layer, check in the preview that the box covers what you meant. If the editor says "Some boxes here are larger than their words", keep those boxes that size: shrinking one can leave part of a word readable.
+**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. A box that fits a word shows how long the word was. Where that matters, leave the box as wide as the line. If Scan listed something else on the same line, keep the box over both: the second result may have no box of its own (KI-97). Check the page in the preview before you share. For a box you drew by hand on a page with no text layer, check in the preview that the box covers what you meant. If the editor says "Some boxes here are larger than their words", keep those boxes that size: shrinking one can leave part of a word readable.
 
 ---
 
@@ -947,6 +947,34 @@ On the other test pages every copy was covered with the option on: copies one ab
 **With "Include OCR Pages" off,** it also happened to copies that were printed right: side by side in two columns, and one above the other where the hidden text lay a little above the print. Redact then stops and asks about the page before it makes a file. In 22 exports the test went on anyway. In 12 of them, this left a copy that was printed right. In 1 more, the upper of two copies had no hidden text: Search listed one match, its box lay on the upper copy, and the lower copy had none. All 13 read "Needs Review", and the Search Re-check said how many matches remain. In 4 others, the copy with the wrong letter stayed printed; they read "Some Checks Incomplete", and nothing named that copy.
 
 **Workaround:** On any scan, leave "Include OCR Pages" on (in Search, under Options). After you tap Apply, look at every printed copy of the name and see that it has a box. In a long document, start with the pages where Search lists more than one match. Do not go by the number of matches or boxes, because two boxes on one copy can look like one. Where a copy has no box, draw one over the whole of it with Rectangle, and leave the other boxes as they are. If Redact asks about a page because the option was off, tap Cancel, turn it on, search again and apply the matches. After Redact, open Preview Redacted Document and look at every page before you share. If the name still shows, tap Keep Editing, draw a box over it and redact again. These steps have not been tested.
+
+---
+
+### KI-97: After You Redact with Scan, the Checks Can Pass with Another Copy of a Covered Number or Name Left Printed (High)
+**Affects:** Resecta 1.4.0, Verification, when you redact what Scan lists. Whether the same happens with the matches of a Search has not been tested, nor have real scans and earlier versions.
+
+After you redact, Text Recognition of Each Page looks on the exported pages for the words you covered, so that it can report another copy that is still printed. Two things can keep a covered number or name from that check:
+
+- **One box covers two results of Scan.** Resecta makes the box for one of them and none for the other. The checks are not told the words of the other, unless they are the same words or another box brings them, such as one over another copy.
+- **A number stands inside a longer result,** such as an address. The checks look for that result as a whole, not for the number by itself.
+
+If the same number or name is printed in another place and Scan did not list it there, it stays printed, and the results can still read "Checks Passed".
+
+This was tested with the 1.4.0 code on the iOS 26.4.1 simulator, on three pages made so that Scan would not list the second copy. Every result that Scan listed was applied, and all three files read "Checks Passed":
+
+- **On a scanned page, a Social Security number and an account number on one line.** There a box from Scan covers the whole line (KI-17). The checks were told only the Social Security number. The account number stood again lower down, with no words such as "Account number" beside it, and stayed printed.
+- **The same with a Social Security number and a name.** The checks were told only the number. The name stood again lower down, in a sentence, and stayed printed.
+- **On a typed page, an account number beside an address.** Scan listed the address with the number in it, and not the number by itself. The number stood again lower down, without such words beside it, and stayed printed.
+
+In three comparison files the checks were told the number or the name; all three read "Needs Review" and named it.
+
+How often this happens in real documents has not been measured. On an iPhone, Scan may list the name in the second place too, and applying that result covers it; the two cases with an account number do not depend on names. The results were applied by the test's code, not by taps, and no screen was looked at. No iPhone was used, and iOS 27 was not tested. For a box you draw by hand on a page that is a picture, see KI-17: no check reads the words under it.
+
+**Workaround:** Search before you scan. Tap Search, run a Text search for the first name or number that must not stay readable, tap Select All, then Apply. The search sheet stays open: type the next one in place of the last and do the same. When all are done, tap Dismiss, and only then tap Scan. The order matters: if boxes already cover every match of a search, Apply stays gray, and that search does not make the checks look for the word.
+
+If you have used Scan already, run the searches all the same: Search can list copies that Scan did not, but on a scanned page it can miss one too (KI-72). After Redact, open Preview Redacted Document and look at every page before you share. If a copy still shows, tap Keep Editing, draw a box over it with Rectangle and redact again.
+
+In a test with a number on a typed page, with no Scan before it, a Text search listed both copies. One was left on purpose, and the checks reported it. The other steps have not been tested.
 
 ---
 
