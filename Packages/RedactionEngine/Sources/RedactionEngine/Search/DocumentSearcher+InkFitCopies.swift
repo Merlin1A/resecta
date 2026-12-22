@@ -268,7 +268,7 @@ extension DocumentSearcher {
         let held = holding.map { job.normalized($0.insetBy(dx: -inkFitMargin, dy: -inkFitMargin)) }
         let wide = held.map(job.envelope().union) ?? job.envelope()
         let pageText = job.pageText as NSString
-        let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer)
+        let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer, orApart: true)
         if line == nil {
             // A word placed without its line reaches four line heights at
             // most: each copy may hold the print it would have had.
@@ -286,13 +286,18 @@ extension DocumentSearcher {
     }
 
     /// The print the letters alone name for a match whose line's copy cannot
-    /// be told; nil for every other match.
-    nonisolated static func untoldPrint(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText) -> CGRect? {
+    /// be told; nil for every other match. With `orApart`, for a copy that
+    /// stands apart from the others as well.
+    nonisolated static func untoldPrint(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText,
+                                        orApart: Bool = false) -> CGRect? {
         let pageText = job.pageText as NSString
         guard !job.lettersAlone, let range = job.range, range.location >= 0, range.length > 0, NSMaxRange(range) <= pageText.length
         else { return nil }
-        guard case .unsure = lineCopies(at: pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox)
-        else { return nil }
+        switch lineCopies(at: pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox) {
+        case .unsure: break
+        case .apart where orApart: break
+        default: return nil
+        }
         var model: InkLineModel?
         return alignedBox(range: range, pageText: pageText, near: box, tokens: tokens, lettersAlone: true, model: &model)?.rect
     }
@@ -339,8 +344,9 @@ extension DocumentSearcher {
     /// Whether, of the page's lines that read as the line of `range` does,
     /// that line's own match is the nearest one the letters alone put on
     /// `print` (the first of two equally near). Asked are the copies that
-    /// cannot be told either, which hold it in turn. A copy inside a longer
-    /// line is not: a rule can match the one and not the other.
+    /// cannot be told either, which hold it in turn, and by a copy that stands
+    /// apart the others that do. A copy inside a longer line is not: a rule can
+    /// match the one and not the other.
     nonisolated static func isNearest(_ range: NSRange, to print: CGRect, pageText: NSString, tokens: [InkToken],
                                       layer: InkLayerText, layerBox: (Int) -> CGRect?) -> Bool {
         let own = pageText.lineRange(for: range)
@@ -363,11 +369,20 @@ extension DocumentSearcher {
             let word = InkLayerText.Word(key: "", start: letters[first].location, end: letters[last].location)
             return layer.place(of: word, layerBox: layerBox).map { (NSUnionRange(letters[first], letters[last]), $0) }
         }
+        var apart = false
+        if case .apart = lineCopies(at: own, layer: layer, tokens: tokens, layerBox: layerBox) { apart = true }
+        func holdsInTurn(_ line: NSRange) -> Bool {
+            switch lineCopies(at: line, layer: layer, tokens: tokens, layerBox: layerBox) {
+            case .unsure: true
+            case .apart: apart
+            case .once, .own: false
+            }
+        }
         func distance(_ box: CGRect) -> CGFloat { hypot(box.midX - print.midX, box.midY - print.midY) }
         guard let mine = match(on: own) else { return true }
         return !layer.lines.contains { line in
             guard line.range != own, line.words.map(\.key).joined() == text,
-                  case .unsure = lineCopies(at: line.range, layer: layer, tokens: tokens, layerBox: layerBox), let other = match(on: line.range),
+                  holdsInTurn(line.range), let other = match(on: line.range),
                   abs(other.box.midY - print.midY) <= max(other.box.height, 4),
                   (distance(other.box), line.range.location) < (distance(mine.box), own.location) else { return false }
             // Half way between two rows a rounding decides which it takes: it

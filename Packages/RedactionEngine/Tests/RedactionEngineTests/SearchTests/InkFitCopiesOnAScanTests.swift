@@ -304,6 +304,26 @@ struct InkFitCopiesOnAScanTests {
         }
     }
 
+    @Test("Two far columns, the left one printed with a wrong letter, hidden text 210 points to the left: the right one's own box covers it whole")
+    func loneCopiesFarToTheLeft() async throws {
+        // The right column's hidden name lies nearer the left print than its
+        // own, which is too far off to be counted with it, and which its
+        // line's letters alone still name.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: name, x: 470, y: 700), Line(hidden: name, printed: "Varia Jensen", x: 250, y: 700)]
+        let document = try Self.scan(lines, points: points, raised: 0, left: 210)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, name)
+        try #require(found.count == 2)
+        let box = PageImageInkFitTests.points(found[0].normalizedRect, Self.size)
+        let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[0], points: points), boxes: [box])
+        #expect(outside.share == 0, "\(outside.share) of its ink is outside its box \(box)")
+        #expect(found[0].inkFitDegraded, "marked as wide")
+        // The left one is not its nearest copy: its box stays where it is.
+        let left = PageImageInkFitTests.points(found[1].normalizedRect, Self.size)
+        #expect(left.maxX < 470, "\(left)")
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10
