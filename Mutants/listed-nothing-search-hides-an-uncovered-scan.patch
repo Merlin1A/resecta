@@ -1,0 +1,19 @@
+Property: A scan applied alone must cover a match, or the Search Re-check could not verify, whatever typed searches that listed nothing stand beside it. Planted: such a search beside the scan takes the rule away, and the row passes.
+Area: the Search Re-check's answer for a scan with no match covered
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/RegionCoverageNoBoxTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter RegionCoverageNoBoxTests)
+Must go red: RedactionEngineTests/RegionCoverageNoBoxTests scanCoversNothingBesideAnEmptySearch
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+index 623dbfeb9..32ca401fe 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+@@ -126,7 +126,7 @@ struct SearchRecheck: Sendable {
+         let applied = requests.filter { $0.origin == .applied }
+         let covered = comparedMatches - untouchedMatches - excusedMatches
+         let scansCoverNothing = !applied.contains(where: Self.isOwnRequest) && covered <= 0 && unboxed == nil
+-        let comparedNothing = coverageRan && (comparedMatches == 0 || scansCoverNothing)
++        let comparedNothing = coverageRan && (comparedMatches == 0 || (scansCoverNothing && typed.isEmpty))
+         let comparedNothingClauses: [String] = comparedNothing ? [
+             applied.contains { $0.record.query.isScan } ? Self.coverageNoMatchClause : nil,
+             applied.contains { !$0.record.query.isScan } ? Self.coverageNoSearchMatchClause : nil,
