@@ -115,7 +115,7 @@ struct AccentedLettersReadTests {
         for letter in Self.names.flatMap({ [String($0.letter), $0.letter.uppercased()] }).filter({ $0 != "SS" }).map(Character.init) {
             print("LETTER FAST \(letter) as its plain letter \(fastPlain[letter, default: 0]) of 3, words not the same \(fastOther[letter, default: []])")
         }
-        for letter in ReadableLetters.accentedReadPlain {
+        for letter in ReadableLetters.accentedReadPlain + ReadableLetters.accentedReadPlain.uppercased() {
             #expect(fastPlain[letter] == 3, "\(letter) was not returned as its plain letter every time")
         }
         for letter in ReadableLetters.accented { #expect(asAnother[letter] == nil, "\(letter) no longer matches") }

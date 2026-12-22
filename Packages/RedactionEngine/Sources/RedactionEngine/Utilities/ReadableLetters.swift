@@ -32,12 +32,12 @@ enum ReadableLetters {
     /// Those it returned with their accent every time. "García" is not one of
     /// their words: "GARCÍA" came back as "GARCIA".
     static let accentedAsPrinted = "âãæçéêñòóôõöùúüß"
-    /// Those the fast reading returned as their plain letter every time, small
-    /// and capital apart. "ç" came back as "G"; "ß" and "æ" have no plain one.
-    static let accentedReadPlain = "àáãèéìñòóöúü"
+    /// Those the fast reading returned as their plain letter every time: all
+    /// but three. "ç" came back as "G", "ß" as "B", "æ" as "&".
+    static let accentedReadPlain = "àáâãäèéêëìíïñòóôõöùúûüÿ"
 
     private static let accurateLetters = Set((accented + accented.uppercased()).unicodeScalars)
-    private static let lettersReadPlain = Set(accentedReadPlain.unicodeScalars)
+    private static let lettersReadPlain = Set((accentedReadPlain + accentedReadPlain.uppercased()).unicodeScalars)
     private static let lettersAsPrinted = Set((accentedAsPrinted + accentedAsPrinted.uppercased()).unicodeScalars)
 
     /// Whether `text` holds a letter, or a digit other than 0 to 9, that
