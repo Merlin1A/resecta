@@ -47,6 +47,33 @@ struct PhoneSeparatorSpaceTests {
         #expect(phones(in: text) == [phone])
     }
 
+    /// A lease's lines: typed, as a picture (its recognised lines are made
+    /// here, not read by Vision), and a picture read with a space after the
+    /// hyphen. Each part of the number is named with its line.
+    static let pages: [(page: CourierPageScan, text: String, parts: [(words: String, line: Int)])] = {
+        let kinds = Set(PIICategory.allCases).subtracting([.name])
+        let broken = ["Owen Castellano      cell (608) 555-", "0192   owen.castellano@example.com"]
+        let parts = [("(608) 555-", 0), ("0192", 1)], text = "(608) 555-\n0192"
+        let spaced = ["Owen Castellano      cell (608) 555- 0192"]
+        return [
+            (CourierPageScan(typed: broken, indents: [0, 21], categories: kinds), text, parts),
+            (CourierPageScan(read: broken, indents: [0, 21], categories: kinds), text, parts),
+            (CourierPageScan(read: spaced, categories: kinds), "(608) 555- 0192", [("(608) 555- 0192", 0)]),
+        ]
+    }()
+
+    @Test("Scan lists such a number and its box covers both parts, typed and as a picture", arguments: [0, 1, 2])
+    func listedAndCovered(index: Int) async throws {
+        let (page, text, parts) = Self.pages[index], lines = page.typed.isEmpty ? page.read : page.typed
+        for setting in CourierPageScan.settings {
+            let phones = try await page.rows(at: setting).filter { $0.term == PIICategory.phone.rawValue }
+            #expect(phones.contains { $0.matchedText == text && $0.hasBox }, "\(page) at \(setting): \(phones.map(CourierPageScan.name))")
+            for part in parts {
+                #expect(page.covers(part.words, onLine: part.line, of: lines, by: phones), "\(part.words), \(page) at \(setting)")
+            }
+        }
+    }
+
     /// The limit: one space or line break beside a separator, not a run.
     @Test("A break with spaces after it as well is not taken")
     func breakWithSpacesAfterItIsNotTaken() {
