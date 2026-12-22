@@ -51,7 +51,8 @@ struct UserTermMatcherRecognisedPageTests {
         // Without accents a term counts only as a whole word.
         Case(["Inés"], "business lines for Ines", ["Ines*"]),
         Case(["Peña", "Léa", "Mía"], "A penalty, please, in Miami", []),
-        Case(["Inés"], "BUSINÉSS of INÉS", ["INÉS"]),
+        // With its accents it counts inside a longer word too, as on typed text.
+        Case(["Inés"], "BUSINÉSS of INÉS", ["INÉS", "INÉS"]),
         Case(["Inês"], "businéss (Inés), Inés's, Inés-Ana", ["Inés*", "Inés*", "Inés*"]),
         Case(["José"], "San Jose", ["Jose*"]),
         Case(["Martín"], "Martinez, Martínez", ["Martín"]),

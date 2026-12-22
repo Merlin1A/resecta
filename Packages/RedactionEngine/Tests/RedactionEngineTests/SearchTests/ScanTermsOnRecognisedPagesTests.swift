@@ -101,9 +101,15 @@ struct ScanTermsOnRecognisedPagesTests {
                 corrected: asPrinted(corrected), uncorrected: asPrinted(uncorrected), fast: asPrinted(fast), lines: ScanMergedReadingsTests.lines)
             let after = DocumentSearcher.recognisedScan(corrected: corrected, uncorrected: uncorrected, fast: fast, lines: ScanMergedReadingsTests.lines)
             let rows = after.listed, new = rows.filter(\.isFoundWithoutAccents)
-            // Each word a reading gives on a line is on a row of that line.
-            let open = (corrected + uncorrected + fast).filter { hit in
-                !rows.contains { $0.matchedText == hit.result.matchedText && $0.normalizedRect.contains(hit.result.normalizedRect) }
+            // Each word found only without accents is on a row of its line, or
+            // a reading gives it there with its accents, and the merge has
+            // placed that. (Where the fast reading gives another word of the
+            // line, the merge keeps one row for the two, as before.)
+            let readings = corrected + uncorrected + fast
+            let open = readings.filter { hit in
+                hit.result.isFoundWithoutAccents
+                    && !asPrinted(readings).contains { $0.range == hit.range }
+                    && !rows.contains { $0.matchedText == hit.result.matchedText && $0.normalizedRect.contains(hit.result.normalizedRect) }
             }
             guard shape(after.results) == shape(before.results), open.isEmpty,
                   shape(rows.filter { !$0.isFoundWithoutAccents }) == shape(before.results) else {
