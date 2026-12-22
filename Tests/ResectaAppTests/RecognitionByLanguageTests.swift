@@ -207,6 +207,18 @@ struct RecognitionByLanguageTests {
         #expect((run.headline == "Checks Passed") == isRead, "\(run.headline)")
     }
 
+    /// The run tells the check which pages have a text that says what stands
+    /// on them. Untold, it would name every page of every file.
+    @Test("A Scan with a term of the person's own that a check cannot read, in a typed file without one of its letters: every check passes")
+    func ownScanTermOfNoPage() async throws {
+        let coord = try await Self.opened(Self.typedPage("Maria Jensen", RecognitionScript.english.line))
+        #expect(coord.userTermsStore.addAlwaysFlag(UserTerm(pattern: "Иван Петров", isRegex: false)) == .saved)
+        Self.box("Maria Jensen", at: Self.upper, on: coord)
+        Self.box("Maria Jensen", at: Self.lower, on: coord)
+        let run = try await Self.checked(coord, name: "Maria Jensen", lowerCovered: true)
+        #expect(run.lines == CheckLine.english() && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
+    }
+
     @Test("A box drawn too short leaves part of an accented name printed")
     func boxTooShort() async throws {
         let coord = try await Self.opened(Self.typedPage("Núñez", RecognitionScript.english.line))

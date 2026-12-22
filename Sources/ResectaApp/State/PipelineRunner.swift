@@ -592,6 +592,9 @@ struct PipelineRunner {
         let sourceCopy: SendablePDFDocument? = await Task.detached {
             Self.verificationSourceCopy(of: liveSource, unlockingWith: passwordHolder)
         }.value
+        // The words no check can look for, with what that copy's pages say of
+        // themselves: the Detection Sweep names the pages a term could be on.
+        let notLookedFor = await runContext.sensitiveTerms.notLookedFor.withTextPages(of: sourceCopy)
 
         #if DEBUG
         coordinator.verificationRegionsSeam?(runContext.burnedRegions)
@@ -614,7 +617,7 @@ struct PipelineRunner {
             perPageFallbackReasons: runContext.perPageFallbackReasons,
             appliedSearches: runContext.appliedSearches,
             manualRegionsWithoutText: runContext.sensitiveTerms.manualRegionsWithoutText,
-            notLookedFor: runContext.sensitiveTerms.notLookedFor,
+            notLookedFor: notLookedFor,
             sourceDocument: sourceCopy,
             record: record,
             provisionLayerDocuments: { layers in

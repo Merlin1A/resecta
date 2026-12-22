@@ -96,27 +96,29 @@ struct UnreadTermPagesTests {
     private static func document(_ data: Data) throws -> SendablePDFDocument { SendablePDFDocument(try #require(PDFDocument(data: data))) }
 
     /// The pages where `term` could stand in `data`, asked of `count` pages.
-    private static func pages(_ term: String, in data: Data, count: Int = 1) throws -> [Int] {
-        try UnreadTermPages.pages(for: WordsNotLookedFor(scanTerms: [term]), in: document(data), pageCount: count)
+    private static func pages(_ term: String, in data: Data, count: Int = 1) async throws -> [Int] {
+        let source = try document(data)
+        return try UnreadTermPages.pages(for: await WordsNotLookedFor(scanTerms: [term]).withTextPages(of: source), in: source, pageCount: count)
     }
 
     @Test("A page counts unless its own text is readable, no picture on it holds more, and none of the letters is in it")
-    func pagesByWhatTheyHold() throws {
+    func pagesByWhatTheyHold() async throws {
         let name = "Иван Петров"
-        #expect(try Self.pages(name, in: TestFixtures.textPagesPDF([Self.english])).isEmpty)
+        #expect(try await Self.pages(name, in: TestFixtures.textPagesPDF([Self.english])).isEmpty)
         let five = [Self.english, "\(Self.english) \(name)", Self.english, "\(Self.english) Согласие", Self.english]
-        #expect(try Self.pages(name, in: TestFixtures.textPagesPDF(five), count: 5) == [1, 3])
+        #expect(try await Self.pages(name, in: TestFixtures.textPagesPDF(five), count: 5) == [1, 3])
         let counted: [(String, Data)] = [
             ("a scan with a stamp", TestFixtures.stampedScanPDF()), ("a scan under a full text layer", TestFixtures.vendorLayerOverScanPDF()),
             ("a letter with a pasted ID", TestFixtures.letterWithImagePDF(width: 741, height: 469)),
             ("a text layer that cannot be read", TestFixtures.garbledLayerOutlinedWordPDF()),
             ("very little text", TestFixtures.sparseHeaderScannedPagePDF()), ("no text", TestFixtures.blankPage()),
         ]
-        for (page, data) in counted { #expect(try Self.pages(name, in: data) == [0], "\(page)") }
-        #expect(try Self.pages(name, in: TestFixtures.letterWithLogoPDF()).isEmpty, "a small logo, a named limit")
+        for (page, data) in counted { #expect(try await Self.pages(name, in: data) == [0], "\(page)") }
+        #expect(try await Self.pages(name, in: TestFixtures.letterWithLogoPDF()).isEmpty, "a small logo, a named limit")
         // A pattern with a letter that prints as a plain one in another case.
-        let hidden = WordsNotLookedFor(scanPatterns: ["Y[ıi]ld.z"])
-        #expect(try UnreadTermPages.pages(for: hidden, in: Self.document(TestFixtures.textPagesPDF([Self.english])), pageCount: 1) == [0])
+        let source = try Self.document(TestFixtures.textPagesPDF([Self.english]))
+        let hidden = await WordsNotLookedFor(scanPatterns: ["Y[ıi]ld.z"]).withTextPages(of: source)
+        #expect(try UnreadTermPages.pages(for: hidden, in: source, pageCount: 1) == [0])
     }
 
     @Test("A page is judged as Search routes it: each one Search reads by recognition counts")
@@ -134,27 +136,44 @@ struct UnreadTermPagesTests {
             for await _ in searcher.search(document, mode: .text("Counsel", options: SearchOptions()), progress: { _, _ in }) {}
             let route = try #require(routes.withLock { $0 }.first)
             guard route != .textLayer else { continue }
-            #expect(try Self.pages("Иван", in: data) == [0], "\(route)")
+            #expect(try await Self.pages("Иван", in: data) == [0], "\(route)")
             recognised += 1
         }
         #expect(recognised >= 4, "\(recognised) pages read by recognition")
     }
 
     @Test("What is missing never leaves a page out: no source, a locked one, a page past its end or one that does not open")
-    func missingFacts() throws {
+    func missingFacts() async throws {
         let words = WordsNotLookedFor(scanTerms: ["Иван"])
         #expect(try UnreadTermPages.pages(for: words, in: nil, pageCount: 3) == [0, 1, 2])
         let two = TestFixtures.textPagesPDF([Self.english, Self.english])
-        #expect(try Self.pages("Иван", in: two, count: 2).isEmpty)
-        #expect(try Self.pages("Иван", in: two, count: 4) == [2, 3])
-        #expect(try Self.pages("Иван", in: TestFixtures.brokenSecondPagePDF(term: "ENCLOSED RECORDS"), count: 3) == [1])
+        #expect(try await Self.pages("Иван", in: two, count: 2).isEmpty)
+        #expect(try await Self.pages("Иван", in: two, count: 4) == [2, 3])
+        #expect(try await Self.pages("Иван", in: TestFixtures.brokenSecondPagePDF(term: "ENCLOSED RECORDS"), count: 3) == [1])
         let open = try #require(PDFDocument(data: two))
         let closed = try #require(open.dataRepresentation(options: [PDFDocumentWriteOption.userPasswordOption: "secret"]))
         let locked = try #require(PDFDocument(data: closed))
         try #require(locked.isLocked)
-        #expect(try UnreadTermPages.pages(for: words, in: SendablePDFDocument(locked), pageCount: 2) == [0, 1])
+        let ofLocked = await words.withTextPages(of: SendablePDFDocument(locked))
+        #expect(try UnreadTermPages.pages(for: ofLocked, in: SendablePDFDocument(locked), pageCount: 2) == [0, 1])
         // Terms that are read name no page, with or without a source.
         #expect(try UnreadTermPages.pages(for: WordsNotLookedFor(covered: ["Иван"], scanTerms: ["García", "José"]), in: nil, pageCount: 3).isEmpty)
+    }
+
+    @Test("A page the check was told nothing about is named, however plain its text")
+    func pageNotToldOf() async throws {
+        let words = WordsNotLookedFor(scanTerms: ["Иван"])
+        let one = try Self.document(TestFixtures.textPagesPDF([Self.english])), two = try Self.document(TestFixtures.textPagesPDF([Self.english, Self.english]))
+        #expect(try UnreadTermPages.pages(for: words, in: two, pageCount: 2) == [0, 1], "told of none")
+        #expect(try UnreadTermPages.pages(for: await words.withTextPages(of: one), in: two, pageCount: 2) == [1], "told of the first alone")
+        #expect(try UnreadTermPages.pages(for: await words.withTextPages(of: nil), in: two, pageCount: 2) == [0, 1], "asked of no source")
+        // A run stopped while the pages are asked is told of none it did not come to.
+        let stopped = Task { () -> WordsNotLookedFor in
+            while !Task.isCancelled { await Task.yield() }
+            return await words.withTextPages(of: two)
+        }
+        stopped.cancel()
+        #expect(await stopped.value == words)
     }
 
     @Test("A cancelled run stops before the next page")
@@ -180,7 +199,7 @@ struct UnreadTermPagesTests {
         return await VerificationEngine().runLayer(
             .detectionSweep, outputDocument: output, sourcePageCount: count, regions: [:], sensitiveTerms: [], pipelineMode: .secureRasterization,
             filterDigests: Array(repeating: nil, count: count), perPageModes: Array(repeating: .secureRasterization, count: count),
-            appliedSearches: [request], notLookedFor: WordsNotLookedFor(scanTerms: terms), sourceDocument: source)
+            appliedSearches: [request], notLookedFor: await WordsNotLookedFor(scanTerms: terms).withTextPages(of: source), sourceDocument: source)
     }
 
     @Test("The row names the pages by the run's own source: none of them, and it passes")

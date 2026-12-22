@@ -19,6 +19,10 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     /// their own patterns, which it compares with their accents.
     let scanTerms: [String]
     let scanPatterns: [String]
+    /// The pages of the source, 0-based, whose own text says what stands on
+    /// them (`withTextPages(of:)`). On any other page a Scan term could stand
+    /// unseen, so with none asked for, every page is named.
+    var textPages: Set<Int> = []
 
     /// - Parameters:
     ///   - underBoxes: the words under hand-drawn boxes, one by one. A word

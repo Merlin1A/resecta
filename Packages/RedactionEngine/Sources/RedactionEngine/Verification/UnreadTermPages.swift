@@ -7,7 +7,9 @@ import PDFKit
 // plain English one. The source says more than the exported page, which is a
 // picture: a page whose own text can be read, with no picture on it that
 // holds more, and with none of the term's unread letters in that text, does
-// not hold the term. Every other page may, and is named.
+// not hold the term. Every other page may, and is named. Which pages have
+// such a text is worked out before the checks and handed in with the words
+// (`textPages`); a page it says nothing of is named.
 //
 // Not seen here: a text layer that gives wrong letters, letters drawn as
 // shapes on a page that also has text, and words in small pictures (stamps,
@@ -26,8 +28,9 @@ struct UnreadTermPages {
         return try (0..<pageCount).filter { index in
             try Task.checkCancellation()
             return autoreleasepool {
-                guard index < document.pageCount, let page = document.page(at: index) else { return true }
-                return rule.couldStand(on: page)
+                guard !rule.isOnEveryPage, words.textPages.contains(index), index < document.pageCount,
+                      let text = document.page(at: index)?.string else { return true }
+                return rule.couldStand(in: text)
             }
         }
     }
@@ -54,15 +57,6 @@ struct UnreadTermPages {
         isOnEveryPage = words.scanPatterns.contains { ReadableLetters.hidesInAnotherCase($0, by: .accurateWithAccents) }
     }
 
-    /// Whether one of them could stand on `page`: read by recognition, as
-    /// Search routes it, or beside its text (a scan, a photo, an ID), or with
-    /// a letter in its text that `couldStand(in:)` says could be theirs.
-    func couldStand(on page: PDFPage) -> Bool {
-        guard !isOnEveryPage, TextLayerDetector.detectTextLayer(page) == .rich, !TextLayerDetector.unreadableForSearch(page),
-              let text = page.string, !PageImageCensus.carriesImageContent(page) else { return true }
-        return couldStand(in: text)
-    }
-
     /// Whether one of them could stand in `text`, the whole text of a page. A
     /// character the text layer could not give (U+FFFD) could be any letter.
     /// Letters are compared composed and in every case. An old text layer
@@ -71,7 +65,7 @@ struct UnreadTermPages {
     /// accented Latin letter. A pattern says little about the words it
     /// matches, so for one, every letter it could need counts.
     func couldStand(in text: String) -> Bool {
-        let page = TextNormalizer.normalize(text)
+        let page = text.precomposedStringWithCompatibilityMapping
         if page.unicodeScalars.contains(where: { $0 == "\u{FFFD}" || letters.contains($0) }) { return true }
         if hasLatinLetter, page.unicodeScalars.contains(where: Self.isAccentAlone) { return true }
         if hasPattern, ReadableLetters.holdsAnyLetter(notReadBy: .accurateWithAccents, in: page) { return true }
@@ -87,6 +81,8 @@ struct UnreadTermPages {
 
     /// As capitals without accents print it, so that "ı", "i" and "I" are one.
     private static func plainCapitals(_ text: String) -> String {
-        TextNormalizer.foldDiacritics(TextNormalizer.normalize(text).lowercased().uppercased()).normalized
+        let capitals = text.precomposedStringWithCompatibilityMapping.lowercased().uppercased()
+        let letters = capitals.decomposedStringWithCanonicalMapping.unicodeScalars.filter { $0.properties.generalCategory != .nonspacingMark }
+        return String(String.UnicodeScalarView(letters)).precomposedStringWithCanonicalMapping
     }
 }

@@ -503,7 +503,7 @@ struct DetectionSweep: Sendable {
                 if text == leftText {
                     rank = 2
                 } else if item.category == nil, item.isRecognised, TextNormalizer.foldDiacritics(text).normalized == leftPlain,
-                          DocumentSearcher.overlapsHalfTheSmaller(item.normalizedRect, left.normalizedRect) {
+                          sharesHalfOfTheSmaller(item.normalizedRect, left.normalizedRect) {
                     rank = 1
                 } else if overlap >= subtractionOverlap {
                     rank = 0
@@ -519,6 +519,12 @@ struct DetectionSweep: Sendable {
             }
         }
         return (pool, consumed)
+    }
+
+    /// Whether two normalized rects share at least half the smaller one's area.
+    private static func sharesHalfOfTheSmaller(_ a: CGRect, _ b: CGRect) -> Bool {
+        let shared = a.intersection(b)
+        return !shared.isEmpty && shared.width * shared.height >= 0.5 * min(a.width * a.height, b.width * b.height)
     }
 
     /// Intersection over union of two normalized rects; 0 when either is
