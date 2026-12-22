@@ -5,10 +5,11 @@ import Testing
 
 /// The score of a whole Scan on typed pages whose values are marked by hand:
 /// which are covered whole, in part or not at all, and which rows stand on
-/// something else. `scan-score-recorded.txt` holds the score as it is. A
-/// change to what Scan lists changes that file in the same commit, and the
-/// difference is the list of what it gained and lost. Each run writes its own
-/// score to a file and prints where.
+/// something else. `scan-score-recorded.txt` holds the score as it is on a
+/// Mac, and `scan-score-ios-26.4.1-differences.txt` what that simulator has
+/// otherwise. A change to what Scan lists changes them in the same commit, and
+/// the difference is the list of what it gained and lost. Each run writes its
+/// own score to a file and prints where.
 ///
 /// The documents are made, and the forms are one of each, not as often as
 /// people write them: the figures compare two versions of Scan and do not say
@@ -62,15 +63,51 @@ struct ScanScoreTests {
         for line in lines where line.contains("\tAll\t") || line.contains("\tName\tvalues") { print("SCAN SCORE \(line)") }
     }
 
-    @Test("Every kind but names: the score is the recorded one, line for line")
+    /// The two systems with a record. On any other the differences from the
+    /// Mac's are printed and nothing fails, until that system has one.
+    enum System {
+        case mac, iOS26, other
+
+        static var current: System {
+            #if os(macOS)
+            return .mac
+            #elseif targetEnvironment(simulator)
+            let version = ProcessInfo.processInfo.operatingSystemVersion
+            return (version.majorVersion, version.minorVersion, version.patchVersion) == (26, 4, 1) ? .iOS26 : .other
+            #else
+            return .other
+            #endif
+        }
+    }
+
+    /// A system's record: the Mac's file, and for the iOS 26.4.1 simulator the
+    /// same with its own short list of differences applied.
+    static func record(of system: System) throws -> [String] {
+        let mac = try ScanScorePage.recorded()
+        guard system == .iOS26 else { return mac }
+        let list = try ScanScorePage.recorded("scan-score-ios-26.4.1-differences")
+        let lacks = list.filter { $0.hasPrefix("- ") }.map { String($0.dropFirst(2)) }
+        let has = list.filter { $0.hasPrefix("+ ") }.map { String($0.dropFirst(2)) }
+        let stale = Set(lacks).subtracting(mac).sorted()
+        try #require(stale.isEmpty, "the differences of iOS name lines the Mac's record no longer has, so its run is owed:\n\(stale.joined(separator: "\n"))")
+        return mac.filter { !lacks.contains($0) } + has
+    }
+
+    @Test("Every kind but names: the score is the recorded one, line for line, on a Mac and on the iOS 26.4.1 simulator")
     func recordedScore() async throws {
         let kinds = Set(PIICategory.allCases).subtracting([.name])
         let now = try await Self.score("pages", ScanScorePage.pages(), categories: kinds)
             + Self.score("forms", ScanScorePage.forms(), categories: kinds)
         try Self.write(now, as: "scan-score")
-        let was = try ScanScorePage.recorded(), nowSet = Set(now), wasSet = Set(was)
+        _ = try Self.record(of: .iOS26)
+        let was = try Self.record(of: .current), nowSet = Set(now), wasSet = Set(was)
         let gone = was.filter { !nowSet.contains($0) }, new = now.filter { !wasSet.contains($0) }
-        #expect(gone.isEmpty && new.isEmpty, "no longer so:\n\(gone.prefix(60).joined(separator: "\n"))\nnew:\n\(new.prefix(60).joined(separator: "\n"))")
+        let difference = "no longer so:\n\(gone.prefix(60).joined(separator: "\n"))\nnew:\n\(new.prefix(60).joined(separator: "\n"))"
+        if System.current == .other {
+            print("SCAN SCORE, a system with no record of its own, against the Mac's: \(difference)")
+        } else {
+            #expect(gone.isEmpty && new.isEmpty, "\(difference)")
+        }
         #expect(now.count > 100, "\(now.count) lines")
     }
 
@@ -105,15 +142,6 @@ struct ScanScoreTests {
         #expect(others.lines == ["row on organisation\tPhone\tmade", "row on other\tAddress\tmade"])
     }
 
-    /// The names' floors were measured on a Mac; its name model is its own.
-    static var isMac: Bool {
-        #if os(macOS)
-        return true
-        #else
-        return false
-        #endif
-    }
-
     /// The number that follows `words` in a line of totals.
     static func number(_ words: String, in line: String) throws -> Int {
         let found = try #require(line.range(of: "\(words) "), "\(words) in \(line)")
@@ -121,7 +149,7 @@ struct ScanScoreTests {
     }
 
     @Test("Names: no fewer covered whole than recorded and no more rows on other words",
-          .enabled(if: ScanScoreTests.isMac && PIIDetector.isNameNERAvailable(), "the floors are a Mac's, with its name model"))
+          .enabled(if: ScanScoreTests.System.current == .mac && PIIDetector.isNameNERAvailable(), "the floors are a Mac's, with its name model"))
     func names() async throws {
         let kinds = Set(PIICategory.allCases)
         let now = try await Self.score("pages", ScanScorePage.pages(), categories: kinds)
