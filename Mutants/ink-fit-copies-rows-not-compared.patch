@@ -14,5 +14,5 @@ diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSea
 -        let agree = layerOrder.rows == readOrder.rows
 +        let agree = layerOrder.places.count == readOrder.places.count
          let near = agree && layerOrder.places.indices.allSatisfy { k in
-             let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[k]]]
-             return abs(printed.midY - layerRow.midY) <= max(1.5 * layerRow.height, inkFitDriftAcross)
+             // As the fit refuses a copy: by its middle, and by its edges,
+             // which come first where the hidden text is much flatter.

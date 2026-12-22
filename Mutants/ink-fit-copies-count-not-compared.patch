@@ -7,16 +7,20 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
-@@ -178,14 +178,14 @@ extension DocumentSearcher {
+@@ -178,18 +178,18 @@ extension DocumentSearcher {
          }
          let layerOrder = readingOrder(inLayer.map { known[$0] }, rowHeight: own.height)
          let readOrder = readingOrder(onPage.map { prints[$0] }, rowHeight: own.height)
 -        let agree = layerOrder.rows == readOrder.rows
 +        let agree = !onPage.isEmpty
          let near = agree && layerOrder.places.indices.allSatisfy { k in
+             // As the fit refuses a copy: by its middle, and by its edges,
+             // which come first where the hidden text is much flatter.
 -            let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[k]]]
 +            let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[min(k, onPage.count - 1)]]]
+             let bound = driftBound(around: layerRow).insetBy(dx: 0, dy: -inkFitMargin)
              return abs(printed.midY - layerRow.midY) <= max(1.5 * layerRow.height, inkFitDriftAcross)
+                 && printed.minY >= bound.minY && printed.maxY <= bound.maxY
          }
          var copies: [Int: InkLineCopies] = [:]
          for (k, member) in layerOrder.places.enumerated() {
