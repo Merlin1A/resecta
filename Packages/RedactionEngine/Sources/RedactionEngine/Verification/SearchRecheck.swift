@@ -119,9 +119,14 @@ struct SearchRecheck: Sendable {
         let typedRequests = typed.map(\.element)
         // A coverage check that ran and compared no match knows nothing:
         // said for each kind that was applied, the scan's first. The count
-        // is one total for the run.
-        let comparedNothing = coverageRan && comparedMatches == 0
+        // is one total for the run. Where scans alone were applied, a match
+        // must also be covered: one left unticked, or one only neighbours'
+        // boxes graze, is compared but never covered. A search that listed
+        // nothing beside them has no box and changes nothing in that.
         let applied = requests.filter { $0.origin == .applied }
+        let covered = comparedMatches - untouchedMatches - excusedMatches
+        let scansCoverNothing = !applied.contains(where: Self.isOwnRequest) && covered <= 0 && unboxed == nil
+        let comparedNothing = coverageRan && (comparedMatches == 0 || scansCoverNothing)
         let comparedNothingClauses: [String] = comparedNothing ? [
             applied.contains { $0.record.query.isScan } ? Self.coverageNoMatchClause : nil,
             applied.contains { !$0.record.query.isScan } ? Self.coverageNoSearchMatchClause : nil,
@@ -149,10 +154,8 @@ struct SearchRecheck: Sendable {
             // what was compared — never the idle note, which would say the
             // re-check did not run. A scan whose matches the re-run cannot
             // read on the original compared nothing: could not verify. The
-            // count is of the matches a box covers: a match left unticked, or
-            // one only neighbours' boxes graze, is compared but never covered.
+            // count is of the matches a box covers.
             if appliedAny {
-                let covered = comparedMatches - untouchedMatches - excusedMatches
                 return covered > 0
                     ? Self.scanCoveredOutcome(comparedMatches: covered)
                     : Self.coverageNotRunOutcome(noMatchFound: true)
