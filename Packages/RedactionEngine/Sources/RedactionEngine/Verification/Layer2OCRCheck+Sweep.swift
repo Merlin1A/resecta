@@ -577,9 +577,10 @@ extension VerificationEngine {
         // whole WARN tier because the report aggregate ranks attention above
         // warn (`aggregateStatus`): a document carrying both a term-outside
         // page and any warning page reports the attention, exactly as a FAIL
-        // page masks every lower arm. The two could-not-verify conditions
-        // (unmappable, unchecked) ride beside every issue, the in-region
-        // text warning joined after them, and below the issues lead the row
+        // page masks every lower arm. The could-not-verify conditions
+        // (unmappable, unchecked, words not looked for) ride beside every
+        // issue, the in-region text warning joined after them, and below the
+        // issues lead the row
         // — a note beside a page whose check did not run would read as a
         // pass in the aggregate and drop the could-not-verify flag. The fill
         // note stays ahead of the outside-text PASS (it says something).

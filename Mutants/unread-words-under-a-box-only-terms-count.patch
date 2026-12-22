@@ -1,0 +1,19 @@
+Property: Each word under a hand-drawn box counts, also one too short to be a term.
+Area: words a check cannot look for (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunWordsTests
+Must go red: ResectaAppTests/RunWordsTests shortWordsUnderABox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift b/Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift
+index 4cd2e7668..591d1d0b5 100644
+--- a/Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift
++++ b/Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift
+@@ -140,7 +140,7 @@ extension PipelineCoordinator {
+                 let lines = inkPlan.map { words??.lines(ofRanges: $0.words[region.id] ?? []) ?? [] }
+                     ?? words??.lines(touching: rect) ?? []
+                 let captured = lines.flatMap(\.words)
+-                underBoxes += captured
++                underBoxes += captured.filter(ManualTermStopWords.admits)
+                 if captured.count == 1 {
+                     insert(captured[0], requiresTokenBoundary: true)
+                 } else if captured.count > 1 {

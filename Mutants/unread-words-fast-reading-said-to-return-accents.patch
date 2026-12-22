@@ -1,0 +1,19 @@
+Property: Accented letters count as not read by the fast reading of Text Recognition of Each Page.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests -only-testing:ResectaAppTests/RunWordsTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests letters; RedactionEngineTests/WordsNotLookedForTests everyReadableLetter; RedactionEngineTests/WordsNotLookedForTests placedBySearch; ResectaAppTests/RecognitionByLanguageTests coveredName; ResectaAppTests/RecognitionByLanguageTests ownScanTerm; ResectaAppTests/RecognitionByLanguageTests checkedAgain; ResectaAppTests/RunWordsTests byWhoGaveThem
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
+index 51a4bc860..e8a686786 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
+@@ -56,7 +56,7 @@ enum ReadableLetters {
+     private static func isRead(_ scalar: Unicode.Scalar, by reading: Reading) -> Bool {
+         switch scalar {
+         case "a"..."z", "A"..."Z", "0"..."9", "\u{B5}", "\u{3BC}": true
+-        default: reading == .accurate && accurateLetters.contains(scalar)
++        default: accurateLetters.contains(scalar)
+         }
+     }
+ 

@@ -1,0 +1,18 @@
+Property: The Detection Sweep does not pass when one of the person's own terms holds letters its reading does not return.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests detectionSweepRows; ResectaAppTests/RecognitionByLanguageTests ownScanTerm
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+index fca660c2c..7ae23c60b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+@@ -321,7 +321,6 @@ struct DetectionSweep: Sendable {
+         // check, then the person's own terms whose letters its reading does
+         // not return, which name no page.
+         let conditions = (k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)])
+-            + (notLookedFor.scanTerms.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: [])])
+         let couldNot = CheckRowComposition.join(conditions.map(\.sentence))
+         let couldNotDetail = conditions.map { $0.sentence.prefix(1).uppercased() + $0.sentence.dropFirst() + "." }
+         // The "further" body: what remains beyond the items left unredacted.
