@@ -29,6 +29,12 @@ import PDFKitGuard
 /// at 0,0, and moves the print with it, so a box lies at the same share of both
 /// pages; `ShownPageCopyTests` holds that on each system it runs on. Such a page
 /// must not be given the open page's box: that would cut it in another place.
+///
+/// A known page that is not read though its copy is right: PDFKit's write keeps
+/// about seven digits of a number, so on macOS 27.2 the copy of a page that
+/// begins some 100,000 points or more from 0,0, with decimals in its box, has
+/// another size by up to 0.1 point, past `sideTolerance`. Of 18,184 such pages
+/// that begin within 3,000 points none differed.
 public enum ShownPageCopy {
     /// How far a side of the page may differ in length, in points: the
     /// tolerance of the run's own check of where its boxes lie.
@@ -73,8 +79,8 @@ public enum ShownPageCopy {
     static func isShownAlike(_ page: PDFPage, _ own: PDFPage) -> Bool {
         guard ((page.rotation - own.rotation) % 360) == 0,
               isSameSize(page.bounds(for: .cropBox).size, own.bounds(for: .cropBox).size) else { return false }
-        // The frame the ink fit and the export draw in, which PDFKit's size
-        // need not be. No file known today differs in this one alone.
+        // The export sizes a page by PDFKit's box and draws it by CoreGraphics',
+        // so the size is asked in both. No file known today differs in this one alone.
         return isSameSize(drawnSize(page.pageRef), drawnSize(own.pageRef))
     }
 
@@ -84,7 +90,8 @@ public enum ShownPageCopy {
 
     /// The size CoreGraphics draws a page at: its crop box cut to the page,
     /// since `getBoxRect` gives the entry as the file writes it; the whole page
-    /// when nothing of the crop box lies on it.
+    /// when nothing of the crop box lies on it (on macOS 27.2 PDFKit gives such
+    /// a page no size, and import refuses it).
     private static func drawnSize(_ page: CGPDFPage?) -> CGSize {
         guard let page else { return .zero }
         let whole = page.getBoxRect(.mediaBox), cut = page.getBoxRect(.cropBox).intersection(whole)

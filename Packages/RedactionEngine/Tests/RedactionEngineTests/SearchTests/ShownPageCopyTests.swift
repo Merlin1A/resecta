@@ -152,8 +152,11 @@ struct ShownPageCopyTests {
         // The locked samples' passwords (TestResources/Encrypted/README.md, Scripts/generate_uitest_locked.py).
         let passwords = ["user", "owner", "p\u{E4}ssw\u{F6}rd", "\u{5BC6}\u{7801}", "uitest-open"]
         func unlock(_ document: PDFDocument) { for word in passwords where document.isLocked { _ = document.unlock(withPassword: word) } }
+        // Stand-ins for two kinds of encryption no reader here knows, one page each; a system may refuse them.
+        let stubs: Set<String> = ["certificate-stub.pdf", "unknown-handler-stub.pdf"]
+        let stored = try Self.storedFiles()
         var files = 0, pages = 0, notOpened: [String] = []
-        for url in try Self.storedFiles() {
+        for url in stored {
             let name = url.lastPathComponent
             guard let shown = PDFDocument(url: url) else { notOpened.append(name); continue }
             unlock(shown)
@@ -168,9 +171,11 @@ struct ShownPageCopyTests {
             files += 1
             pages += shown.pageCount
         }
-        print("TURN stored files | \(files) files, \(pages) pages, not opened \(notOpened)")
-        // 35 files are stored; two stand in for encryption no reader here knows, and need not open.
-        #expect(files >= 33 && pages >= 96, "the walk read \(files) files, \(pages) pages; not opened: \(notOpened)")
+        print("TURN stored files | \(stored.count) found, \(files) read, \(pages) pages, not opened \(notOpened)")
+        // 35 files with 98 pages, the stubs' two among them: a walk that is one file short is red.
+        #expect(stored.count >= 35, "\(stored.count) files found")
+        #expect(stubs.isSuperset(of: notOpened), "not opened: \(notOpened)")
+        #expect(pages + notOpened.count >= 98, "\(files) files, \(pages) pages; not opened: \(notOpened)")
     }
 
     // MARK: - A page that differs
@@ -261,6 +266,25 @@ struct ShownPageCopyTests {
         let alike = ShownPageCopy.isShownAlike(page, own)
         print("TURN size in both readings | alike \(alike), \(Self.boxes(of: page))")
         #expect(alike == (size == ownSize), "CoreGraphics draws \(size) and \(ownSize)")
+    }
+
+    /// PDFKit's write keeps about seven digits, so this page's copy can have
+    /// another size. What a system makes of it is printed; what is asked holds on each.
+    @Test("A page that begins 100,000 points from 0,0 is read where its size agrees, or named as not read, and is left as it is")
+    func farPageIsReadAlikeOrNamed() throws {
+        let entries = "/MediaBox [106464.8014 -107870.8775 109673.6932 -103720.8275]"
+        let shown = try #require(PDFDocument(data: Self.file([(entries, Self.line)])))
+        let copy = try Self.rewritten(shown)
+        let own = try #require(shown.page(at: 0)), page = try #require(copy.page(at: 0))
+        let drawn = try #require(page.pageRef).getBoxRect(.cropBox).size, ownDrawn = try #require(own.pageRef).getBoxRect(.cropBox).size
+        let size = page.bounds(for: .cropBox).size, ownSize = own.bounds(for: .cropBox).size
+        let off = max(abs(size.width - ownSize.width), abs(size.height - ownSize.height),
+                      abs(drawn.width - ownDrawn.width), abs(drawn.height - ownDrawn.height))
+        let before = Self.boxes(of: page)
+        let notRead = try #require(ShownPageCopy.showAlike(copy, shown))
+        print("TURN far page | size \(ownSize), copy \(size), drawn \(ownDrawn), copy \(drawn) | off by \(off) | not read \(notRead.sorted())")
+        #expect(notRead == (off <= ShownPageCopy.sideTolerance ? [] : [0]), "off by \(off) points")
+        #expect(Self.boxes(of: page) == before, "the copy's page is left as it is")
     }
 
     @Test("A copy with another number of pages is no copy")
