@@ -1,7 +1,7 @@
 Property: A page of the output that does not open is never skipped in silence by the decoded pass of Terms in Text & Bytes; it is a page not read.
 Area: could-not-verify rows (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/CouldNotReadRowTests
-Must go red: RedactionEngineTests/CouldNotReadRowTests eachCase [Terms in Text & Bytes: a page that does not open is a page not read]
+Must go red: RedactionEngineTests/CouldNotReadRowTests eachCase [Terms in Text & Bytes: a page that does not open is a page not read]; RedactionEngineTests/CouldNotReadRowTests eachCase [Terms in Text & Bytes: a page not read, then the fragment line]; RedactionEngineTests/CouldNotReadRowTests eachCase [Terms in Text & Bytes: a page not read, a term too short, then the fragment line]; RedactionEngineTests/CouldNotReadRowTests eachCase [Terms in Text & Bytes: a page not read, then the picture data line]; RedactionEngineTests/CouldNotReadRowTests eachCase [Terms in Text & Bytes: a readable term, and a page that does not open]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine+Layer3.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine+Layer3.swift
