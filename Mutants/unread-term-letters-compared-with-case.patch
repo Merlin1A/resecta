@@ -4,11 +4,10 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter U
 Must go red: RedactionEngineTests/UnreadTermPagesTests letters; RedactionEngineTests/UnreadTermPagesTests everyLetter; RedactionEngineTests/UnreadTermPagesTests text
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
-index 40b389c..b4ad65e 100644
---- a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
-+++ b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
-@@ -92,9 +92,7 @@ enum ReadableLetters {
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
+@@ -92,9 +92,7 @@
      /// one Greek letter or an Å counts here, for it may stand in a word.
      static func unreadLetters(of text: String, by reading: Reading) -> Set<Unicode.Scalar> {
          guard holdsUnreadableLetter(in: text, by: reading) else { return [] }

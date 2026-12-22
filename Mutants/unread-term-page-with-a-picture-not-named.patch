@@ -4,16 +4,15 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter U
 Must go red: RedactionEngineTests/UnreadTermPagesTests pagesByWhatTheyHold
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
-index c65ca9e..8002259 100644
---- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
-+++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
-@@ -59,7 +59,7 @@ struct UnreadTermPages {
-     /// a letter in its text that `couldStand(in:)` says could be theirs.
-     func couldStand(on page: PDFPage) -> Bool {
-         guard !isOnEveryPage, TextLayerDetector.detectTextLayer(page) == .rich, !TextLayerDetector.unreadableForSearch(page),
--              let text = page.string, !PageImageCensus.carriesImageContent(page) else { return true }
-+              let text = page.string else { return true }
-         return couldStand(in: text)
-     }
- 
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift
+@@ -17,7 +17,7 @@
+         for index in 0..<document.pageCount where !Task.isCancelled {
+             autoreleasepool {
+                 guard let page = document.page(at: index), TextLayerDetector.detectTextLayer(page) == .rich,
+-                      !TextLayerDetector.unreadableForSearch(page), !PageImageCensus.carriesImageContent(page) else { return }
++                      !TextLayerDetector.unreadableForSearch(page) else { return }
+                 words.textPages.insert(index)
+             }
+         }

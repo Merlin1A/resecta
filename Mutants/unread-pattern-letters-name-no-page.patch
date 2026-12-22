@@ -5,11 +5,10 @@ Must go red: RedactionEngineTests/UnreadTermPagesTests text
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
-index c65ca9e..649851b 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
-@@ -74,7 +74,6 @@ struct UnreadTermPages {
-         let page = TextNormalizer.normalize(text)
+@@ -68,7 +68,6 @@
+         let page = text.precomposedStringWithCompatibilityMapping
          if page.unicodeScalars.contains(where: { $0 == "\u{FFFD}" || letters.contains($0) }) { return true }
          if hasLatinLetter, page.unicodeScalars.contains(where: Self.isAccentAlone) { return true }
 -        if hasPattern, ReadableLetters.holdsAnyLetter(notReadBy: .accurateWithAccents, in: page) { return true }
