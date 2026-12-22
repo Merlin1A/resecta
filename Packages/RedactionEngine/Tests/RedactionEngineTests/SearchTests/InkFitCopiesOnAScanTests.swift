@@ -324,6 +324,54 @@ struct InkFitCopiesOnAScanTests {
         #expect(left.maxX < 470, "\(left)")
     }
 
+    @Test("A named limit: a printed row with no hidden text of its own is covered by no match's box; recognition lists it by itself",
+          arguments: [false, true])
+    func rowWithoutHiddenText(includeOCR: Bool) async throws {
+        // Before copies were counted, the lower match of the other column was
+        // placed on this row by mistake, and its own print was left bare. Now
+        // each match is on its own print, and nothing marks this row.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: name, x: 474, y: 700), Line(hidden: name, x: 474, y: 684),
+                     Line(hidden: name, x: 250, y: 700), Line(hidden: "", printed: name, x: 250, y: 684)]
+        let document = try Self.scan(lines, points: points, raised: 0)
+        let page = try #require(document.page(at: 0))
+        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await Self.hits(document, name)
+        try #require(found.count >= 3)
+        let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
+        for (index, line) in lines.enumerated() {
+            let word = try Self.print(name, in: line, points: points)
+            let outside = try PageImageInkFitTests.inkOutside(page, word: word, boxes: boxes).share
+            if index < 3 || includeOCR {
+                #expect(outside == 0, "print \(index + 1): \(outside) of its ink is outside every box; boxes \(boxes)")
+            } else {
+                #expect(outside > 0.9, "print \(index + 1): \(outside) of its ink is outside every box; boxes \(boxes)")
+            }
+        }
+        if PageImageInkFitTests.expectsEveryFitNotDegraded { #expect(!found.contains { $0.inkFitDegraded }) }
+    }
+
+    @Test("A named limit: a surname in two far columns, the left one's first name printed with a wrong letter, hidden text 210 points to the left: the right one is covered by no match's box; recognition lists it by itself",
+          arguments: [false, true])
+    func surnameOnTheMisreadPrint(includeOCR: Bool) async throws {
+        // The right column's hidden name lies nearer the left print, which
+        // differs from it by a letter, than its own, and its surname is placed
+        // there. The left column's match leaves the right print to that one.
+        let name = "Maria Jensen", surname = "Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: name, x: 487, y: 700), Line(hidden: name, printed: "Varia Jensen", x: 250, y: 700)]
+        let document = try Self.scan(lines, points: points, raised: 0, left: 210)
+        let page = try #require(document.page(at: 0))
+        let found = includeOCR ? await PageImageInkFitTests.hits(document, surname, includeOCR: true) : await Self.hits(document, surname)
+        try #require(found.count >= 2)
+        let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
+        let outside = try lines.map { try PageImageInkFitTests.inkOutside(page, word: try Self.print(surname, in: $0, points: points), boxes: boxes).share }
+        #expect(outside[1] == 0, "the left one: \(outside[1]) of its ink is outside every box; boxes \(boxes)")
+        if includeOCR {
+            #expect(outside[0] == 0, "the right one: \(outside[0]) of its ink is outside every box; boxes \(boxes)")
+        } else {
+            #expect(outside[0] > 0.9, "the right one: \(outside[0]) of its ink is outside every box; boxes \(boxes)")
+        }
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10
