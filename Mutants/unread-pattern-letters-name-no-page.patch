@@ -1,0 +1,18 @@
+Property: For a person's own pattern a page is named by any letter the reading does not return: a pattern says little about the words it matches. Planted: no letter names a page for a pattern.
+Area: words a check cannot look for: the pages the Detection Sweep names (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter UnreadTermPagesTests
+Must go red: RedactionEngineTests/UnreadTermPagesTests text
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+index c65ca9e..649851b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+@@ -74,7 +74,6 @@ struct UnreadTermPages {
+         let page = TextNormalizer.normalize(text)
+         if page.unicodeScalars.contains(where: { $0 == "\u{FFFD}" || letters.contains($0) }) { return true }
+         if hasLatinLetter, page.unicodeScalars.contains(where: Self.isAccentAlone) { return true }
+-        if hasPattern, ReadableLetters.holdsAnyLetter(notReadBy: .accurateWithAccents, in: page) { return true }
+         guard !wordsInCapitals.isEmpty else { return false }
+         let capitals = Self.plainCapitals(text)
+         return wordsInCapitals.contains { capitals.contains($0) }

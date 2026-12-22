@@ -5,12 +5,12 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests detectionSweepRows; Res
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
-index 1e6c661b1..22a25d6e1 100644
+index 170db71..d3faad4 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
-@@ -406,7 +406,7 @@ struct DetectionSweep: Sendable {
-         // Where a custom term is the only reason, every file of that person
-         // has it, so the row names the items as the note does.
+@@ -419,7 +419,7 @@ struct DetectionSweep: Sendable {
+         // full. Where a custom term is the only reason, every page was read,
+         // so the row names the items as the note does.
          if !conditions.isEmpty {
 -            let namesItems = k == 0 && hasFurther
 +            let namesItems = false

@@ -1,19 +1,19 @@
-Property: A person's own Scan term whose accent may be lost in the reading counts as not looked for by the Detection Sweep.
+Property: A person's own Scan pattern whose accent may be lost in the reading counts as not looked for by the Detection Sweep: a pattern is compared with its accents. Planted: it counts as a plain term does.
 Area: words a check cannot look for (Verification)
-Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
-Must go red: RedactionEngineTests/WordsNotLookedForTests comparedWithAccents; ResectaAppTests/RecognitionByLanguageTests ownScanTerm
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'WordsNotLookedForTests|UnreadTermPagesTests' ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunWordsTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests comparedWithAccents; RedactionEngineTests/UnreadTermPagesTests text; ResectaAppTests/RunWordsTests byWhoGaveThem
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
-index 12a7f4582..746a8bdb1 100644
+index 598f660..314dc53 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
-@@ -46,7 +46,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
-             + unread(placedByPattern, by: .accurateWithAccents)).sorted()
+@@ -51,7 +51,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
          self.searches = searches.compactMap { unread($0, by: .accurate).first }
              + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
--        self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
-+        self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+         self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+-        self.scanPatterns = Set(unread(scanPatterns, by: .accurateWithAccents)).sorted()
++        self.scanPatterns = Set(unread(scanPatterns, by: .accurate)).sorted()
      }
  
-     /// Without the covered words that `isAsked` says the accurate reading is
+     /// Whether it holds a term or a pattern the Detection Sweep cannot look

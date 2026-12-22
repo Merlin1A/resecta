@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/ScanUncorrectedReadingTests fastReadMergeIsThe
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 6667b1043..fe4e92612 100644
+index a7af992..05d78c2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -319,10 +319,13 @@ extension DocumentSearcher {
+@@ -324,10 +324,13 @@ extension DocumentSearcher {
              fastPage = normalizedOCRPage(fast)
              ocrPageCache.setFastNormalizedPage(fastPage, for: pageIndex)
          }
@@ -17,11 +17,11 @@ index 6667b1043..fe4e92612 100644
 +        let fastBoth = await piiOCRMatchesBothReadings(
 +            lines: fast, correctedPage: fastPage, page: page, pageIndex: pageIndex,
              categories: categories, reportsToSinks: false, coversWholeLines: !besideTextLayer)
--        return Self.mergedReadings(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: fastCorrected, lines: lines)
+-        return Self.recognisedScan(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: fastCorrected, lines: lines)
 +        func withUncorrected(_ read: (corrected: [OCRScanHit], uncorrected: [OCRScanHit])) -> [OCRScanHit] {
 +            read.corrected + read.uncorrected.filter { hit in !read.corrected.contains { Self.lieTogether($0, hit) } }
 +        }
-+        return Self.mergedReadings(corrected: withUncorrected(accurate), uncorrected: [], fast: withUncorrected(fastBoth), lines: lines)
++        return Self.recognisedScan(corrected: withUncorrected(accurate), uncorrected: [], fast: withUncorrected(fastBoth), lines: lines)
      }
  
      /// The PII Scan over the accurate recognition, read twice: through the confusable

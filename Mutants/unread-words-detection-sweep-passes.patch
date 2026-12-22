@@ -5,14 +5,15 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests detectionSweepRows; Res
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
-index 1e6c661b1..7cf3d9822 100644
+index 170db71..9526a74 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
-@@ -324,7 +324,6 @@ struct DetectionSweep: Sendable {
+@@ -334,7 +334,7 @@ struct DetectionSweep: Sendable {
+         // What the sweep could not do, in order: the pages it could not
          // check, then the person's own terms whose letters its reading does
-         // not return, which name no page.
+         // not return, with the pages where one of them could stand.
+-        let termPages = notLookedFor.holdsScanTerms ? unreadTermPages ?? Array(0..<pageCount) : []
++        let termPages: [Int] = []
          let conditions = (k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)])
--            + (notLookedFor.scanTerms.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: [])])
-         let couldNot = CheckRowComposition.join(conditions.map(\.sentence))
-         let couldNotDetail = conditions.map { $0.sentence.prefix(1).uppercased() + $0.sentence.dropFirst() + "." }
-         // The "further" body: what remains beyond the items left unredacted.
+             + (termPages.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: termPages)])
+         let conditionPages = Array(Set(conditions.flatMap(\.pages))).sorted()

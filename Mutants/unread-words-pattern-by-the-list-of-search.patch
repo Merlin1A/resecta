@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests comparedWithAccents; Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
-index 12a7f4582..86db36547 100644
+index 598f660..a9b9da2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
-@@ -45,7 +45,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
+@@ -49,7 +49,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
          self.covered = Set(unread(words + covered, by: .fast) + unread(placedBySearch, by: .accurate)
              + unread(placedByPattern, by: .accurateWithAccents)).sorted()
          self.searches = searches.compactMap { unread($0, by: .accurate).first }
 -            + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
 +            + patterns.compactMap { unread($0, by: .accurate).first }
-         self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
+         self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+         self.scanPatterns = Set(unread(scanPatterns, by: .accurateWithAccents)).sorted()
      }
- 

@@ -1,0 +1,19 @@
+Property: A page with a scan or a photo beside its own text is named: the term could stand in the picture. Planted: the page's text alone decides.
+Area: words a check cannot look for: the pages the Detection Sweep names (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter UnreadTermPagesTests
+Must go red: RedactionEngineTests/UnreadTermPagesTests pagesByWhatTheyHold
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+index c65ca9e..8002259 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+@@ -59,7 +59,7 @@ struct UnreadTermPages {
+     /// a letter in its text that `couldStand(in:)` says could be theirs.
+     func couldStand(on page: PDFPage) -> Bool {
+         guard !isOnEveryPage, TextLayerDetector.detectTextLayer(page) == .rich, !TextLayerDetector.unreadableForSearch(page),
+-              let text = page.string, !PageImageCensus.carriesImageContent(page) else { return true }
++              let text = page.string else { return true }
+         return couldStand(in: text)
+     }
+ 
