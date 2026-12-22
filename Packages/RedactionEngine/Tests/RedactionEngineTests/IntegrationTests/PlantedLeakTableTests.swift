@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import PDFKit
 import Testing
@@ -73,6 +74,9 @@ struct PlantedLeakTableTests {
             context.draw(bare, in: CGRect(x: 0, y: free.minY - box.minY, width: CGFloat(bare.width), height: CGFloat(bare.height)))
             context.restoreGState()
         }, seenBy: [.ocrCheck, .searchRecheck]),
+        Leak(name: "a phone number the scan did not list is printed away from the box", place: .picture { context, _, _ in
+            write("Phone 207-555-0161", at: CGPoint(x: 40, y: 90), size: 18, on: context)
+        }, seenBy: [.detectionSweep]),
 
         // The file.
         Leak(name: "the name is drawn as text over the picture", place: .file {
@@ -82,6 +86,9 @@ struct PlantedLeakTableTests {
         Leak(name: "the name is the document's title", place: .file {
             try $0.addToInformation("/Title (\(word))")
         }, adds: word, seenBy: [.metadataCheck, .binaryStringSearch]),
+        Leak(name: "a script runs when the file is opened", place: .file {
+            try $0.addToCatalog("/OpenAction << /S /JavaScript /JS (this) >>")
+        }, adds: "/OpenAction", seenBy: [.structureCheck, .boxFill]),
         Leak(name: "the name stands in an object no page draws", place: .file {
             _ = try $0.put("<< /Length \(word.utf8.count) >>\nstream\n\(word)\nendstream")
         }, adds: word, seenBy: []),
@@ -96,6 +103,16 @@ struct PlantedLeakTableTests {
         context.clip(to: area)
         context.draw(bare, in: CGRect(x: 0, y: 0, width: bare.width, height: bare.height))
         context.restoreGState()
+    }
+
+    /// Print `words` on the picture, black, at a place and a size in points.
+    private static func write(_ words: String, at point: CGPoint, size: CGFloat, on context: CGContext) {
+        let perPoint = CGFloat(context.width) / pageSize.width
+        let font = CTFontCreateWithName("Helvetica" as CFString, size * perPoint, nil)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(
+            string: words, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+        context.textPosition = CGPoint(x: point.x * perPoint, y: point.y * perPoint)
+        CTLineDraw(line, context)
     }
 
     // MARK: - The good run
@@ -185,12 +202,24 @@ struct PlantedLeakTableTests {
         let applied = SearchRecheckRequest(
             record: AppliedSearchRecord(query: AppliedSearchQuery(kind: .text(word), options: SearchOptions()), foundCount: 1),
             appliedCount: 1, appliedPages: [0])
+        // A scan for phone numbers stands beside the search: the page has none,
+        // so what the sweep reads in the output is one the scan did not list.
+        let scan = SearchRecheckRequest(
+            record: AppliedSearchRecord(query: AppliedSearchQuery(kind: .piiScan(categories: [.phone]), options: SearchOptions()),
+                                        foundCount: 0, scanConfiguration: Runner.balancedConfiguration),
+            appliedCount: 0, appliedPages: [0])
         return try await Runner.runVerificationSweep(
             outputURL: url, sourcePageCount: 1, regions: run.regions,
             sensitiveTerms: [SensitiveTerm(text: word, requiresTokenBoundary: false)],
             effectiveMode: .secureRasterization, filterDigests: [nil], perPageModes: [.secureRasterization],
-            perPageFallbackReasons: [nil], appliedSearches: [applied, Runner.sweepRequest()],
+            perPageFallbackReasons: [nil], appliedSearches: [applied, scan, Runner.sweepRequest()],
             sourceDocument: run.source, record: RunRecord(confirmed: run.confirmed, produced: produced))
+    }
+
+    @Test("Every check has a row in which it must speak")
+    func noCheckIsLeftOut() {
+        let spoken = Set(Self.leaks.flatMap(\.seenBy))
+        #expect(spoken == Set(VerificationLayer.allCases))
     }
 
     @Test("Each planted leak is seen by the checks its row names, and by no other", .timeLimit(.minutes(5)), arguments: leaks)
@@ -292,6 +321,10 @@ struct FinishedFile: Sendable {
 
     mutating func addToInformation(_ entry: String) throws {
         try add(entry, to: try number(#"/Info\s+(\d+) 0 R"#, in: try self.text))
+    }
+
+    mutating func addToCatalog(_ entry: String) throws {
+        try add(entry, to: try number(#"/Root\s+(\d+) 0 R"#, in: try self.text))
     }
 
     func holds(_ words: String) -> Bool { bytes.range(of: Data(words.utf8)) != nil }
