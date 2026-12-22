@@ -5,13 +5,13 @@ Must go red: RedactionEngineTests/RegionCoverageNoBoxTests scanCoversNothingBesi
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-index 623dbfeb9..32ca401fe 100644
+index de484fc64..81160fa83 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-@@ -126,7 +126,7 @@ struct SearchRecheck: Sendable {
-         let applied = requests.filter { $0.origin == .applied }
+@@ -128,7 +128,7 @@ struct SearchRecheck: Sendable {
          let covered = comparedMatches - untouchedMatches - excusedMatches
-         let scansCoverNothing = !applied.contains(where: Self.isOwnRequest) && covered <= 0 && unboxed == nil
+         let scansCoverNothing = !applied.contains(where: Self.isOwnRequest) && covered <= 0
+             && unboxed == nil && shortfalls.isEmpty
 -        let comparedNothing = coverageRan && (comparedMatches == 0 || scansCoverNothing)
 +        let comparedNothing = coverageRan && (comparedMatches == 0 || (scansCoverNothing && typed.isEmpty))
          let comparedNothingClauses: [String] = comparedNothing ? [

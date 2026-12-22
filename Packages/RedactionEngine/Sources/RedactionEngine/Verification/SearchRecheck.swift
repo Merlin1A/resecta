@@ -122,10 +122,12 @@ struct SearchRecheck: Sendable {
         // is one total for the run. Where scans alone were applied, a match
         // must also be covered: one left unticked, or one only neighbours'
         // boxes graze, is compared but never covered. A search that listed
-        // nothing beside them has no box and changes nothing in that.
+        // nothing beside them has no box and changes nothing in that. A match
+        // with no box, or whose box stands elsewhere, has its own sentence.
         let applied = requests.filter { $0.origin == .applied }
         let covered = comparedMatches - untouchedMatches - excusedMatches
-        let scansCoverNothing = !applied.contains(where: Self.isOwnRequest) && covered <= 0 && unboxed == nil
+        let scansCoverNothing = !applied.contains(where: Self.isOwnRequest) && covered <= 0
+            && unboxed == nil && shortfalls.isEmpty
         let comparedNothing = coverageRan && (comparedMatches == 0 || scansCoverNothing)
         let comparedNothingClauses: [String] = comparedNothing ? [
             applied.contains { $0.record.query.isScan } ? Self.coverageNoMatchClause : nil,
