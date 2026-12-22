@@ -523,6 +523,11 @@ struct Layer2FragmentBesideRegionTests {
         let jose = SensitiveTerm(text: "Jos\u{E9}", requiresTokenBoundary: true)
         #expect(classified("Jose", x: 0.61, width: 0.08, jose) == .textOutsideRegionsOnly)
         #expect(classified("Jos\u{E9}", x: 0.61, width: 0.08, jose) == .sensitiveTermOutsideRegions)
+        // By choice: a short word of its own beside the box may be the last
+        // letters left printed, with an accent as in a plain name.
+        #expect(classified("e Maria", x: 0.61, width: 0.10, jose) == .sensitiveTermFragmentBesideRegion)
+        let ana = SensitiveTerm(text: "Ana", requiresTokenBoundary: true)
+        #expect(classified("vi a", x: 0.40, width: 0.09, ana) == .sensitiveTermFragmentBesideRegion)
     }
 
     @Test("Not a fragment: a neighbouring word that is not the term's edge, a fragment far from any box, a line that merely ends in two characters of the term, and the whole term (the outside-term arm)")
