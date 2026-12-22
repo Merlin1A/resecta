@@ -161,7 +161,8 @@ def fixture(name, what, prints=(), carried=(), clear=(), inked=(), filled=0, fin
     """Registers a file. `prints`: words of the page's own content. `carried`:
     words only a field, an annotation or the document's data holds. `clear`:
     places (page, rectangle) where the page prints nothing and a mark is or
-    could be drawn. `inked`: places where the page prints under a mark.
+    could be drawn. `inked`: places where the page prints, under a mark or
+    beside one. The table adds the heading to `prints` where a page has it.
     `filled`: the filled fields the import counts today. `findings`: what the
     import's own list of findings names today. `cover`: Share asks about text
     under a mark today. `refused`: the import refuses the file."""
@@ -329,7 +330,8 @@ def _(f):
 
 
 @fixture("form-turned-and-offset", "a field on four pages, each turned another quarter and cut from a larger sheet",
-         prints=["Name"], carried=["TURNED VALUE"], clear=[(n, FIELD) for n in range(4)], filled=4,
+         prints=["Name"], carried=["TURNED VALUE"], clear=[(n, FIELD) for n in range(4)],
+         inked=[(n, (98, 636, 140, 654)) for n in range(4)], filled=4,
          pages=4, turns=[0, 90, 180, 270], crop=(50, 60, 562, 740))
 def _(f):
     for n in range(4):
@@ -408,7 +410,7 @@ def _(f):
                  AP="<< /N %d 0 R >>" % f.solid(SECOND, 0.2))
     f.annotation("Stamp", STAMP, Name="/Approved", AP="<< /N %d 0 R >>" % f.words(STAMP, "APPROVED STAMP"))
     f.annotation("Ink", INK, C="[0]", InkList="[[100 215 340 215]]", AP="<< /N %d 0 R >>" % f.drawing(INK, "0 G 20 w 0 15 m 240 15 l S"))
-    f.annotation("Text", NOTE, C="[1 1 0]", Contents="(NOTE WORDS)", AP="<< /N %d 0 R >>" % f.solid(NOTE, 0.5))
+    f.annotation("Text", NOTE, C="[1 1 0]", Contents="(NOTE WORDS)", AP="<< /N %d 0 R >>" % f.solid(NOTE, 0.2))
     f.annotation("Link", THIRD, Border="[0 0 0]", A="<< /S /URI /URI (http://link.invalid/) >>")
 
 
@@ -436,7 +438,7 @@ def _(f):
          clear=one(NOTE), findings=["annotation-fileattachment"], form=False)
 def _(f):
     f.prints(100, 610, "See the attachment")
-    f.annotation("FileAttachment", NOTE, Name="/Paperclip", FS="%d 0 R" % attached(f, "ATTACHED WORDS"), AP="<< /N %d 0 R >>" % f.solid(NOTE, 0.5))
+    f.annotation("FileAttachment", NOTE, Name="/Paperclip", FS="%d 0 R" % attached(f, "ATTACHED WORDS"), AP="<< /N %d 0 R >>" % f.solid(NOTE, 0.2))
 
 
 @fixture("form-data-beside-the-field", "a field and form data (XFA) that holds another value", carried=["FIELD VALUE", "FORM DATA VALUE"],
@@ -484,7 +486,7 @@ def build():
         if write.get("later"):
             data = saved_again(data, f)
         files[name + ".pdf"] = data
-        table.append({"file": name, "what": what, "prints": list(prints), "carried": list(carried),
+        table.append({"file": name, "what": what, "prints": ([f.heading] if f.heading else []) + list(prints), "carried": list(carried),
                       "clear": [{"page": p, "rect": list(r)} for p, r in clear], "inked": [{"page": p, "rect": list(r)} for p, r in inked],
                       "filledFieldsCounted": filled, "importFindings": sorted(findings), "shareAsksAboutACover": cover, "refusedAtImport": refused,
                       "sha256": hashlib.sha256(data).hexdigest()})

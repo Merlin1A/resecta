@@ -21,7 +21,9 @@ struct FormFilesTests {
         }
     }
 
-    @Test("The page's text holds what the page prints and no field's or note's words", arguments: FormFile.all)
+    /// PDFKit's answer, not ours: Search reads this text, so a change here is
+    /// a change of what Search can list on a typed page.
+    @Test("PDFKit's text for the page holds what the page prints and no field's or note's words", arguments: FormFile.all)
     func pageTextHoldsNoFieldValue(_ form: FormFile) throws {
         let document = try #require(PDFDocument(data: try form.data()))
         let text = Self.bare((0..<document.pageCount).compactMap { document.page(at: $0)?.string }.joined())
@@ -47,7 +49,7 @@ struct FormFilesTests {
         }
         for place in form.inked {
             let dark = try Self.dark(place, of: made, in: output)
-            #expect(dark > 0, "\(form.file), page \(place.page + 1): the print under the mark is not in the export")
+            #expect(dark > 0, "\(form.file), page \(place.page + 1): the page's own print is not in the export")
         }
 
         let text = Self.bare((0..<output.pageCount).compactMap { output.page(at: $0)?.string }.joined())
