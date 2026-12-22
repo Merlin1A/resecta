@@ -100,6 +100,37 @@ struct RegionCoverageNoBoxTests {
         #expect(both.copyOverride?.short == "No typed searches to re-run; the applied scan's 2 matches were compared with their boxes on the original pages — all are covered.")
     }
 
+    /// Both matches were left unticked and the one box is drawn by hand
+    /// elsewhere, so the coverage check compared two and covered none. A search
+    /// that listed nothing asks about its own word only, and must not turn that
+    /// into a pass.
+    @Test("A scan with no match covered could not be verified, alone and beside a search that listed nothing")
+    func scanCoversNothingBesideAnEmptySearch() async throws {
+        let doc = try #require(PDFDocument(data: Self.doc))
+        let (first, second) = try await Self.scanResults(doc)
+        let source = SendablePDFDocument(doc)
+        let hand = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.6, y: 0.1, width: 0.2, height: 0.05), source: .manual)
+        let scan = Self.scanRequest(deselected: [first, second], applied: 1)
+        let empty = try #require(SearchRecheckRequest.forSearchThatListedNothing(
+            AppliedSearchQuery(kind: .text("Dunmore"), options: SearchOptions(includeOCR: false))))
+
+        let coverage = try await RegionCoverage.check(source: source, requests: [scan], regions: [0: [hand]])
+        try #require(coverage.comparedMatches == 2 && coverage.untouchedMatches == 2 && coverage.unboxedScanMatches == 0, "\(coverage)")
+
+        for requests in [[scan], [scan, empty], [empty, scan]] {
+            let layer = try await SearchRecheck().run(outputDocument: source, requests: requests, sourceDocument: source, regions: [0: [hand]])
+            #expect(layer.status.isWarn, "\(requests.map(\.origin)): \(layer.status)")
+            let message = TestFixtures.message(of: layer.status) ?? ""
+            #expect(message.lowercased().contains(SearchRecheck.coverageNoMatchClause), "\(message)")
+        }
+
+        // With one match covered the empty search adds no warning.
+        let covered = try await SearchRecheck().run(
+            outputDocument: source, requests: [Self.scanRequest(deselected: [second], applied: 1), empty],
+            sourceDocument: source, regions: [0: [Self.box(over: first)]])
+        #expect(covered.status == .pass, "\(covered.status)")
+    }
+
     // MARK: - A typed search
 
     @Test("A typed search with its box deleted: no no-box count; the output re-run's remaining line stands alone, as before")
