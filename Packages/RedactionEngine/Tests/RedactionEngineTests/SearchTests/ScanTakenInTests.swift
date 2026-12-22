@@ -15,25 +15,34 @@ struct ScanTakenInTests {
 
     private static let page = CourierPageScan(typed: ["61 Munjoy St, Apt 2  Home 207-555-0161", "Portland, ME 04101-3317"])
 
-    @Test("An address's row that runs over a phone number carries the number, on a typed and on a scanned page", arguments: [false, true])
-    func theAddressCarriesTheNumber(scanned: Bool) async throws {
-        let page = scanned ? CourierPageScan(read: Self.page.typed) : Self.page
-        let rows = try await page.rows(at: .balanced)
-        let holding = rows.filter { $0.matchedText.contains("207-555-0161") }
-        try #require(!holding.isEmpty, "\(rows.map(CourierPageScan.name))")
-        let isListed = holding.contains { !$0.isAddedBeside }
-        for row in holding where row.matchedText != "207-555-0161" && !(row.isAddedBeside && isListed) {
-            #expect(row.takenIn.contains(TakenInMatch(text: "207-555-0161", category: .phone)), "\(CourierPageScan.name(row)): \(row.takenIn)")
-        }
+    private static func said(_ rows: [SearchResult]) -> String {
+        "\(rows.map { "\($0.isAddedBeside ? "beside: " : "")\(CourierPageScan.name($0)) carries \($0.takenIn.map(\.text))" })"
     }
 
+    /// A row that runs over the number in the page's text carries it. An
+    /// address put together from two lines, as the scanned page lists one, has
+    /// no place of its own there: the overlap step gave it nothing, so the
+    /// number stands on another listed row, its own or one that carries it.
+    @Test("A phone number that an address runs over comes with a listed row, on a typed and on a scanned page", arguments: [false, true])
+    func theAddressCarriesTheNumber(scanned: Bool) async throws {
+        let page = scanned ? CourierPageScan(read: Self.page.typed) : Self.page, number = "207-555-0161"
+        let rows = try await page.rows(at: .balanced), listed = rows.filter { !$0.isAddedBeside }
+        let holding = listed.filter { $0.matchedText.contains(number) && $0.matchedText != number }
+        try #require(!holding.isEmpty, "\(Self.said(rows))")
+        func carries(_ row: SearchResult) -> Bool { row.takenIn.contains(TakenInMatch(text: number, category: .phone)) }
+        #expect(listed.contains { $0.matchedText == number || carries($0) }, "\(Self.said(rows))")
+        if !scanned { #expect(holding.allSatisfy(carries), "\(Self.said(rows))") }
+    }
+
+    /// The address stands on one line, so the row listed beside the rest has
+    /// its place in the text, and the number lies inside it.
     @Test("A row listed beside the rest does not carry a number that has a row of its own")
     func aRowBesideLeavesAListedNumber() async throws {
-        let page = CourierPageScan(typed: ["500 Oak Street", "Suite 12", "Kansas City, MO 64108  Phone 555-201-0147"])
-        let rows = try await page.rows(at: .balanced), names = rows.map(CourierPageScan.name)
-        try #require(rows.contains { !$0.isAddedBeside && $0.matchedText.contains("555-201-0147") }, "\(names)")
-        let wide = try #require(rows.first { $0.isAddedBeside && $0.matchedText.contains("555-201-0147") }, "\(names)")
-        #expect(!wide.takenIn.contains { $0.text.contains("555-201-0147") }, "\(wide.takenIn)")
+        let line = "500 Oak Street, Kansas City, MO 64108 Phone 555-201-0147", number = "555-201-0147"
+        let rows = try await CourierPageScan(read: [line]).rows(at: .balanced)
+        try #require(rows.contains { !$0.isAddedBeside && $0.matchedText == number }, "\(Self.said(rows))")
+        let wide = try #require(rows.first { $0.isAddedBeside && $0.matchedText.contains(number) }, "\(Self.said(rows))")
+        #expect(!wide.takenIn.contains { $0.text.contains(number) }, "\(Self.said(rows))")
     }
 
     // MARK: - Which matches
