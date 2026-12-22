@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests detectionSweepRows; Res
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
-index fca660c2c..7ae23c60b 100644
+index 1e6c661b1..7cf3d9822 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
-@@ -321,7 +321,6 @@ struct DetectionSweep: Sendable {
+@@ -324,7 +324,6 @@ struct DetectionSweep: Sendable {
          // check, then the person's own terms whose letters its reading does
          // not return, which name no page.
          let conditions = (k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)])

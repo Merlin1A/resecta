@@ -77,6 +77,9 @@ struct DetectionSweep: Sendable {
         /// (`CheckRowComposition`). Nil otherwise.
         var partSentence: String? = nil
         var partPages: [Int]? = nil
+        /// Beside the reason that a custom term could not be looked for: the
+        /// pages of the possible items, 0-based. Nil otherwise.
+        var possibleItemPages: [Int]? = nil
     }
 
     // MARK: - Run
@@ -400,15 +403,19 @@ struct DetectionSweep: Sendable {
         // A page or a term the check could not read outranks every note (the
         // could-not-verify precedence): the WARN carries the further items
         // in its detail; its page chips are the pages it could not check.
+        // Where a custom term is the only reason, every file of that person
+        // has it, so the row names the items as the note does.
         if !conditions.isEmpty {
-            let message = "\(lead); \(couldNot)"
+            let namesItems = k == 0 && hasFurther
+            let message = namesItems ? "\(lead) — \(furtherBody); \(couldNot)" : "\(lead); \(couldNot)"
             let detail = joined([leadSentence, routeSentence, furtherSentence] + couldNotDetail)
             return Outcome(
                 status: .warn(message),
                 copyOverride: LayerCopy(short: message, detail: detail),
                 pageReferences: uncheckedPages.isEmpty ? nil : uncheckedPages,
                 reviewTermTexts: nil,
-                queryLines: queryLines)
+                queryLines: queryLines,
+                possibleItemPages: namesItems ? furtherPages : nil)
         }
 
         // Items only outside the applied categories stay a note.

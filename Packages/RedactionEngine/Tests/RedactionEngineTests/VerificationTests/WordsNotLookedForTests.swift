@@ -220,7 +220,7 @@ struct WordsNotLookedForTests {
                                              matchedText: "123-45-6789")
         }
         let requests = [scan([.ssn], .applied), scan(Set(PIICategory.allCases), .sweep)]
-        var kinds: [String] = []
+        var kinds: [String] = [], itemRows = 0
         for (yours, others) in [([], []), ([], [item(.email)]), ([item(.ssn)], [])] as [([RecheckObservation.RemainingItem], [RecheckObservation.RemainingItem])] {
             for opens in [true, false] {
                 func counts(_ items: [RecheckObservation.RemainingItem]) -> RecheckObservation.Count {
@@ -238,9 +238,21 @@ struct WordsNotLookedForTests {
                 let before = row(WordsNotLookedFor(covered: ["Иван"], searches: [["Иван"]]))
                 Self.holdsTheRule(before, row(Self.unread), reason: WordsNotLookedForCopy.scanTerms, "\(yours.count), \(others.count), opens \(opens)")
                 kinds.append(Self.kind(before.status))
+                // A custom term is on every file of the person who saved it,
+                // so there the possible items keep their place in the row.
+                let outcome = DetectionSweep.fold(requests: requests, observations: pages, pageCount: 2, notLookedFor: Self.unread)
+                let named = !others.isEmpty && opens
+                #expect(outcome.possibleItemPages == (named ? [0] : nil))
+                if named {
+                    #expect(Self.words(outcome.status).contains("1 possible item on page 1; \(WordsNotLookedForCopy.scanTerms)"), "\(outcome.status)")
+                    #expect(outcome.pageReferences == nil, "no page was left unchecked")
+                    itemRows += 1
+                }
+                #expect(DetectionSweep.fold(requests: requests, observations: pages, pageCount: 2).possibleItemPages == nil)
             }
         }
         #expect(kinds == ["pass", "warn", "note", "warn", "review", "review"])
+        #expect(itemRows == 1)
     }
 
     @Test("The Search Re-check's reason names how many of the searches it means")

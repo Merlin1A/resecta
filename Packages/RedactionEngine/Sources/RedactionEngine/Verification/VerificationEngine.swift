@@ -191,6 +191,9 @@ public struct VerificationEngine: Sendable {
         // Display-only: where the check stopped at an issue before it had
         // read everything (`CheckStop`); nil when it read everything.
         var stopped: CheckStop? = nil
+        // Display-only: the sweep's possible items beside a custom term it
+        // could not look for (`LayerResult.possibleItemPages`).
+        var possibleItemPages: [Int]? = nil
 
         // Each layer method calls
         // `try Task.checkCancellation()` on entry (and within long inner
@@ -301,8 +304,10 @@ public struct VerificationEngine: Sendable {
                 layerQueryLines = outcome.queryLines
                 partSentence = outcome.partSentence
                 partPages = outcome.partPages
+                possibleItemPages = outcome.possibleItemPages
                 // The sweep's only WARN family is the same unchecked-pages
-                // one: a WARN here always says the sweep did not fully run.
+                // one, with the custom terms it could not look for: a WARN
+                // here always says the sweep did not fully run.
                 couldNotVerify = outcome.status.isWarn
             case .boxFill:
                 // Box Fill — each box of the run's record judged on the
@@ -391,7 +396,8 @@ public struct VerificationEngine: Sendable {
             reviewIsFragment: layerReviewIsFragment,
             couldNotVerifyPart: partSentence,
             couldNotVerifyPartPages: partPages,
-            stopped: stopped
+            stopped: stopped,
+            possibleItemPages: possibleItemPages
         )
     }
 

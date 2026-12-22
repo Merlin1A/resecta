@@ -1,0 +1,19 @@
+Property: The Detection Sweep's possible items stay named, with their page, when one of the person's custom terms could not be looked for.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SweepItemsBesideATermTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests detectionSweepRows; ResectaAppTests/SweepItemsBesideATermTests bothRows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+index 1e6c661b1..22a25d6e1 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+@@ -406,7 +406,7 @@ struct DetectionSweep: Sendable {
+         // Where a custom term is the only reason, every file of that person
+         // has it, so the row names the items as the note does.
+         if !conditions.isEmpty {
+-            let namesItems = k == 0 && hasFurther
++            let namesItems = false
+             let message = namesItems ? "\(lead) — \(furtherBody); \(couldNot)" : "\(lead); \(couldNot)"
+             let detail = joined([leadSentence, routeSentence, furtherSentence] + couldNotDetail)
+             return Outcome(
