@@ -238,6 +238,9 @@ struct PageBoxCopyTests {
         // The picture fills 0,0 to 612,792, so its print lies where the typed page has it.
         let place = try Self.printPlace(of: Typed.Listed.address.rawValue, in: line, on: page)
 
+        // The count is kept by the document's address, which a document an
+        // earlier test freed may have held: only the copy made here counts.
+        let before = PrivatePDFCopies.shared.madeCount(of: copy.document)
         // Recognition is off, so each row comes from the hidden text and its box from the fit.
         let query = AppliedSearchQuery(kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions(includeOCR: false))
         let listed = await Self.rows(copy, query)
@@ -246,7 +249,7 @@ struct PageBoxCopyTests {
         try #require(!fitted.isNull, "\(label): the address is listed")
         // A close fit was 1.3 to 2.4 times its print's area, the fit's wide fall-back 7 to 12 times: printed, not asked.
         print("\(label) | the box is \(Self.timesItsSize(fitted, place)) times the print, which reaches \(Self.bare(place, under: fitted)) of the page out of it")
-        #expect(PrivatePDFCopies.shared.madeCount(of: copy.document) == 1, "\(label): the box was fitted on a further copy of the page")
+        #expect(PrivatePDFCopies.shared.madeCount(of: copy.document) - before == 1, "\(label): the box was fitted on a further copy of the page")
         try await Self.exportAndMeasure(label, bytes: bytes, page: page, place: place, listed: listed, query: query, copy: copy)
     }
 
