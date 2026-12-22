@@ -1,0 +1,21 @@
+Property: On a picture page with no box, text whose place on the page is not known is not reported as text outside the boxes.
+Area: the OCR check (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter OCRCheckPageWithoutABoxTests
+Must go red: RedactionEngineTests/OCRCheckPageWithoutABoxTests noBoxPageBesideABoxedPageAddsNoDetail
+Note: noBoxPageReadsClean stays green under this patch: with no box anywhere in the file the sentence is not said.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+index 716a31ee7..a770f867d 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+@@ -297,8 +297,7 @@ extension VerificationEngine {
+             // sit inside a region but cannot be confirmed. Conservative WARN
+             // (C-B contract: never identity-map unmappable observations).
+             return PageOCRResult(work.page, .unmappable)
+-        } else if work.effectiveMode == .searchableRedaction,
+-                  hits.contains(where: { !($0.text ?? "").isEmpty }) {
++        } else if hits.contains(where: { !($0.text ?? "").isEmpty }) {
+             // No regions to violate — selectable text on a Searchable page is
+             // expected; keep the INFO continuity.
+             return PageOCRResult(work.page, .textOutsideRegionsOnly)
