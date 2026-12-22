@@ -291,23 +291,26 @@ struct ScanRowsBesideTests {
 
     @Test("A row beside the list counts toward a limit of its own and takes no listed row's place")
     func limitOfTheirOwn() async throws {
-        func rows(_ count: Int, beside: Bool) -> [SearchResult] {
-            (0..<count).map { _ in
-                SearchResult(pageIndex: 0, normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.01), matchedText: "x", contextSnippet: "x",
-                             source: .ocr(confidence: 0.9), term: "Phone", piiCategory: .phone).addedBeside(beside)
+        func rows(_ marked: (SearchResult) -> SearchResult) -> [SearchResult] {
+            (0..<5).map { _ in
+                marked(SearchResult(pageIndex: 0, normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.01), matchedText: "x",
+                                    contextSnippet: "x", source: .ocr(confidence: 0.9), term: "Phone", piiCategory: .phone))
             }
         }
+        // First the terms found only without their accents: they take no
+        // place from the others beside the list either.
+        let page = rows { $0.foundWithoutAccents() } + rows { $0.addedBeside(true) } + rows { $0 }
         let (stream, continuation) = AsyncStream<SearchResult>.makeStream()
-        var total = 0, additions = 0, added = 0
+        var total = 0, additions = 0, added = 0, withoutAccents = 0
         await DocumentSearcher.$resultCapOverride.withValue(3) {
-            await DocumentSearcher().emitCappedScan(rows(5, beside: true) + rows(5, beside: false), into: continuation,
-                                                    total: &total, additions: &additions, added: &added)
+            await DocumentSearcher().emitCappedScan(page, into: continuation, total: &total, additions: &additions, added: &added,
+                                                    withoutAccents: &withoutAccents)
         }
         continuation.finish()
-        var listed: [Bool] = []
-        for await row in stream { listed.append(row.isAddedBeside) }
-        #expect(listed == [true, true, true, false, false, false])
-        #expect(total == 3 && additions == 0 && added == 3)
+        var listed: [SearchResult.ScanLimit] = []
+        for await row in stream { listed.append(row.scanLimit) }
+        #expect(listed == [.withoutAccents, .addedBeside, .listed].flatMap { Array(repeating: $0, count: 3) })
+        #expect(total == 3 && additions == 0 && added == 3 && withoutAccents == 3)
     }
 
     @Test("On typed lines too, the rows beside do not use up the limit of the list")
