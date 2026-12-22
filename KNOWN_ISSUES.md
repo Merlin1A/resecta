@@ -833,6 +833,21 @@ After Redact, open Preview Redacted Document on the results screen and read ever
 
 ---
 
+### KI-91: On iOS 26, Scan Does Not List a Phone Number with a Space or a Line End Beside Its Hyphen (Medium)
+**Affects:** Resecta 1.4.0 on iOS 26, Scan, for phone numbers that run onto a second line, where the first line ends with a hyphen or a dot inside the number, or the second line starts with one; and for phone numbers printed with a space beside a hyphen or a dot. Earlier versions have not been tested.
+
+On iOS 26, Scan expects a single hyphen, dot, space or line end between the groups of a phone number. Where a line ends right after the hyphen, there are two, and Scan does not take the parts for one number. It lists nothing for it and does not say so, so the number gets no box and stays printed unless you cover it yourself. On a typed page, a number on one line with no space beside its hyphens or dots is not affected by this; for a scanned page, see KI-72. A number that breaks onto a second line at a space has not been tested.
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a typed page printed "(608) 555-" at the end of one line and "0192" at the start of the next. Scan listed neither part at Conservative, Balanced or Sensitive. On a Mac, the same code listed the number: there, and on iOS 27, Scan also takes a space or a line end beside a hyphen. This has not been tested on iOS 27.
+
+By the same rule, Scan on iOS 26 also leaves out a phone number printed with a space before or after its hyphen, such as "(208) 555 - 0147". The Detection Sweep uses the same rule on the exported page, so it is not expected to report either kind. The other checks do not look for a number you did not box or search for, so the results can read Checks Passed while it is still printed. Of the cases that Scan leaves out, only a number that breaks right after its hyphen was tested on a page. The others, and what the checks then report, are taken from the app's code and have not been tested on a page.
+
+**Workaround:** On iOS 26, first apply the matches Scan listed: a new search clears any you have only ticked. Then look on each page for a phone number with no box, at the ends of the lines and where a space stands beside a hyphen. Draw a box with Rectangle over it; where it runs onto a second line, draw one over its part on each line.
+
+On a typed page, where the first line ends with the hyphen, a search can place both boxes instead: type the whole number as it is printed, with its hyphen and no space where the line ends, apply the match, and check that both lines have a box. After Redact, open Preview Redacted Document and look at each place before you share. These steps have not been tested.
+
+---
+
 ## Files made with Searchable Redaction in 1.3.1 or earlier
 
 Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
