@@ -50,6 +50,7 @@ struct AddedWordsLimitTests {
             #expect(said.contains(VerificationEngine.termLimitSentence), "\(said.prefix(300))")
             #expect(said.contains("still readable") == isThere, "\(said.prefix(300))")
             #expect((result.reviewTermTexts ?? []) == (isThere ? [word] : []))
+            #expect(result.couldNotVerify != isThere, "alone it is the row's own verdict, beside an issue its second part")
         }
     }
 }
