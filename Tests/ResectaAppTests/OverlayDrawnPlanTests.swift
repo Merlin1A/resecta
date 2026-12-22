@@ -253,19 +253,26 @@ struct OverlayDrawnPlanTests {
         func draw() {
             _ = overlay.boxLayerPass(toDevice: .identity)
         }
-        // The drag draws a working copy.
-        var moved = region
-        moved.normalizedRect = region.normalizedRect.offsetBy(dx: 0.05, dy: 0)
-        overlay.configure(with: [moved], selectedIDs: [])
+        // A finger takes the box by its middle, drags it and stays down: the
+        // drag draws a working copy.
+        coordinator.selectRegion(region.id)
+        let box = overlay.pdfNormalizedToOverlay(region.normalizedRect)
+        let touch = StubTouch(location: CGPoint(x: box.midX, y: box.midY), view: overlay)
+        overlay.touchesBegan([touch], with: nil)
+        touch.move(to: CGPoint(x: box.midX - 40, y: box.midY + 40))
+        overlay.touchesMoved([touch], with: nil)
+        let held = overlay.regions
+        #expect(held.map(\.normalizedRect) != [region.normalizedRect], "the drag moved the box")
         draw()
         #expect(state.drawnPlans[0]?.fromStoredRegions == false && state.drawnPlans[0]?.exportDPI == 300)
         // The cap falls mid-drag; the page on screen redraws its working copy.
         coordinator.qualityCap = 150
+        #expect(overlay.regions == held, "the box stays under the finger")
         draw()
         #expect(state.drawnPlans[0]?.fromStoredRegions == false && state.drawnPlans[0]?.exportDPI == 150)
         // The lift stores the move; the page draws the stored regions.
-        #expect(state.moveRegion(region.id, page: 0, newRect: moved.normalizedRect, undoManager: nil))
-        coordinator.refreshOverlay(for: 0)
+        overlay.touchesEnded([touch], with: nil)
+        #expect(state.regions[0]?.map(\.normalizedRect) == held.map(\.normalizedRect), "stored where the finger left it")
         draw()
         let kept = try #require(state.drawnPlans[0])
         #expect(kept.exportDPI == 150, "no plan from before the cap change survives the lift")
