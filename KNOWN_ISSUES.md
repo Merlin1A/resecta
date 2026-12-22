@@ -823,7 +823,9 @@ This check reads the exported pages with text recognition and looks for the word
 
 The tests ran on the iOS 26.4.1 simulator with the 1.4.0 code, on pages made for the test in German, French, Spanish, Portuguese, Italian, Polish and Czech. Each page printed one of nine names twice: Müller, Weiß, François, Hélène, Núñez, João, Niccolò, Łukasz or Dvořák. One copy was covered and the other was left printed. With a box drawn by hand, all nine exports read "Checks Passed". With one of the two Search rows applied instead, all nine read "Needs Review", because the Search Re-check reported the other copy.
 
-On pages that were pictures, Search listed eight of the nine names, and missed "Łukasz". On a typed English page that printed "José Núñez" twice, with one of two Search rows applied, the export read "Needs Review": the Search Re-check reported the other copy, but Text Recognition of Each Page passed. There is no usable test of a box drawn by hand over such a name on an English page, so follow the steps below there too. No iPhone was used, and iOS 27 was not tested.
+A typed English page gave the same two results. It printed "José Núñez" in two sentences. One copy was boxed by hand, with the box tight around the name and clear of the words beside it, and the export read "Checks Passed" with the other copy printed. A name without accents, tested in the same way, read "Needs Review". With one of two Search rows applied instead, "José Núñez" read "Needs Review" too, from the Search Re-check alone.
+
+On pages that were pictures, Search listed eight of the nine names, and missed "Łukasz". No iPhone was used, and iOS 27 was not tested.
 
 **Workaround:** For a name with an accent, search before you draw. Run a Text search for the name, typed with its accents, and apply every match. In the tests, where one of two matches was applied, the Search Re-check reported the other. Then draw a box by hand only over a copy Search did not list: on some typed pages it lists none of a name with an accent (KI-83), and on a scan or photo it can miss one.
 
