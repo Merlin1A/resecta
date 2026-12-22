@@ -5,10 +5,13 @@ import UIKit
 @testable import RedactionEngine
 @testable import ResectaApp
 
-// The accented letters the checks count as read (`ReadableLetters`) are read:
-// each one, small and capital, in a name, at three sizes of print, on the
-// pages of a real export, by the reading the Search Re-check and the
-// Detection Sweep use. A letter that is not read back leaves the list.
+// The accented letters the checks count as read (`ReadableLetters`), each
+// one, small and capital, in a name, at three sizes of print, on the pages
+// of a real export, read with the accurate reading the Search Re-check and
+// the Detection Sweep use. The recognised lines themselves are compared:
+// Search takes accents off both sides on such a page, so a match there does
+// not show that the accent was read. A letter read as another one leaves the
+// list; one read without its accent stays, since Search still matches it.
 
 @Suite("Every accented letter the checks count as read is read back", .serialized, .tags(.search))
 @MainActor
@@ -56,29 +59,40 @@ struct AccentedLettersReadTests {
         let exported = try #require(PDFDocument(url: file))
         try #require(exported.pageCount == pages.count && (exported.page(at: 0)?.string ?? "").isEmpty, "six pages, pictures alone")
 
-        // Read as the shared output pass reads: one request on every page.
-        let words = Set(Self.names.map { $0.name } + Self.names.filter { $0.letter != "ß" }.map { $0.name.uppercased() })
-        let observed = try await OutputRecheck().observe(
-            outputDocument: SendablePDFDocument(exported),
-            requests: [SearchRecheckRequest(
-                record: AppliedSearchRecord(
-                    query: AppliedSearchQuery(kind: .multiTerm(words.sorted()), options: SearchOptions(caseSensitive: true, wholeWord: true)),
-                    foundCount: 0),
-                appliedCount: 0, appliedPages: [])])
-        try #require(observed.count == pages.count)
-        var missed: [String] = [], read = 0
-        for (page, observation) in zip(pages, observed) {
-            #expect(observation.route == .ocr)
-            for entry in Self.names where !(page.capitals && entry.letter == "ß") {
-                if (observation.counts[0]?.perTerm[printed(entry.name, page.capitals)] ?? 0) > 0 {
-                    read += 1
+        // Each line's word, told apart by the line's height on the page.
+        var asItself: [Character: Int] = [:], asPlain: [Character: Int] = [:], asAnother: [String] = []
+        for (index, page) in pages.enumerated() {
+            let lines = try await Self.lines(of: file, page: index)
+            for (row, entry) in Self.names.enumerated() where !(page.capitals && entry.letter == "ß") {
+                let name = printed(entry.name, page.capitals), letter = printed(String(entry.letter), page.capitals)
+                let middle = 1 - (60 + CGFloat(row) * 25 + page.size * 0.6) / 792
+                let read = lines.filter { abs($0.normalizedRect.midY - middle) < 11 / 792 }.map(\.text).joined(separator: " ")
+                let word = read.replacingOccurrences(of: "Signed by ", with: "").replacingOccurrences(of: " on Monday morning.", with: "")
+                let key = Character(letter)
+                if word == name {
+                    asItself[key, default: 0] += 1
+                } else if word == name.replacingOccurrences(of: letter, with: TextNormalizer.foldDiacritics(letter).normalized) {
+                    asPlain[key, default: 0] += 1
                 } else {
-                    missed.append("\(printed(entry.name, page.capitals)) at \(Int(page.size))")
+                    asAnother.append("\(letter) at \(Int(page.size)): \(name) read \(read)")
                 }
             }
         }
-        print("LETTERS read \(read), not read \(missed.count): \(missed.joined(separator: ", "))")
-        #expect(read + missed.count == 165)
-        #expect(missed.isEmpty, "\(missed)")
+        for letter in Set(asItself.keys).union(asPlain.keys).sorted() {
+            print("LETTER \(letter) as itself \(asItself[letter, default: 0]), without its accent \(asPlain[letter, default: 0])")
+        }
+        for line in asAnother { print("LETTER OTHER \(line)") }
+        let read = asItself.values.reduce(0, +), plain = asPlain.values.reduce(0, +)
+        print("LETTERS as itself \(read), without its accent \(plain), otherwise \(asAnother.count)")
+        #expect(read + plain + asAnother.count == 165)
+        #expect(asAnother.isEmpty, "\(asAnother)")
+    }
+
+    /// The accurate reading of one page, as Search makes it. The document is
+    /// opened here, so its page is this call's own when it is handed over.
+    @concurrent nonisolated private static func lines(of file: URL, page index: Int) async throws -> [OCREngine.TextLine] {
+        let document = try #require(PDFDocument(url: file))
+        let page = try #require(document.page(at: index))
+        return await DocumentSearcher().ocrLines(for: page, pageIndex: index)
     }
 }

@@ -187,6 +187,20 @@ struct RecognitionByLanguageTests {
         #expect(run.headline != "Checks Passed")
     }
 
+    /// A word within three points of a hand-drawn box counts as one under it,
+    /// a rule of the capture that has its own tests. So a neighbour nobody
+    /// covered is looked for too, with accents or without.
+    @Test("A box over a plain name standing beside an accented one")
+    func accentedNeighbour() async throws {
+        let line = "Maria Jensen José"
+        let coord = try await Self.opened(Self.typedPage(line, RecognitionScript.english.line))
+        let name = Self.place(of: "Maria Jensen", at: Self.upper).insetBy(dx: -2 / Self.size.width, dy: -4 / Self.size.height)
+        coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: name, source: .manual), page: 0, undoManager: nil)
+        Self.box(line, at: Self.lower, on: coord)
+        let run = try await Self.checked(coord, name: "Maria Jensen", lowerCovered: true)
+        #expect(try run.row("Text Recognition of Each Page").word == Self.cannot, "\(run.lines)")
+    }
+
     @Test("Signs and joined letters of an English page change nothing")
     func englishSigns() async throws {
         let signs = "Gri\u{FB03}th 50 \u{B5}g 10 k\u{3A9} 1\u{BA} m\u{B2} Hawai\u{2BB}i 10 \u{C5}"
