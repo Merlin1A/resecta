@@ -106,19 +106,22 @@ struct WholeWordAndPartRowsTests {
 
     // MARK: - Real exports
 
-    /// A made page's lines: the words before the box end where it ends.
+    /// One line of a made page: its first words lie under a box, which ends
+    /// where they end; the rest is printed. With none covered, no box.
     nonisolated struct Line: Sendable { let covered: String, printed: String }
     nonisolated struct Made: CustomTestStringConvertible, Sendable {
         let testDescription: String
         let pages: [[Line]]
         /// 0-based, nil where the export leaves none.
         let whole: Int?, part: Int?
-        static let whole = Line(covered: "Maria Jensen", printed: " Hospital sent the bill on Monday."), short = Line(covered: "Anna Ma", printed: "rek")
+        /// The whole word left is a second copy that has no box.
+        static let whole = [Line(covered: "Hospital", printed: ""), Line(covered: "", printed: "The Hospital sent the bill on Monday.")]
+        static let short = [Line(covered: "Anna Ma", printed: "rek")]
         static let all = [
-            Made(testDescription: "a whole word on page 1, part of a name on page 2", pages: [[whole], [short]], whole: 0, part: 1),
-            Made(testDescription: "both on one page", pages: [[whole, short]], whole: 0, part: 0),
-            Made(testDescription: "a whole word alone", pages: [[whole]], whole: 0, part: nil),
-            Made(testDescription: "part of a name alone", pages: [[short]], whole: nil, part: 0),
+            Made(testDescription: "a whole word on page 1, part of a name on page 2", pages: [whole, short], whole: 0, part: 1),
+            Made(testDescription: "both on one page", pages: [whole + short], whole: 0, part: 0),
+            Made(testDescription: "a whole word alone", pages: [whole], whole: 0, part: nil),
+            Made(testDescription: "part of a name alone", pages: [short], whole: nil, part: 0),
         ]
     }
 
@@ -141,9 +144,9 @@ struct WholeWordAndPartRowsTests {
         coord.documentState.textLayerStatus = loaded.facts.textLayerStatus
         coord.documentState.searchUnreadablePages = loaded.facts.searchUnreadablePages
         for (index, page) in made.pages.enumerated() {
-            for (at, line) in page.enumerated() {
+            for (at, line) in page.enumerated() where !line.covered.isEmpty {
                 let words = (line.covered as NSString).size(withAttributes: [.font: font])
-                let room: CGFloat = line.printed.hasPrefix(" ") ? 1 : 0
+                let room: CGFloat = line.printed.isEmpty ? 1 : 0
                 let box = CGRect(x: 71, y: top(at) - 1, width: words.width + 1 + room, height: words.height + 2)
                 coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: ExportControls.share(box, of: size), source: .manual),
                                                page: index, undoManager: nil)
