@@ -1,7 +1,7 @@
 Property: A could-not-verify row's page list holds only the pages the check could not read: never a grazed page, a page with a count excess or a page with possible items.
 Area: could-not-verify rows (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/CouldNotReadRowTests
-Must go red: RedactionEngineTests/CouldNotReadRowTests eachCase [Detection Sweep: possible items only, and a page that does not open]
+Must go red: RedactionEngineTests/CouldNotReadRowTests eachCase [Detection Sweep: possible items only, and a page that does not open]; RedactionEngineTests/CouldNotReadRowTests eachCase [OCR of Page Images: a page not run, then the in-region text]; RedactionEngineTests/CouldNotReadRowTests eachCase [OCR of Page Images: coordinates not mapped, then the in-region text]; RedactionEngineTests/CouldNotReadRowTests eachCase [OCR of Page Images: coordinates not mapped, a page not run, then the in-region text]; RedactionEngineTests/CouldNotReadRowTests eachCase [Terms in Text & Bytes: a page not read, then the picture data line]
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/CheckRowComposition.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/CheckRowComposition.swift
