@@ -1,8 +1,8 @@
 Property: CoreGraphics' crop box is cut to the page before its size is compared, so a page with a larger crop box is read.
 Area: search (the copy of the document)
-Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ShownPageCopyTests
-Must go red: RedactionEngineTests/ShownPageCopyTests agreeingPageIsLeftAlone
-Note: iOS 26.4.1 only, where PDFKit writes the crop box already cut; on a Mac the test stays green.
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ShownPageCopyTests -only-testing:RedactionEngineTests/PageBoxCopyTests
+Must go red: RedactionEngineTests/ShownPageCopyTests agreeingPageIsLeftAlone; RedactionEngineTests/PageBoxCopyTests boxIsOnItsPrint; RedactionEngineTests/PageBoxCopyTests fittedBoxIsOnItsPrint
+Note: iOS 26.4.1 only, where PDFKit writes the crop box already cut; on a Mac the tests stay green.
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
