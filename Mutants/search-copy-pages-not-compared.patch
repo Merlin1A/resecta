@@ -1,7 +1,7 @@
 Property: Each page of the copy Search, Scan and the check of the boxes read is shown as the open document shows it: a page PDFKit wrote with another turn is set right. (On macOS 27.2; PDFKit on iOS 26.4.1 keeps the turn.)
 Area: search (the copy of the document)
 Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'DecimalPageTurn|ShownPageCopyTests'
-Must go red: RedactionEngineTests/DecimalPageTurnCopyTests copyKeepsTheTurn; RedactionEngineTests/DecimalPageTurnCopyTests wordIsUnderTheFill; RedactionEngineTests/DecimalPageTurnCopyTests scannedValueIsUnderTheFill; RedactionEngineTests/DecimalPageTurnPictureTests scannedAddressIsUnderTheFill; RedactionEngineTests/ShownPageCopyTests decimalTurnIsSetRight
+Must go red: RedactionEngineTests/DecimalPageTurnCopyTests copyKeepsTheTurn; RedactionEngineTests/DecimalPageTurnCopyTests wordIsUnderTheFill; RedactionEngineTests/DecimalPageTurnCopyTests scannedValueIsUnderTheFill; RedactionEngineTests/DecimalPageTurnPictureTests scannedAddressIsUnderTheFill; RedactionEngineTests/DecimalPageTurnPictureTests fittedAddressIsUnderTheFill [90.0]; RedactionEngineTests/DecimalPageTurnPictureTests fittedAddressIsUnderTheFill [180.0]; RedactionEngineTests/DecimalPageTurnPictureTests fittedAddressIsUnderTheFill [270.0]; RedactionEngineTests/ShownPageCopyTests decimalTurnIsSetRight
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift

@@ -47,10 +47,23 @@ struct DecimalPageTurnPictureTests {
     @Test("A Scan box on a scanned page covers its address in the exported picture, and an address left bare is not passed by the checks",
           .timeLimit(.minutes(5)), arguments: ["0", "90.0", "180.0", "270.0"], Words.allCases)
     func scannedAddressIsUnderTheFill(turn: String, words: Words) async throws {
+        try await Self.addressIsUnderTheFill(turn: turn, words: words, recognition: true)
+    }
+
+    // With recognition on, the row read off the picture has a box of its own,
+    // which can cover the print where the fitted one does not.
+    @Test("With recognition off, the box fitted to a scan under hidden text covers its address in the exported picture",
+          .timeLimit(.minutes(5)), arguments: ["0", "90.0", "180.0", "270.0"])
+    func fittedAddressIsUnderTheFill(turn: String) async throws {
+        try await Self.addressIsUnderTheFill(turn: turn, words: .hidden, recognition: false)
+    }
+
+    private static func addressIsUnderTheFill(turn: String, words: Words, recognition: Bool) async throws {
         DocumentSearcher.startNewInkFitSession()
+        let label = "TURN picture, words \(words)\(recognition ? "" : ", recognition off"), turn \(turn)"
         let listed = Typed.Listed.address
         let typed = Typed.Sheet(turn: "0", laid: false).file(listed.line)
-        let bytes = try Self.turned(try TestFixtures.pictureUnderHiddenLayer(typed), turn: turn, words: words)
+        let bytes = try turned(try TestFixtures.pictureUnderHiddenLayer(typed), turn: turn, words: words)
         let source = try #require(PDFDocument(data: bytes)), page = try #require(source.page(at: 0))
         try #require((page.string ?? "").contains("Springfield") == (words == .hidden), "\(page.string ?? "no text")")
         let copy = try Typed.searchCopy(of: source)
@@ -66,14 +79,19 @@ struct DecimalPageTurnPictureTests {
         try #require(printed > 0.05 && printed < 0.7, "the paper shows between its letters: \(printed)")
 
         let query = AppliedSearchQuery(
-            kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions(includeOCR: true))
+            kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions(includeOCR: recognition))
+        // Counted from here: a document an earlier test freed may have had this one's address.
+        let copiesBefore = PrivatePDFCopies.shared.madeCount(of: copy.document)
         let searcher = DocumentSearcher()
         await searcher.setThresholdVector(Typed.balanced.thresholdVector)
         var rows: [SearchResult] = []
         for await row in searcher.search(copy, mode: query.searchMode, progress: { _, _ in }) { rows.append(row) }
         let kinds = rows.map { "\($0.piiCategory?.rawValue ?? "none"): \($0.matchedText)" }
-        print("TURN picture, words \(words), turn \(turn) | shown \(page.rotation), copy \(copyTurn) | listed \(kinds)")
+        print("\(label) | shown \(page.rotation), copy \(copyTurn) | listed \(kinds)")
         try #require(rows.contains { $0.piiCategory == .address }, "the address is listed: \(kinds)")
+        if !recognition {
+            #expect(PrivatePDFCopies.shared.madeCount(of: copy.document) - copiesBefore == 1, "the box was fitted on a further copy of the page")
+        }
 
         let boxes = rows.filter(\.hasBox).map {
             RedactionRegion(id: UUID(), normalizedRect: $0.normalizedRect, source: .searchMatch(term: $0.term))
@@ -83,9 +101,9 @@ struct DecimalPageTurnPictureTests {
             applied: AppliedSearchRecord(query: query, foundCount: rows.count, scanConfiguration: Typed.balanced), copy: copy)
         let covered = try Typed.Shown(file).black(in: ink)
         let title = Typed.title(results)
-        print("TURN picture, words \(words), turn \(turn) | black \(covered), printed \(printed) | \(title)")
+        print("\(label) | black \(covered), printed \(printed) | \(title)")
         for result in results {
-            print("TURN picture, words \(words), turn \(turn) |   \(result.name): \(result.status), names \(result.reviewTermTexts ?? [])")
+            print("\(label) |   \(result.name): \(result.status), names \(result.reviewTermTexts ?? [])")
         }
         #expect(covered > 0.95, "\(covered) of the address's place is black; copy turned \(copyTurn), page \(page.rotation)")
         #expect(covered > 0.95 || title != "Checks Passed", "the address is bare and the title is \(title)")
