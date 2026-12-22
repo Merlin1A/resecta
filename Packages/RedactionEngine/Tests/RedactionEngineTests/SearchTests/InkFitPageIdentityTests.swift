@@ -18,6 +18,10 @@ import UniformTypeIdentifiers
 @Suite("Ink fit: a page's box comes from its own print", .serialized, .tags(.search))
 struct InkFitPageIdentityTests {
 
+    /// The pages of all three tests have one key: each test starts a session, or
+    /// its pages are given the boxes of the test before.
+    init() { DocumentSearcher.startNewInkFitSession() }
+
     static let lines: [(String, CGFloat, CGFloat)] = [
         ("Account holder DELIA HARTWELL", 100, 700),
         ("Payee NORTHLINE LOGISTICS", 100, 670),
@@ -150,8 +154,6 @@ struct InkFitPageIdentityTests {
 
     @Test("two pages drawing one picture at different places: each box covers its own page's word")
     func pagesSharingOnePictureAreFittedApart() async throws {
-        // Else its pages have the keys of the test above, and are given its boxes.
-        DocumentSearcher.startNewInkFitSession()
         let document = try #require(PDFDocument(data: try Self.scanPDF(shifts: [0, 40], sharedPicture: true)))
         let first = try #require(document.page(at: 0)), second = try #require(document.page(at: 1))
         try #require(first.string == second.string, "the two pages share a text layer")
