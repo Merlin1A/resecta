@@ -77,6 +77,13 @@ struct InkFitCopiesOnAScanTests {
         return found
     }
 
+    /// The matches by where their hidden text stands, whatever order they were
+    /// found in and wherever their boxes reach.
+    static func leftToRight(_ found: [SearchResult], count: Int) throws -> [SearchResult] {
+        try #require(found.count == count && found.allSatisfy { $0.textLayerRect != nil })
+        return found.sorted { ($0.textLayerRect?.midX ?? 0) < ($1.textLayerRect?.midX ?? 0) }
+    }
+
     @Test("Two columns of one name on two rows at single spacing: each match's own box covers its own copy")
     func columnsAndRows() async throws {
         let name = "Maria Jensen", points: CGFloat = 11
@@ -214,11 +221,11 @@ struct InkFitCopiesOnAScanTests {
         let document = try Self.scan(lines, points: points, raised: 0, left: small ? 61 : 95)
         let page = try #require(document.page(at: 0))
         let found = await Self.hits(document, name)
-        try #require(found.count == 2)
-        let box = PageImageInkFitTests.points(found[0].normalizedRect, Self.size)
+        let right = try Self.leftToRight(found, count: 2)[1]
+        let box = PageImageInkFitTests.points(right.normalizedRect, Self.size)
         let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[0], points: points), boxes: [box])
         #expect(outside.share == 0, "\(outside.share) of its ink is outside its box \(box)")
-        #expect(found[0].inkFitDegraded, "marked as wide")
+        #expect(right.inkFitDegraded, "marked as wide")
     }
 
     @Test("Three rows 24 points apart, the first printed with a wrong letter, the last without hidden text, 80 points to the left: the second row's own box covers it whole")
@@ -314,13 +321,13 @@ struct InkFitCopiesOnAScanTests {
         let document = try Self.scan(lines, points: points, raised: 0, left: 210)
         let page = try #require(document.page(at: 0))
         let found = await Self.hits(document, name)
-        try #require(found.count == 2)
-        let box = PageImageInkFitTests.points(found[0].normalizedRect, Self.size)
+        let columns = try Self.leftToRight(found, count: 2), right = columns[1]
+        let box = PageImageInkFitTests.points(right.normalizedRect, Self.size)
         let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[0], points: points), boxes: [box])
         #expect(outside.share == 0, "\(outside.share) of its ink is outside its box \(box)")
-        #expect(found[0].inkFitDegraded, "marked as wide")
+        #expect(right.inkFitDegraded, "marked as wide")
         // The left one is not its nearest copy: its box stays where it is.
-        let left = PageImageInkFitTests.points(found[1].normalizedRect, Self.size)
+        let left = PageImageInkFitTests.points(columns[0].normalizedRect, Self.size)
         #expect(left.maxX < 470, "\(left)")
     }
 
