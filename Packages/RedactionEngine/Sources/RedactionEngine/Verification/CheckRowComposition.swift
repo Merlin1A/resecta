@@ -59,10 +59,11 @@ struct CheckRow: Sendable, Equatable {
 enum CheckRowComposition {
 
     /// The parts joined by "; ", each part in front of a separator without
-    /// a final full stop; the last part as it is.
+    /// a final full stop; the last part as it is, but for the one sentence
+    /// that goes on with a small letter (`WordsNotLookedForCopy.goingOn`).
     static func join(_ parts: [String]) -> String {
         var out: [String] = []
-        for (index, part) in parts.enumerated() {
+        for (index, part) in parts.enumerated().map({ ($0, $0 == 0 ? $1 : WordsNotLookedForCopy.goingOn($1)) }) {
             if index < parts.count - 1, part.hasSuffix(".") {
                 out.append(String(part.dropLast()))
             } else {

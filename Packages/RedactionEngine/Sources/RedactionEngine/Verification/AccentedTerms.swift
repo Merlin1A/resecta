@@ -90,7 +90,7 @@ struct AccentedTerms: Sendable {
             parts = [part]
             partPages = before.couldNotVerifyPartPages ?? []
         }
-        if answer.unanswered, !parts.contains(where: { $0.contains(WordsNotLookedForCopy.covered.dropLast()) }) {
+        if answer.unanswered, !parts.contains(where: WordsNotLookedForCopy.saysCovered) {
             parts.append(WordsNotLookedForCopy.covered)
         }
         let conditions = parts.enumerated().map { UnverifiedCondition(sentence: $1, pages: $0 == 0 ? partPages : []) }

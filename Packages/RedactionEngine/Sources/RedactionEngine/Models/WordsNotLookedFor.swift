@@ -64,15 +64,26 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     }
 }
 
-/// The reason each check adds. DRAFTS: the words on screen are not settled,
-/// and nothing that shows them merges before they are.
+/// The reason each check adds, in the words a person reads.
 enum WordsNotLookedForCopy {
-    static let covered = "Could not look for some covered words: this check reads only Latin letters. Look for them on the exported pages yourself."
-    static let scanTerms = "could not look for some of your custom terms: this check reads English, and they use other letters"
+    static let covered = "Could not look for some covered words: this check cannot read some of their letters. Look for them on the exported pages yourself."
+    static let scanTerms = "could not look for some of your custom terms: this check cannot read some of their letters"
 
     /// `count` of the `total` searches the row names just before it.
     static func searches(_ count: Int, of total: Int) -> String {
         let which = count < total ? "\(count) of them" : total == 1 ? "it" : "them"
-        return "could not check \(which): this check reads English, and the \(count == 1 ? "search uses" : "searches use") other letters"
+        return "could not check \(which): this check cannot read some of \(count == 1 ? "its" : "their") letters"
+    }
+
+    /// `part` as it stands after another reason and a semicolon: the covered
+    /// words' sentence goes on with a small letter. Every other part as it is.
+    static func goingOn(_ part: String) -> String {
+        part == covered ? covered.prefix(1).lowercased() + covered.dropFirst() : part
+    }
+
+    /// Whether `text` says the covered words' reason, first or after another,
+    /// with its final stop or, in front of another part, without.
+    static func saysCovered(_ text: String) -> Bool {
+        text.contains(covered.dropFirst().dropLast())
     }
 }
