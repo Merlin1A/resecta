@@ -1,5 +1,5 @@
 #!/bin/bash
-# Seam fences: six rules over where code may reach. Each rule holds the sites
+# Seam fences: seven rules over where code may reach. Each rule holds the sites
 # the tree has today as a list in this script; a site may leave its list,
 # none may join it. A site is keyed by its file and its line's text, with
 # runs of white space read as one space (for F2, by its file and the type it
@@ -31,10 +31,20 @@
 #       detector itself and the page mode decision's own file
 #       (Detection/PageModeDecision.swift): no call of
 #       `checkFallbackTriggers(` beyond its list.
+#   F7  No new test asks for the Searchable mode. The app exports every page
+#       as a picture, so a test that asks for the other mode holds a path no
+#       export takes. A test file asks when its code names
+#       `searchableRedaction`, or reaches the mode without naming it
+#       (`PipelineMode.allCases`, `PipelineMode(rawValue:`). The files that
+#       ask today are F7_FILES, one site a file, so more lines in a listed
+#       file are no offence. The list counts down to none: a change that
+#       ends a file's asking takes the file off the list, and a listed file
+#       that asks no more is an offence until it does. The number listed is
+#       printed on every run.
 #
 # Comments are never read. String literals are read by F3 alone. A listed
 # site that is no longer in the tree is reported as gone; it may be taken off
-# its list, and it fails nothing.
+# its list, and it fails nothing, but for F7's.
 #
 # A fence that reads nothing holds nothing, so the tree must give each rule
 # something to read: every folder the rules read must exist (the core's
@@ -47,16 +57,18 @@
 # Run from anywhere in the repo.
 #   Scripts/seam-fence.sh                      the fences over the tree
 #   Scripts/seam-fence.sh --files              the same, and the files each
-#       rule read
+#       rule read. The base branch's copy is run so over a change: its lists
+#       are from before the change, so a gone F7 site fails nothing here
 #   Scripts/seam-fence.sh --self-test          three planted spellings per
 #       rule each read as an offence; their clean twins and the stated
 #       exceptions read as none; a listed site that has gone is reported and
-#       fails nothing; a tree that gives a rule nothing to read is a setup
+#       fails nothing, but for F7's; a tree that gives a rule nothing to read is a setup
 #       error; then the fences over the tree. Exit 0 when all hold.
 #   Scripts/seam-fence.sh --lists              this copy's lists, as JSON
 #   Scripts/seam-fence.sh --compare-lists BASE this copy's lists against those
 #       of BASE (another copy of this script, the base branch's): an entry of
-#       F1 to F4 or F6 that this copy holds and BASE does not is an offence.
+#       F1 to F4, F6 or F7 that this copy holds and BASE does not is an
+#       offence. A rule BASE does not have starts with this copy's list.
 # Exit 0 clean; 1 an offence or a failed self-test; 2 a usage or setup error.
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)" || { echo "not in a git repo" >&2; exit 2; }
@@ -78,11 +90,13 @@ A = "Sources/ResectaApp/"
 E = "Packages/RedactionEngine/Sources/RedactionEngine/"
 C = "Packages/RedactionEngine/Sources/RedactionCore/"
 RUNNER = "Packages/RedactionEngine/Tests/RedactionEngineTests/CorpusTests/"
+T = "Tests/"
+ET = "Packages/RedactionEngine/Tests/"
 
 # The folders the rules read. Each must exist. The core's folder is required
 # only once the engine's manifest declares the core target.
 MANIFEST = "Packages/RedactionEngine/Package.swift"
-REQUIRED = [A, A + "State/", E, E + "Search/", E + "Detection/", E + "Verification/", RUNNER]
+REQUIRED = [A, A + "State/", E, E + "Search/", E + "Detection/", E + "Verification/", RUNNER, T, ET]
 CORE_TARGET = re.compile(r'\.target\s*\(\s*name\s*:\s*"RedactionCore"')
 
 # ------------------------------------------------------------- the lists
@@ -156,7 +170,87 @@ F6_LIST = {
 # app and the chain runner both call that decision).
 F6_EXEMPT = [E + "Detection/TextLayerDetector.swift", E + "Detection/PageModeDecision.swift"]
 
-LISTS = {"F1": F1_LIST, "F2": F2_LIST, "F3": F3_LIST, "F4": F4_LIST, "F6": F6_LIST}
+F7_FILES = [
+    ET + "RedactionCoreTests/CoreSkeletonTests.swift",
+    ET + "RedactionEngineTests/CorpusTests/ManualCaptureShortSurnameTests.swift",
+    ET + "RedactionEngineTests/CorpusTests/VerificationCorpusMirror.swift",
+    ET + "RedactionEngineTests/DetectionTests/InvisibleTextPageTests.swift",
+    ET + "RedactionEngineTests/DetectionTests/PageModeDecisionTests.swift",
+    ET + "RedactionEngineTests/EnginePublicSurfaceTests.swift",
+    ET + "RedactionEngineTests/Fixtures/ProductionPageLoop.swift",
+    ET + "RedactionEngineTests/Fixtures/TestHelpers.swift",
+    ET + "RedactionEngineTests/IntegrationTests/BoxedTextAndInkGrowthTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/ContentGlyphExportTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/HiddenGlyphStripTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/InfoDictionaryThroughIndexTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/MetaReadBackTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/PageRasterizerHiddenTextTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/PageRasterizerTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/PlanSwitchTests.swift",
+    ET + "RedactionEngineTests/IntegrationTests/SearchBoxNoSelectionCoverTests.swift",
+    ET + "RedactionEngineTests/RedactionEngineTests.swift",
+    ET + "RedactionEngineTests/SandwichTests/HiddenTextAlphabetExportTests.swift",
+    ET + "RedactionEngineTests/SandwichTests/JoinedGlyphExtractionTests.swift",
+    ET + "RedactionEngineTests/SandwichTests/OverlappedRunLettersTests.swift",
+    ET + "RedactionEngineTests/SandwichTests/SandwichVerificationTests.swift",
+    ET + "RedactionEngineTests/SandwichTests/TextLayerExtractorTests.swift",
+    ET + "RedactionEngineTests/SandwichTests/TextPathAlphabetFaultTests.swift",
+    ET + "RedactionEngineTests/SandwichTests/TextPathWholeWordFaultTests.swift",
+    ET + "RedactionEngineTests/SearchTests/InkFitCorpusCensusTests.swift",
+    ET + "RedactionEngineTests/SearchTests/PageImageInkFitTests.swift",
+    ET + "RedactionEngineTests/SearchTests/RotatedSearchRegionTests.swift",
+    ET + "RedactionEngineTests/SecurityTests/AdversarialSearchableVerificationTests.swift",
+    ET + "RedactionEngineTests/SecurityTests/FakeRedactionTests.swift",
+    ET + "RedactionEngineTests/SecurityTests/Layer2FillHallucinationGuardTests.swift",
+    ET + "RedactionEngineTests/SecurityTests/OutputObjectAllowListTests.swift",
+    ET + "RedactionEngineTests/SecurityTests/SensitiveTermAbsenceTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/BoxCheckDrawingTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/BoxFillRowTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/CouldNotReadRowTests+Support.swift",
+    ET + "RedactionEngineTests/VerificationTests/CouldNotReadRowTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/CouldNotVerifyFlagTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/HiddenWordInkFixtures.swift",
+    ET + "RedactionEngineTests/VerificationTests/Layer2FoldOrderTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/OccurrenceCoverageOCRTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/RegionCoverageTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationEngineTests+Layer2.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationEngineTests+Layer2RegionOCRUnits.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationEngineTests+Layer2RegionOCRVision.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationEngineTests+Layers1And3.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationEngineTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationLayerIdentityTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationOrchestratorTests.swift",
+    ET + "RedactionEngineTests/VerificationTests/VerificationReportJSONTests.swift",
+    T + "ResectaAppTests/CorpusTests/PipelineCoordinatorParityEmitterTests.swift",
+    T + "ResectaAppTests/DocumentBoundaryTests.swift",
+    T + "ResectaAppTests/EffectivePipelineModeTests.swift",
+    T + "ResectaAppTests/ErrorRecoveryTests.swift",
+    T + "ResectaAppTests/ImageImportPipelineTests.swift",
+    T + "ResectaAppTests/InkStripRunEntryTests.swift",
+    T + "ResectaAppTests/LastRunInputsTests.swift",
+    T + "ResectaAppTests/PipelineCoordinatorRunSettingsTests.swift",
+    T + "ResectaAppTests/PipelineCoordinatorTests.swift",
+    T + "ResectaAppTests/RunInputsTests.swift",
+    T + "ResectaAppTests/ScannedPageBoxFloorTests.swift",
+    T + "ResectaAppTests/SearchRecheckPipelineTests.swift",
+    T + "ResectaAppTests/SettingsParanoidModeTests.swift",
+    T + "ResectaAppTests/SettingsStateTests.swift",
+    T + "ResectaAppTests/SettingsViewResetConfirmationTests.swift",
+    T + "ResectaAppTests/TurnedPageBoxBurnTests.swift",
+    T + "ResectaAppTests/UpgradeRunTests.swift",
+    T + "ResectaAppTests/VerificationDisplayTests.swift",
+    T + "ResectaAppTests/VerificationFallbackReasonDisplayTests.swift",
+    T + "ResectaAppTests/VerificationMastheadTests.swift",
+    T + "ResectaAppTests/VerificationResultsActionsTests.swift",
+    T + "ResectaAppTests/VerificationRowModelTests.swift",
+    T + "ResectaAppTests/VerificationRunVerificationCardTests.swift",
+    T + "ResectaAppTests/VerificationScheduleTests.swift",
+    T + "ResectaAppTests/VerificationSymbolTests.swift",
+]
+F7_SITE = "asks for the Searchable mode"
+F7_LIST = {f: [F7_SITE] for f in F7_FILES}
+
+LISTS = {"F1": F1_LIST, "F2": F2_LIST, "F3": F3_LIST, "F4": F4_LIST, "F6": F6_LIST, "F7": F7_LIST}
 
 # ------------------------------------------------------- reading Swift
 
@@ -412,6 +506,15 @@ def rule_f6(root):
     files = [f for f in swift_files(root, [A, E, RUNNER]) if f not in F6_EXEMPT]
     return {f: line_sites(root, f, F6_PATTERNS) for f in files}
 
+F7_PATTERNS = [r'\bsearchableRedaction\b', r'\bPipelineMode\s*\.\s*allCases\b', r'\bPipelineMode\s*\(\s*rawValue\b']
+
+def rule_f7(root):
+    # Only a file that holds one of the two names anywhere is read as code.
+    named = re.compile(r'searchableRedaction|PipelineMode')
+    asking = {f: line_sites(root, f, F7_PATTERNS) if named.search(read(root, f)) else []
+              for f in swift_files(root, [T, ET])}
+    return {f: [(lines[0][0], F7_SITE)] if lines else [] for f, lines in asking.items()}
+
 RULES = [
     ("F1", "views do not drive the engine", rule_f1),
     ("F2", "the verifier names no new producer type", rule_f2),
@@ -419,6 +522,7 @@ RULES = [
     ("F4", "no second floor, clamp or whole-page rule", rule_f4),
     ("F5", "a name a split widened is written only by its own type", None),
     ("F6", "the page mode's fallback triggers are asked in one place", rule_f6),
+    ("F7", "no new test asks for the Searchable mode", rule_f7),
 ]
 
 # ------------------------------------------------------------ judging
@@ -485,8 +589,11 @@ def setup_errors(root, lists, files_read):
         errors.append(f"the engine's manifest is missing: {MANIFEST}")
     folders = REQUIRED + ([C] if declared else [])
     # The folder of every listed site's file, so a moved folder cannot
-    # turn its listed sites into gone ones and pass.
+    # turn its listed sites into gone ones and pass. F7's need none: its gone
+    # sites are offences, and a change may delete a folder of tests whole.
     for rid, listed in sorted(lists.items()):
+        if rid == "F7":
+            continue
         for f, entries in sorted(listed.items()):
             folder = os.path.dirname(f) + "/"
             if entries and folder not in folders:
@@ -503,10 +610,21 @@ def setup_errors(root, lists, files_read):
         errors.append("F3 read no file, and the engine's manifest declares the core target")
     return errors
 
+def split_gone(gone):
+    """F7's gone sites as offences, each naming the line to take out, and the
+    other rules' gone sites as they are."""
+    ended = [g for g in gone if g.startswith("F7 ")]
+    offences = [f'F7 {g[3:].split(": ", 1)[0]}: asks no more; take its line out of F7_FILES in Scripts/seam-fence.sh'
+                for g in ended]
+    return offences, [g for g in gone if g not in ended]
+
 def run_tree(root, show_files=False, quiet=False):
     """The fences over `root`: 0 clean, 1 an offence, 2 a setup error."""
     files_read = {}
     offences, gone = judge(root, quiet=quiet, files_read=files_read)
+    if not show_files:
+        ended, gone = split_gone(gone)
+        offences += ended
     errors = setup_errors(root, LISTS, files_read)
     if quiet:
         return 2 if errors else (1 if offences else 0)
@@ -579,6 +697,15 @@ PLANTED = {
             "func c() { _ = checkFallbackTriggers (page) }"],
            ["// checkFallbackTriggers(page) in a comment",
             "let s = \"checkFallbackTriggers(\""]),
+    "F7": (T + "ResectaAppTests/PlantedTests.swift",
+           "import Testing\n",
+           ["func a() { run(mode: .searchableRedaction) }",
+            "func b() { for mode in PipelineMode.allCases { run(mode: mode) } }",
+            "func c() { run(mode: PipelineMode(rawValue: name)!) }"],
+           ["func d() { run(mode: .secureRasterization) }",
+            "// .searchableRedaction in a comment",
+            "let e = \"searchableRedaction\"",
+            "func f() { for kind in PIICategory.allCases { scan(kind) } }"]),
 }
 
 def write(root, path, text):
@@ -628,6 +755,7 @@ def self_test():
         offences, gone = judge(tmp, listed, names, quiet=True)
         check("F6 a listed site that has gone is reported and fails nothing",
               not offences and len(gone) == 1)
+        check("F6 a listed site that has gone stays a report", split_gone(gone) == ([], gone))
         # F4: a comparison with zero is an emptiness guard; any other number is a floor.
         path, head = PLANTED["F4"][0], PLANTED["F4"][1]
         write(tmp, path, head + "func z(_ r: CGRect) -> Bool { r.width > 0 && r.height <= 0 && r.width != 0.0 && 0 < r.height }\n")
@@ -643,6 +771,23 @@ def self_test():
         offences, _ = judge(tmp, empty, names, quiet=True)
         check("F6 a call in the page mode decision's own file reads as none", not offences)
         os.remove(os.path.join(tmp, E + "Detection/PageModeDecision.swift"))
+        # F7: a listed file may ask again; the same ask in the engine's tests,
+        # in a file off the list, is an offence.
+        path, head, offending, _ = PLANTED["F7"]
+        write(tmp, path, head + offending[0] + "\n" + offending[1] + "\n")
+        asked = dict(empty, F7={path: [F7_SITE]})
+        offences, gone = judge(tmp, asked, names, quiet=True)
+        check("F7 a listed file that asks twice reads as none", not offences and not gone)
+        write(tmp, ET + "RedactionEngineTests/PlantedTests.swift", head + offending[0] + "\n")
+        offences, _ = judge(tmp, asked, names, quiet=True)
+        check("F7 a file off the list beside it reads as one offence", len(offences) == 1)
+        os.remove(os.path.join(tmp, path))
+        # A listed file that asks no more is an offence that names its line.
+        _, gone = judge(tmp, asked, names, quiet=True)
+        ended, left = split_gone(gone)
+        check("F7 a listed file that asks no more reads as one offence that names it",
+              len(ended) == 1 and path in ended[0] and "F7_FILES" in ended[0] and not left)
+        os.remove(os.path.join(tmp, ET + "RedactionEngineTests/PlantedTests.swift"))
         # A widened name written from its own type's files is no offence.
         offences, _ = judge(tmp, empty, names, quiet=True)
         check("F5 a write from the type's own files reads as none", not offences)
@@ -690,6 +835,8 @@ def self_test():
         f4_listed["F4"] = {A + "State/RunInputs.swift": ["x"], E + "Pipeline/Paint.swift": ["y"]}
         check("a listed site whose folder is missing is a setup error",
               len(errors_with(f4_listed)) == 1)
+        check("a folder of F7's listed files that is missing is no setup error",
+              not errors_with(dict(empty, F7={T + "Gone/PlantedTests.swift": [F7_SITE]})))
         write(tmp, E + "Search/Placeholder.swift", "import Foundation\n")
         f2_listed = dict(empty, F2={E + "Verification/Placeholder.swift": ["PlantedProducerOne"]})
         check("F2 with listed sites and no producer type is a setup error",
@@ -700,7 +847,12 @@ def self_test():
     grown.setdefault("F1", {}).setdefault(A + "Views/Planted.swift", []).append("let s = DocumentSearcher()")
     check("a list entry the change adds reads as an offence", len(list_growth(base, grown)) == 1)
     check("the same lists read as none", not list_growth(base, base))
-    expected = 6 * 4 + 4 + 2 + 2 + 1 + 11
+    older = {rid: lst for rid, lst in base.items() if rid != "F7"}
+    check("a rule the base does not have starts with this copy's list", not list_growth(older, base))
+    grown = json.loads(json.dumps(base))
+    grown["F7"][T + "ResectaAppTests/PlantedTests.swift"] = [F7_SITE]
+    check("a test file that joins the asking list reads as an offence", len(list_growth(base, grown)) == 1)
+    expected = 7 * 4 + 4 + 2 + 2 + 1 + 1 + 1 + 12 + 4
     check(f"the self-test ran its {expected} cases", len(results) == expected)
     failed = [n for n, ok in results if not ok]
     print(f"self-test: {len(results) - len(failed)} of {len(results)} cases passed")
@@ -714,7 +866,9 @@ def self_test():
 
 def list_growth(base, mine):
     joined = []
-    for rid in ("F1", "F2", "F3", "F4", "F6"):
+    for rid in ("F1", "F2", "F3", "F4", "F6", "F7"):
+        if rid not in base:
+            continue
         b, m = base.get(rid, {}), mine.get(rid, {})
         for f, entries in m.items():
             extra = collections.Counter(entries) - collections.Counter(b.get(f, []))
