@@ -1,0 +1,6 @@
+pages	Sensitive	Name	values 143: whole 91, part 15, missed 37	rows 357: on values 177, on an organisation or office 116, on other words 64
+pages	Balanced	Name	values 143: whole 89, part 16, missed 38	rows 357: on values 177, on an organisation or office 116, on other words 64
+pages	Conservative	Name	values 143: whole 83, part 17, missed 43	rows 330: on values 169, on an organisation or office 104, on other words 57
+forms	Sensitive	Name	values 14: whole 6, part 2, missed 6	rows 20: on values 20, on an organisation or office 0, on other words 0
+forms	Balanced	Name	values 14: whole 6, part 2, missed 6	rows 20: on values 20, on an organisation or office 0, on other words 0
+forms	Conservative	Name	values 14: whole 5, part 2, missed 7	rows 19: on values 19, on an organisation or office 0, on other words 0

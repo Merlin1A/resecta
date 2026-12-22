@@ -1,0 +1,749 @@
+pages	Sensitive	All	values 196: whole 176, part 2, missed 18	rows 674: on values 199, on an organisation or office 249, on other words 226	other letters under a box 13563
+pages	Sensitive	Account	values 14: whole 7, part 2, missed 5	rows 9: on values 7, on an organisation or office 2, on other words 0
+pages	Sensitive	Address	values 89: whole 87, part 0, missed 2	rows 186: on values 84, on an organisation or office 101, on other words 1
+pages	Sensitive	Credit Card	values 1: whole 1, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
+pages	Sensitive	DEA	values 0: whole 0, part 0, missed 0	rows 4: on values 0, on an organisation or office 2, on other words 2
+pages	Sensitive	Date of Birth	values 17: whole 17, part 0, missed 0	rows 216: on values 17, on an organisation or office 0, on other words 199
+pages	Sensitive	Driver's License	values 8: whole 2, part 0, missed 6	rows 1: on values 1, on an organisation or office 0, on other words 0
+pages	Sensitive	EIN	values 0: whole 0, part 0, missed 0	rows 10: on values 2, on an organisation or office 7, on other words 1
+pages	Sensitive	Email	values 17: whole 17, part 0, missed 0	rows 41: on values 17, on an organisation or office 24, on other words 0
+pages	Sensitive	ITIN	values 1: whole 1, part 0, missed 0	rows 1: on values 1, on an organisation or office 0, on other words 0
+pages	Sensitive	License Plate	values 6: whole 3, part 0, missed 3	rows 7: on values 4, on an organisation or office 0, on other words 3
+pages	Sensitive	Medical Record	values 3: whole 2, part 0, missed 1	rows 21: on values 12, on an organisation or office 0, on other words 9
+pages	Sensitive	NPI	values 0: whole 0, part 0, missed 0	rows 8: on values 0, on an organisation or office 8, on other words 0
+pages	Sensitive	Passport	values 1: whole 1, part 0, missed 0	rows 0: on values 0, on an organisation or office 0, on other words 0
+pages	Sensitive	Phone	values 34: whole 33, part 0, missed 1	rows 141: on values 34, on an organisation or office 102, on other words 5
+pages	Sensitive	Routing Number	values 2: whole 2, part 0, missed 0	rows 4: on values 2, on an organisation or office 2, on other words 0
+pages	Sensitive	SSN	values 3: whole 3, part 0, missed 0	rows 22: on values 15, on an organisation or office 1, on other words 6
+pages	Sensitive	none	values 83: whole 30, part 11, missed 42	rows 0: on values 0, on an organisation or office 0, on other words 0
+pages	Balanced	All	values 196: whole 174, part 2, missed 20	rows 452: on values 184, on an organisation or office 247, on other words 21	other letters under a box 11894
+pages	Balanced	Account	values 14: whole 7, part 2, missed 5	rows 9: on values 7, on an organisation or office 2, on other words 0
+pages	Balanced	Address	values 89: whole 87, part 0, missed 2	rows 183: on values 81, on an organisation or office 101, on other words 1
+pages	Balanced	Credit Card	values 1: whole 1, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
+pages	Balanced	DEA	values 0: whole 0, part 0, missed 0	rows 2: on values 0, on an organisation or office 2, on other words 0
+pages	Balanced	Date of Birth	values 17: whole 15, part 0, missed 2	rows 23: on values 15, on an organisation or office 0, on other words 8
+pages	Balanced	Driver's License	values 8: whole 2, part 0, missed 6	rows 1: on values 1, on an organisation or office 0, on other words 0
+pages	Balanced	EIN	values 0: whole 0, part 0, missed 0	rows 5: on values 0, on an organisation or office 5, on other words 0
+pages	Balanced	Email	values 17: whole 17, part 0, missed 0	rows 41: on values 17, on an organisation or office 24, on other words 0
+pages	Balanced	ITIN	values 1: whole 1, part 0, missed 0	rows 1: on values 1, on an organisation or office 0, on other words 0
+pages	Balanced	License Plate	values 6: whole 3, part 0, missed 3	rows 5: on values 4, on an organisation or office 0, on other words 1
+pages	Balanced	Medical Record	values 3: whole 2, part 0, missed 1	rows 4: on values 4, on an organisation or office 0, on other words 0
+pages	Balanced	NPI	values 0: whole 0, part 0, missed 0	rows 8: on values 0, on an organisation or office 8, on other words 0
+pages	Balanced	Passport	values 1: whole 1, part 0, missed 0	rows 0: on values 0, on an organisation or office 0, on other words 0
+pages	Balanced	Phone	values 34: whole 33, part 0, missed 1	rows 141: on values 34, on an organisation or office 102, on other words 5
+pages	Balanced	Routing Number	values 2: whole 2, part 0, missed 0	rows 4: on values 2, on an organisation or office 2, on other words 0
+pages	Balanced	SSN	values 3: whole 3, part 0, missed 0	rows 22: on values 15, on an organisation or office 1, on other words 6
+pages	Balanced	none	values 83: whole 24, part 7, missed 52	rows 0: on values 0, on an organisation or office 0, on other words 0
+pages	Conservative	All	values 196: whole 172, part 2, missed 22	rows 434: on values 173, on an organisation or office 246, on other words 15	other letters under a box 11831
+pages	Conservative	Account	values 14: whole 6, part 2, missed 6	rows 9: on values 7, on an organisation or office 2, on other words 0
+pages	Conservative	Address	values 89: whole 87, part 0, missed 2	rows 183: on values 81, on an organisation or office 101, on other words 1
+pages	Conservative	Credit Card	values 1: whole 1, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
+pages	Conservative	DEA	values 0: whole 0, part 0, missed 0	rows 2: on values 0, on an organisation or office 2, on other words 0
+pages	Conservative	Date of Birth	values 17: whole 15, part 0, missed 2	rows 23: on values 15, on an organisation or office 0, on other words 8
+pages	Conservative	Driver's License	values 8: whole 2, part 0, missed 6	rows 1: on values 1, on an organisation or office 0, on other words 0
+pages	Conservative	EIN	values 0: whole 0, part 0, missed 0	rows 5: on values 0, on an organisation or office 5, on other words 0
+pages	Conservative	Email	values 17: whole 17, part 0, missed 0	rows 41: on values 17, on an organisation or office 24, on other words 0
+pages	Conservative	ITIN	values 1: whole 1, part 0, missed 0	rows 1: on values 1, on an organisation or office 0, on other words 0
+pages	Conservative	License Plate	values 6: whole 3, part 0, missed 3	rows 5: on values 4, on an organisation or office 0, on other words 1
+pages	Conservative	Medical Record	values 3: whole 2, part 0, missed 1	rows 4: on values 4, on an organisation or office 0, on other words 0
+pages	Conservative	NPI	values 0: whole 0, part 0, missed 0	rows 8: on values 0, on an organisation or office 8, on other words 0
+pages	Conservative	Passport	values 1: whole 0, part 0, missed 1	rows 0: on values 0, on an organisation or office 0, on other words 0
+pages	Conservative	Phone	values 34: whole 33, part 0, missed 1	rows 141: on values 34, on an organisation or office 102, on other words 5
+pages	Conservative	Routing Number	values 2: whole 2, part 0, missed 0	rows 4: on values 2, on an organisation or office 2, on other words 0
+pages	Conservative	SSN	values 3: whole 3, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+pages	Conservative	none	values 83: whole 20, part 2, missed 61	rows 0: on values 0, on an organisation or office 0, on other words 0
+pages	g01-property-tax-bill	missed	Address	3417 Poly Dr, Billings	SBC
+pages	g01-property-tax-bill	row on other	Medical Record	RP-0418827	S
+pages	g01-property-tax-bill	row on organisation	Address	P.O. Box 35010	SBC
+pages	g01-property-tax-bill	row on organisation	Address	2100 Courthouse Way, Room 108, Billings, MT 59101	SBC
+pages	g01-property-tax-bill	row on organisation	Phone	(406) 555-0114	SBC
+pages	g01-property-tax-bill	row on other	Date of Birth	10/26/2026	S
+pages	g01-property-tax-bill	row on other	Date of Birth	NOVEMBER 30, 2026	S
+pages	g01-property-tax-bill	row on other	Date of Birth	MAY 31, 2027	S
+pages	g01-property-tax-bill	row on organisation	Phone	406-555-0171	SBC
+pages	g01-property-tax-bill	row on organisation	Phone	877-555-0166	SBC
+pages	g01-property-tax-bill	row on organisation	Email	taxes@yellowstonetreasurer.example.org	SBC
+pages	g01-property-tax-bill	row on other	Date of Birth	05/31/2027	S
+pages	g01-property-tax-bill	row on other	Medical Record	RP-0418827 (2)	S
+pages	g01-property-tax-bill	row on other	DEA	RP0418827	S
+pages	g01-property-tax-bill	row on other	Date of Birth	11/30/2026	S
+pages	g01-property-tax-bill	row on other	Medical Record	RP-0418827 (3)	S
+pages	g01-property-tax-bill	row on other	DEA	RP0418827 (2)	S
+pages	g01-property-tax-bill	row on organisation	Address	YELLOWSTONE COUNTY TREASURER 2026 REAL PROPERTY TAX STATEMENT, Darlene K Voss County Treasurer Statement no 26 RP 0418827, P.O Box 35010 Billings MT 59107 Tax code A18834C, Office 2100 Courthouse Way Room 108 Billings MT 59101 Levy district 0970 BILLINGS SD 2	SBC
+pages	g02-student-loan-statement	missed	Account	58-2047-3196	SBC
+pages	g02-student-loan-statement	missed	Account	58-2047-3196 (2)	SBC
+pages	g02-student-loan-statement	missed	Account	5820473196	SBC
+pages	g02-student-loan-statement	row on other	Date of Birth	11/18/2026	S
+pages	g02-student-loan-statement	row on other	Date of Birth	12/15/2026	S
+pages	g02-student-loan-statement	row on other	Date of Birth	08/19/2019	S
+pages	g02-student-loan-statement	row on other	Date of Birth	08/17/2020	S
+pages	g02-student-loan-statement	row on other	Date of Birth	08/22/2022	S
+pages	g02-student-loan-statement	row on other	Date of Birth	10/19/2026	S
+pages	g02-student-loan-statement	row on other	Date of Birth	11/18/2026 (2)	S
+pages	g02-student-loan-statement	row on other	Date of Birth	11/16/2026	S
+pages	g02-student-loan-statement	row on other	Date of Birth	12/15/2026 (2)	S
+pages	g02-student-loan-statement	row on other	Date of Birth	January 31, 2027	S
+pages	g02-student-loan-statement	row on organisation	EIN	47-0918826	S
+pages	g02-student-loan-statement	row on organisation	Phone	800-555-0129	SBC
+pages	g02-student-loan-statement	row on organisation	Email	help@tallgrassloans.example.com	SBC
+pages	g02-student-loan-statement	row on organisation	Phone	+1 402-555-0145	SBC
+pages	g02-student-loan-statement	row on organisation	Phone	402-555-0146	SBC
+pages	g02-student-loan-statement	row on organisation	Address	PO Box 82510	SBC
+pages	g02-student-loan-statement	row on organisation	Address	PO Box 82530	SBC
+pages	g02-student-loan-statement	row on organisation	Phone	800-555-0130	SBC
+pages	g02-student-loan-statement	row on other	Date of Birth	12/15/2026 (3)	S
+pages	g02-student-loan-statement	row on organisation	Address	PO BOX 82575	SBC
+pages	g02-student-loan-statement	row on organisation	Address	TALLGRASS STUDENT LOAN SERVICING, PO BOX 82575, LINCOLN NE 68501 2575	SBC
+pages	g02-student-loan-statement	row on organisation	Address	Online www.tallgrassloans.example.com Phone 1 800 555 0129 Mon Fri 7 a.m 8 p.m CT, E mail help tallgrassloans.example.com Outside the U.S 1 402 555 0145 Fax 402 555 0146, Mail Tallgrass Student Loan Servicing PO Box 82510 Lincoln NE 68501 2510	SBC
+pages	g02-student-loan-statement	row on organisation	Address	Online www.tallgrassloans.example.com Phone 1 800 555 0129 Mon Fri 7 a.m 8 p.m CT, E mail help tallgrassloans.example.com Outside the U.S 1 402 555 0145 Fax 402 555 0146, Mail Tallgrass Student Loan Servicing PO Box 82510 Lincoln NE 68501 2510, Credit reporting disputes Attn Credit Bureau Disputes PO Box 82530 Lincoln NE 68501 2530	SBC
+pages	g03-dental-treatment-plan	missed	Medical Record	20418-2	SBC
+pages	g03-dental-treatment-plan	missed	Address	1719 41st St	SBC
+pages	g03-dental-treatment-plan	row on organisation	Address	2850 J Street, Suite 210, Sacramento, CA 95816	SBC
+pages	g03-dental-treatment-plan	row on other	Medical Record	TP-118204	S
+pages	g03-dental-treatment-plan	row on other	Date of Birth	11/30/2026	S
+pages	g03-dental-treatment-plan	row on organisation	Phone	(916) 555-0137	SBC
+pages	g03-dental-treatment-plan	row on organisation	Phone	(916) 555-0138	SBC
+pages	g03-dental-treatment-plan	row on organisation	Email	frontdesk@towerelmdental.example.com	SBC
+pages	g03-dental-treatment-plan	row on organisation	NPI	1528304177	SBC
+pages	g03-dental-treatment-plan	row on other	Date of Birth	01/01/2027	S
+pages	g03-dental-treatment-plan	row on other	Date of Birth	12/15/2026	S
+pages	g03-dental-treatment-plan	row on other	Date of Birth	12/08/2026	S
+pages	g03-dental-treatment-plan	row on organisation	Address	TOWER ELM FAMILY COSMETIC DENTISTRY TREATMENT PLAN AND ESTIMATE, Marguerite Delacroix DDS Owen T Nakashima DMD Plan no TP 118204 Printed 11 30 2026, 2850 J Street Suite 210 Sacramento CA 95816 Estimate good for 90 days	SBC
+pages	g04-homeowners-claim-letter	missed	none	7700295318	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Address	PO Box 3380	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Phone	800-555-0148	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Phone	866-555-0149	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Email	claims@ironbridgemutual.example.com	SBC
+pages	g04-homeowners-claim-letter	row on other	Date of Birth	November 23, 2026	S
+pages	g04-homeowners-claim-letter	row on other	Date of Birth	November 9, 2026	S
+pages	g04-homeowners-claim-letter	row on other	Date of Birth	November 16, 2026	S
+pages	g04-homeowners-claim-letter	row on other	SSN	004630172	SB
+pages	g04-homeowners-claim-letter	row on organisation	Phone	412-555-0102	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Phone	877-555-0163	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Phone	412-555-0177	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Email	btillery@ironbridgemutual.example.com	SBC
+pages	g04-homeowners-claim-letter	row on organisation	Address	IRONBRIDGE MUTUAL INSURANCE COMPANY, Property Claims Service Center, PO Box 3380 Harrisburg PA 17105 3380	SBC
+pages	g05-brokerage-statement	part	Account	7KQ-305518, left: 7KQ	SBC
+pages	g05-brokerage-statement	part	Account	7KQ305518, left: 7KQ	SBC
+pages	g05-brokerage-statement	row on organisation	Address	40 Fountain St, 9th Floor, Providence, RI 02903	SBC
+pages	g05-brokerage-statement	row on other	Date of Birth	October 31, 2026	S
+pages	g05-brokerage-statement	row on organisation	Phone	401-555-0121	SBC
+pages	g05-brokerage-statement	row on organisation	Email	lucas.feinberg@harborlight.example.com	SBC
+pages	g05-brokerage-statement	row on organisation	Phone	800-555-0193	SBC
+pages	g05-brokerage-statement	row on other	Date of Birth	10/31/2026	S
+pages	g05-brokerage-statement	row on other	Date of Birth	10/05/26	S
+pages	g05-brokerage-statement	row on other	Date of Birth	10/06/26	S
+pages	g05-brokerage-statement	row on other	Date of Birth	10/15/26	S
+pages	g05-brokerage-statement	row on other	Date of Birth	10/30/26	S
+pages	g05-brokerage-statement	row on other	Date of Birth	10/30/26 (2)	S
+pages	g05-brokerage-statement	row on organisation	Routing Number	011502746	SBC
+pages	g05-brokerage-statement	row on organisation	Account	4000118827	SBC
+pages	g05-brokerage-statement	row on organisation	Address	PO Box 6120	SBC
+pages	g05-brokerage-statement	row on organisation	Email	compliance@harborlight.example.com	SBC
+pages	g05-brokerage-statement	row on other	Date of Birth	February 15, 2027	S
+pages	g05-brokerage-statement	row on organisation	Address	HARBORLIGHT SECURITIES LLC BROKERAGE ACCOUNT STATEMENT, Member FINRA and SIPC CRD no 288417 October 1 October 31 2026, 40 Fountain St 9th Floor Providence RI 02903	SBC
+pages	g05-brokerage-statement	row on organisation	Address	10 30 26 Interest Insured Deposit Sweep 21.14, TO ADD MONEY By wire Pemberton Clearing Corp ABA 011502746 account 4000118827 for further, credit to your name and Harborlight account number By check payable to Harborlight Securities LLC, PO Box 6120 Providence RI 02940 We do not accept cash money orders or third party checks	SBC
+pages	g06-mobile-phone-bill	missed	Account	884-1772-06	SBC
+pages	g06-mobile-phone-bill	as Address	Account	884-1772-06	SBC
+pages	g06-mobile-phone-bill	as SSN	Account	884177206	SB
+pages	g06-mobile-phone-bill	row on other	Date of Birth	DEC 22, 2026	S
+pages	g06-mobile-phone-bill	row on other	Date of Birth	Nov 22, 2026	S
+pages	g06-mobile-phone-bill	row on other	Date of Birth	Dec 14, 2026	S
+pages	g06-mobile-phone-bill	row on other	Date of Birth	Dec 14, 2026 (2)	S
+pages	g06-mobile-phone-bill	row on organisation	Phone	800-555-0110	SBC
+pages	g06-mobile-phone-bill	row on organisation	Phone	800-555-0111	SBC
+pages	g06-mobile-phone-bill	row on organisation	Address	2240 Louisiana Blvd NE, Suite C, Albuquerque, NM 87110	SBC
+pages	g06-mobile-phone-bill	row on organisation	Address	PO Box 29440	SBC
+pages	g06-mobile-phone-bill	row on organisation	Phone	888-555-0199	SBC
+pages	g06-mobile-phone-bill	row on other	Date of Birth	Dec 14, 2026 (3)	S
+pages	g06-mobile-phone-bill	row on organisation	Address	PO BOX 29477	SBC
+pages	g06-mobile-phone-bill	row on organisation	Address	Uptown store 2240 Louisiana Blvd NE Suite C Albuquerque NM 87110	SBC
+pages	g06-mobile-phone-bill	row on organisation	Address	Uptown store 2240 Louisiana Blvd NE Suite C Albuquerque NM 87110, Billing disputes must reach us in writing within 60 days Juniper Mesa Wireless Attn Billing, Disputes PO Box 29440 Phoenix AZ 85038 If we cannot settle your complaint you may contact the	SBC
+pages	g07-hotel-folio	missed	none	83905126	SBC
+pages	g07-hotel-folio	missed	none	30662118945	SBC
+pages	g07-hotel-folio	row on organisation	Phone	912.555.0142	SBC
+pages	g07-hotel-folio	row on organisation	Phone	912.555.0143	SBC
+pages	g07-hotel-folio	row on organisation	Email	stay@themarshwren.example.com	SBC
+pages	g07-hotel-folio	row on other	Date of Birth	11/15/26	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/15/26 (2)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/12/26	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/12/26 (2)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/12/26 (3)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/12/26 (4)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/12/26 (5)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/13/26	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/13/26 (2)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/13/26 (3)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/13/26 (4)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/13/26 (5)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/13/26 (6)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/14/26	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/14/26 (2)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/14/26 (3)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/14/26 (4)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/14/26 (5)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/14/26 (6)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/15/26 (3)	S
+pages	g07-hotel-folio	row on other	Date of Birth	11/15/26 (4)	S
+pages	g07-hotel-folio	row on organisation	Phone	912.555.0144	SBC
+pages	g07-hotel-folio	row on organisation	Email	ar@themarshwren.example.com	SBC
+pages	g07-hotel-folio	row on organisation	EIN	58-2209364	SBC
+pages	g07-hotel-folio	row on organisation	Address	THE MARSHWREN HOTEL, 18 West Harris Street Savannah Georgia 31401	SBC
+pages	g07-hotel-folio	row on organisation	Address	11 13 26 Hotel Motel Tax 6 13.14, 11 13 26 GA Hotel Motel Fee 5.00, 11 13 26 Valet Parking Tkt 5521 42.00, 11 13 26 The Rookery Bar Chk 31867 Srv 14 38.50	SBC
+pages	g07-hotel-folio	row on organisation	Address	Guest signature ______________________________ Express check out folio e mailed 11 15 26, Questions about this folio Accounts Receivable 912.555.0144 or ar themarshwren.example.com, The Marshwren Hotel is operated by Wrenfield Lodging Partners LLC 2 Factors Row Suite 5, Savannah GA 31401 Federal tax ID 58 2209364 Georgia sales tax no 308 926051	SBC
+pages	g08-employment-offer-letter	missed	none	C-0052963	SBC
+pages	g08-employment-offer-letter	row on organisation	Phone	512-555-0106	SBC
+pages	g08-employment-offer-letter	row on organisation	Email	people@halcyonfreight.example.com	SBC
+pages	g08-employment-offer-letter	row on other	Date of Birth	November 30, 2026	S
+pages	g08-employment-offer-letter	row on other	Date of Birth	January 11, 2027	S
+pages	g08-employment-offer-letter	row on other	Date of Birth	December 7, 2026	S
+pages	g08-employment-offer-letter	row on organisation	Email	gabriel.montoya@halcyonfreight.example.com	SBC
+pages	g08-employment-offer-letter	row on organisation	Phone	512-555-0107	SBC
+pages	g08-employment-offer-letter	row on organisation	Phone	512-555-0158	SBC
+pages	g08-employment-offer-letter	row on organisation	Address	HALCYON FREIGHT SYSTEMS INC, 7800 Shoal Creek Blvd Suite 300 West, Austin Texas 78757	SBC
+pages	g09-traffic-citation	missed	none	TPD-26-073394	SBC
+pages	g09-traffic-citation	missed	Driver's License	TK418802	SBC
+pages	g09-traffic-citation	missed	License Plate	JHL 6093	SBC
+pages	g09-traffic-citation	missed	none	2HGFB2F5XEH541872	SBC
+pages	g09-traffic-citation	row on other	Date of Birth	09/17/2028	SBC
+pages	g09-traffic-citation	row on other	Date of Birth	11/21/2026	S
+pages	g09-traffic-citation	row on other	Date of Birth	12/08/2026	S
+pages	g09-traffic-citation	row on other	Date of Birth	11/21/2026 (2)	S
+pages	g09-traffic-citation	row on organisation	Phone	419-555-0103	SBC
+pages	g09-traffic-citation	row on organisation	Phone	419-555-0104	SBC
+pages	g09-traffic-citation	row on organisation	Phone	419-555-0109	SBC
+pages	g09-traffic-citation	row on organisation	Address	AREA X BUSINESS RESIDENTIAL SCHOOL CRASH YES X NO REMARKS BWC ON DRIVER COOPERATIVE, TO DEFENDANT SUMMONS, PERSONAL APPEARANCE REQUIRED You are summoned and ordered to appear at TOLEDO MUNICIPAL COURT, Traffic Division 220 N Huron St Courtroom 3 Toledo OH 43604 on 12 08 2026 at 9 00 AM	SBC
+pages	g09-traffic-citation	row on organisation	Address	Court costs 118.00, Total waiver amount 223.00, Pay at www.toledomunicourt.example.org by phone at 419 555 0103 or by mail to Vernon L Castillo, Clerk of Court Violations Bureau 220 N Huron St Toledo OH 43604 Make checks payable to	SBC
+pages	g10-security-deposit-statement	missed	Account	T-003927-02	SBC
+pages	g10-security-deposit-statement	row on organisation	Address	1207 Division Street, Suite 12, Nashville, TN 37203	SBC
+pages	g10-security-deposit-statement	row on organisation	Phone	(615) 555-0116	SBC
+pages	g10-security-deposit-statement	row on organisation	Phone	(615) 555-0117	SBC
+pages	g10-security-deposit-statement	row on organisation	Email	accounting@thistlewickpm.example.com	SBC
+pages	g10-security-deposit-statement	row on other	Date of Birth	November 19, 2026	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	08/01/2024	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	07/31/2026	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	09/28/2026	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	10/31/2026	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	11/02/2026	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	07/24/2024	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	03/02/2025	S
+pages	g10-security-deposit-statement	row on other	Date of Birth	07/30/2024	S
+pages	g10-security-deposit-statement	row on organisation	Phone	(615) 555-0163	SBC
+pages	g10-security-deposit-statement	row on organisation	Email	lmonroe@thistlewickpm.example.com	SBC
+pages	g10-security-deposit-statement	row on organisation	Address	THISTLEWICK PROPERTY MANAGEMENT LLC, Tennessee real estate firm licence no 264418, 1207 Division Street Suite 12 Nashville TN 37203	SBC
+pages	g11-prior-authorization-letter	missed	none	PA-2611-0048273	SBC
+pages	g11-prior-authorization-letter	row on organisation	Address	PO Box 3140	SBC
+pages	g11-prior-authorization-letter	row on organisation	Phone	800-555-0172	SBC
+pages	g11-prior-authorization-letter	row on other	Date of Birth	November 24, 2026	S
+pages	g11-prior-authorization-letter	row on other	Date of Birth	11/19/2026	S
+pages	g11-prior-authorization-letter	row on organisation	NPI	1749260588	SBC
+pages	g11-prior-authorization-letter	row on organisation	Phone	402-555-0135	SBC
+pages	g11-prior-authorization-letter	row on organisation	Phone	402-555-0136	SBC
+pages	g11-prior-authorization-letter	row on organisation	Address	8300 W Dodge Rd, Omaha, NE 68114	SBC
+pages	g11-prior-authorization-letter	row on other	Date of Birth	11/23/2026	S
+pages	g11-prior-authorization-letter	row on other	Date of Birth	11/24/2026	S
+pages	g11-prior-authorization-letter	row on other	Date of Birth	02/22/2027	S
+pages	g11-prior-authorization-letter	row on other	Date of Birth	11/24/2026 (2)	S
+pages	g11-prior-authorization-letter	row on other	Date of Birth	02/22/2027 (2)	S
+pages	g11-prior-authorization-letter	row on other	Date of Birth	02/22/2027 (3)	S
+pages	g11-prior-authorization-letter	row on organisation	Phone	800-555-0172 (2)	SBC
+pages	g11-prior-authorization-letter	row on organisation	Phone	800-555-0173	SBC
+pages	g11-prior-authorization-letter	row on organisation	Phone	402-555-0181	SBC
+pages	g11-prior-authorization-letter	row on organisation	Email	tbowers@larkprairiehp.example.org	SBC
+pages	g11-prior-authorization-letter	row on organisation	Phone	402-555-0182	SBC
+pages	g11-prior-authorization-letter	row on organisation	Phone	800-555-0172 (3)	SBC
+pages	g11-prior-authorization-letter	row on organisation	Address	1425 Capitol Ave, // Omaha, NE 68102	SBC
+pages	g11-prior-authorization-letter	row on organisation	Address	PO Box 3140 Omaha NE 68103 0140	SBC
+pages	g11-prior-authorization-letter	row on organisation	Address	Servicing facility Kestrel Ridge Imaging Center 8300 W Dodge Rd Omaha NE 68114 in network	SBC
+pages	g11-prior-authorization-letter	row on organisation	Address	discriminate on the basis of race color national origin age disability or sex, cc Hannah Rosenthal MD Kestrel Ridge Imaging Center, Lark Prairie Health Plan is a trade name of Lark Prairie Insurance Company 1425 Capitol Ave, Omaha NE 68102 Form UM APP 02 06 2026	SBC
+pages	g12-closing-disclosure	missed	none	6004271938	SBC
+pages	g12-closing-disclosure	row on other	Date of Birth	12/01/2026	S
+pages	g12-closing-disclosure	row on other	Date of Birth	12/04/2026	S
+pages	g12-closing-disclosure	row on organisation	Address	2 E Mifflin St, Ste 400 2501 University Ave 408 S Main St 122 W Washington Ave, Ste 610 // Madison, WI 53703	SBC
+pages	g12-closing-disclosure	row on organisation	SSN	100257364	SB
+pages	g12-closing-disclosure	row on organisation	Phone	608-555-0124	SBC
+pages	g12-closing-disclosure	row on organisation	Phone	608-555-0151	SBC
+pages	g12-closing-disclosure	row on organisation	Phone	608-555-0139	SBC
+pages	g12-closing-disclosure	row on organisation	Phone	608-555-0186	SBC
+pages	g12-closing-disclosure	row on organisation	Address	Madison WI 53703 Madison WI 53705 Verona WI 53593 Madison WI 53703	SBC
+pages	h01-rental-application	missed	Driver's License	K048817302	SBC
+pages	h01-rental-application	missed	License Plate	KRT-4471	SBC
+pages	h01-rental-application	row on organisation	Address	4410 Cedar Hollow Dr, Leasing Office, Tulsa, OK 74135	SBC
+pages	h01-rental-application	row on other	Date of Birth	10/14/2026	S
+pages	h01-rental-application	row on organisation	Phone	(918) 555-0143	SBC
+pages	h01-rental-application	row on organisation	Phone	(918) 555-0144	SBC
+pages	h01-rental-application	row on organisation	Email	leasing@cedarhollow.example.com	SBC
+pages	h01-rental-application	row on other	Date of Birth	11/01/2026	S
+pages	h01-rental-application	row on other	Date of Birth	04/17/2029	S
+pages	h01-rental-application	row on organisation	Phone	(405) 555-0121	SBC
+pages	h01-rental-application	row on organisation	Address	1923 S Utica Ave, Tulsa, OK 74104	SBC
+pages	h01-rental-application	row on other	Date of Birth	07/10/2023	S
+pages	h01-rental-application	row on other	Date of Birth	10/14/2026 (2)	S
+pages	h01-rental-application	row on other	Medical Record	TS-5582091	S
+pages	h01-rental-application	row on organisation	Address	CEDAR HOLLOW APARTMENTS RENTAL APPLICATION, Managed by Pinecrest Residential Management Inc Application No A 2026 11873, 4410 Cedar Hollow Dr Leasing Office Tulsa OK 74135 Received 10 14 2026 2 15 PM	SBC
+pages	h01-rental-application	row on organisation	Address	Landlord or manager University Commons Leasing Office Phone 405 555 0121, EMPLOYMENT AND INCOME, Employer Saint Brendan Medical Center Position Respiratory Therapist, Employer address 1923 S Utica Ave Tulsa OK 74104 Start date 07 10 2023	SBC
+pages	h02-school-enrolment	missed	none	60044172	SBC
+pages	h02-school-enrolment	missed	none	Hermosillo, Sonora, Mexico	SBC
+pages	h02-school-enrolment	part	none	SCH-00447215-02, left: 02	S
+pages	h02-school-enrolment	row on organisation	Phone	520-555-0131	SBC
+pages	h02-school-enrolment	row on organisation	Phone	520-555-0132	SBC
+pages	h02-school-enrolment	row on organisation	Phone	520-555-0139	SBC
+pages	h02-school-enrolment	row on other	Date of Birth	08/03/2026	S
+pages	h02-school-enrolment	row on other	Date of Birth	05/22/2026	S
+pages	h02-school-enrolment	row on organisation	Phone	520-555-0148	SBC
+pages	h02-school-enrolment	row on other	Date of Birth	07/29/2026	S
+pages	h02-school-enrolment	row on organisation	Address	RIO VISTA UNIFIED SCHOOL DISTRICT STUDENT ENROLLMENT FORM 2026 2027, Desert Willow Elementary School 3150 E Camino Seco Tucson AZ 85710	SBC
+pages	h03-auto-declarations	missed	none	PA 7 441 7220 91	SBC
+pages	h03-auto-declarations	missed	none	1FTEW1EP6GFA72093	SBC
+pages	h03-auto-declarations	missed	Driver's License	T520 304 417 722	SBC
+pages	h03-auto-declarations	missed	Driver's License	T520 881 209 144	SBC
+pages	h03-auto-declarations	row on organisation	Address	P.O. Box 7700	SBC
+pages	h03-auto-declarations	row on organisation	Phone	800-555-0136	SBC
+pages	h03-auto-declarations	row on other	Date of Birth	01/15/2027	S
+pages	h03-auto-declarations	row on other	Date of Birth	07/15/2027	S
+pages	h03-auto-declarations	row on organisation	Address	2040 W Stadium Blvd, Ann Arbor, MI 48103	SBC
+pages	h03-auto-declarations	row on organisation	Phone	(734) 555-0125	SBC
+pages	h03-auto-declarations	row on organisation	Email	dale@whitfieldagency.example.com	SBC
+pages	h03-auto-declarations	row on organisation	Address	PO Box 2290	SBC
+pages	h03-auto-declarations	row on other	Date of Birth	12/02/2026	S
+pages	h03-auto-declarations	row on organisation	Address	GREAT LAKES MUTUAL INSURANCE COMPANY PERSONAL AUTO POLICY DECLARATIONS, P.O Box 7700 Lansing MI 48909 Renewal Declarations this is not a bill	SBC
+pages	h04-mortgage-statement	missed	none	0091447722	SBC
+pages	h04-mortgage-statement	missed	none	0091447722 (2)	SBC
+pages	h04-mortgage-statement	row on other	Date of Birth	11/16/2026	S
+pages	h04-mortgage-statement	row on other	Date of Birth	12/01/2026	S
+pages	h04-mortgage-statement	row on other	Date of Birth	12/16/2026	S
+pages	h04-mortgage-statement	row on other	Date of Birth	10/17/2026	S
+pages	h04-mortgage-statement	row on other	Date of Birth	11/16/2026 (2)	S
+pages	h04-mortgage-statement	row on other	Date of Birth	10/30/2026	S
+pages	h04-mortgage-statement	row on other	Date of Birth	11/02/2026	S
+pages	h04-mortgage-statement	row on other	Date of Birth	11/09/2026	S
+pages	h04-mortgage-statement	row on organisation	Phone	888-555-0152	SBC
+pages	h04-mortgage-statement	row on organisation	Phone	888-555-0152 (2)	SBC
+pages	h04-mortgage-statement	row on organisation	Address	PO Box 44170	SBC
+pages	h04-mortgage-statement	row on other	Date of Birth	12/01/2026 (2)	S
+pages	h04-mortgage-statement	row on organisation	Address	PO Box 9010	SBC
+pages	h04-mortgage-statement	row on organisation	Address	Questions 1 888 555 0152 Mon Fri 7 a.m to 7 p.m CT Written inquiries and notices of error, Northfield Home Loans Attn Research PO Box 44170 Des Moines IA 50306	SBC
+pages	h05-veterinary-bill	as Address	Phone	207-555-0161	SBC
+pages	h05-veterinary-bill	row on organisation	Address	715 Commercial St, Portland, ME 04101	SBC
+pages	h05-veterinary-bill	row on organisation	Phone	207-555-0119	SBC
+pages	h05-veterinary-bill	row on organisation	Phone	207-555-0120	SBC
+pages	h05-veterinary-bill	row on organisation	Email	frontdesk@harborviewvet.example.com	SBC
+pages	h05-veterinary-bill	row on organisation	Phone	207-555-0177	SBC
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026	SBC
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2029	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (2)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (3)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (4)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (5)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (6)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (7)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (8)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (9)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	09/22/2026 (10)	S
+pages	h05-veterinary-bill	row on other	Date of Birth	10/06/2026	S
+pages	h05-veterinary-bill	row on organisation	Address	HARBORVIEW ANIMAL HOSPITAL INVOICE, 715 Commercial St Portland ME 04101 Invoice no 228417	SBC
+pages	h06-jury-summons	missed	none	7H4K2Q	SBC
+pages	h06-jury-summons	row on organisation	Address	1116 W Broadway Ave, Room 300, Spokane, WA 99260	SBC
+pages	h06-jury-summons	row on other	Date of Birth	January 11, 2027	S
+pages	h06-jury-summons	row on organisation	Phone	509-555-0141	SBC
+pages	h06-jury-summons	row on organisation	Phone	509-555-0140	SBC
+pages	h06-jury-summons	row on organisation	Address	SUPERIOR COURT OF THE STATE OF WASHINGTON SUMMONS FOR JURY SERVICE, IN AND FOR THE COUNTY OF SPOKANE, Jury Management Office 1116 W Broadway Ave Room 300 Spokane WA 99260	SBC
+pages	h07-lab-report	part	none	W26-4417209, left: W	S
+pages	h07-lab-report	row on organisation	Address	2200 Erwin Rd, Suite 140, Durham, NC 27705	SBC
+pages	h07-lab-report	row on organisation	Phone	919-555-0128	SBC
+pages	h07-lab-report	row on organisation	Phone	919-555-0129	SBC
+pages	h07-lab-report	row on other	Date of Birth	10/27/2026	S
+pages	h07-lab-report	row on organisation	NPI	1676673209	SBC
+pages	h07-lab-report	row on other	Date of Birth	10/27/2026 (2)	S
+pages	h07-lab-report	row on other	Date of Birth	10/28/2026	S
+pages	h07-lab-report	row on organisation	Address	4016 N Roxboro St, Durham, NC 27704	SBC
+pages	h07-lab-report	row on other	Date of Birth	8.7-10	S
+pages	h07-lab-report	row on organisation	Phone	919-555-0128 (2)	SBC
+pages	h07-lab-report	row on organisation	Address	PIEDMONT REGIONAL LABORATORIES FINAL REPORT, 2200 Erwin Rd Suite 140 Durham NC 27705 CLIA 34D0441720 Page 1 of 1	SBC
+pages	h07-lab-report	row on organisation	Address	Ordering provider Samuel Abiodun MD Collected 10 27 2026 07 42 Fasting Yes, NPI 1676673209 Received 10 27 2026 11 05, Eno Valley Family Practice Reported 10 28 2026 06 18, 4016 N Roxboro St Durham NC 27704 Account EVFP 0447	SBC
+pages	h08-credit-card-statement	row on other	Date of Birth	11/20/2026	S
+pages	h08-credit-card-statement	row on organisation	Phone	800-555-0105	SBC
+pages	h08-credit-card-statement	row on organisation	Phone	800-555-0106	SBC
+pages	h08-credit-card-statement	row on other	Date of Birth	12/15/2026	S
+pages	h08-credit-card-statement	row on organisation	Phone	800-555-0170	SBC
+pages	h08-credit-card-statement	row on organisation	Phone	402-555-0100	SBC
+pages	h08-credit-card-statement	row on organisation	Phone	800-555-0105 (2)	SBC
+pages	h08-credit-card-statement	row on organisation	Address	PO Box 660447	SBC
+pages	h08-credit-card-statement	row on organisation	Address	Cash advances 27.74 v 0.00, v variable rate, Pay online by phone at 1 800 555 0105 or mail the coupon on page 3 with a check payable to, Meridian Card Services PO Box 660447 Dallas TX 75266 0447 Do not send cash	SBC
+pages	h09-discharge-summary	part	none	V26-0911447, left: V	S
+pages	h09-discharge-summary	missed	none	1EG4-TE5-MK73	SBC
+pages	h09-discharge-summary	row on organisation	Address	1500 Lakeshore Pkwy, Duluth, MN 55812	SBC
+pages	h09-discharge-summary	row on other	Date of Birth	11/08/2026	SBC
+pages	h09-discharge-summary	row on other	Date of Birth	11/12/2026	SBC
+pages	h09-discharge-summary	row on other	Date of Birth	11/19/2026	S
+pages	h09-discharge-summary	row on other	Date of Birth	11/24/2026	S
+pages	h09-discharge-summary	row on organisation	Phone	218-555-0122	SBC
+pages	h09-discharge-summary	row on organisation	Phone	218-555-0158	SBC
+pages	h09-discharge-summary	row on other	Date of Birth	11/12/2026 (2)	S
+pages	h09-discharge-summary	row on other	Date of Birth	11/12/2026 (3)	S
+pages	h09-discharge-summary	row on organisation	Phone	218-555-0130	SBC
+pages	h09-discharge-summary	row on other	Date of Birth	11/12/2026 (4)	S
+pages	h09-discharge-summary	row on organisation	Address	ST COLUMBA REGIONAL MEDICAL CENTER DISCHARGE SUMMARY, 1500 Lakeshore Pkwy Duluth MN 55812 Unit 4 West Cardiology Main 218 555 0115	SBC
+pages	h10-vehicle-renewal	missed	none	JF2SKAJC5LH441720	SBC
+pages	h10-vehicle-renewal	missed	none	78044172	SBC
+pages	h10-vehicle-renewal	missed	Driver's License	A62441172	SBC
+pages	h10-vehicle-renewal	part	none	VA-7720441-A, left: A	S
+pages	h10-vehicle-renewal	missed	License Plate	VLK-7204	SBC
+pages	h10-vehicle-renewal	missed	none	78044172 (2)	SBC
+pages	h10-vehicle-renewal	row on organisation	Address	P.O. Box 27412	SBC
+pages	h10-vehicle-renewal	row on other	Date of Birth	10/05/2026	S
+pages	h10-vehicle-renewal	row on organisation	Phone	804-555-0147	SBC
+pages	h10-vehicle-renewal	row on other	Date of Birth	11/30/2026	S
+pages	h10-vehicle-renewal	row on organisation	Phone	757-555-0109	SBC
+pages	h10-vehicle-renewal	row on organisation	Address	P.O Box 27412 Richmond VA 23269 dmv.example.gov 804 555 0147	SBC
+pages	h11-charity-receipt	missed	none	0072209	SBC
+pages	h11-charity-receipt	row on organisation	Address	1820 Railyard Ave, Cheyenne, WY 82001	SBC
+pages	h11-charity-receipt	row on organisation	Email	giving@secondharvesthp.example.org	SBC
+pages	h11-charity-receipt	row on organisation	Phone	307-555-0126	SBC
+pages	h11-charity-receipt	row on other	Date of Birth	December 3, 2026	S
+pages	h11-charity-receipt	row on other	Date of Birth	November 27, 2026	S
+pages	h11-charity-receipt	row on organisation	Phone	307-555-0127	SBC
+pages	h11-charity-receipt	row on organisation	Email	klindholm@secondharvesthp.example.org	SBC
+pages	h11-charity-receipt	row on other	Date of Birth	11/27/2026	S
+pages	h11-charity-receipt	row on organisation	EIN	83-0441720	SBC
+pages	h11-charity-receipt	row on organisation	Address	SECOND HARVEST OF THE HIGH PLAINS, 1820 Railyard Ave Cheyenne WY 82001 307 555 0126	SBC
+pages	h12-airline-itinerary	missed	none	QK7M2X	SBC
+pages	h12-airline-itinerary	missed	none	0272144172093	SBC
+pages	h12-airline-itinerary	missed	none	44172209	SBC
+pages	h12-airline-itinerary	missed	none	0272144172094	SBC
+pages	h12-airline-itinerary	missed	none	QK7M2X (2)	SBC
+pages	h12-airline-itinerary	missed	none	0272144172093 (2)	SBC
+pages	h12-airline-itinerary	row on other	Date of Birth	11/08/2026	S
+pages	h12-airline-itinerary	row on organisation	Phone	800-555-0184	SBC
+pages	h12-airline-itinerary	row on organisation	Email	reservations@cascadia-air.example.com	SBC
+pages	p01-invoice	missed	none	C-0044172	SBC
+pages	p01-invoice	missed	Phone	(217) 555-0143	SBC
+pages	p01-invoice	missed	none	4417#	SBC
+pages	p01-invoice	missed	none	C-0044172 (2)	SBC
+pages	p01-invoice	row on organisation	Address	1200 Commerce Pkwy, Suite 400 // Peoria, IL 61602	SBC
+pages	p01-invoice	row on organisation	Phone	(309) 555-0118	SBC
+pages	p01-invoice	row on organisation	Phone	(309) 555-0119	SBC
+pages	p01-invoice	row on organisation	Email	billing@lakeshore-mech.example.com	SBC
+pages	p01-invoice	row on organisation	EIN	36-4471802	SBC
+pages	p01-invoice	row on other	Date of Birth	11/18/2026	S
+pages	p01-invoice	row on other	Date of Birth	12/18/2026	S
+pages	p01-invoice	row on other	SSN	300418275	SB
+pages	p01-invoice	row on other	Medical Record	WO-1180442	S
+pages	p01-invoice	row on other	Date of Birth	11/14/2026	S
+pages	p01-invoice	row on other	License Plate	Tag No. 4417	SBC
+pages	p01-invoice	row on other	Date of Birth	11/14/2026 (2)	S
+pages	p01-invoice	row on other	License Plate	registration # 4417	S
+pages	p01-invoice	row on other	Date of Birth	11/14/2026 (3)	S
+pages	p01-invoice	row on other	Date of Birth	05/14/2027	S
+pages	p01-invoice	row on organisation	Address	P.O. Box 4417	SBC
+pages	p01-invoice	row on organisation	Phone	800-555-0177	SBC
+pages	p01-invoice	row on other	Phone	2026114417	SBC
+pages	p01-invoice	row on organisation	Address	LAKESHORE MECHANICAL SERVICES INC, 1200 Commerce Pkwy Suite 400, Peoria IL 61602	SBC
+pages	p01-invoice	row on organisation	Address	Remit to Lakeshore Mechanical Services Inc, P.O Box 4417, Peoria IL 61612 4417	SBC
+pages	p02-eob	missed	none	26-3318204417	SBC
+pages	p02-eob	part	none	XGH448172901, left: XGH	SB
+pages	p02-eob	missed	none	XGH448172901	SBC
+pages	p02-eob	row on organisation	Address	P.O. Box 14410	SBC
+pages	p02-eob	row on other	Date of Birth	11/24/2026	SBC
+pages	p02-eob	row on other	SSN	004417820	SB
+pages	p02-eob	row on organisation	NPI	1881044170	SBC
+pages	p02-eob	row on organisation	NPI	1234567893	SBC
+pages	p02-eob	row on other	Date of Birth	11/09/2026	S
+pages	p02-eob	row on other	Date of Birth	11/21/2026	S
+pages	p02-eob	row on other	Date of Birth	11/02/2026	S
+pages	p02-eob	row on other	Date of Birth	11/02/2026 (2)	S
+pages	p02-eob	row on other	Date of Birth	11/02/2026 (3)	S
+pages	p02-eob	row on other	Date of Birth	11/02/2026 (4)	S
+pages	p02-eob	row on other	Date of Birth	11/21/2026 (2)	S
+pages	p02-eob	row on other	Phone	1004417220	SBC
+pages	p02-eob	row on organisation	Phone	888-555-0164	SBC
+pages	p02-eob	row on other	Date of Birth	11/24/2026 (2)	S
+pages	p02-eob	row on organisation	Phone	888-555-0165	SBC
+pages	p02-eob	row on organisation	Address	P.O Box 14410 Lexington KY 40512 4410	SBC
+pages	p03-lease	missed	Driver's License	C2454-1180-4421-03	SBC
+pages	p03-lease	as SSN	Passport	541772093	SB
+pages	p03-lease	missed	none	4S4BSANC4K3301744	SBC
+pages	p03-lease	row on other	Date of Birth	08/02/2026	S
+pages	p03-lease	row on other	Date of Birth	August 2, 2026	S
+pages	p03-lease	row on organisation	Address	600 W Washington Ave, Suite 210, Madison, WI 53703	SBC
+pages	p03-lease	row on organisation	Phone	608-555-0127	SBC
+pages	p03-lease	row on organisation	Email	leasing@isthmus-pp.example.org	SBC
+pages	p03-lease	row on other	Date of Birth	September 1, 2026	S
+pages	p03-lease	row on other	Date of Birth	August 31, 2027	S
+pages	p03-lease	row on organisation	Routing Number	271077309	SBC
+pages	p03-lease	row on organisation	Account	0044172209	SBC
+pages	p03-lease	row on other	Date of Birth	08/02/2026 (2)	S
+pages	p03-lease	row on other	Date of Birth	07/28/2026	S
+pages	p03-lease	row on organisation	Address	agent Isthmus Property Partners 600 W Washington Ave Suite 210 Madison WI 53703	SBC
+pages	p04-bank-statement	missed	none	4417730021	SBC
+pages	p04-bank-statement	as Address, Phone	Account	4417220913	SBC
+pages	p04-bank-statement	row on organisation	Phone	800-555-0133	SBC
+pages	p04-bank-statement	row on organisation	Address	P.O. Box 7720	SBC
+pages	p04-bank-statement	row on other	Date of Birth	11/01/2026	S
+pages	p04-bank-statement	row on other	Date of Birth	11/30/2026	S
+pages	p04-bank-statement	row on other	Date of Birth	11/01/2026 (2)	S
+pages	p04-bank-statement	row on other	Date of Birth	11/30/2026 (2)	S
+pages	p04-bank-statement	row on organisation	Phone	866-555-0110	SBC
+pages	p04-bank-statement	row on organisation	Phone	800-555-0134	SBC
+pages	p04-bank-statement	row on organisation	Address	2209 Wabash Ave, Springfield, IL 62704	SBC
+pages	p04-bank-statement	row on organisation	Address	PRAIRIE FIRST BANK N.A Member FDIC, Customer Service 1 800 555 0133 prairiefirst.example.com, Mailing address P.O Box 7720 Chicago IL 60680 7720	SBC
+pages	p05-medical-bill	part	none	7730441-02, left: 02	SBC
+pages	p05-medical-bill	missed	none	ENC-20261021044	SBC
+pages	p05-medical-bill	part	none	XGH448172901, left: XGH	SB
+pages	p05-medical-bill	part	none	7730441-02, left: 02 (2)	SBC
+pages	p05-medical-bill	missed	none	4417220091	SBC
+pages	p05-medical-bill	missed	none	2209-QF4K-7730	SBC
+pages	p05-medical-bill	row on organisation	Phone	(614) 555-0171	SBC
+pages	p05-medical-bill	row on organisation	Phone	(614) 555-0172	SBC
+pages	p05-medical-bill	row on other	Date of Birth	11/28/2026	S
+pages	p05-medical-bill	row on other	Date of Birth	12/28/2026	SBC
+pages	p05-medical-bill	row on other	Date of Birth	10/21/2026	SBC
+pages	p05-medical-bill	row on other	Date of Birth	10/22/2026	SBC
+pages	p05-medical-bill	row on other	SSN	004417820	SB
+pages	p05-medical-bill	row on other	Date of Birth	10/30/2026	S
+pages	p05-medical-bill	row on other	Date of Birth	11/19/2026	S
+pages	p05-medical-bill	row on other	Date of Birth	10/21/2026 (2)	S
+pages	p05-medical-bill	row on other	Date of Birth	10/21/2026 (3)	S
+pages	p05-medical-bill	row on other	Date of Birth	10/21/2026 (4)	S
+pages	p05-medical-bill	row on other	Date of Birth	10/21/2026 (5)	S
+pages	p05-medical-bill	row on other	Date of Birth	10/22/2026 (2)	S
+pages	p05-medical-bill	row on organisation	EIN	31-6402214	S
+pages	p05-medical-bill	row on organisation	NPI	1441722091	SBC
+pages	p05-medical-bill	row on organisation	Phone	(614) 555-0173	SBC
+pages	p05-medical-bill	row on other	Date of Birth	11/28/2026 (2)	S
+pages	p05-medical-bill	row on organisation	Address	PO Box 182204	SBC
+pages	p05-medical-bill	row on organisation	Address	OHIO VALLEY UNIVERSITY HOSPITAL, Patient Financial Services, 410 W 10th Ave Columbus OH 43210	SBC
+pages	p06-w2-1099	missed	none	HDS-2026-0417	SBC
+pages	p06-w2-1099	row on organisation	EIN	94-3318204	SBC
+pages	p06-w2-1099	row on organisation	Address	1800 Powell St, Suite 900 // Emeryville, CA 94608	SBC
+pages	p06-w2-1099	row on organisation	Address	62 Benton Rd, Berkeley, CA 94705	SBC
+pages	p06-w2-1099	row on organisation	Phone	(510) 555-0126	SBC
+pages	p06-w2-1099	row on organisation	EIN	82-1104417	SBC
+pages	p06-w2-1099	row on organisation	Address	c Employer's name address and ZIP code, Granite River Logistics Inc, 1800 Powell St Suite 900, Emeryville CA 94608	SBC
+pages	p06-w2-1099	row on organisation	Address	Form 1099 NEC Rev January 2026 Nonemployee Compensation For calendar year 2026 OMB No 1545 0116, PAYER'S name street address city or town state or province country ZIP or foreign postal code and telephone no, Hartwell Design Studio, 62 Benton Rd Berkeley CA 94705 510 555 0126	SBC
+pages	p07-utility-bill	as Address	Account	2105 5734 2209	SBC
+pages	p07-utility-bill	missed	none	4417730055	SBC
+pages	p07-utility-bill	missed	none	BB-0447-2209	SBC
+pages	p07-utility-bill	as Address	Account	2105 5734 2209 (2)	SBC
+pages	p07-utility-bill	row on organisation	Address	P.O. Box 219	SBC
+pages	p07-utility-bill	row on organisation	Phone	855-555-0149	SBC
+pages	p07-utility-bill	row on other	Date of Birth	12/02/2026	S
+pages	p07-utility-bill	row on other	Date of Birth	12/22/2026	S
+pages	p07-utility-bill	row on other	Date of Birth	10/31/2026	S
+pages	p07-utility-bill	row on other	Date of Birth	12/01/2026	S
+pages	p07-utility-bill	row on other	Date of Birth	12/01/2026 (2)	S
+pages	p07-utility-bill	row on other	Date of Birth	10/31/2026 (2)	S
+pages	p07-utility-bill	row on other	Date of Birth	11/18/2026	S
+pages	p07-utility-bill	row on organisation	Phone	855-555-0151	SBC
+pages	p07-utility-bill	row on other	Date of Birth	12/22/2026 (2)	S
+pages	p07-utility-bill	row on organisation	Address	PO BOX 219	SBC
+pages	p07-utility-bill	row on organisation	Address	KAW VALLEY ENERGY, P.O Box 219 Topeka KS 66601 0219	SBC
+pages	p08-pay-stub	row on organisation	Address	1800 Powell St, Suite 900 Emeryville, CA 94608	SBC
+pages	p08-pay-stub	row on other	Date of Birth	11/21/2026	S
+pages	p08-pay-stub	row on other	Date of Birth	11/02/2026	S
+pages	p08-pay-stub	row on other	Date of Birth	11/15/2026	S
+pages	p08-pay-stub	row on other	Date of Birth	03/16/2021	S
+pages	p08-pay-stub	row on other	Date of Birth	12/05/2026	S
+pages	p08-pay-stub	row on other	Date of Birth	01/04/2026	S
+pages	p08-pay-stub	row on organisation	Address	GRANITE RIVER LOGISTICS INC EARNINGS STATEMENT, 1800 Powell St Suite 900 Pay date 11 21 2026 Check Advice no 00441772, Emeryville CA 94608 Period 11 02 2026 to 11 15 2026	SBC
+pages	p09-order-confirmation	missed	none	44172209	SBC
+pages	p09-order-confirmation	row on organisation	Email	orders@northbay-outfitters.example.com	SBC
+pages	p09-order-confirmation	row on other	Phone	112-4417285	SBC
+pages	p09-order-confirmation	row on other	Date of Birth	December 3, 2026	S
+pages	p09-order-confirmation	row on other	Phone	2209441772	SBC
+pages	p09-order-confirmation	row on organisation	Phone	877-555-0146	SBC
+pages	p09-order-confirmation	row on other	Phone	112-4417285 (2)	SBC
+pages	p09-order-confirmation	row on organisation	Address	1415 Western Ave, Suite 300, Seattle, WA 98101	SBC
+pages	p09-order-confirmation	row on organisation	Address	Questions Call us at 1 877 555 0146 or reply to this e mail reference case 2026120744172, Returns start within 30 days at northbay outfitters.example.com returns using order, number 112 4417285 6630112 and ZIP 66046 Return label RMA 7300441772, Northbay Outfitters LLC 1415 Western Ave Suite 300 Seattle WA 98101	SBC
+pages	p10-insurance-card-letter	part	none	XGH448172901, left: XGH	SB
+pages	p10-insurance-card-letter	part	none	XGH448172977, left: XGH	SB
+pages	p10-insurance-card-letter	part	none	XGH448172977, left: XGH (2)	SB
+pages	p10-insurance-card-letter	row on organisation	Address	P.O. Box 14410	SBC
+pages	p10-insurance-card-letter	row on other	Date of Birth	December 1, 2026	S
+pages	p10-insurance-card-letter	row on other	Date of Birth	January 1, 2027	S
+pages	p10-insurance-card-letter	row on other	SSN	004417820	SB
+pages	p10-insurance-card-letter	row on organisation	Phone	888-555-0164	SBC
+pages	p10-insurance-card-letter	row on other	SSN	004417820 (2)	SB
+pages	p10-insurance-card-letter	row on other	Date of Birth	01/01/2027	S
+pages	p10-insurance-card-letter	row on organisation	Phone	888-555-0164 (2)	SBC
+pages	p10-insurance-card-letter	row on organisation	Phone	888-555-0166	SBC
+pages	p10-insurance-card-letter	row on organisation	Phone	888-555-0167	SBC
+pages	p10-insurance-card-letter	row on organisation	Phone	888-555-0168	SBC
+pages	p10-insurance-card-letter	row on organisation	Address	P.O. Box 14410 (2)	SBC
+pages	p10-insurance-card-letter	row on organisation	Address	P.O. Box 22094	SBC
+pages	p10-insurance-card-letter	row on other	Date of Birth	11/24/2026	S
+pages	p10-insurance-card-letter	row on organisation	Address	Brightwater Health Plan, P.O Box 14410, Lexington KY 40512 4410	SBC
+pages	p10-insurance-card-letter	row on organisation	Address	Medical claims P.O Box 14410 Lexington KY 40512 4410 EDI payer ID 62308	SBC
+pages	p10-insurance-card-letter	row on organisation	Address	Medical claims P.O Box 14410 Lexington KY 40512 4410 EDI payer ID 62308, Pharmacy claims Brightwater Rx P.O Box 22094 Phoenix AZ 85062 2094	SBC
+pages	p11-court-caption	as Address	Driver's License	P41277304417	SBC
+pages	p11-court-caption	row on other	Medical Record	TR-044172	S
+pages	p11-court-caption	row on other	Date of Birth	January 12, 2027	S
+pages	p11-court-caption	row on other	Date of Birth	September 30, 2026	S
+pages	p11-court-caption	row on other	Address	2200 S Dirksen Pkwy, Springfield, IL 62703	SBC
+pages	p11-court-caption	row on other	EIN	26-0044172	S
+pages	p11-court-caption	row on other	Medical Record	PET-000417	S
+pages	p11-court-caption	row on other	Medical Record	PET-000429	S
+pages	p11-court-caption	row on other	Date of Birth	November 30, 2026	S
+pages	p11-court-caption	row on other	Date of Birth	February 15, 2027	S
+pages	p11-court-caption	row on other	License Plate	Registration # 6290441	S
+pages	p11-court-caption	row on organisation	Phone	(217) 555-0120	SBC
+pages	p11-court-caption	row on organisation	Phone	(217) 555-0121	SBC
+pages	p11-court-caption	row on organisation	Email	cfenn@marrowfenn.example.com	SBC
+pages	p11-court-caption	row on other	Date of Birth	12/04/2026	S
+pages	p11-court-caption	row on organisation	Address	continue the bench trial set for January 12 2027 at 9 00 a.m and states, 1 On September 30 2026 Officer B Tull Star No 4417 of the Springfield Police Department, issued Uniform Citation No Q 1180442 alleging a violation of 625 ILCS 5 11 601 b at or near, 2200 S Dirksen Pkwy Springfield IL 62703 Report no SPD 26 0044172	SBC
+pages	p11-court-caption	row on organisation	Address	s Corinne Fenn, Corinne Fenn ARDC No 6290441, Attorney Registration 6290441, Marrow Fenn LLP 1 N Old State Capitol Plz Suite 520 Springfield IL 62701	SBC
+pages	p12-pharmacy-receipt	missed	none	6044172	SBC
+pages	p12-pharmacy-receipt	missed	none	6044189	SBC
+pages	p12-pharmacy-receipt	row on organisation	Address	1932 N High St, Columbus, OH 43201	SBC
+pages	p12-pharmacy-receipt	row on organisation	Phone	(614) 555-0175	SBC
+pages	p12-pharmacy-receipt	row on organisation	Phone	(614) 555-0176	SBC
+pages	p12-pharmacy-receipt	row on organisation	NPI	1881044170	SBC
+pages	p12-pharmacy-receipt	row on other	Date of Birth	12/06/2026	S
+pages	p12-pharmacy-receipt	row on other	Date of Birth	12/06/2026 (2)	S
+pages	p12-pharmacy-receipt	row on organisation	DEA	BM4417728	SBC
+pages	p12-pharmacy-receipt	row on organisation	NPI	1441722091	SBC
+pages	p12-pharmacy-receipt	row on other	Date of Birth	12/06/2026 (3)	S
+pages	p12-pharmacy-receipt	row on organisation	DEA	BM4417728 (2)	SBC
+pages	p12-pharmacy-receipt	row on organisation	Phone	(614) 555-0175 (2)	SBC
+pages	p12-pharmacy-receipt	row on organisation	Phone	800-555-0178	SBC
+pages	p12-pharmacy-receipt	row on organisation	Address	RIVERSIDE COMMUNITY PHARMACY, 1932 N High St Columbus OH 43201	SBC
+pages	p12-pharmacy-receipt	row on organisation	Address	Prescriber Helena Brandt MD DEA BM4417728, Ins paid 4.12 Copay 10.00, OTC Thermometer digital UPC 0 41772 20994 4 12.99, OTC Saline nasal spray UPC 3 00450 44172 1 5.49	SBC
+pages	g06-mobile-phone-bill	missed	none	EIP-71056293	BC
+pages	g11-prior-authorization-letter	missed	none	LPH 30077 6152 03	BC
+pages	h02-school-enrolment	missed	none	SCH-00447215-02	BC
+pages	h03-auto-declarations	missed	Date of Birth	02/11/1977	BC
+pages	h03-auto-declarations	missed	Date of Birth	10/05/2008	BC
+pages	h04-mortgage-statement	missed	none	HO-4471209	BC
+pages	h05-veterinary-bill	missed	none	10447	BC
+pages	h05-veterinary-bill	missed	none	985112004417209	BC
+pages	h07-lab-report	missed	none	W26-4417209	BC
+pages	h09-discharge-summary	missed	none	V26-0911447	BC
+pages	h10-vehicle-renewal	missed	none	VA-7720441-A	BC
+pages	p05-medical-bill	missed	none	CLM-26044172	BC
+pages	g06-mobile-phone-bill	missed	Account	884177206	C
+pages	h06-jury-summons	missed	none	004417209	C
+pages	h06-jury-summons	missed	none	004417209 (2)	C
+pages	h06-jury-summons	missed	none	004417209 (3)	C
+pages	p02-eob	missed	none	XGH448172901 (2)	C
+pages	p03-lease	missed	Passport	541772093	C
+pages	p04-bank-statement	missed	none	300441772	C
+pages	p05-medical-bill	missed	none	XGH448172901	C
+pages	p10-insurance-card-letter	missed	none	XGH448172901	C
+pages	p10-insurance-card-letter	missed	none	XGH448172977	C
+pages	p10-insurance-card-letter	missed	none	XGH448172977 (2)	C
+forms	Sensitive	All	values 124: whole 77, part 9, missed 38	rows 95: on values 90, on an organisation or office 0, on other words 5	other letters under a box 906
+forms	Sensitive	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
+forms	Sensitive	Address	values 11: whole 7, part 2, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Sensitive	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Sensitive	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
+forms	Sensitive	Date of Birth	values 11: whole 6, part 0, missed 5	rows 10: on values 6, on an organisation or office 0, on other words 4
+forms	Sensitive	Driver's License	values 18: whole 4, part 4, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
+forms	Sensitive	EIN	values 3: whole 3, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
+forms	Sensitive	Email	values 4: whole 3, part 1, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Sensitive	ITIN	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
+forms	Sensitive	License Plate	values 6: whole 4, part 0, missed 2	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Sensitive	Medical Record	values 8: whole 4, part 0, missed 4	rows 5: on values 4, on an organisation or office 0, on other words 1
+forms	Sensitive	NPI	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
+forms	Sensitive	Passport	values 10: whole 6, part 1, missed 3	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Sensitive	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Sensitive	Routing Number	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Sensitive	SSN	values 11: whole 9, part 0, missed 2	rows 10: on values 10, on an organisation or office 0, on other words 0
+forms	Balanced	All	values 124: whole 68, part 9, missed 47	rows 81: on values 81, on an organisation or office 0, on other words 0	other letters under a box 824
+forms	Balanced	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
+forms	Balanced	Address	values 11: whole 7, part 2, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Balanced	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Balanced	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
+forms	Balanced	Date of Birth	values 11: whole 6, part 0, missed 5	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Balanced	Driver's License	values 18: whole 4, part 4, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
+forms	Balanced	EIN	values 3: whole 3, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
+forms	Balanced	Email	values 4: whole 3, part 1, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Balanced	ITIN	values 2: whole 1, part 0, missed 1	rows 1: on values 1, on an organisation or office 0, on other words 0
+forms	Balanced	License Plate	values 6: whole 0, part 0, missed 6	rows 0: on values 0, on an organisation or office 0, on other words 0
+forms	Balanced	Medical Record	values 8: whole 1, part 0, missed 7	rows 1: on values 1, on an organisation or office 0, on other words 0
+forms	Balanced	NPI	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
+forms	Balanced	Passport	values 10: whole 6, part 1, missed 3	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Balanced	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Balanced	Routing Number	values 4: whole 3, part 0, missed 1	rows 3: on values 3, on an organisation or office 0, on other words 0
+forms	Balanced	SSN	values 11: whole 9, part 0, missed 2	rows 10: on values 10, on an organisation or office 0, on other words 0
+forms	Conservative	All	values 124: whole 65, part 9, missed 50	rows 78: on values 78, on an organisation or office 0, on other words 0	other letters under a box 824
+forms	Conservative	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
+forms	Conservative	Address	values 11: whole 7, part 2, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Conservative	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Conservative	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
+forms	Conservative	Date of Birth	values 11: whole 6, part 0, missed 5	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Conservative	Driver's License	values 18: whole 4, part 4, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
+forms	Conservative	EIN	values 3: whole 3, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
+forms	Conservative	Email	values 4: whole 3, part 1, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Conservative	ITIN	values 2: whole 1, part 0, missed 1	rows 1: on values 1, on an organisation or office 0, on other words 0
+forms	Conservative	License Plate	values 6: whole 0, part 0, missed 6	rows 0: on values 0, on an organisation or office 0, on other words 0
+forms	Conservative	Medical Record	values 8: whole 1, part 0, missed 7	rows 1: on values 1, on an organisation or office 0, on other words 0
+forms	Conservative	NPI	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
+forms	Conservative	Passport	values 10: whole 5, part 1, missed 4	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Conservative	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Conservative	Routing Number	values 4: whole 3, part 0, missed 1	rows 3: on values 3, on an organisation or office 0, on other words 0
+forms	Conservative	SSN	values 11: whole 7, part 0, missed 4	rows 7: on values 7, on an organisation or office 0, on other words 0
+forms	Dept 104 25 123-45-6789	missed	SSN	123-45-6789	SBC
+forms	SSN 104 25 123-45-6789	missed	SSN	123-45-6789	SBC
+forms	Home: 206-555-0134	missed	Phone	206-555-0134	SBC
+forms	Home: (206) 555-0134	missed	Phone	(206) 555-0134	SBC
+forms	Work: 206-555-0134	missed	Phone	206-555-0134	SBC
+forms	Office: 206-555-0134	missed	Phone	206-555-0134	SBC
+forms	Mother: 206-555-0134	missed	Phone	206-555-0134	SBC
+forms	Pharmacy: 206-555-0134	missed	Phone	206-555-0134	SBC
+forms	Ref: 555-201-0147	missed	Phone	555-201-0147	SBC
+forms	Claim #: 88213 // Adjuster: Ann Lee (206) 555-0134	missed	Phone	(206) 555-0134	SBC
+forms	Phone: 1-206-555-0134	part	Phone	1-206-555-0134, left: 1	SBC
+forms	Contact o'brien@example.com for a copy.	part	Email	o'brien@example.com, left: o	SBC
+forms	Date of Birth: 14 March 1984	missed	Date of Birth	14 March 1984	SBC
+forms	DOB: 14 Mar 1984	missed	Date of Birth	14 Mar 1984	SBC
+forms	DOB: 1984-03-14	missed	Date of Birth	1984-03-14	SBC
+forms	Date of birth (MM DD YYYY): 03 14 1984	missed	Date of Birth	03 14 1984	SBC
+forms	Birth date: Mar. 14, 1984	missed	Date of Birth	Mar. 14, 1984	SBC
+forms	DL#: D1234567	missed	Driver's License	D1234567	SBC
+forms	DL No. D1234567	missed	Driver's License	D1234567	SBC
+forms	Driver’s License: D1234567	missed	Driver's License	D1234567	SBC
+forms	Driver's License #: D1234567	missed	Driver's License	D1234567	SBC
+forms	Driver's License No. D1234567	missed	Driver's License	D1234567	SBC
+forms	Driver's License Number: D1234567	missed	Driver's License	D1234567	SBC
+forms	Driver's license no.: K048817302	missed	Driver's License	K048817302	SBC
+forms	Driver License Number D1234567	missed	Driver's License	D1234567	SBC
+forms	License Number: D1234567 State: CA	missed	Driver's License	D1234567	SBC
+forms	DL: 8205059A	part	Driver's License	8205059A, left: A	SBC
+forms	DL: 0312345200141	part	Driver's License	0312345200141, left: 1	SBC
+forms	Driver's License: V5527-7304-4172-06	part	Driver's License	V5527-7304-4172-06, left: 7304417206	SBC
+forms	DL: S1234 56789 01234	part	Driver's License	S1234 56789 01234, left: 5678901234	SBC
+forms	Driver's License: S123-456-78-901-0	missed	Driver's License	S123-456-78-901-0	SBC
+forms	Passport No. A12345678	missed	Passport	A12345678	SBC
+forms	Passport #: A12345678	missed	Passport	A12345678	SBC
+forms	Passport No: 512345678	as SSN	Passport	512345678	SB
+forms	Passport Number: 912003456	missed	Passport	912003456	SBC
+forms	Passport No: P1234567A	part	Passport	P1234567A, left: A	SBC
+forms	MRN Number: 12345678	missed	Medical Record	12345678	SBC
+forms	MRN Number: 12345678	row on other	Medical Record	MRN Number	S
+forms	Medical Record No. 12345678	missed	Medical Record	12345678	SBC
+forms	Medical Record Number: 12345678	missed	Medical Record	12345678	SBC
+forms	Medical Record #: 12-34-56-78	missed	Medical Record	12-34-56-78	SBC
+forms	License Plate Number: ABC1234	missed	License Plate	ABC1234	SBC
+forms	Plate: 7ABC123 State: CA	missed	License Plate	7ABC123	SBC
+forms	Account: 4471-880-213	missed	Account	4471-880-213	SBC
+forms	IBAN: GB82 WEST 1234 5698 7654 32	missed	Account	GB82 WEST 1234 5698 7654 32	SBC
+forms	123 5TH AVE // LA MESA CA 91942	part	Address	123 5TH AVE // LA MESA CA 91942, left: 1235THAVE	SBC
+forms	123 5th Ave // Kansas City, MO 64108	part	Address	123 5th Ave // Kansas City, MO 64108, left: 1235thAve	SBC
+forms	She lives at 1508 Larkspur Ln with her son.	missed	Address	1508 Larkspur Ln	SBC
+forms	2213 Hawthorne Blvd, San Diego, CA	missed	Address	2213 Hawthorne Blvd, San Diego, CA	SBC
+forms	Invoice Date: 11/18/2026	row on other	Date of Birth	11/18/2026	S
+forms	Due March 14, 2026	row on other	Date of Birth	March 14, 2026	S
+forms	Policy effective 01/01/2026 to 12/31/2026	row on other	Date of Birth	01/01/2026	S
+forms	Policy effective 01/01/2026 to 12/31/2026	row on other	Date of Birth	12/31/2026	S
+forms	MRN: 12345678	missed	Medical Record	12345678	BC
+forms	MRN 12345678	missed	Medical Record	12345678	BC
+forms	MRN #: 12345678	missed	Medical Record	12345678	BC
+forms	License Plate: ABC1234	missed	License Plate	ABC1234	BC
+forms	License Plate No. ABC 1234	missed	License Plate	ABC 1234	BC
+forms	Plate # ABC-1234	missed	License Plate	ABC-1234	BC
+forms	Tag No. ABC1234	missed	License Plate	ABC1234	BC
+forms	RTN: 021000021	missed	Routing Number	021000021	BC
+forms	Taxpayer number 912-70-1234	missed	ITIN	912-70-1234	BC
+forms	Taxpayer ID: 123-45-6789	missed	SSN	123-45-6789	C
+forms	The number 123-45-6789 was on the form.	missed	SSN	123-45-6789	C
+forms	Passport No: 512345678	missed	Passport	512345678	C
