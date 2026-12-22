@@ -278,13 +278,18 @@ extension VerificationCorpusRunnerTests {
     /// (applied by the caller via `region(from:polygon:)`), the per-page mode
     /// from the app's own decision (`PageModeDecision.decide`, with no ink
     /// plan: the runner has none), and the serial `hasText` read for
-    /// searchable pages.
+    /// searchable pages. `switchOn` and `reads` are the run's Cover Other
+    /// Words switch and each page's read, for a cell whose boxes Search
+    /// placed (`placedBoxes`): without a page's read its plan has no words,
+    /// and no box of it is ink-checked.
     static func buildPages(
         doc: PDFDocument,
         effectiveMode: PipelineMode,
         regionsByPage: [Int: [RedactionRegion]],
         textLayerStatus: [Int: TextLayerStatus],
-        hasHiddenOCG: Bool
+        hasHiddenOCG: Bool,
+        switchOn: Bool = false,
+        reads: [Int: RunRecord.PageRead] = [:]
     ) -> [PDFPageData] {
         (0..<doc.pageCount).compactMap { i -> PDFPageData? in
             guard let page = doc.page(at: i) else { return nil }
@@ -305,7 +310,8 @@ extension VerificationCorpusRunnerTests {
             let confirmed = RunRecord.Page(
                 pageIndex: i,
                 regions: pageRegions.map(RunRecord.DrawnRegion.init(region:)),
-                cropBox: cropBoxBounds.size, rotation: page.rotation, switchOn: false)
+                cropBox: cropBoxBounds.size, rotation: page.rotation, switchOn: switchOn,
+                read: reads[i])
 
             return PDFPageData(
                 page: page, pageIndex: i, regions: pageRegions,
@@ -433,9 +439,10 @@ extension VerificationCorpusRunnerTests {
     /// `VerificationLayer.phase`, the parallel base batch with ONE
     /// PDFDocument instance per parallel layer and the sequential-shared
     /// fallback, the sequential phases, the post-sequential batch on one
-    /// output pass, the canonical assembly, `aggregateStatus`). The harness
-    /// applies no typed search, so the Search Re-check reports INFO on every
-    /// cell; every cell carries the run's sweep request (and the full-apply
+    /// output pass, the canonical assembly, `aggregateStatus`). Only a cell
+    /// whose boxes Search placed applies a typed search, so the Search
+    /// Re-check has nothing to re-run on any other; every cell carries the
+    /// run's sweep request (and the full-apply
     /// set its applied scan), so the Detection Sweep reads every output. With
     /// the run's `record` Box Fill compares the output with it, as in the app;
     /// with none that check is skipped.

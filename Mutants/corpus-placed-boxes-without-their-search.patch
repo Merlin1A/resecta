@@ -1,0 +1,19 @@
+Property: The corpus cells whose boxes Search places hand the checks the searches that placed them.
+Area: the corpus runner's cells
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter CorpusHarnessTests
+Must go red: RedactionEngineTests/CorpusHarnessTests "Boxes placed by Search reach the ink check and the Search Re-check, with Cover Other Words off and on".
+The Search Re-check has nothing to run again.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Tests/RedactionEngineTests/CorpusTests/VerificationCorpusRunnerTests.swift b/Packages/RedactionEngine/Tests/RedactionEngineTests/CorpusTests/VerificationCorpusRunnerTests.swift
+--- a/Packages/RedactionEngine/Tests/RedactionEngineTests/CorpusTests/VerificationCorpusRunnerTests.swift
++++ b/Packages/RedactionEngine/Tests/RedactionEngineTests/CorpusTests/VerificationCorpusRunnerTests.swift
+@@ -232,7 +232,7 @@
+ 
+         // --- The applied searches: the typed ones of a placed cell, the
+         // applied scan on the full-apply set, then the run's sweep ---
+-        var appliedSearches: [SearchRecheckRequest] = placed?.searches ?? []
++        var appliedSearches: [SearchRecheckRequest] = []
+         if let scan = input.appliedScan {
+             appliedSearches.append(Self.appliedScanRequest(
+                 results: scan,
