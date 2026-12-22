@@ -10,7 +10,8 @@ import RedactionEngine
 // lines, the could-not-verify flag), never from an engine sentence. A
 // failed or needs-review check that also could not read part of its input
 // has two entries, both with its position: one under its own kind, and that
-// part under the checks that could not run in full or could not finish.
+// part under the checks that could not run in full or could not finish. So
+// has a word check that read a whole boxed word and part of one beside a box.
 
 /// One problem of a run, with the checks behind it.
 // nonisolated: a pure value, built and read off the main actor by tests.
@@ -126,6 +127,14 @@ nonisolated enum VerificationProblemModel {
                     partOfBoxed.append(check)
                 } else if wordCheck {
                     readable.append(check)
+                    // The same check read part of a boxed word beside a box:
+                    // that, with its own words and pages, in its own row.
+                    let parts = layer.fragmentsBesideWholeTerms
+                    if !parts.isEmpty {
+                        partOfBoxed.append(VerificationProblem.Check(
+                            layerIndex: index, outcome: check.outcome, pages: sortedPages(parts.map(\.page)),
+                            words: VerificationRowModel.normalizedTerms(parts.map(\.termText)), sentence: check.sentence))
+                    }
                 } else if layer.layer == .searchRecheck, !lines.isEmpty {
                     matching.append(check)
                     matchingLines += lines.count
@@ -144,7 +153,7 @@ nonisolated enum VerificationProblemModel {
             } else if check.outcome == .couldNotVerify {
                 if check.pages.isEmpty { unfinished.append(check) } else { onPages.append(check) }
             }
-            // The one second entry: the part a failed or needs-review check
+            // A second entry too: the part a failed or needs-review check
             // could not read, with that part's pages and sentence and no words.
             if layer.status.isFail || layer.status.isAttention, let part = layer.couldNotVerifyPart {
                 let unread = VerificationProblem.Check(

@@ -21,35 +21,45 @@ extension VerificationEngine {
     static func fragmentAcrossLineBreak(
         hit: OCRHit, text: String, hits: [OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> Bool {
+        !fragmentLettersAcrossLineBreak(hit: hit, text: text, hits: hits, term: term, pageRegions: pageRegions).isEmpty
+    }
+
+    /// The same question answered with the letters read there, folded: the
+    /// term's trailing words, its leading words, or both, the most words
+    /// that fit; none when there is no fragment. A line that begins or ends
+    /// with the whole term has the whole term standing there.
+    static func fragmentLettersAcrossLineBreak(
+        hit: OCRHit, text: String, hits: [OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
+    ) -> [[Character]] {
         let termWords = foldedWords(term.text)
         let lineWords = foldedWords(text)
-        guard termWords.count >= 2, !lineWords.isEmpty, hit.box.height > 0 else { return false }
+        guard termWords.count >= 2, !lineWords.isEmpty, hit.box.height > 0 else { return [] }
         let pieces = 1..<termWords.count
-        let opensWithTail = pieces.contains { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
-        let endsWithHead = pieces.contains { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
-        guard opensWithTail || endsWithHead else { return false }
+        let tail = pieces.last { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
+        let head = pieces.last { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
+        guard tail != nil || head != nil else { return [] }
         let lineHeight = hit.box.height
-        return pageRegions.contains { region in
-            guard case .searchMatch = region.source else { return false }
-            let rect = region.normalizedRect
-            if opensWithTail {
-                // The box on the line directly above, ending it.
-                let gap = rect.minY - hit.box.maxY
-                if gap >= -lineHeight * 0.5, gap <= lineHeight,
-                   !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX }) {
-                    return true
-                }
-            }
-            if endsWithHead {
-                // The box on the line directly below, opening it.
-                let gap = hit.box.minY - rect.maxY
-                if gap >= -lineHeight * 0.5, gap <= lineHeight,
-                   !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX }) {
-                    return true
-                }
-            }
-            return false
+        let searchBoxes = pageRegions.compactMap { region -> CGRect? in
+            guard case .searchMatch = region.source else { return nil }
+            return region.normalizedRect
         }
+        func isNextLine(_ gap: CGFloat) -> Bool { gap >= -lineHeight * 0.5 && gap <= lineHeight }
+        var letters: [[Character]] = []
+        // The box on the line directly above, ending it.
+        if let tail, searchBoxes.contains(where: { rect in
+            isNextLine(rect.minY - hit.box.maxY)
+                && !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX })
+        }) {
+            letters.append(Array((lineWords.starts(with: termWords) ? termWords[...] : termWords.suffix(tail)).joined()))
+        }
+        // The box on the line directly below, opening it.
+        if let head, searchBoxes.contains(where: { rect in
+            isNextLine(hit.box.minY - rect.maxY)
+                && !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX })
+        }) {
+            letters.append(Array((lineWords.suffix(termWords.count).elementsEqual(termWords) ? termWords[...] : termWords.prefix(head)).joined()))
+        }
+        return letters
     }
 
     /// The whitespace-separated words of `text`, each in the fragment

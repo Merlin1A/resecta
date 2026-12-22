@@ -310,10 +310,11 @@ public struct VerificationOrchestrator: Sendable {
         // result. The check has finished by then, so its event is not sent
         // again; the report has the joined result.
         if !accentedRequests.isEmpty, let result = resultsByLayer[.ocrCheck] {
-            let answer = observed.map {
-                AccentedTerms.answer(from: $0.observations, at: appliedSearches.count..<passRequests.count)
-            } ?? AccentedTerms.Answer(unanswered: true)
-            resultsByLayer[.ocrCheck] = AccentedTerms.result(result, adding: answer)
+            let asked = appliedSearches.count..<passRequests.count
+            let answer = observed.map { AccentedTerms.answer(from: $0.observations, at: asked) }
+                ?? AccentedTerms.Answer(unanswered: true)
+            let wholeTerms = observed.map { AccentedTerms.wholeTerms(in: $0.observations, at: asked) } ?? [:]
+            resultsByLayer[.ocrCheck] = AccentedTerms.result(result, adding: answer, wholeTerms: wholeTerms)
         }
 
         // Final cancellation checkpoint before the report is constructed.
