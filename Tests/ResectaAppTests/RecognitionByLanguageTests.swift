@@ -260,6 +260,21 @@ struct RecognitionByLanguageTests {
         #expect(run.lines == CheckLine.english() && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
     }
 
+    /// By choice: recognition often drops an accent, so on a
+    /// recognised page Search takes accents off both sides, and the accented
+    /// terms are asked for the same way. A plain spelling of a covered name
+    /// is reported; missing "José" read as "Jose" would be the other choice.
+    @Test("The covered name printed without its accents is reported too",
+          arguments: [("José", "This agreement was signed by Jose Dupont on Monday."), ("Peña", "El contrato vale la pena para todos.")])
+    func plainSpelling(name: String, line: String) async throws {
+        let coord = try await Self.opened(Self.typedPage(name, line))
+        Self.box(name, at: Self.upper, on: coord)
+        Self.box(name, at: Self.lower, on: coord)
+        let run = try await Self.checked(coord, name: name, lowerCovered: true)
+        #expect(try run.row("Text Recognition of Each Page").word == "Needs review", "\(run.lines)")
+        #expect(run.reviewTexts["Text Recognition of Each Page"] == [name])
+    }
+
     @Test("Checked again, the same file still says what a check could not read")
     func checkedAgain() async throws {
         for (name, word) in [("Müller", "Needs review"), ("山田太郎", Self.cannot)] {
