@@ -47,7 +47,7 @@ struct InkFitUnevenRowsCoverTests {
     static func bare(_ document: PDFDocument, _ lines: [Scan.Line], points: CGFloat,
                      includeOCR: Bool = false) async throws -> (shares: [Double], wide: [Bool]) {
         let page = try #require(document.page(at: 0))
-        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await Scan.hits(document, name)
+        let found = includeOCR ? await Scan.search(document, name, includeOCR: true) : await Scan.hits(document, name)
         try #require(found.count >= 2)
         let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Scan.size) }
         let shares = try lines.map {

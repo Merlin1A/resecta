@@ -30,8 +30,12 @@ struct InkFitCopiesOnAScanTests {
 
     /// One page: a 300 dpi picture of the printed lines, and the hidden text
     /// over it, line by line in the order given, `raised` points higher and
-    /// `left` points to the left.
+    /// `left` points to the left. Each is a document of its own, as in the app,
+    /// which starts a new session at each one it opens: pages that share a text
+    /// and their picture's stored length share a key within a session, and
+    /// nothing kept for one may answer for another.
     static func scan(_ lines: [Line], points: CGFloat, raised: CGFloat, left: CGFloat = 0) throws -> PDFDocument {
+        DocumentSearcher.startNewInkFitSession()
         let scale: CGFloat = 300 / 72
         let picture = try #require(CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
                                              bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
@@ -66,13 +70,23 @@ struct InkFitCopiesOnAScanTests {
         return CGRect(x: line.x + x0, y: line.y, width: x1 - x0, height: 0.5 * points)
     }
 
+    /// A page's first search, which shows that no words are kept under the
+    /// page's key: they would be an earlier page's.
+    static func search(_ document: PDFDocument, _ query: String, includeOCR: Bool) async -> [SearchResult] {
+        let kept = document.page(at: 0).flatMap { page in
+            page.pageRef.map { InkTokenCache.key(page: page, cgPage: $0, visual: page.bounds(for: .cropBox).size) }
+        }.map { InkTokenCache.shared.value(for: $0) != nil }
+        Swift.print("KEPT session \(InkFitSession.shared.salt), recognition \(includeOCR): \(kept.map { $0 ? "yes" : "no" } ?? "no page")")
+        #expect(kept == false, "words are kept for this page before its first search")
+        return await PageImageInkFitTests.hits(document, query, includeOCR: includeOCR)
+    }
+
     /// The matches of `query` by the hidden text alone, searched again while
     /// one is degraded (a busy host can leave a fit so), four times at most.
     static func hits(_ document: PDFDocument, _ query: String) async -> [SearchResult] {
-        var found: [SearchResult] = []
-        for _ in 0..<4 {
+        var found = await search(document, query, includeOCR: false)
+        for _ in 0..<3 where found.contains(where: \.inkFitDegraded) {
             found = await PageImageInkFitTests.hits(document, query, includeOCR: false)
-            if !found.contains(where: \.inkFitDegraded) { break }
         }
         return found
     }
@@ -146,7 +160,7 @@ struct InkFitCopiesOnAScanTests {
         let lines = [Line(hidden: name, x: 200, y: 700), Line(hidden: name, printed: lower, x: 200, y: 687.35)]
         let document = try scan(lines, points: points, raised: raised, left: left)
         let page = try #require(document.page(at: 0))
-        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await hits(document, name)
+        let found = includeOCR ? await Self.search(document, name, includeOCR: true) : await hits(document, name)
         let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, size) }
         let words = try lines.map { try print($0.printed ?? name, in: $0, points: points) }
         try #require(boxes.count >= words.count, "each row has a match")
@@ -257,7 +271,7 @@ struct InkFitCopiesOnAScanTests {
         }
         let document = try Self.scan(lines, points: points, raised: 0)
         let page = try #require(document.page(at: 0))
-        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await Self.hits(document, name)
+        let found = includeOCR ? await Self.search(document, name, includeOCR: true) : await Self.hits(document, name)
         try #require(found.count >= hidden.filter { $0 == name }.count)
         let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
         for (row, line) in lines.enumerated() {
@@ -281,7 +295,7 @@ struct InkFitCopiesOnAScanTests {
         let lines = [Line(hidden: name, x: 200, y: 700), Line(hidden: "", printed: name, x: 200, y: 684)]
         let document = try Self.scan(lines, points: points, raised: 0, left: 75)
         let page = try #require(document.page(at: 0))
-        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await Self.hits(document, name)
+        let found = includeOCR ? await Self.search(document, name, includeOCR: true) : await Self.hits(document, name)
         let match = try #require(found.first)
         let box = PageImageInkFitTests.points(match.normalizedRect, Self.size)
         let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[0], points: points), boxes: [box])
@@ -342,7 +356,7 @@ struct InkFitCopiesOnAScanTests {
                      Line(hidden: name, x: 250, y: 700), Line(hidden: "", printed: name, x: 250, y: 684)]
         let document = try Self.scan(lines, points: points, raised: 0)
         let page = try #require(document.page(at: 0))
-        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await Self.hits(document, name)
+        let found = includeOCR ? await Self.search(document, name, includeOCR: true) : await Self.hits(document, name)
         try #require(found.count >= 3)
         let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
         for (index, line) in lines.enumerated() {
@@ -367,7 +381,7 @@ struct InkFitCopiesOnAScanTests {
         let lines = [Line(hidden: name, x: 487, y: 700), Line(hidden: name, printed: "Varia Jensen", x: 250, y: 700)]
         let document = try Self.scan(lines, points: points, raised: 0, left: 210)
         let page = try #require(document.page(at: 0))
-        let found = includeOCR ? await PageImageInkFitTests.hits(document, surname, includeOCR: true) : await Self.hits(document, surname)
+        let found = includeOCR ? await Self.search(document, surname, includeOCR: true) : await Self.hits(document, surname)
         try #require(found.count >= 2)
         let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
         let outside = try lines.map { try PageImageInkFitTests.inkOutside(page, word: try Self.print(surname, in: $0, points: points), boxes: boxes).share }
