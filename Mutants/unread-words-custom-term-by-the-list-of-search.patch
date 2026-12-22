@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests comparedWithAccents; Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
-index 31aa2c39a..e5ef43792 100644
+index 12a7f4582..746a8bdb1 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
 @@ -46,7 +46,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
@@ -15,5 +15,5 @@ index 31aa2c39a..e5ef43792 100644
 -        self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
 +        self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
      }
- }
  
+     /// Without the covered words that `isAsked` says the accurate reading is

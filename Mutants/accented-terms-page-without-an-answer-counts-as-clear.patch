@@ -5,10 +5,10 @@ Must go red: RedactionEngineTests/AccentedTermsTests answers; RedactionEngineTes
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
-index dcb34a5f7..2908b8f17 100644
+index 5c3ed317c..3f3f773d2 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
-@@ -65,7 +65,7 @@ struct AccentedTerms: Sendable {
+@@ -68,7 +68,7 @@ struct AccentedTerms: Sendable {
              }
              let wasRead = observation.route == .textLayer || observation.route == .ocr
              if wasRead, counts.contains(where: { $0 == nil || $0?.rejected == true || $0?.timedOut == true }) {

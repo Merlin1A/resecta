@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests comparedWithAccents; Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
-index 31aa2c39a..5c87067b3 100644
+index 12a7f4582..86db36547 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
 @@ -45,7 +45,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
@@ -16,4 +16,4 @@ index 31aa2c39a..5c87067b3 100644
 +            + patterns.compactMap { unread($0, by: .accurate).first }
          self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
      }
- }
+ 

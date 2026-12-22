@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests letters; RedactionEngin
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
-index a1237da62..0e74d0816 100644
+index 9e7b9269a..777bd53eb 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/ReadableLetters.swift
-@@ -83,7 +83,7 @@ enum ReadableLetters {
+@@ -89,7 +89,7 @@ enum ReadableLetters {
          case "a"..."z", "A"..."Z", "0"..."9", "\u{B5}", "\u{3BC}": true
          default:
              switch reading {
 -            case .fast: false
 +            case .fast: accurateLetters.contains(scalar)
+             case .fastWithoutAccents: lettersReadPlain.contains(scalar)
              case .accurate: accurateLetters.contains(scalar)
              case .accurateWithAccents: lettersAsPrinted.contains(scalar)
-             }

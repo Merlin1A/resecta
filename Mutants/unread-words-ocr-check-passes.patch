@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests textRecognitionRows; Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
-index 361653ab8..92e30a434 100644
+index 624bef0fb..f4bf9e699 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
 @@ -546,9 +546,6 @@ extension VerificationEngine {
