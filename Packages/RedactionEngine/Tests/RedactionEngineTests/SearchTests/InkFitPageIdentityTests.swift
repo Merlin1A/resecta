@@ -150,6 +150,8 @@ struct InkFitPageIdentityTests {
 
     @Test("two pages drawing one picture at different places: each box covers its own page's word")
     func pagesSharingOnePictureAreFittedApart() async throws {
+        // Else its pages have the keys of the test above, and are given its boxes.
+        DocumentSearcher.startNewInkFitSession()
         let document = try #require(PDFDocument(data: try Self.scanPDF(shifts: [0, 40], sharedPicture: true)))
         let first = try #require(document.page(at: 0)), second = try #require(document.page(at: 1))
         try #require(first.string == second.string, "the two pages share a text layer")
