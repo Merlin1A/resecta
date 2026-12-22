@@ -1,0 +1,23 @@
+Property: The sentence about text outside the boxes is said only for a run that has boxes.
+Area: the OCR check (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FoldOrderTests
+Must go red: RedactionEngineTests/Layer2FoldOrderTests secureRasterOutsideText (on the line that a run without boxes has no copy)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+index 716a31ee7..0c809648f 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+@@ -679,10 +679,8 @@ extension VerificationEngine {
+                 return (.pass, nil, nil, false,
+                         LayerCopy(short: "No issues found.", detail: Self.layer2OutsideTextDetail), false, nil, nil)
+             case .secureRasterization:
+-                if documentHasRegions {
+-                    return (.pass, nil, nil, false,
+-                            LayerCopy(short: "No issues found.", detail: Self.layer2OutsideTextDetail), false, nil, nil)
+-                }
++                return (.pass, nil, nil, false,
++                        LayerCopy(short: "No issues found.", detail: Self.layer2OutsideTextDetail), false, nil, nil)
+             }
+         }
+         return (.pass, nil, nil, false, nil, false, nil, nil)

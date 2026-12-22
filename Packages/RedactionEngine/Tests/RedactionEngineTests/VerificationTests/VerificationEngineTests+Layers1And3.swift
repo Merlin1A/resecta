@@ -49,6 +49,28 @@ extension VerificationEngineTests {
                 "only the secure-declared page is referenced; got \(String(describing: result.pageReferences))")
     }
 
+    @Test("Layer 1 reports every text page of a file whose pages are all pictures")
+    func layer1ReportsEveryTextPageOfAPictureFile() async throws {
+        let (doc, url) = try TestFixtures.writeTempPDF(
+            TestFixtures.textPagesPDF(["Alpha page", "Beta page"]), prefix: "l1_picture_file_")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let engine = VerificationEngine()
+        let result = await engine.runLayer(
+            .textExtraction, outputDocument: SendablePDFDocument(doc),
+            sourcePageCount: 2, regions: [:], sensitiveTerms: [],
+            pipelineMode: .secureRasterization,
+            filterDigests: [nil, nil],
+            perPageModes: [.secureRasterization, .secureRasterization])
+        #expect(result.status.isFail,
+                "selectable text on a page declared image-only must FAIL; got \(result.status)")
+        if case .fail(let msg) = result.status {
+            #expect(msg.contains("Selectable text found on 2 pages"), "got: \(msg)")
+        }
+        #expect(result.pageReferences == [0, 1],
+                "both text pages must be referenced 0-based; got \(String(describing: result.pageReferences))")
+    }
+
     // MARK: - Layer 3: Binary String Search
 
     @Test("Layer 3 reports a sensitive term embedded in the PDF bytes")

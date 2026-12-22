@@ -26,7 +26,8 @@ struct VerificationLayerIdentityTests {
         #expect(searchable.last == .boxFill)
         #expect(engine.layers(for: .secureRasterization).count == raster.count)
         #expect(engine.layers(for: .searchableRedaction).count == searchable.count)
-        // The Searchable order IS the declaration order.
+        // The order IS the declaration order, in each mode.
+        #expect(raster == VerificationLayer.allCases)
         #expect(searchable == VerificationLayer.allCases)
         // Indices 0–4 agree across modes (the five base checks).
         #expect(Array(raster.prefix(5)) == Array(searchable.prefix(5)))
@@ -75,7 +76,13 @@ struct VerificationLayerIdentityTests {
         #expect(engine.layers(for: .secureRasterization)[6].name == "Detection Sweep")
         #expect(engine.layers(for: .searchableRedaction) == engine.layers(for: .secureRasterization))
         #expect(engine.layers(for: .secureRasterization)[5].symbolName == "text.page.badge.magnifyingglass")
+        #expect(engine.layers(for: .secureRasterization).map(\.name) == [
+            "Text Extraction", "OCR Check", "Binary String Search", "Structure Check", "Metadata Check",
+            "Search Re-check", "Detection Sweep", "Box Fill",
+        ])
         for (index, layer) in VerificationLayer.allCases.enumerated() {
+            #expect(engine.layers(for: .secureRasterization)[index].name == layer.name)
+            #expect(engine.layers(for: .secureRasterization)[index].symbolName == layer.symbolName)
             #expect(engine.layers(for: .searchableRedaction)[index].name == layer.name)
             #expect(engine.layers(for: .searchableRedaction)[index].symbolName == layer.symbolName)
         }
