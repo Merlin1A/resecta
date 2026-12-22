@@ -8,7 +8,7 @@ import PDFKit
 // The rule: on a scan whose hidden text sits 30 points along the line from its
 // print, a run's checks look for the word a hand-drawn box covers, and no check
 // asks for a review over a word printed outside every box. The page is
-// `InkStripRunEntryTests`' own; the run is the app's.
+// `DriftedScanPage`; the run is the app's.
 //
 // Today a run breaks it in both cases: the words are taken by where their
 // hidden copies lie (`HandBoxWordsByPlaceTests` holds the lists). So the rule
@@ -31,9 +31,9 @@ struct BoxedWordOnDriftedScanTests {
 
     @Test("The run looks for the boxed words alone, and no row quotes another word", .timeLimit(.minutes(2)), arguments: boxes)
     func checksLookForTheBoxedWord(_ box: Box) async throws {
-        let coord = try InkStripRunEntryTests.coordinator()
+        let coord = try DriftedScanPage.coordinator()
         coord.redactionState.addRegion(
-            InkStripRunEntryTests.hand(InkStripRunEntryTests.inkRect(line: box.line, phrase: box.phrase, through: box.last)),
+            DriftedScanPage.hand(DriftedScanPage.inkRect(line: box.line, phrase: box.phrase, through: box.last)),
             page: 0, undoManager: nil)
         coord.runFullPipeline(documentOverride: nil)
         let run = try #require(coord.documentState.activePipelineTask, "the run started")
