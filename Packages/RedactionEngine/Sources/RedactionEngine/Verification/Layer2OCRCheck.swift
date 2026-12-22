@@ -543,12 +543,14 @@ extension VerificationEngine {
         }
     }
 
-    /// `text` as typed Search compares it, by the two calls Search itself
-    /// makes for a query with its options at their defaults, so the check
-    /// and Search give one answer. Accents are kept, as they are there.
+    /// `text` as typed Search compares it: the same steps of the shared
+    /// normalizer, in the same order, that Search takes with its options at
+    /// their defaults, so the check and Search give one answer. The test
+    /// `searchFormIsWhatSearchCompares` holds the two equal. Accents are
+    /// kept, as they are there.
     static func searchForm(_ text: String) -> String {
-        let options = SearchOptions()
-        return SearchCore.preparedQuery(normalized: SearchCore.normalizedText(text, options: options), options: options)
+        let folded = TextNormalizer.foldWhitespaceRuns(TextNormalizer.normalizeForSearch(text, caseSensitive: false))
+        return TextNormalizer.normalizeSmartPunctuation(folded)
     }
 
     /// Whether `searchForm` changes nothing in `text` but the case: printable

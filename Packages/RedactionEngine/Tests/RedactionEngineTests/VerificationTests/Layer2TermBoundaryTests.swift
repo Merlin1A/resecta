@@ -166,6 +166,35 @@ struct Layer2TermBoundaryTests {
                 "\(stored.debugDescription) on \(line.debugDescription)")
     }
 
+    /// One row for each step of the form: joined letters, capitals, a soft
+    /// hyphen where a line ends, a tab, a no-break space, a curly quote, a
+    /// long dash, and a hyphen where a line ends.
+    static let forms: [(text: String, form: String)] = [
+        ("Gri\u{FB03}n", "griffin"),
+        ("JANE Doe", "jane doe"),
+        ("Johan\u{00AD}\nson", "johanson"),
+        ("Jane\tDoe", "jane doe"),
+        ("Jane\u{00A0} Doe", "jane doe"),
+        ("O\u{2019}Brien", "o'brien"),
+        ("208\u{2013}555", "208-555"),
+        ("123-45-\n6789", "123-45-6789"),
+        ("Jos\u{00E9}", "jos\u{00E9}"),
+    ]
+
+    /// The check takes the steps by itself. Search's side is asked with its
+    /// options as they come, so a changed default turns this red.
+    @Test("The form the check compares is the one typed Search compares, step by step")
+    func searchFormIsWhatSearchCompares() {
+        let options = SearchOptions()
+        for (text, form) in Self.forms {
+            #expect(VerificationEngine.searchForm(text) == form, "\(text.debugDescription)")
+        }
+        for text in Self.forms.map(\.text) + (Self.sameWord + Self.otherWord).flatMap({ [$0.line, $0.stored] }) {
+            let search = SearchCore.preparedQuery(normalized: SearchCore.normalizedText(text, options: options), options: options)
+            #expect(VerificationEngine.searchForm(text) == search, "\(text.debugDescription)")
+        }
+    }
+
     /// The rule skips Search's form for a plain line and a plain term. That
     /// is right only while the form changes nothing in them but the case.
     @Test("Search's form of a plain text is the text in lower case, for every pair of characters")
