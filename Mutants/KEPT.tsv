@@ -103,6 +103,9 @@ card-reminder-set-at-the-post.patch	false-clear
 complement-direction-not-checked.patch	leak
 complement-lines-from-all-words.patch	leak
 complement-rows-test-removed.patch	leak
+corpus-missing-ground-truth-passes.patch	instrument
+corpus-placed-boxes-without-the-page-read.patch	instrument
+corpus-placed-boxes-without-their-search.patch	instrument
 corpus-seeds-anchored.patch	searchable
 count-hyphens-as-break-marks.patch	searchable
 coverage-box-placed-for-an-addition-kept.patch	false-clear
@@ -164,6 +167,10 @@ findings-unread-part-said-with-the-issue-pages.patch	false-clear
 first-edit-cancel-clears-the-mark.patch	leak
 first-edit-gesture-cancel-keeps-the-start.patch	leak
 first-edit-undo-puts-back-the-rect-and-anchoring-only.patch	leak
+form-attachments-not-named.patch	false-clear
+form-export-draws-the-marks.patch	leak
+form-redaction-mark-not-a-cover.patch	false-clear
+form-script-on-a-parent-admitted.patch	false-clear
 growth-limit-from-the-clipped-margin-only.patch	leak
 growth-limit-rectangle-ignored.patch	leak
 held-list-file-not-written.patch	loss
@@ -191,6 +198,7 @@ home-close-release-takes-the-next-document.patch	loss
 home-close-releases-inside-the-update.patch	loss
 hybrid-leg-leaves-out-covered-added-match.patch	miss
 hybrid-merge-told-by-the-paint.patch	miss
+import-leaves-text-status-unread.patch	false-clear
 info-dictionary-first-look-alike-in-tail.patch	leak
 info-dictionary-io-error-skips-the-tail.patch	leak
 info-dictionary-part-written-patch-left.patch	leak
@@ -209,6 +217,8 @@ ink-fit-forms-looked-into-again.patch	loss
 ink-fit-hidden-half-dropped.patch	leak
 ink-fit-identity-is-the-grown-paint.patch	miss
 ink-fit-invisible-text-forms-unbounded.patch	loss
+ink-fit-kept-reading-not-asked-before-a-fit.patch	instrument
+ink-fit-kept-reading-not-asked-before-a-read.patch	instrument
 ink-fit-key-without-page.patch	leak
 ink-fit-operators-unbounded.patch	loss
 ink-fit-pattern-forms-seen-per-pattern.patch	loss
@@ -260,7 +270,9 @@ ocr-term-hyphen-spaces-kept.patch	false-clear
 overlay-does-not-keep-the-plan-it-draws.patch	false-clear
 overlay-maps-without-the-geometry-guard.patch	loss
 page-count-not-read-by-the-coordinator.patch	loss
+page-facts-inline-picture-unseen.patch	miss
 page-facts-pattern-picture-unread.patch	searchable
+page-facts-unread-form-chain-draws-no-inline-picture.patch	miss
 page-geometry-rotation-lost-at-the-engines-init.patch	leak
 page-image-block-always-flat.patch	false-clear
 page-image-block-table-by-column.patch	false-clear
@@ -330,6 +342,7 @@ plan-todays-growth-dropped.patch	leak
 plan-union-with-the-region-path-dropped.patch	leak
 raster-content-basis-is-the-bitmap.patch	leak
 raster-fills-on-the-bitmap-basis.patch	leak
+rasterize-bitmap-not-returned-to-the-pool.patch	privacy
 rasterizer-sides-not-as-recorded-not-refused.patch	leak
 readback-escaped-spelling-not-looked-for.patch	false-clear
 readback-far-dictionary-index-way-not-taken.patch	false-clear
@@ -511,6 +524,8 @@ scan-run-on-pieces-short-of-the-word.patch	miss
 scan-run-on-raised-piece-split-off.patch	miss
 scan-run-on-tight-lines-kept-whole.patch	miss
 scan-run-on-word-kept-whole.patch	miss
+scan-score-box-one-character-short.patch	leak
+scan-score-name-tags-not-read.patch	miss
 scan-state-code-name-holds-the-address.patch	miss
 scan-typed-row-a-hair-off-holds-nothing.patch	miss
 scan-typed-row-allowance-doubled.patch	miss
@@ -618,6 +633,7 @@ search-rerun-notice-typing-included.patch	false-clear
 search-results-line-last-run-only.patch	false-clear
 search-rule-always-flag-limit-off-by-one.patch	miss
 search-rule-another-apps-text-not-told-apart.patch	miss
+search-rule-boxes-of-no-size-searched-as-text.patch	miss
 search-rule-case-fold-dropped.patch	miss
 search-rule-compatibility-fold-off.patch	miss
 search-rule-corrected-reading-not-searched.patch	miss
@@ -629,8 +645,10 @@ search-rule-pattern-limit-off-by-one.patch	miss
 search-rule-recognised-accents-not-folded.patch	miss
 search-rule-recognised-lines-never-join.patch	miss
 search-rule-result-limit-off-by-one.patch	miss
+search-rule-right-to-left-and-vertical-pages-read-by-recognition.patch	miss
 search-rule-scan-limit-off-by-one.patch	miss
 search-rule-smart-punctuation-fold-off.patch	miss
+search-rule-unreadable-characters-searched-as-text.patch	miss
 search-rule-unreadable-text-layer-searched.patch	miss
 search-rule-white-space-run-reads-as-nothing.patch	miss
 search-rule-zero-width-kept.patch	miss
@@ -662,6 +680,7 @@ search-whole-word-base-decided-on-joined-character.patch	miss
 searchable-off-rule-reads-the-setting.patch	leak
 searchable-off-switch-mode-back-in-the-menu.patch	searchable
 second-banded-box-over-a-region-dropped.patch	searchable
+secure-page-invisible-word-over-the-picture.patch	leak
 seed-cap-named-outside-debug.patch	instrument
 settings-paranoid-fold-verify-not-stored.patch	false-clear
 share-confirm-word-boxes-from-page-bounds.patch	false-clear
@@ -705,6 +724,9 @@ update-page-continue-gone-at-largest-size.patch	loss
 upgrade-paranoid-on-dropped.patch	false-clear
 verification-cancelled-page-never-observed.patch	false-clear
 verification-empty-list-not-passed.patch	false-clear
+verification-in-region-text-beside-a-fragment-not-a-failure.patch	leak
+verification-in-region-text-beside-an-outside-term-not-a-failure.patch	leak
+verification-in-region-text-on-a-picture-page-not-a-failure.patch	leak
 verification-joined-warning-dropped.patch	false-clear
 verification-missing-recognition-result-reads-empty.patch	false-clear
 verification-part-dropped-beside-issue.patch	false-clear
@@ -712,6 +734,7 @@ verification-recheck-reads-the-burned-regions.patch	false-clear
 verification-report-lists-every-check.patch	false-clear
 verification-second-condition-dropped.patch	false-clear
 verification-second-issue-dropped.patch	false-clear
+verification-selectable-text-page-not-collected.patch	false-clear
 verification-share-line-from-issue-pages.patch	false-clear
 verification-stop-line-failed-row-dropped.patch	false-clear
 verification-stop-line-fragment-warning-unset.patch	false-clear
@@ -727,3 +750,4 @@ witness-selected-box-read-on-the-middle-scan.patch	instrument
 witness-thin-box-fill-not-read-taken-as-a-pass.patch	instrument
 witness-tolerance-ten-points.patch	instrument
 word-partition-unboxed-white-space-does-not-tick.patch	leak
+written-forms-never-flag-folds-dashes-and-quotes.patch	miss
