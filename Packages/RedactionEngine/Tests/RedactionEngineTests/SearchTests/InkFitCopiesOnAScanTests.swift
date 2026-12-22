@@ -235,6 +235,32 @@ struct InkFitCopiesOnAScanTests {
         #expect(found[1].inkFitDegraded, "marked as wide")
     }
 
+    @Test("A list of one name, its second row printed with a wrong letter and a later row's name not in the hidden text: the second row is covered by its own box",
+          arguments: [["Maria Jensen", "Maria Jensen", ""], ["Maria Jensen", "Maria Jensen", "Maria Jensen", "Maria Jensen", "Maria Jcnsen", "Maria Jensen"]],
+          [false, true])
+    func countAgreesByChance(hidden: [String], includeOCR: Bool) async throws {
+        // As many copies hidden as read, one a row, though not the same rows:
+        // the count gives the second row's match the print below its own.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = hidden.enumerated().map {
+            Line(hidden: $1, printed: $0 == 1 ? "Varia Jensen" : name, x: 72, y: 700 - 12.65 * CGFloat($0))
+        }
+        let document = try Self.scan(lines, points: points, raised: 0)
+        let page = try #require(document.page(at: 0))
+        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await Self.hits(document, name)
+        try #require(found.count >= hidden.filter { $0 == name }.count)
+        let boxes = found.map { PageImageInkFitTests.points($0.normalizedRect, Self.size) }
+        for (row, line) in lines.enumerated() {
+            let word = try Self.print(line.printed ?? name, in: line, points: points)
+            let outside = try PageImageInkFitTests.inkOutside(page, word: word, boxes: boxes)
+            #expect(outside.share == 0 || line.hidden != name, "row \(row + 1): \(outside.share) of its ink is outside every box; boxes \(boxes)")
+            guard row == 1 else { continue }
+            let own = try PageImageInkFitTests.inkOutside(page, word: word, boxes: [boxes[1]])
+            #expect(own.share == 0, "\(own.share) of the second row's ink is outside its own box \(boxes[1])")
+            #expect(found[1].inkFitDegraded, "marked as wide")
+        }
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10
