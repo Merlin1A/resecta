@@ -74,6 +74,17 @@ struct WordsNotLookedForTests {
                                   searches: [Self.plain, Self.accurateAlone], scanTerms: Self.accurateAlone) == WordsNotLookedFor())
     }
 
+    @Test("One Latin letter alone does not count under a box; in a row it does, and one letter of another script always does")
+    func oneLatinLetter() {
+        let alone = ["\u{D8}", "\u{FC}", "\u{FE}", "\u{D8}12", "10\u{C5}", "\u{C9}.", "(\u{E0})"]
+        #expect(WordsNotLookedFor(underBoxes: alone + ["Dupont", "12", "mm"]) == WordsNotLookedFor())
+        #expect(WordsNotLookedFor(covered: alone).covered.count == alone.count)
+        #expect(WordsNotLookedFor(covered: ["\u{C9}. Dupont"]).covered == ["\u{C9}. Dupont"], "a row is looked for as one text")
+        for word in ["\u{141}u", "Z\u{E9}", "李", "И.", "\u{D8}12\u{E5}"] {
+            #expect(WordsNotLookedFor(underBoxes: [word]).covered == [word])
+        }
+    }
+
     @Test("A word a typed search placed is left to the Search Re-check when its reading returns it, and only then")
     func placedBySearch() {
         #expect(WordsNotLookedFor(placedBySearch: ["José", "Иван"]).covered == ["Иван"])

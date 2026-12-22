@@ -5,14 +5,14 @@ Must go red: RedactionEngineTests/SearchRecheckPartInMessageTests row [every pag
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-index 05bacd3e1..8183700c5 100644
+index 361a0692e..c33de6893 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
-@@ -519,7 +519,6 @@ struct SearchRecheck: Sendable {
+@@ -527,7 +527,6 @@ struct SearchRecheck: Sendable {
                  + (k == 0 ? "" : ", \(uncheckedClause)")
                  + (unboxed.map { "; \(Self.unboxedClause($0))" } ?? "")
                  + (coverageRan ? "" : "; \(Self.coverageNotRunClause)")
 -                + (coverageUnreadPages.isEmpty ? "" : "; \(Self.coverageUnreadClause(coverageUnreadPages))")
-                 + coverageComparedNothingClauses.map { "; \($0)" }.joined()
+                 + lastClauses.map { "; \($0)" }.joined()
              let detail = joined([Self.detailLead, routeSentence, remainSentence + ".",
                                   k == 0 ? "" : uncheckedClause + ".",

@@ -19,19 +19,23 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     let scanTerms: [String]
 
     /// - Parameters:
-    ///   - covered: the words under hand-drawn boxes and those of rows no
-    ///     typed search placed.
+    ///   - underBoxes: the words under hand-drawn boxes, one by one. A word
+    ///     whose only letter is one Latin letter does not count: the words
+    ///     beside it are looked for by themselves. Rows and searches are
+    ///     looked for as one text, so there it does.
+    ///   - covered: the words of rows no typed search placed.
     ///   - placedBySearch: the words of rows a typed search placed. The
     ///     Search Re-check looks for them with the accurate reading, so one
     ///     that reading returns is left to it.
     ///   - searches: for each typed search, the texts it looks for.
     ///   - scanTerms: the person's own terms of the run's Scans.
-    public init(covered: [String] = [], placedBySearch: [String] = [],
+    public init(underBoxes: [String] = [], covered: [String] = [], placedBySearch: [String] = [],
                 searches: [[String]] = [], scanTerms: [String] = []) {
         func unread(_ texts: [String], by reading: ReadableLetters.Reading) -> [String] {
             texts.filter { ReadableLetters.holdsUnreadableLetter(in: $0, by: reading) }
         }
-        self.covered = Set(unread(covered, by: .fast) + unread(placedBySearch, by: .accurate)).sorted()
+        let words = underBoxes.filter { !ReadableLetters.isOneLatinLetter($0) }
+        self.covered = Set(unread(words + covered, by: .fast) + unread(placedBySearch, by: .accurate)).sorted()
         self.searches = searches.compactMap { unread($0, by: .accurate).first }
         self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
     }
@@ -41,7 +45,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
 /// and nothing that shows them merges before they are.
 enum WordsNotLookedForCopy {
     static let covered = "Could not look for some covered words: this check reads only Latin letters. Look for them on the exported pages yourself."
-    static let scanTerms = "could not look for some of your own terms: this check reads English, and they use other letters"
+    static let scanTerms = "could not look for some of your custom terms: this check reads English, and they use other letters"
 
     /// `count` of the `total` searches the row names just before it.
     static func searches(_ count: Int, of total: Int) -> String {

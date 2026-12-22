@@ -160,7 +160,7 @@ extension PipelineCoordinator {
         }.sorted { $0.text < $1.text }
         return SensitiveTermSet(
             terms: terms, manualRegionsWithoutText: withoutText, manualRegionPagesWithoutText: pagesWithoutText,
-            inkPlans: inkPlans, notLookedFor: WordsNotLookedFor(covered: underBoxes))
+            inkPlans: inkPlans, notLookedFor: WordsNotLookedFor(underBoxes: underBoxes))
     }
 
     /// The term set for a run starting now: the applied terms

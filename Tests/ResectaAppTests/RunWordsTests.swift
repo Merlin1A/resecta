@@ -49,18 +49,18 @@ struct RunWordsTests {
         let pattern = #"\p{Lu}\p{Ll}+"#
         let scan = AppliedSearchQuery.Kind.piiScan(categories: [.name])
         let (regions, metadata, audit) = Self.applied([
-            ("José", .text("José")), ("Иван", .regex(pattern)), ("Zoë", .multiTerm(["Zoë", "Ana"])), ("Müller", scan), ("Núñez", nil),
+            ("José", .text("José")), ("Иван", .regex(pattern)), ("Zoë", .multiTerm(["Zoë", "Ana"])), ("Müller", scan), ("Núñez", nil), ("É. Dupont", scan),
         ])
         let words = PipelineCoordinator.runWords(
             fromAppliedRegions: regions, metadata: metadata, audit: audit,
             requests: [Self.request(.text("José")), Self.request(.regex(pattern)), Self.request(.multiTerm(["Zoë", "Ana"])),
                        Self.request(scan, own: ["ACME", "Пётр"]), Self.request(.regex("x+"))])
         #expect(words == RunWords(
-            ofSearchRows: ["José", "Иван", "Zoë"], ofOtherRows: ["Müller", "Núñez"],
+            ofSearchRows: ["José", "Иван", "Zoë"], ofOtherRows: ["Müller", "Núñez", "É. Dupont"],
             searches: [["José"], [pattern, "Иван"], ["Zoë", "Ana"], ["x+"]], scanTerms: ["ACME", "Пётр"]))
         let kept = SensitiveTermSet(terms: []).naming(words).notLookedFor
-        #expect(kept == WordsNotLookedFor(covered: ["Müller", "Núñez"], placedBySearch: ["Иван"], searches: [["Иван"]], scanTerms: ["Пётр"]))
-        #expect(kept.covered == ["Müller", "Núñez", "Иван"])
+        #expect(kept == WordsNotLookedFor(covered: ["Müller", "Núñez", "É. Dupont"], placedBySearch: ["Иван"], searches: [["Иван"]], scanTerms: ["Пётр"]))
+        #expect(kept.covered == ["Müller", "Núñez", "É. Dupont", "Иван"])
         #expect(kept.searches.count == 1 && kept.scanTerms == ["Пётр"])
     }
 
@@ -72,21 +72,18 @@ struct RunWordsTests {
         #expect(PipelineCoordinator.runWords(fromAppliedRegions: [:], metadata: [:], audit: [:], requests: []) == RunWords())
     }
 
-    @Test("Under a hand-drawn box each word counts, also one too short to be a term")
-    func shortWordsUnderABox() throws {
-        let font = UIFont.systemFont(ofSize: 24)
-        func set(_ line: String) throws -> SensitiveTermSet {
-            let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
-                context.beginPage()
-                (line as NSString).draw(at: CGPoint(x: 72, y: 100), withAttributes: [.font: font, .foregroundColor: UIColor.black])
-            }
-            let document = try #require(PDFDocument(data: data))
-            let box = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.8, width: 0.8, height: 0.1), source: .manual)
-            return PipelineCoordinator.sensitiveTermSet(applied: [], manualRegions: [0: [box]], in: document, textLayerStatus: [0: .rich])
+    @Test("Under a hand-drawn box each word counts, also one no term is made of; one Latin letter alone does not",
+          arguments: [("Signed by Łu Jensen", true), ("李 明", true), ("И. Ли", true),
+                      ("Signed by Maria Jensen", false), ("É. Dupont", false), ("Ø 12 mm", false)])
+    func wordsUnderABox(line: String, counts: Bool) throws {
+        let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+            context.beginPage()
+            (line as NSString).draw(at: CGPoint(x: 72, y: 100), withAttributes: [.font: UIFont.systemFont(ofSize: 24), .foregroundColor: UIColor.black])
         }
-        let short = try set("Signed by \u{141}u Jensen")
-        #expect(!short.terms.map(\.text).contains("\u{141}u"), "the short word is no term: \(short.terms.map(\.text))")
-        #expect(short.notLookedFor.covered == ["\u{141}u"])
-        #expect(try set("Signed by Maria Jensen").notLookedFor == WordsNotLookedFor())
+        let document = try #require(PDFDocument(data: data))
+        let box = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.8, width: 0.8, height: 0.1), source: .manual)
+        let set = PipelineCoordinator.sensitiveTermSet(applied: [], manualRegions: [0: [box]], in: document, textLayerStatus: [0: .rich])
+        #expect(!set.terms.isEmpty, "the box was read")
+        #expect(set.notLookedFor.covered.isEmpty == !counts, "\(set.notLookedFor.covered) of \(set.terms.map(\.text))")
     }
 }

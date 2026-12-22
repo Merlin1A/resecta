@@ -1,7 +1,7 @@
 Property: Each word under a hand-drawn box counts, also one too short to be a term.
 Area: words a check cannot look for (Verification)
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunWordsTests
-Must go red: ResectaAppTests/RunWordsTests shortWordsUnderABox
+Must go red: ResectaAppTests/RunWordsTests wordsUnderABox
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift b/Sources/ResectaApp/State/PipelineRunSupport+ManualTerms.swift
