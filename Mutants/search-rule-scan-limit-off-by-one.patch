@@ -14,5 +14,5 @@ Apply in a scratch worktree with `git apply`; discard after.
 -                    if Task.isCancelled || totalYielded >= Self.resultCap { break }
 +                    if Task.isCancelled || totalYielded > Self.resultCap { break }
                      if isAdded, addedYielded >= Self.resultCap { continue }
-                     let inside = matchesTakenIn(by: match, among: isAdded ? unlisted : rawMatches, pageText: pageText)
- 
+                     let inside = matchesTakenIn(
+                         by: match, isAdded: isAdded, of: rawMatches, unlisted: unlisted, assembly: assembly, pageText: pageText)

@@ -89,7 +89,8 @@ extension DocumentSearcher {
                 for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
                     if Task.isCancelled || totalYielded >= Self.resultCap { break }
                     if isAdded, addedYielded >= Self.resultCap { continue }
-                    let inside = matchesTakenIn(by: match, among: isAdded ? unlisted : rawMatches, pageText: pageText)
+                    let inside = matchesTakenIn(
+                        by: match, isAdded: isAdded, of: rawMatches, unlisted: unlisted, assembly: assembly, pageText: pageText)
 
                     // An assembled spatial survivor uses the stored
                     // union rect: its range is either the sentinel (no
@@ -500,7 +501,8 @@ extension DocumentSearcher {
 
         for (match, isAdded) in Self.inPageOrder(matches, beside: left) {
             let first = results.count
-            let inside = matchesTakenIn(by: match, among: isAdded ? unlisted : rawMatches, pageText: concatenated)
+            let inside = matchesTakenIn(
+                by: match, isAdded: isAdded, of: rawMatches, unlisted: unlisted, assembly: assembly, pageText: concatenated)
             defer {
                 for index in first..<results.count {
                     let own = results[index].range

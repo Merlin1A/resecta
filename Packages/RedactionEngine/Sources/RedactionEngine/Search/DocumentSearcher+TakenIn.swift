@@ -34,6 +34,31 @@ extension DocumentSearcher {
         matches.filter { match in !listed.contains { lies(match.range, in: $0.range) } }
     }
 
+    /// What one row of the list takes in. One listed beside the rest asks
+    /// among the matches no listed row holds (`unlisted`), any other among all
+    /// of the page's (`raw`).
+    /// An address put together from lines may have no range: it met nothing
+    /// in the overlap step, yet every character of its lines counts as held,
+    /// so a match on them that this step or a cutoff left off gets no row
+    /// (`matchesLeftOut`). Listed, it takes in those of `unlisted` whose
+    /// letters and digits all lie on its lines. Letters and digits alone,
+    /// since the spaces between the words of typed text are on no line.
+    func matchesTakenIn(
+        by row: PIIDetector.PIIMatch, isAdded: Bool, of raw: [PIIDetector.PIIMatch], unlisted: [PIIDetector.PIIMatch],
+        assembly: AddressAssembly, pageText: String
+    ) -> [PIIDetector.PIIMatch] {
+        if isAdded { return matchesTakenIn(by: row, among: unlisted, pageText: pageText) }
+        let lines = row.range.length > 0 ? IndexSet() : assembly.characters(of: row)
+        guard let first = lines.first, let last = lines.last else { return matchesTakenIn(by: row, among: raw, pageText: pageText) }
+        let text = pageText as NSString
+        let placed = PIIDetector.PIIMatch(
+            text: row.text, range: NSRange(location: first, length: last - first + 1), kind: row.kind, confidence: row.confidence)
+        return matchesTakenIn(by: placed, among: unlisted.filter { match in
+            let words = Self.lettersAndDigits(IndexSet(match.range), in: text)
+            return !words.isEmpty && lines.isSuperset(of: words)
+        }, pageText: pageText)
+    }
+
     /// Of the matches a listed match took in, those for its own box, or for
     /// the box of one of its `tails` (the parts of its range its own box does
     /// not reach): a match goes with the tail that holds it whole, else with
