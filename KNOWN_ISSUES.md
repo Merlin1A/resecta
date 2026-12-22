@@ -624,12 +624,12 @@ Going back with Home can leave the app frozen: taps do nothing. In tests on the 
 
 ---
 
-### KI-78: Scan's Box Can Leave Part of a Driver's License or Passport Number or an Email Address Printed (High)
+### KI-78: Scan's Box Can Leave Part of a Number or an Email Address Printed (High)
 **Affects:** Resecta 1.4.0, Scan, on pages with text you can select, which includes a scan that carries its own text. On a page that is only a picture, a box from Scan covers the whole line as text recognition read it (KI-17). In a test on a Mac, on one such page that showed "DL: 8205059A", the whole number was covered. The others below have not been tested on such a page. Earlier versions have not been tested.
 
-When a license or passport number ends in a letter, holds hyphens or spaces, or is longer than the pattern Scan knows, Scan can list only its first part and box only that part. An email address with an apostrophe can lose its first letters in the same way. The rest, which can be most of the number, stays printed beside the box. The checks look for the part that was listed, so they can all pass with the rest still printed.
+When a license or passport number ends in a letter, holds hyphens or spaces, or is longer than the pattern Scan knows, Scan can list only its first part and box only that part. In the same way, an email address with an apostrophe can lose its first letters, an account number that begins with a digit and letters can lose that beginning, and a phone number can lose a 1 printed in front of it. The rest, which can be most of the number, stays printed beside the box. The checks look for the part that was listed, so they can all pass with the rest still printed.
 
-In tests with the 1.4.0 code on a Mac, on typed pages, at Conservative, Balanced and Sensitive, Scan listed "8205059" for "DL: 8205059A", "P1234567" for "Passport No: P1234567A", "V5527" for "Driver's License: V5527-7304-4172-06", "S1234" for "DL: S1234 56789 01234", 12 of the 13 digits of "DL: 0312345200141", and "brien@example.com" for "o'brien@example.com". At Sensitive, for "MRN Number: 12345678", it boxed the words "MRN Number" and left the number. Three of these pages were exported, at Balanced. The exports printed the lower right part of the "A" of the first number, "-7304-4172-06" of the hyphenated one and "o'" of the email address, and every check passed on each. With the setting Cover Other Words on, which is off unless you turn it on, all three were covered. Do not rely on it: on a scan, the setting leaves boxes as they are. On the iOS 26.4.1 simulator, at Balanced with the setting off, Scan also listed only "8205059" for "DL: 8205059A" and "V5527" for the hyphenated number. The digits of "7304-4172-06" stayed printed there, and no check reported them. Whether part of the "A" stayed was not measured. The other values have not been tested on iOS.
+In tests with the 1.4.0 code on a Mac, on typed pages, at Conservative, Balanced and Sensitive, Scan listed "8205059" for "DL: 8205059A", "P1234567" for "Passport No: P1234567A", "V5527" for "Driver's License: V5527-7304-4172-06", "S1234" for "DL: S1234 56789 01234", 12 of the 13 digits of "DL: 0312345200141", and "brien@example.com" for "o'brien@example.com". At Sensitive, for "MRN Number: 12345678", it boxed the words "MRN Number" and left the number. Three of these pages were exported, at Balanced. The exports printed the lower right part of the "A" of the first number, "-7304-4172-06" of the hyphenated one and "o'" of the email address, and every check passed on each. With the setting Cover Other Words on, which is off unless you turn it on, all three were covered. Do not rely on it: on a scan, the setting leaves boxes as they are. On the iOS 26.4.1 simulator, at Balanced with the setting off, Scan also listed only "8205059" for "DL: 8205059A" and "V5527" for the hyphenated number. The digits of "7304-4172-06" stayed printed there, and no check reported them. Whether part of the "A" stayed was not measured. In a later test, on a Mac and on the iOS 26.4.1 simulator, Scan listed the same part of each number and of the email address above, and at Sensitive it again boxed the words "MRN Number" and left the number. It also boxed only "305518" of the account number "7KQ-305518" and only "206-555-0134" of "Phone: 1-206-555-0134", at all three settings. No page of that test was exported.
 
 **Workaround:** Before you tap Redact, zoom in and look at both ends of each box Scan placed on a number, of any kind, or on an email address. If any character, or part of one, is left outside:
 - Run a Text search for the whole number or address, typed as the page prints it, then tick each match and tap Apply. The search places a box over the whole of it, and the checks then look for the whole of it.
@@ -639,8 +639,8 @@ Then look at the exported page, at both ends of each box. The search was tried o
 
 ---
 
-### KI-79: Scan Does Not List Some Phone, License and Passport Numbers After Common Labels (Medium)
-**Affects:** Resecta 1.4.0, Scan: for the numbers in the list below, at every Detection Sensitivity setting; for record and plate numbers, as said below the list. Tested on typed pages; scanned pages are read by the same rules and have not been tested. Earlier versions have not been tested.
+### KI-79: Scan Does Not List Some Phone, License, Passport and Account Numbers (Medium)
+**Affects:** Resecta 1.4.0, Scan: for the numbers in the list below, at every Detection Sensitivity setting; for record, plate and account numbers, as said below the list. Tested on typed pages; scanned pages are read by the same rules and have not been tested. Earlier versions have not been tested.
 
 For a phone number, Scan weighs the words beside it; for a license or passport number, it knows only some ways to write the label. After some common labels it lists nothing. By its rules it also leaves out a license number whose first group is short, such as "DL: 123 456 789" or "DL: S123-4567-8901", and a ten-digit phone number with no spaces, dashes or dots when no word such as Phone is near it; these have not been tested. In tests with the 1.4.0 code on a Mac, it did not list:
 - a phone number right after a label that ends in a colon, when no word such as Phone, Tel or Cell is near it: tested with "Home:", "Work:", "Mother:" and "Ref:";
@@ -649,9 +649,11 @@ For a phone number, Scan weighs the words beside it; for a license or passport n
 - a passport number after "Passport No." with a full stop, "Passport #:" or, for one that starts with 9, "Passport Number:";
 - a Social Security number that follows two shorter numbers, as in "SSN 104 25 219-09-9998".
 
-In the same tests, "MRN: 12345678" and "License Plate: ABC1234" were listed at Sensitive but not at Balanced, which is the default; Conservative was not tested. "Medical Record Number: 12345678" and "License Plate Number: ABC1234" were not listed at Sensitive, the only setting tried for them. "Passport No: 512345678", a number of digits only, was not listed at Conservative; at the other two settings it was, as a Social Security number.
+In the same tests and in a later one that also tried Conservative, "MRN: 12345678" and "License Plate: ABC1234" were listed at Sensitive, but not at Balanced, which is the default, or at Conservative. "Medical Record Number: 12345678" and "License Plate Number: ABC1234" were not listed at any setting. "Passport No: 512345678", a number of digits only, was not listed at Conservative; at the other two settings it was, as a Social Security number.
 
-The Detection Sweep uses the same rules on the exported page, so it is not expected to report most of these. It may report a license number after a label with a curly apostrophe, because text recognition can read that apostrophe as a straight one. This was not tested. None of this has been tested on iOS.
+Scan also misses some account numbers, most of them printed in groups with hyphens. On pages made for a test, account numbers were printed in 14 places. At Balanced, Scan's boxes covered 7 of them whole and 2 in part (KI-78), and missed 5. "58-2047-3196" and "T-003927-02" were missed at all three settings, and so was the number in "Account: 4471-880-213", tested as a line by itself. This was tested with the 1.4.0 code, on a Mac and on the iOS 26.4.1 simulator.
+
+The Detection Sweep uses the same rules on the exported page, so it is not expected to report most of these. It may report a license number after a label with a curly apostrophe, because text recognition can read that apostrophe as a straight one. This was not tested. In a later test on the iOS 26.4.1 simulator, Scan gave the same results for the labels above. The Detection Sweep has not been tested on iOS for them.
 
 **Workaround:** Look through each page for numbers Scan did not list, and search for them, or draw a box with Rectangle over them.
 
@@ -904,6 +906,32 @@ On a page with no text of its own, such as a photo or a scan, the checks do not 
 3. If any part of a letter you meant to cover shows, tap Keep Editing, make that box larger and redact again. Then look at the new copy in the same way.
 
 If the results then say to adjust a box that covers everything, see KI-92. These steps have not been tested.
+
+---
+
+### KI-94: Where Print Runs Sideways or Upside Down, the Checks Can Pass with a Copy of a Name Left Printed (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), where print runs sideways or upside down on the page as it is shown, for a name or another word you boxed by hand on a page with its own text, and for a name or street address Scan boxed. Earlier versions have not been tested.
+
+Text Recognition of Each Page reads the exported pages and looks for the words you boxed, so that it can report another copy that has no box. It reads each page the way up it is shown. Where print runs sideways or upside down, such as a stamp in the margin or a table set sideways, it can fail to read it, and it does not say so. A copy of the name printed there is then not reported, and the results can read "Checks Passed". On a photo or a scan with no text of its own, the checks do not look for the words under a box you drew, whichever way the print runs (KI-17).
+
+In a test with the 1.4.0 code on the iOS 26.4.1 simulator, this one check was run alone on a page made for the test. The check was told that a name had been boxed. The page printed that name once, and the only box lay over an empty corner. With the print upright, the check reported the name. With all the print on the page turned by 90, 180 and 270 degrees, it passed each time. That the results as a whole can pass is taken from the app's code. A whole export, and a page that is upright but for one turned line, have not been tested. No iPhone was used, and iOS 27 was not tested.
+
+By the app's code, two other checks also look, with a more careful reading: the Search Re-check for a word you searched for and applied, and the Detection Sweep for numbers, email addresses and other values of a kind Scan knows, but not for names or street addresses. Whether that reading can read turned print has not been tested on iOS, so do not rely on it. By the app's code, a page that is stored turned in the file but shown upright is not affected.
+
+**Workaround:** On a document with print that runs sideways or upside down, search for each name with a Text search and apply every match before you draw any box. On a scan or a photo, Search can miss a name in such print, so look for it yourself. After Redact, tap Preview Redacted Document on the results screen and read the turned print too. If a name still shows, tap Keep Editing, draw a box over the whole of it and redact again. Then read the new copy in the same way, and look at both ends of that box. These steps have not been tested.
+
+---
+
+### KI-95: When You Make a Box from Search or Scan Wider to Cover Another Word, the Checks Do Not Look for That Word (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page and Boxed Text in the File), for a box placed by Search or Scan that you make wider by hand. Earlier versions have not been tested.
+
+For a box you draw on a page with its own text, the checks look on the exported pages for the words under it, so that they can report another copy that has no box. A box from Search or Scan is still that search's box after you move or resize it, and the checks look only for what the search or the Scan matched. If you drag the box wider over another word, that word is covered there, but the checks do not look for it. If another copy of it is printed somewhere else with no box, the checks may not say so, and the results can read "Checks Passed".
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a box from a search for "Halvorsen" was given the size of "Marguerite Halvorsen". The list of words handed to the checks held "Halvorsen" and not "Marguerite". For a box drawn by hand over both words, it held both. The test looked at that list only: no file was exported, and what the results then say is taken from the app's code. A box from Scan has not been tested.
+
+A number, an email address or another value of a kind Scan knows can still be listed by the Detection Sweep, but it does not look for names or street addresses. If you also searched for the other word and a box from that search is still there, the checks look for that word too.
+
+**Workaround:** To cover another word, leave the box from Search or Scan as it is. Search for the other word as well and apply every match. Only if Search does not list it, draw a box of its own over it with Rectangle. An edge you let go close to another box can jump to the edge of that box, so check that the whole word is covered. If the results then say to adjust a box that covers everything, see KI-92. After Redact, open Preview Redacted Document and look for other copies of the word on every page. If one shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
 
 ---
 
