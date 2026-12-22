@@ -168,7 +168,8 @@ struct AccentedTermsTests {
         #expect(events.filter { $0 == VerificationLayer.ocrCheck.rawValue }.count == 1 && events.count == left.layers.count)
 
         let (clear, _, _) = try await report([sweep], found: [:])
-        #expect(try !text(clear).couldNotVerify && !text(clear).status.isAttention, "\(try text(clear).status)")
+        let passed = try text(clear)
+        #expect(!passed.couldNotVerify && !passed.status.isAttention, "\(passed.status)")
 
         let (silent, _, _) = try await report([sweep], found: [:], counted: false)
         #expect(try text(silent).couldNotVerify)
