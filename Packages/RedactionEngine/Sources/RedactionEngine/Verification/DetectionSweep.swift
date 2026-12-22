@@ -283,7 +283,9 @@ struct DetectionSweep: Sendable {
             outOfScopeByRequest[index] = furtherByRequest[index].filter { item in
                 guard hasApplied else { return true }
                 guard let category = item.category else {
-                    return carriedTerms.matchesAlwaysFlag(item.matchedText) == nil
+                    // As the scan itself compares: an item read as "Garcia"
+                    // is the applied "García"'s, and is counted there alone.
+                    return carriedTerms.matchesAlwaysFlag(item.matchedText, recognised: item.isRecognised) == nil
                 }
                 return !appliedCategories.contains(category)
             }
@@ -468,8 +470,11 @@ struct DetectionSweep: Sendable {
 
     /// Pair each deselected item with ONE remaining item of the same page
     /// and category: the one that reads the same text (the best overlap
-    /// among those, whatever the overlap), else the best rect overlap at or
-    /// above `subtractionOverlap`. Returns what remains and how many paired.
+    /// among those, whatever the overlap); else, of a person's own term, the
+    /// one recognition read at its place without its accents ("Pena" where
+    /// "Peña" was left: at another place it can be a term of its own); else
+    /// the best rect overlap at or above `subtractionOverlap`. Returns what
+    /// remains and how many paired.
     static func subtractDeselected(
         _ deselected: [SearchResult], from items: [RecheckObservation.RemainingItem]
     ) -> (remaining: [RecheckObservation.RemainingItem], consumed: Int) {
@@ -477,17 +482,25 @@ struct DetectionSweep: Sendable {
         var consumed = 0
         for left in deselected {
             let leftText = pairingText(left.matchedText)
-            var best: (position: Int, byText: Bool, overlap: CGFloat)?
+            let leftPlain = TextNormalizer.foldDiacritics(leftText).normalized
+            var best: (position: Int, rank: Int, overlap: CGFloat)?
             for (position, item) in pool.enumerated()
             where item.pageIndex == left.pageIndex && item.category == left.piiCategory {
                 let overlap = intersectionOverUnion(item.normalizedRect, left.normalizedRect)
-                let byText = pairingText(item.matchedText) == leftText
-                guard byText || overlap >= subtractionOverlap else { continue }
-                if let current = best,
-                   !((byText && !current.byText) || (byText == current.byText && overlap > current.overlap)) {
+                let text = pairingText(item.matchedText)
+                let rank: Int
+                if text == leftText {
+                    rank = 2
+                } else if item.category == nil, item.isRecognised, TextNormalizer.foldDiacritics(text).normalized == leftPlain,
+                          DocumentSearcher.overlapsHalfTheSmaller(item.normalizedRect, left.normalizedRect) {
+                    rank = 1
+                } else if overlap >= subtractionOverlap {
+                    rank = 0
+                } else {
                     continue
                 }
-                best = (position, byText, overlap)
+                if let current = best, (rank, overlap) <= (current.rank, current.overlap) { continue }
+                best = (position, rank, overlap)
             }
             if let best {
                 pool.remove(at: best.position)
