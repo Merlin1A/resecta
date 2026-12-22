@@ -15,7 +15,8 @@ import Testing
 // Every other input of the checks is the good run's. A leak counts as seen by
 // a check whose row asks to be looked at: failed, needs review, or could not
 // verify. A leak no check sees is a named limit of the checks, held here so
-// that it cannot grow unnoticed.
+// that it cannot grow unnoticed; its row first asks that the file's bytes hold
+// what was planted, or silence would say nothing.
 
 @Suite("Every check on a planted leak", .serialized)
 struct PlantedLeakTableTests {
@@ -36,6 +37,8 @@ struct PlantedLeakTableTests {
     struct Leak: Sendable, CustomTestStringConvertible {
         let name: String
         let place: Place
+        /// What a leak planted in the file adds to the file's bytes.
+        var adds: String? = nil
         let seenBy: Set<VerificationLayer>
         var testDescription: String { name }
     }
@@ -75,16 +78,16 @@ struct PlantedLeakTableTests {
         Leak(name: "the name is drawn as text over the picture", place: .file {
             try $0.setContents(FinishedFile.drawsThePicture($0) + "\nBT /F1 18 Tf 40 60 Td (\(word)) Tj ET")
             try $0.addToResources("/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>")
-        }, seenBy: [.textExtraction, .binaryStringSearch, .searchRecheck, .boxFill]),
+        }, adds: word, seenBy: [.textExtraction, .binaryStringSearch, .searchRecheck, .boxFill]),
         Leak(name: "the name is the document's title", place: .file {
             try $0.addToInformation("/Title (\(word))")
-        }, seenBy: [.metadataCheck, .binaryStringSearch]),
+        }, adds: word, seenBy: [.metadataCheck, .binaryStringSearch]),
         Leak(name: "the name stands in an object no page draws", place: .file {
             _ = try $0.put("<< /Length \(word.utf8.count) >>\nstream\n\(word)\nendstream")
-        }, seenBy: []),
+        }, adds: word, seenBy: []),
         Leak(name: "the name is a comment in the page's content", place: .file {
             try $0.setContents(FinishedFile.drawsThePicture($0) + "\n% \(word)")
-        }, seenBy: []),
+        }, adds: word, seenBy: []),
     ]
 
     /// Draw the part of `bare` that lies in `area` over the same area.
@@ -169,7 +172,13 @@ struct PlantedLeakTableTests {
 
         if case .file(let plant) = leak.place {
             var file = FinishedFile(bytes: try Data(contentsOf: url))
+            if let added = leak.adds {
+                try #require(!file.holds(added), "the good file already holds \(added)")
+            }
             try plant(&file)
+            if let added = leak.adds {
+                try #require(file.holds(added), "\(added) was not planted")
+            }
             try file.bytes.write(to: url)
             PDFStreamReconstructor.overwriteFileIdentifier(at: url)
         }
@@ -284,6 +293,8 @@ struct FinishedFile: Sendable {
     mutating func addToInformation(_ entry: String) throws {
         try add(entry, to: try number(#"/Info\s+(\d+) 0 R"#, in: try self.text))
     }
+
+    func holds(_ words: String) -> Bool { bytes.range(of: Data(words.utf8)) != nil }
 
     /// `entry` as the first of object `number`'s dictionary.
     private mutating func add(_ entry: String, to number: Int) throws {
