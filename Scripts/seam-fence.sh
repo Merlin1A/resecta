@@ -1,9 +1,9 @@
 #!/bin/bash
-# Seam fences: seven rules over where code may reach. Each rule holds the sites
+# Seam fences: eight rules over where code may reach. Each rule holds the sites
 # the tree has today as a list in this script; a site may leave its list,
 # none may join it. A site is keyed by its file and its line's text, with
-# runs of white space read as one space (for F2, by its file and the type it
-# names), so an edit elsewhere in the file does not move it.
+# runs of white space read as one space (for F2 and F8, by its file and the
+# name it uses), so an edit elsewhere in the file does not move it.
 #
 #   F1  Views do not drive the engine. In every file that declares a SwiftUI
 #       view or extends one, wherever it lies: no call that constructs the
@@ -41,10 +41,23 @@
 #       ends a file's asking takes the file off the list, and a listed file
 #       that asks no more is an offence until it does. The number listed is
 #       printed on every run.
+#   F8  The verifier uses nothing new of the code that makes the file. A check
+#       that asks the maker's own code cannot see that code's mistake. In the
+#       engine's Verification folder, each file may use only the maker's names
+#       on its list. A maker's name is any top-level type, function or
+#       constant, not a private one, declared under the engine's Pipeline or
+#       Utilities folder, and the members in F8_MEMBERS: a member the maker
+#       adds to another's type is not covered until it is listed there. A
+#       private type or constant of a check file's own covers its plain name
+#       in that file and in no other; the name with the module's before it is
+#       always the maker's. A file that is listed for a name may use it more
+#       than once. The list counts down: a change that ends a file's use
+#       takes the name off, and a name left on is an offence, as with F7.
+#       What the verifier takes from Search and Detection is F2's.
 #
 # Comments are never read. String literals are read by F3 alone. A listed
 # site that is no longer in the tree is reported as gone; it may be taken off
-# its list, and it fails nothing, but for F7's.
+# its list, and it fails nothing, but for F7's and F8's.
 #
 # A fence that reads nothing holds nothing, so the tree must give each rule
 # something to read: every folder the rules read must exist (the core's
@@ -58,16 +71,16 @@
 #   Scripts/seam-fence.sh                      the fences over the tree
 #   Scripts/seam-fence.sh --files              the same, and the files each
 #       rule read. The base branch's copy is run so over a change: its lists
-#       are from before the change, so a gone F7 site fails nothing here
+#       are from before the change, so a gone F7 or F8 site fails nothing here
 #   Scripts/seam-fence.sh --self-test          three planted spellings per
 #       rule each read as an offence; their clean twins and the stated
 #       exceptions read as none; a listed site that has gone is reported and
-#       fails nothing, but for F7's; a tree that gives a rule nothing to read is a setup
-#       error; then the fences over the tree. Exit 0 when all hold.
+#       fails nothing, but for F7's and F8's; a tree that gives a rule nothing
+#       to read is a setup error; then the fences over the tree. Exit 0 when all hold.
 #   Scripts/seam-fence.sh --lists              this copy's lists, as JSON
 #   Scripts/seam-fence.sh --compare-lists BASE this copy's lists against those
 #       of BASE (another copy of this script, the base branch's): an entry of
-#       F1 to F4, F6 or F7 that this copy holds and BASE does not is an
+#       F1 to F4 or F6 to F8 that this copy holds and BASE does not is an
 #       offence. A rule BASE does not have starts with this copy's list.
 # Exit 0 clean; 1 an offence or a failed self-test; 2 a usage or setup error.
 set -euo pipefail
@@ -96,7 +109,8 @@ ET = "Packages/RedactionEngine/Tests/"
 # The folders the rules read. Each must exist. The core's folder is required
 # only once the engine's manifest declares the core target.
 MANIFEST = "Packages/RedactionEngine/Package.swift"
-REQUIRED = [A, A + "State/", E, E + "Search/", E + "Detection/", E + "Verification/", RUNNER, T, ET]
+REQUIRED = [A, A + "State/", E, E + "Search/", E + "Detection/", E + "Pipeline/", E + "Utilities/",
+            E + "Verification/", RUNNER, T, ET]
 CORE_TARGET = re.compile(r'\.target\s*\(\s*name\s*:\s*"RedactionCore"')
 
 # ------------------------------------------------------------- the lists
@@ -250,7 +264,22 @@ F7_FILES = [
 F7_SITE = "asks for the Searchable mode"
 F7_LIST = {f: [F7_SITE] for f in F7_FILES}
 
-LISTS = {"F1": F1_LIST, "F2": F2_LIST, "F3": F3_LIST, "F4": F4_LIST, "F6": F6_LIST, "F7": F7_LIST}
+F8_MEMBERS = ["bitmapRect", "clampedToNormalized", "isAdmitted", "pixelAligned"]
+
+F8_LIST = {
+    E + "Verification/AhoCorasick.swift": ["TextNormalizer"],
+    E + "Verification/DetectionSweep.swift": ["TextNormalizer"],
+    E + "Verification/FillConsistencyGuard.swift": ["PixelOperations", "createBitmapContext"],
+    E + "Verification/Layer2OCRCheck+CrossLineFragment.swift": ["TextNormalizer"],
+    E + "Verification/Layer2OCRCheck.swift": [
+        "TextNormalizer", "clampedToNormalized", "createBitmapContext", "isAdmitted",
+    ],
+    E + "Verification/RegionCoverage.swift": ["clampedToNormalized"],
+    E + "Verification/VerificationEngine+Layer3.swift": ["TextNormalizer"],
+    E + "Verification/VerificationEngine+Structural.swift": ["PDFFileIdentifier", "PDFStreamReconstructor"],
+}
+
+LISTS = {"F1": F1_LIST, "F2": F2_LIST, "F3": F3_LIST, "F4": F4_LIST, "F6": F6_LIST, "F7": F7_LIST, "F8": F8_LIST}
 
 # ------------------------------------------------------- reading Swift
 
@@ -515,6 +544,39 @@ def rule_f7(root):
               for f in swift_files(root, [T, ET])}
     return {f: [(lines[0][0], F7_SITE)] if lines else [] for f, lines in asking.items()}
 
+TOP_NAME = re.compile(
+    r'^((?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private|final|open|indirect'
+    r'|nonisolated(?:\(unsafe\))?)\s+)*)(struct|class|enum|actor|protocol|typealias|func|let|var)\s+(\w+)', re.M)
+
+def top_names(code):
+    """(private, keyword, name) of each top-level declaration in `code`."""
+    return [("private" in m[1], m[2], m[3]) for m in TOP_NAME.finditer(code)]
+
+def maker_names(root):
+    names = set()
+    for f in swift_files(root, [E + "Pipeline/", E + "Utilities/"]):
+        names |= {name for private, _, name in top_names(blank(read(root, f), False)[0]) if not private}
+    return names
+
+def rule_f8(root):
+    makers = maker_names(root)
+    sites = {}
+    for f in swift_files(root, [E + "Verification/"]):
+        code = blank(read(root, f), False)[0]
+        # A private function hides nothing: the maker's of that name can
+        # still be called beside it.
+        own = {name for private, keyword, name in top_names(code) if private and keyword != "func"}
+        found = []
+        for name in sorted(makers | set(F8_MEMBERS)):
+            before = r'(?<!\w)' if name in F8_MEMBERS else r'(?<![\w.])'
+            plain = before + re.escape(name) + r'\b'
+            qualified = r'\bRedactionEngine\s*\.\s*' + re.escape(name) + r'\b'
+            m = re.search(qualified if name in own else qualified + "|" + plain, code)
+            if m:
+                found.append((line_of(code, m.start()), name))
+        sites[f] = found
+    return sites
+
 RULES = [
     ("F1", "views do not drive the engine", rule_f1),
     ("F2", "the verifier names no new producer type", rule_f2),
@@ -523,6 +585,7 @@ RULES = [
     ("F5", "a name a split widened is written only by its own type", None),
     ("F6", "the page mode's fallback triggers are asked in one place", rule_f6),
     ("F7", "no new test asks for the Searchable mode", rule_f7),
+    ("F8", "the verifier uses nothing new of the code that makes the file", rule_f8),
 ]
 
 # ------------------------------------------------------------ judging
@@ -603,6 +666,8 @@ def setup_errors(root, lists, files_read):
             errors.append(f"a folder the rules read is missing: {folder}")
     if lists.get("F2") and not producer_types(root):
         errors.append("F2 found no producer type under the engine's Search or Detection folder")
+    if lists.get("F8") and not maker_names(root):
+        errors.append("F8 found no name under the engine's Pipeline or Utilities folder")
     for rid, listed in sorted(lists.items()):
         if any(listed.values()) and not files_read.get(rid):
             errors.append(f"{rid} has listed sites and read no file")
@@ -611,12 +676,20 @@ def setup_errors(root, lists, files_read):
     return errors
 
 def split_gone(gone):
-    """F7's gone sites as offences, each naming the line to take out, and the
-    other rules' gone sites as they are."""
-    ended = [g for g in gone if g.startswith("F7 ")]
-    offences = [f'F7 {g[3:].split(": ", 1)[0]}: asks no more; take its line out of F7_FILES in Scripts/seam-fence.sh'
-                for g in ended]
-    return offences, [g for g in gone if g not in ended]
+    """The gone sites of the rules whose lists count down, F7 and F8, as
+    offences, each naming the entry to take out; the other rules' gone sites
+    as they are."""
+    offences, left = [], []
+    for g in gone:
+        f, _, rest = g[3:].partition(": ")
+        if g.startswith("F7 "):
+            offences.append(f"F7 {f}: asks no more; take its line out of F7_FILES in Scripts/seam-fence.sh")
+        elif g.startswith("F8 "):
+            name = rest.split(" (listed ")[0]
+            offences.append(f"F8 {f}: uses {name} no more; take it off F8_LIST in Scripts/seam-fence.sh")
+        else:
+            left.append(g)
+    return offences, left
 
 def run_tree(root, show_files=False, quiet=False):
     """The fences over `root`: 0 clean, 1 an offence, 2 a setup error."""
@@ -706,6 +779,14 @@ PLANTED = {
             "// .searchableRedaction in a comment",
             "let e = \"searchableRedaction\"",
             "func f() { for kind in PIICategory.allCases { scan(kind) } }"]),
+    "F8": (E + "Verification/PlantedReader.swift",
+           "import Foundation\n",
+           ["func a() { _ = PlantedMaker.self }",
+            "func b() { plantedPaint() }",
+            "func c(_ r: CGRect) { _ = r.clampedToNormalized() }"],
+           ["// PlantedMaker is named in a comment only",
+            "let d = \"plantedPaint()\"",
+            "func e(_ h: PlantedHolder) { h.plantedPaint() }"]),
 }
 
 def write(root, path, text):
@@ -725,6 +806,8 @@ def self_test():
         # The producer types F2 reads, declared where the engine declares them.
         write(tmp, E + "Search/PlantedProducers.swift",
               "struct PlantedProducerOne {}\nfinal class PlantedProducerTwo {}\nenum PlantedProducerThree {}\n")
+        # The maker's names F8 reads, declared where the engine declares them.
+        write(tmp, E + "Pipeline/PlantedMaker.swift", "struct PlantedMaker {}\npublic func plantedPaint() {}\nlet plantedRows = 4\n")
         names = [{"name": "plantedName", "owners": [A + "State/PlantedState*.swift"]}]
         write(tmp, A + "State/PlantedState.swift",
               "final class PlantedState { var plantedName = 0\n func own() { plantedName = 2 } }\n")
@@ -788,6 +871,41 @@ def self_test():
         check("F7 a listed file that asks no more reads as one offence that names it",
               len(ended) == 1 and path in ended[0] and "F7_FILES" in ended[0] and not left)
         os.remove(os.path.join(tmp, ET + "RedactionEngineTests/PlantedTests.swift"))
+        # F8: a listed name may be used again in its file, and in no other.
+        path, head, offending, _ = PLANTED["F8"]
+        listed = dict(empty, F8={path: ["PlantedMaker"]})
+        write(tmp, path, head + offending[0] + "\n" + offending[0].replace("a()", "z()") + "\n")
+        offences, gone = judge(tmp, listed, names, quiet=True)
+        check("F8 a listed name used twice in its file reads as none", not offences and not gone)
+        write(tmp, E + "Verification/PlantedOther.swift", head + offending[0] + "\n")
+        offences, _ = judge(tmp, listed, names, quiet=True)
+        check("F8 the same name in another file reads as one offence", len(offences) == 1)
+        # A listed name that is used no more is an offence that names it.
+        write(tmp, path, head)
+        _, gone = judge(tmp, listed, names, quiet=True)
+        ended, left = split_gone(gone)
+        check("F8 a listed name used no more reads as one offence that names it",
+              len(ended) == 1 and path in ended[0] and "PlantedMaker" in ended[0] and not left)
+
+        def f8_reads(reader, other):
+            write(tmp, path, head + reader + "\n")
+            write(tmp, E + "Verification/PlantedOther.swift", head + other + "\n")
+            return [o.split(" ")[1].split("/")[-1].split(":")[0] for o in judge(tmp, empty, names, quiet=True)[0]]
+
+        check("F8 the name with the module's before it reads as an offence",
+              f8_reads("func a() { _ = RedactionEngine.PlantedMaker.self }", "") == ["PlantedReader.swift"])
+        check("F8 a constant of the maker reads as an offence",
+              f8_reads("func a() -> Int { plantedRows }", "") == ["PlantedReader.swift"])
+        check("F8 a private type covers its name in its own file and in no other",
+              f8_reads(offending[0], "private struct PlantedMaker {}\nfunc o() { _ = PlantedMaker.self }")
+              == ["PlantedReader.swift"])
+        check("F8 a private type does not cover the name with the module's before it",
+              f8_reads("", "private struct PlantedMaker {}\nfunc o() { _ = RedactionEngine.PlantedMaker.self }")
+              == ["PlantedOther.swift"])
+        check("F8 a private function of the same name covers nothing",
+              f8_reads("private func plantedPaint(_ n: Int) { plantedPaint() }", "") == ["PlantedReader.swift"])
+        os.remove(os.path.join(tmp, path))
+        os.remove(os.path.join(tmp, E + "Verification/PlantedOther.swift"))
         # A widened name written from its own type's files is no offence.
         offences, _ = judge(tmp, empty, names, quiet=True)
         check("F5 a write from the type's own files reads as none", not offences)
@@ -827,12 +945,14 @@ def self_test():
               status == 2 and lines and lines[-1].startswith("SEAM-FENCE SETUP ERROR")
               and not any(line.startswith("SEAM-FENCE OK") for line in lines))
         write(tmp, RUNNER + "Placeholder.swift", "import Foundation\n")
+        # The Pipeline folder is there, and no file F4 reads is in it.
+        os.remove(os.path.join(tmp, E + "Pipeline/Placeholder.swift"))
         f4_listed = dict(empty, F4={A + "State/RunInputs.swift": ["x"]})
         check("a rule with listed sites that read no file is a setup error",
               len(errors_with(f4_listed)) == 1)
         write(tmp, A + "State/RunInputs.swift", "import Foundation\n")
         check("the same rule with a file to read is no setup error", not errors_with(f4_listed))
-        f4_listed["F4"] = {A + "State/RunInputs.swift": ["x"], E + "Pipeline/Paint.swift": ["y"]}
+        f4_listed["F4"] = {A + "State/RunInputs.swift": ["x"], E + "Planted/Paint.swift": ["y"]}
         check("a listed site whose folder is missing is a setup error",
               len(errors_with(f4_listed)) == 1)
         check("a folder of F7's listed files that is missing is no setup error",
@@ -841,6 +961,9 @@ def self_test():
         f2_listed = dict(empty, F2={E + "Verification/Placeholder.swift": ["PlantedProducerOne"]})
         check("F2 with listed sites and no producer type is a setup error",
               len(errors_with(f2_listed)) == 1)
+        f8_listed = dict(empty, F8={E + "Verification/Placeholder.swift": ["PlantedMaker"]})
+        check("F8 with listed sites and no name of the maker is a setup error",
+              len(errors_with(f8_listed)) == 1)
     # The list comparison: an entry this copy adds is an offence.
     base = {rid: {f: list(v) for f, v in lst.items()} for rid, lst in LISTS.items()}
     grown = json.loads(json.dumps(base))
@@ -852,7 +975,10 @@ def self_test():
     grown = json.loads(json.dumps(base))
     grown["F7"][T + "ResectaAppTests/PlantedTests.swift"] = [F7_SITE]
     check("a test file that joins the asking list reads as an offence", len(list_growth(base, grown)) == 1)
-    expected = 7 * 4 + 4 + 2 + 2 + 1 + 1 + 1 + 12 + 4
+    grown = json.loads(json.dumps(base))
+    grown["F8"].setdefault(E + "Verification/Planted.swift", []).append("PlantedMaker")
+    check("a name that joins F8's list reads as an offence", len(list_growth(base, grown)) == 1)
+    expected = 8 * 4 + 4 + 2 + 2 + 1 + 1 + 1 + 12 + 4 + 10
     check(f"the self-test ran its {expected} cases", len(results) == expected)
     failed = [n for n, ok in results if not ok]
     print(f"self-test: {len(results) - len(failed)} of {len(results)} cases passed")
@@ -866,7 +992,7 @@ def self_test():
 
 def list_growth(base, mine):
     joined = []
-    for rid in ("F1", "F2", "F3", "F4", "F6", "F7"):
+    for rid in ("F1", "F2", "F3", "F4", "F6", "F7", "F8"):
         if rid not in base:
             continue
         b, m = base.get(rid, {}), mine.get(rid, {})
