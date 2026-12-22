@@ -82,17 +82,20 @@ struct ScanTermsOnRecognisedPagesTests {
 
     @Test("On random readings the merge gives what it gave without the terms found only without accents", arguments: [1, 2, 3])
     func randomReadings(seed: UInt64) {
-        var random = OptionalSpaceMatchTests.Seeded(state: seed), added = 0
-        func hits(_ most: Int) -> [Hit] {
+        var random = OptionalSpaceMatchTests.Seeded(state: seed), added = 0, leftOut = 0
+        func hits(_ most: Int, x: Double = 0.1) -> [Hit] {
             (0..<Int.random(in: 0...most, using: &random)).map { _ in
                 let start = Int.random(in: 0...5, using: &random) * 10 + [0, 5].randomElement(using: &random)!
-                var hit = ScanMergedReadingsTests.hit(start..<start + 4, term: "Custom")
+                var hit = ScanMergedReadingsTests.hit(start..<start + 4, term: "Custom", x: x)
                 if Bool.random(using: &random) { hit.result = hit.result.foundWithoutAccents() }
                 return hit
             }.sorted { $0.range.location < $1.range.location }
         }
         for number in 0..<500 {
-            let corrected = hits(4), uncorrected = hits(4), fast = number % 2 == 0 ? [] : hits(3)
+            // The fast reading's boxes lie a little to one side, so that a row
+            // without the union of both shows.
+            let corrected = hits(4), uncorrected = hits(4)
+            let fast = number % 2 == 0 ? [] : hits(3, x: number % 4 == 1 ? 0.08 : 0.12)
             func asPrinted(_ hits: [Hit]) -> [Hit] { hits.filter { !$0.result.isFoundWithoutAccents } }
             func shape(_ rows: [SearchResult]) -> [String] {
                 rows.map { "\($0.id) \($0.normalizedRect) \($0.isAddedBeside) \($0.isUncorrectedReadingAddition)" }
@@ -106,10 +109,20 @@ struct ScanTermsOnRecognisedPagesTests {
             // placed that. (Where the fast reading gives another word of the
             // line, the merge keeps one row for the two, as before.)
             let readings = corrected + uncorrected + fast
+            func isListed(_ hit: Hit, in rows: [SearchResult]) -> Bool {
+                rows.contains { $0.matchedText == hit.result.matchedText && abs($0.normalizedRect.midY - hit.result.normalizedRect.midY) < 0.01 }
+            }
             let open = readings.filter { hit in
-                hit.result.isFoundWithoutAccents
-                    && !asPrinted(readings).contains { $0.range == hit.range }
-                    && !rows.contains { $0.matchedText == hit.result.matchedText && $0.normalizedRect.contains(hit.result.normalizedRect) }
+                hit.result.isFoundWithoutAccents && !asPrinted(readings).contains { $0.range == hit.range } && !isListed(hit, in: rows)
+            }
+            // The rows of the term cover the whole box of every hit, but for
+            // the one case of `boxOfTheOtherReading`.
+            let bare = readings.filter { !DocumentSearcher.coveredWhole($0.result, by: rows) }
+            let notCovered = bare.filter { !$0.result.isFoundWithoutAccents || !isListed($0, in: before.results) }
+            leftOut += bare.count
+            guard notCovered.isEmpty else {
+                Issue.record("readings \(number): no row covers \(notCovered.map { "\($0.range) \($0.result.normalizedRect)" }) of \(shape(rows))")
+                return
             }
             guard shape(after.results) == shape(before.results), open.isEmpty,
                   shape(rows.filter { !$0.isFoundWithoutAccents }) == shape(before.results) else {
@@ -119,5 +132,29 @@ struct ScanTermsOnRecognisedPagesTests {
             added += new.count
         }
         #expect(added > 100, "\(added) rows found only without accents")
+        #expect(leftOut > 0, "no page held the case of boxOfTheOtherReading")
+    }
+
+    /// A known limit, where the fast reading is read beside the accurate one.
+    /// The accurate reading has "García" on a line, the fast one "Garcia" on
+    /// the same line, in a box that begins a little further left. The word is
+    /// listed as it is, by the box of the reading that has it so, and that row
+    /// stays the one it was: the strip only the other box holds is under none.
+    @Test("A row that lists the word as it is does not take in the box of a reading that lost the accent")
+    func boxOfTheOtherReading() throws {
+        let asItIs = ScanMergedReadingsTests.hit(0..<4, term: "Custom")
+        var lost = ScanMergedReadingsTests.hit(0..<4, term: "Custom", x: 0.08)
+        lost.result = lost.result.foundWithoutAccents()
+        func rows(accurate: Hit, fast: Hit) -> [SearchResult] {
+            DocumentSearcher.recognisedScan(corrected: [accurate], uncorrected: [], fast: [fast], lines: ScanMergedReadingsTests.lines).listed
+        }
+        let row = try #require(rows(accurate: asItIs, fast: lost).first)
+        #expect(row.id == asItIs.result.id && row.normalizedRect == asItIs.result.normalizedRect)
+        #expect(rows(accurate: asItIs, fast: lost).count == 1 && !DocumentSearcher.coveredWhole(lost.result, by: [row]))
+        // Lost by both, the row takes both boxes.
+        var lostToo = asItIs
+        lostToo.result = lostToo.result.foundWithoutAccents()
+        let both = rows(accurate: lostToo, fast: lost)
+        #expect(both.count == 1 && [lostToo, lost].allSatisfy { DocumentSearcher.coveredWhole($0.result, by: both) })
     }
 }
