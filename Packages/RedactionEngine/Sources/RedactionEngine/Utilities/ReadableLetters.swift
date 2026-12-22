@@ -21,7 +21,9 @@ enum ReadableLetters {
     /// and the checks that run it again read accurately. Search takes accents
     /// off both sides on a recognised page; a search by pattern
     /// and a person's own Scan terms are compared with theirs.
-    enum Reading: Sendable { case fast, accurate, accurateWithAccents }
+    /// `fastWithoutAccents` is the fast reading as the rule for a piece beside
+    /// a box compares it: the letters that come back as their plain ones.
+    enum Reading: Sendable { case fast, fastWithoutAccents, accurate, accurateWithAccents }
 
     /// The accented letters the accurate reading returns well enough for a
     /// search without accents, lower case. Left out: œ and î, for "LACŒUR"
@@ -30,8 +32,12 @@ enum ReadableLetters {
     /// Those it returned with their accent every time. "García" is not one of
     /// their words: "GARCÍA" came back as "GARCIA".
     static let accentedAsPrinted = "âãæçéêñòóôõöùúüß"
+    /// Those the fast reading returned as their plain letter every time, small
+    /// and capital apart. "ç" came back as "G"; "ß" and "æ" have no plain one.
+    static let accentedReadPlain = "àáãèéìñòóöúü"
 
     private static let accurateLetters = Set((accented + accented.uppercased()).unicodeScalars)
+    private static let lettersReadPlain = Set(accentedReadPlain.unicodeScalars)
     private static let lettersAsPrinted = Set((accentedAsPrinted + accentedAsPrinted.uppercased()).unicodeScalars)
 
     /// Whether `text` holds a letter, or a digit other than 0 to 9, that
@@ -84,6 +90,7 @@ enum ReadableLetters {
         default:
             switch reading {
             case .fast: false
+            case .fastWithoutAccents: lettersReadPlain.contains(scalar)
             case .accurate: accurateLetters.contains(scalar)
             case .accurateWithAccents: lettersAsPrinted.contains(scalar)
             }

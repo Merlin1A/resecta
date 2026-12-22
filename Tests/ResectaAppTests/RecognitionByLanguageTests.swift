@@ -17,7 +17,9 @@ import UIKit
 // in place of it. For words of plain letters nothing changes.
 
 /// Which of the two readings returns a word's letters.
-nonisolated enum LettersReadBy: Sendable { case bothReadings, theAccurateOneAlone, neither }
+/// `theAccurateOneForWholeWords`: with letters the fast reading does not
+/// return as plain ones, so a piece of the word is not known again.
+nonisolated enum LettersReadBy: Sendable { case bothReadings, theAccurateOneAlone, theAccurateOneForWholeWords, neither }
 
 nonisolated struct RecognitionScript: CustomTestStringConvertible, Sendable {
     let testDescription: String
@@ -42,8 +44,8 @@ nonisolated struct RecognitionScript: CustomTestStringConvertible, Sendable {
         // Latin letters with marks: names of the six languages, two of them
         // on an English page, and two names of other languages.
         .init(testDescription: "German, Müller", letters: .theAccurateOneAlone, name: "Müller", line: "Der Vertrag wurde am Montag in Köln unterschrieben."),
-        .init(testDescription: "German, Weiß", letters: .theAccurateOneAlone, name: "Weiß", line: "Der Vertrag wurde am Montag in Köln unterschrieben."),
-        .init(testDescription: "French, François", letters: .theAccurateOneAlone, name: "François", line: "Le contrat a été signé à Paris le lundi matin."),
+        .init(testDescription: "German, Weiß", letters: .theAccurateOneForWholeWords, name: "Weiß", line: "Der Vertrag wurde am Montag in Köln unterschrieben."),
+        .init(testDescription: "French, François", letters: .theAccurateOneForWholeWords, name: "François", line: "Le contrat a été signé à Paris le lundi matin."),
         .init(testDescription: "French, Hélène", letters: .theAccurateOneAlone, name: "Hélène", line: "Le contrat a été signé à Paris le lundi matin."),
         .init(testDescription: "Spanish, Núñez", letters: .theAccurateOneAlone, name: "Núñez", line: "El contrato se firmó en Málaga el lunes por la mañana."),
         .init(testDescription: "Portuguese, João", letters: .theAccurateOneAlone, name: "João", line: "O contrato foi assinado em São Paulo na segunda-feira."),
@@ -73,7 +75,7 @@ nonisolated struct CoveredName: CustomTestStringConvertible, Sendable {
         let byRow = !["Hindi", "Chinese, two single characters"].contains(script.testDescription)
         let ways: [Way] = switch script.letters {
         case .bothReadings: [.bothByHand, .oneByHand, .oneRow]
-        case .theAccurateOneAlone: [.oneByHand, .bothByHand, .oneRow, .bothRows]
+        case .theAccurateOneAlone, .theAccurateOneForWholeWords: [.oneByHand, .bothByHand, .oneRow, .bothRows]
         case .neither: byRow ? [.oneByHand, .oneRow] : [.oneByHand]
         }
         return ways.map { CoveredName(script: script, way: $0) }
@@ -145,12 +147,18 @@ struct RecognitionByLanguageTests {
             #expect(run.lines == CheckLine.english(textRecognition: CheckLine.stillReadable) && run.headline == "Needs Review",
                     "\(run.lines) \(run.headline)")
             #expect(run.reviewTexts["Text Recognition of Each Page"] == [script.name], "the row can name the word")
-        case (.theAccurateOneAlone, .oneRow):
+        case (.theAccurateOneForWholeWords, .oneByHand):
+            #expect(text.word == "Needs review" && run.headline == "Needs Review", "\(run.lines) \(run.headline)")
+            #expect(run.reviewTexts["Text Recognition of Each Page"] == [script.name])
+            #expect(run.besideAnIssue["Text Recognition of Each Page"] == WordsNotLookedForCopy.covered)
+        case (.theAccurateOneForWholeWords, .bothByHand):
+            #expect(text.word == Self.cannot && run.headline != "Checks Passed", "\(run.lines) \(run.headline)")
+        case (.theAccurateOneAlone, .oneRow), (.theAccurateOneForWholeWords, .oneRow):
             #expect(run.lines == CheckLine.english(textRecognition: CheckLine.stillReadable, searchRecheck: CheckLine.oneRemains)
                     && run.headline == "Needs Review", "\(run.lines) \(run.headline)")
         case (.theAccurateOneAlone, .bothByHand):
             #expect(run.lines == CheckLine.english() && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
-        case (.theAccurateOneAlone, .bothRows):
+        case (.theAccurateOneAlone, .bothRows), (.theAccurateOneForWholeWords, .bothRows):
             #expect(text.word == "Passed" && search.word == "Passed" && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
         case (.neither, .oneByHand), (.neither, .bothByHand):
             #expect(text.word == Self.cannot, "\(text)")
@@ -177,7 +185,8 @@ struct RecognitionByLanguageTests {
         #expect(listed == [name, name])
         let run = try await Self.checked(coord, name: name, lowerCovered: false)
         let text = try run.row("Text Recognition of Each Page"), search = try run.row("Search Re-check")
-        #expect(text.word == Self.cannot, "\(text)")
+        // The accented names are asked for without their accents, and found.
+        #expect(text.word == (name == "Иван Петров" ? Self.cannot : "Needs review"), "\(text)")
         #expect(search.word == Self.cannot || run.besideAnIssue["Search Re-check"] != nil, "\(search)")
         #expect(run.headline != "Checks Passed")
     }
@@ -202,14 +211,37 @@ struct RecognitionByLanguageTests {
     @Test("A box drawn too short leaves part of an accented name printed")
     func boxTooShort() async throws {
         let coord = try await Self.opened(Self.typedPage("Núñez", RecognitionScript.english.line))
-        let first = Self.place(of: "N", at: Self.upper)
-        let short = CGRect(x: first.minX - 0.01, y: first.minY - 0.005, width: first.width + 0.01, height: first.height + 0.01)
-        coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: short, source: .manual), page: 0, undoManager: nil)
+        Self.shortBox(over: "N", on: coord)
         Self.box("Núñez", at: Self.lower, on: coord)
         let run = try await Self.checked(coord, name: "Núñez", lowerCovered: true, upperCovered: false)
         #expect(try run.row("Text Recognition of Each Page").word == "Needs review", "\(run.lines)")
         #expect(run.reviewTexts["Text Recognition of Each Page"] == ["Núñez"])
         #expect(run.headline == "Needs Review")
+    }
+
+    /// "ß" has no accent to take off, so the "eiß" beside a box too short is
+    /// not known again as a piece of "Weiß": the reason stays.
+    @Test("A box drawn too short over a word with a letter that has no plain form")
+    func boxTooShortOverSharpS() async throws {
+        let coord = try await Self.opened(Self.typedPage("Weiß", RecognitionScript.english.line))
+        Self.shortBox(over: "W", on: coord)
+        Self.box("Weiß", at: Self.lower, on: coord)
+        let run = try await Self.checked(coord, name: "Weiß", lowerCovered: true, upperCovered: false)
+        #expect(try run.row("Text Recognition of Each Page").word != "Passed", "\(run.lines)")
+        #expect(run.headline != "Checks Passed")
+    }
+
+    /// The answer as it is, for whoever changes the rule for pieces: an "e"
+    /// beside the box looks the same as the last letter left printed.
+    @Test("A short word beside a covered name that could be its last letter, every copy covered")
+    func shortWordBesideAName() async throws {
+        let coord = try await Self.opened(Self.typedPage("José e Maria", RecognitionScript.english.line))
+        for top in [Self.upper, Self.lower] {
+            let name = Self.place(of: "José", at: top).insetBy(dx: -1 / Self.size.width, dy: -4 / Self.size.height)
+            coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: name, source: .manual), page: 0, undoManager: nil)
+        }
+        let run = try await Self.checked(coord, name: "José", lowerCovered: true)
+        #expect(try run.row("Text Recognition of Each Page").word == "Needs review", "\(run.lines) \(run.reviewTexts)")
     }
 
     /// The lower box takes in the whole line, so "José" is a covered word
@@ -363,6 +395,13 @@ struct RecognitionByLanguageTests {
     private static func box(_ name: String, at top: CGFloat, on coord: PipelineCoordinator) {
         let rect = place(of: name, at: top).insetBy(dx: -6 / size.width, dy: -4 / size.height)
         coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: rect, source: .manual), page: 0, undoManager: nil)
+    }
+
+    /// A box over the first letter of the upper copy alone.
+    private static func shortBox(over letter: String, on coord: PipelineCoordinator) {
+        let first = place(of: letter, at: upper)
+        let short = CGRect(x: first.minX - 0.01, y: first.minY - 0.005, width: first.width + 0.01, height: first.height + 0.01)
+        coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: short, source: .manual), page: 0, undoManager: nil)
     }
 
     // MARK: - What the app does

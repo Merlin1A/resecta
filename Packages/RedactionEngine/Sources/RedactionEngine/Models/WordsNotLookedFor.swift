@@ -50,10 +50,16 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     }
 
     /// Without the covered words that `isAsked` says the accurate reading is
-    /// asked for. A word that reading does not return stays, whatever it says.
+    /// asked for. A word that reading does not return stays, whatever it says,
+    /// and so does one whose letters the fast reading does not return as plain
+    /// ones: it is asked for whole, but a piece of it left beside a box
+    /// ("eiß" of "Weiß") would not be known again.
     func withoutCovered(where isAsked: (String) -> Bool) -> WordsNotLookedFor {
         var words = self
-        words.covered.removeAll { !ReadableLetters.holdsUnreadableLetter(in: $0, by: .accurate) && isAsked($0) }
+        words.covered.removeAll { word in
+            !ReadableLetters.holdsUnreadableLetter(in: word, by: .accurate)
+                && !ReadableLetters.holdsUnreadableLetter(in: word, by: .fastWithoutAccents) && isAsked(word)
+        }
         return words
     }
 }

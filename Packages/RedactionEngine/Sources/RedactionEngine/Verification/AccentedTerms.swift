@@ -133,7 +133,7 @@ private extension LayerResult {
     /// own message, as the checks' generic lines are.
     func with(row: CheckRow, reviewTermTexts: [String]?, isFragment: Bool) -> LayerResult {
         let message = switch row.status {
-        case .fail(let m), .warn(let m), .info(let m), .attention(let m), .notApplicable(let m): m
+        case .warn(let m), .fail(let m), .info(let m), .attention(let m), .notApplicable(let m): m
         case .pass, .skipped: shortDescription
         }
         return LayerResult(

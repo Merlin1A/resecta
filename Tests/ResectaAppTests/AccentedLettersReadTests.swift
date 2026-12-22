@@ -2,6 +2,7 @@ import Foundation
 import PDFKit
 import Testing
 import UIKit
+import Vision
 @testable import RedactionEngine
 @testable import ResectaApp
 
@@ -12,7 +13,9 @@ import UIKit
 // Search takes accents off both sides on such a page, so a letter stays in
 // its list unless it was read as one that no longer matches. A person's own
 // Scan terms are compared with their accents, so their list keeps a letter
-// only when it was read as itself every time.
+// only when it was read as itself every time. The same pages are read the way
+// Text Recognition of Each Page reads them too: a piece of a word beside a box
+// is known again only where that reading returns the plain letter.
 
 @Suite("Every accented letter the checks count as read is read back", .serialized, .tags(.search))
 @MainActor
@@ -65,9 +68,10 @@ struct AccentedLettersReadTests {
         // Each line's word, told apart by the line's height on the page.
         var asItself: [Character: Int] = [:], asPlain: [Character: Int] = [:], otherAccent: [Character: Int] = [:]
         var asAnother: [Character: [String]] = [:]
+        var fastPlain: [Character: Int] = [:], fastOther: [Character: [String]] = [:]
         func plain(_ text: String) -> String { TextNormalizer.foldDiacritics(text).normalized }
         for (index, page) in pages.enumerated() {
-            let lines = try await Self.lines(of: file, page: index)
+            let lines = try await Self.lines(of: file, page: index), fast = try await Self.fastLines(of: file, page: index)
             for (row, entry) in Self.names.enumerated() where !(page.capitals && entry.letter == "ß") {
                 let name = printed(entry.name, page.capitals), letter = printed(String(entry.letter), page.capitals)
                 let middle = 1 - (60 + CGFloat(row) * 25 + page.size * 0.6) / 792
@@ -87,6 +91,18 @@ struct AccentedLettersReadTests {
                 } else {
                     asAnother[key, default: []].append("\(letter) at \(Int(page.size)): \(name) read \(read)")
                 }
+
+                // The fast reading's third word, and the letter at this one's
+                // place, compared as the rule for pieces compares.
+                let quick = fast.filter { abs($0.box.midY - middle) < 11 / 792 }.map(\.text).joined(separator: " ").split(separator: " ")
+                let seen = Array(plain(quick.count > 2 ? String(quick[2]) : "").lowercased()), wanted = Array(plain(name).lowercased())
+                let place = Array(name).firstIndex(of: Character(letter)) ?? 0
+                if seen.count == wanted.count, seen[place] == wanted[place], wanted[place].isASCII {
+                    fastPlain[Character(letter), default: 0] += 1
+                }
+                if seen != wanted {
+                    fastOther[Character(letter), default: []].append("\(name) at \(Int(page.size)) read \(quick.joined(separator: " "))")
+                }
             }
         }
         for letter in Self.names.map(\.letter) {
@@ -96,6 +112,12 @@ struct AccentedLettersReadTests {
         let counts = [asItself, asPlain, otherAccent].map { $0.values.reduce(0, +) } + [asAnother.values.reduce(0) { $0 + $1.count }]
         print("LETTERS as itself, without its accent, with another accent, otherwise: \(counts)")
         #expect(counts.reduce(0, +) == 165)
+        for letter in Self.names.flatMap({ [String($0.letter), $0.letter.uppercased()] }).filter({ $0 != "SS" }).map(Character.init) {
+            print("LETTER FAST \(letter) as its plain letter \(fastPlain[letter, default: 0]) of 3, words not the same \(fastOther[letter, default: []])")
+        }
+        for letter in ReadableLetters.accentedReadPlain {
+            #expect(fastPlain[letter] == 3, "\(letter) was not returned as its plain letter every time")
+        }
         for letter in ReadableLetters.accented { #expect(asAnother[letter] == nil, "\(letter) no longer matches") }
         for letter in ReadableLetters.accentedAsPrinted {
             #expect(asItself[letter] == (letter == "ß" ? 3 : 6), "\(letter) was not read as itself every time")
@@ -108,5 +130,18 @@ struct AccentedLettersReadTests {
         let document = try #require(PDFDocument(url: file))
         let page = try #require(document.page(at: index))
         return await DocumentSearcher().ocrLines(for: page, pageIndex: index)
+    }
+
+    /// The fast reading of one page: Text Recognition of Each Page's own
+    /// request, over the picture it takes from the page.
+    @concurrent nonisolated private static func fastLines(of file: URL, page index: Int) async throws -> [(text: String, box: CGRect)] {
+        let document = try #require(CGPDFDocument(file as CFURL))
+        let page = try #require(document.page(at: index + 1))
+        let images = VerificationEngine.extractPageImages(from: page).images
+        try #require(images.count == 1, "one picture for each page")
+        let request = OCRConfiguration.verificationLayer2.makeRequest()
+        try VNImageRequestHandler(cgImage: images[0]).perform([request])
+        return try #require(request.results).filter { $0.confidence >= VerificationEngine.ocrConfidenceThreshold }
+            .compactMap { found in found.topCandidates(1).first.map { (text: $0.string, box: found.boundingBox) } }
     }
 }

@@ -39,6 +39,19 @@ struct AccentedTermsTests {
         #expect(AccentedTerms(among: []).leftOut(of: words) == words)
     }
 
+    @Test("A word whose letters the fast reading does not return as plain ones is asked for whole, and the reason stays")
+    func askedForAndStillNamed() {
+        let texts = ["Weiß", "François", "Lætitia", "Müller"]
+        let accented = AccentedTerms(among: texts.map { SensitiveTerm(text: $0, requiresTokenBoundary: true) })
+        #expect(accented.terms.map(\.text) == texts)
+        #expect(accented.leftOut(of: WordsNotLookedFor(covered: texts)).covered == ["François", "Lætitia", "Weiß"])
+        for letter in ReadableLetters.accentedReadPlain {
+            #expect(ReadableLetters.accented.contains(letter.lowercased()), "\(letter): the accurate reading returns it too")
+            #expect(TextNormalizer.foldDiacritics(String(letter)).normalized.allSatisfy(\.isASCII), "\(letter)")
+        }
+        #expect(AccentedTerms(among: [SensitiveTerm(text: "Benoît"), SensitiveTerm(text: "Dvořák")]).terms.isEmpty, "no reading returns these")
+    }
+
     static func page(_ index: Int, _ counts: [Int: [String: Int]], route: PageSearchCoverage.Route? = .ocr) -> RecheckObservation {
         RecheckObservation(pageIndex: index, route: route, regexTimedOut: false, counts: counts.mapValues {
             RecheckObservation.Count(remaining: $0.values.reduce(0, +), hitCap: false, perTerm: $0)
@@ -141,9 +154,7 @@ struct AccentedTermsTests {
             appliedCount: 0, appliedPages: [], origin: .sweep)
         let words = WordsNotLookedFor(covered: ["José"])
         func report(_ own: [SearchRecheckRequest], found: [String: Int], counted: Bool = true) async throws -> (VerificationReport, [Int], [String]) {
-            let page = PDFPage()
-            let document = PDFDocument()
-            document.insert(page, at: 0)
+            let document = try #require(PDFDocument(data: TestFixtures.textPagesPDF(["A page of plain words."])))
             let asked = Asked()
             var events: [String] = []
             let orchestrator = VerificationOrchestrator(outputPassStandIn: { _, requests in
