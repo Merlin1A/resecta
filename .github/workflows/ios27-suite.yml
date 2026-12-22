@@ -13,6 +13,8 @@
 # A dispatch can also plant one of the stored faults (Mutants/<name>.patch)
 # before it builds: such a run is there to turn red, by the tests the
 # patch's "Must go red" line names, and is never a result for the commit.
+# Suites named beside a fault should be ones that gate: a red in one the
+# runner only reports ends PASS and shows on its "non-gating reds" line.
 name: ios27-suite
 
 on:
@@ -115,7 +117,9 @@ jobs:
           if-no-files-found: error
 
   suite:
-    name: iOS 27.2 (${{ matrix.scheme }})
+    # The name says when the run was less than the whole scheme or was
+    # planted, because it is what stands beside the commit.
+    name: iOS 27.2 (${{ matrix.scheme }}${{ inputs.suites && ', named suites' || '' }}${{ inputs.fault && ', planted fault' || '' }})
     needs: build
     # One scheme's failed build does not keep the other's suites from
     # running; the failed one's job stops at the missing products.

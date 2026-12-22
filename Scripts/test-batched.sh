@@ -56,7 +56,8 @@
 #                          batch in turn.
 #   TEST_BATCHED_ONLY      when set, the space-separated suites (or
 #                          Target/Suite) to run, and no other. A name that
-#                          no suite has is refused. The verdict's scheme
+#                          no suite has is refused, as is a list of nothing
+#                          but spaces. The verdict's scheme
 #                          reads "<scheme> (named suites)", so it never
 #                          stands for a run of the whole scheme.
 #   TEST_BATCHED_PRODUCTS  when set, the .xctestrun file of a finished
@@ -64,8 +65,11 @@
 #                          nothing is built here, and every invocation runs
 #                          those products. `built-from.txt` beside it holds
 #                          the commit they were built from; the run is
-#                          refused unless this checkout is at that commit,
-#                          so a verdict never names code it did not run.
+#                          refused unless this checkout is at that commit.
+#                          The check compares the commit alone and cannot
+#                          see a changed tree, so the verdict's scheme reads
+#                          "<scheme> (finished products)" and never stands
+#                          for a run that built the commit itself.
 #   TEST_BATCHED_VERDICT_DIR  when set, the run's verdict files (below) are
 #                          also copied to <dir>/<run dir name>/.
 #   TEST_BATCHED_BOOT_SETTLE_SECS  seconds of idle after the simulator
@@ -171,7 +175,7 @@ LAUNCH_MARKER="^Test Suite '|^◇ Test run started"   # the test host came up: a
 LOAD_WARN=8            # 1-min load average warning threshold
 LOG_CAP_BYTES=20000000 # per-batch filtered-log size bound
 
-usage() { sed -n '3,72p' "$0"; exit 64; }
+usage() { sed -n '3,76p' "$0"; exit 64; }
 
 # ── Suite enumeration (runtime, from Tests sources) ──────────────────────
 # Every top-level (column-0) type whose body carries a `@Test` function — with
@@ -699,7 +703,15 @@ PS
     rm -rf "$tdir"
     $GREP -q '^if \[ -z "\$PRODUCTS" \] && ! xcodebuild build-for-testing ' "$me" \
         || { echo "self-test: the build step is not behind TEST_BATCHED_PRODUCTS" >&2; n=1; }
-    if [ "$n" -eq 0 ]; then echo "self-test: finished products run only when built from this very commit, and nothing is built then OK"; else fails=1; fi
+    #     Such a run's verdict carries a scheme name of its own, alone and
+    #     beside named suites; a run with neither setting carries the scheme.
+    for x in "||S" "P||S (finished products)" "|A|S (named suites)" "P|A|S (finished products, named suites)"; do
+        got="${x#*|}"
+        got="$(PRODUCTS="${x%%|*}" ONLY="${got%%|*}" SCHEME=S bash -c '
+            eval "$(sed -n "/^verdict_scheme()/,/^}/p" "$1")"; verdict_scheme' _ "$me" 2>/dev/null || echo failed)"
+        [ "$got" = "${x##*|}" ] || { echo "self-test: products and named suites '${x%|*}' expected the scheme name '${x##*|}', got '$got'" >&2; n=1; }
+    done
+    if [ "$n" -eq 0 ]; then echo "self-test: finished products run only when built from this very commit, nothing is built then, and the verdict does not stand for the scheme OK"; else fails=1; fi
     # 18. Named suites: a bare name and a Target/Suite each keep their suite
     #     and no other; a name no suite has is refused; such a run's verdict
     #     carries a scheme name of its own, which the pre-push hook does not
@@ -711,14 +723,14 @@ PS
         bash -c 'GREP=/usr/bin/grep; eval "$(sed -n "/^only_named()/,/^}/p" "$1")"; only_named "$2" $3' _ "$me" "$tdir/s" "$1" 2>/dev/null \
             && tr '\n' ' ' < "$tdir/s" || echo refused
     }
-    for x in "Alpha|T/Alpha " "C/Gamma Alpha|C/Gamma T/Alpha " "Alph|refused" "Alpha Delta|refused" "T/Gamma|refused"; do
+    for x in "Alpha|T/Alpha " "C/Gamma Alpha|C/Gamma T/Alpha " "Alph|refused" "Alpha Delta|refused" "T/Gamma|refused" "  |refused"; do
         got="$(tb_only "${x%%|*}")"
         [ "$got" = "${x#*|}" ] || { echo "self-test: named suites '${x%%|*}' expected '${x#*|}', got '$got'" >&2; n=1; }
     done
     rm -rf "$tdir"
-    $GREP -qx '    VERDICT_SCHEME="\$SCHEME (named suites)"' "$me" && [ "$($GREP -c '^    VERDICT_LINE="VERDICT: [A-Z]* scheme=\${VERDICT_SCHEME:-\$SCHEME} ' "$me")" -eq 3 ] \
+    $GREP -qx 'VERDICT_SCHEME="\$(verdict_scheme)"' "$me" && [ "$($GREP -c '^    VERDICT_LINE="VERDICT: [A-Z]* scheme=\${VERDICT_SCHEME:-\$SCHEME} ' "$me")" -eq 3 ] \
         && $GREP -q '^    TBV_SCHEME="\${VERDICT_SCHEME:-\${SCHEME:-}}" ' "$me" \
-        || { echo "self-test: a run of named suites does not carry a scheme name of its own" >&2; n=1; }
+        || { echo "self-test: the verdict does not carry the scheme name verdict_scheme gives" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: named suites run alone, an unknown name is refused, and the verdict does not stand for the scheme OK"; else fails=1; fi
     [ "$fails" -eq 0 ] && { echo "self-test: PASS"; exit 0; }
     echo "self-test: FAIL" >&2; exit 1
@@ -854,15 +866,20 @@ in_list() { # word, space-separated list
 
 only_named() { # suites-file names... → keeps the named suites in the file; a name no suite has is refused
     local f="$1" x missing="" kept; shift
+    [ $# -gt 0 ] || { echo "PRE-FLIGHT: TEST_BATCHED_ONLY is set and names no suite" >&2; return 1; }
     kept="$(for x in "$@"; do $GREP -xE "([^/]*/)?$x" "$f" || echo "?$x"; done | sort -u)"
     missing="$(printf '%s\n' "$kept" | sed -n 's/^?//p' | tr '\n' ' ')"
     [ -z "$missing" ] || { echo "PRE-FLIGHT: TEST_BATCHED_ONLY names no suite of this scheme: $missing" >&2; return 1; }
     printf '%s\n' "$kept" > "$f"
 }
-VERDICT_SCHEME="$SCHEME"
+verdict_scheme() { # the scheme as the verdict names it: a run of finished products or of named suites never reads as the scheme's own
+    local how="${PRODUCTS:+finished products}"
+    [ -z "$ONLY" ] || how="${how:+$how, }named suites"
+    echo "$SCHEME${how:+ ($how)}"
+}
+VERDICT_SCHEME="$(verdict_scheme)"
 if [ -n "$ONLY" ]; then
     only_named "$SUITES_FILE" $ONLY || exit 1     # the names hold no spaces: split on purpose
-    VERDICT_SCHEME="$SCHEME (named suites)"
     echo "named suites only (TEST_BATCHED_ONLY): $(tr '\n' ' ' < "$SUITES_FILE")"
 fi
 
