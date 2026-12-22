@@ -44,7 +44,9 @@ struct AddedWordsLimitTests {
                 .binaryStringSearch, outputDocument: SendablePDFDocument(doc), sourcePageCount: 1, regions: [:],
                 sensitiveTerms: [SensitiveTerm(text: word), Self.own, Self.added], pipelineMode: .secureRasterization,
                 filterDigests: [nil], perPageModes: [.secureRasterization])
-            let said = "\(result.status)"
+            // Beside a word that is still readable, the limit stands in the
+            // row's second part (`LayerResult.couldNotVerifyPart`).
+            let said = "\(result.status) \(result.couldNotVerifyPart ?? "")"
             #expect(said.contains(VerificationEngine.termLimitSentence), "\(said.prefix(300))")
             #expect(said.contains("still readable") == isThere, "\(said.prefix(300))")
             #expect((result.reviewTermTexts ?? []) == (isThere ? [word] : []))
