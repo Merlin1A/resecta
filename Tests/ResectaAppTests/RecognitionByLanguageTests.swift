@@ -11,9 +11,10 @@ import UIKit
 // Search Re-check and the Detection Sweep returns the accented letters of six
 // languages as well, and neither is shown to read other scripts. A name is
 // printed twice on a typed page, one copy is covered, and the export is
-// checked. A check that looks for a word it cannot read says "Could not
-// verify", beside what it reports and never in place of it. For words of
-// plain letters nothing changes.
+// checked. A name the accurate reading alone returns is looked for with it,
+// so its row reads as for a plain name. A check that looks for a word no
+// reading returns says "Could not verify", beside what it reports and never
+// in place of it. For words of plain letters nothing changes.
 
 /// Which of the two readings returns a word's letters.
 nonisolated enum LettersReadBy: Sendable { case bothReadings, theAccurateOneAlone, neither }
@@ -72,7 +73,7 @@ nonisolated struct CoveredName: CustomTestStringConvertible, Sendable {
         let byRow = !["Hindi", "Chinese, two single characters"].contains(script.testDescription)
         let ways: [Way] = switch script.letters {
         case .bothReadings: [.bothByHand, .oneByHand, .oneRow]
-        case .theAccurateOneAlone: [.oneByHand, .oneRow, .bothRows]
+        case .theAccurateOneAlone: [.oneByHand, .bothByHand, .oneRow, .bothRows]
         case .neither: byRow ? [.oneByHand, .oneRow] : [.oneByHand]
         }
         return ways.map { CoveredName(script: script, way: $0) }
@@ -138,19 +139,23 @@ struct RecognitionByLanguageTests {
         case (.bothReadings, _):
             #expect(run.lines == CheckLine.english(textRecognition: CheckLine.stillReadable, searchRecheck: CheckLine.oneRemains)
                     && run.headline == "Needs Review", "\(run.lines) \(run.headline)")
-        case (_, .oneByHand), (_, .bothByHand):
+        case (.theAccurateOneAlone, .oneByHand):
+            // The fast reading returns no accents, so the check asks the
+            // accurate one, which every run makes for the Detection Sweep.
+            #expect(run.lines == CheckLine.english(textRecognition: CheckLine.stillReadable) && run.headline == "Needs Review",
+                    "\(run.lines) \(run.headline)")
+            #expect(run.reviewTexts["Text Recognition of Each Page"] == [script.name], "the row can name the word")
+        case (.theAccurateOneAlone, .oneRow):
+            #expect(run.lines == CheckLine.english(textRecognition: CheckLine.stillReadable, searchRecheck: CheckLine.oneRemains)
+                    && run.headline == "Needs Review", "\(run.lines) \(run.headline)")
+        case (.theAccurateOneAlone, .bothByHand):
+            #expect(run.lines == CheckLine.english() && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
+        case (.theAccurateOneAlone, .bothRows):
+            #expect(text.word == "Passed" && search.word == "Passed" && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
+        case (.neither, .oneByHand), (.neither, .bothByHand):
             #expect(text.word == Self.cannot, "\(text)")
             #expect(search.word == "Nothing to check", "\(search)")
             #expect(run.headline != "Checks Passed")
-        case (.theAccurateOneAlone, .oneRow):
-            // The Search Re-check reads such a name, looks for it and
-            // reports it; the other check is not asked to.
-            #expect(text.word == "Passed" && search == CheckLine(title: search.title, word: CheckLine.oneRemains.0, says: CheckLine.oneRemains.1),
-                    "\(text) \(search)")
-            #expect(run.besideAnIssue["Search Re-check"] == nil)
-        case (.theAccurateOneAlone, .bothRows):
-            #expect(text.word == "Passed" && search.word == "Passed", "\(text) \(search)")
-            #expect(run.headline == "Checks Passed")
         case (.neither, _):
             #expect(text.word == Self.cannot, "\(text)")
             // With no match left it could not verify; a match it does read
@@ -185,12 +190,13 @@ struct RecognitionByLanguageTests {
         #expect(listed.filter { $0 == term }.count == 2, "\(listed)")
         let run = try await Self.checked(coord, name: term, lowerCovered: true)
         let text = try run.row("Text Recognition of Each Page"), sweep = try run.row("Detection Sweep")
-        // A Scan's row is not asked again by the Search Re-check, so the fast
-        // reading alone decides; the accurate one reads "José". The sweep
-        // compares with accents, and "García" may be read without its own.
-        #expect(text.word == Self.cannot, "\(text)")
+        // The accurate reading returns both accented names as a search without
+        // accents asks, is asked for them, and does not see them; neither
+        // reading returns the third. The sweep compares with accents, and
+        // "García" may be read without its own.
+        #expect(text.word == (term == "Иван Петров" ? Self.cannot : "Passed"), "\(text)")
         #expect(sweep.word == (term == "José" ? "Passed" : Self.cannot), "\(sweep)")
-        #expect(run.headline != "Checks Passed")
+        #expect((run.headline == "Checks Passed") == (term == "José"), "\(run.headline)")
     }
 
     /// The lower box takes in the whole line, so "José" is a covered word
@@ -231,17 +237,29 @@ struct RecognitionByLanguageTests {
         #expect(run.lines.filter { theirs.contains($0.title) } == CheckLine.english().filter { theirs.contains($0.title) }, "\(run.lines)")
     }
 
+    @Test("A covered name inside another printed word is not that name")
+    func insideAnotherWord() async throws {
+        let coord = try await Self.opened(Self.typedPage("José", "This agreement was signed by Joséphine Dupont on Monday."))
+        Self.box("José", at: Self.upper, on: coord)
+        Self.box("José", at: Self.lower, on: coord)
+        let run = try await Self.checked(coord, name: "José", lowerCovered: true)
+        #expect(run.lines == CheckLine.english() && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
+    }
+
     @Test("Checked again, the same file still says what a check could not read")
     func checkedAgain() async throws {
-        let coord = try await Self.opened(Self.typedPage("Müller", RecognitionScript.english.line))
-        Self.box("Müller", at: Self.upper, on: coord)
-        let first = try await Self.checked(coord, name: "Müller", lowerCovered: false)
-        coord.runVerifyOnly()
-        await (try #require(coord.documentState.activePipelineTask, "the second check started")).value
-        let again: VerificationReport? = if case .verified(let report) = coord.documentState.phase { report } else { nil }
-        let layer = try #require(again?.layers.first { $0.layer == .ocrCheck }, "the second check ended")
-        #expect(try first.row("Text Recognition of Each Page").word == Self.cannot)
-        #expect(layer.couldNotVerify && layer.status.isWarn, "\(layer.shortDescription)")
+        for (name, word) in [("Müller", "Needs review"), ("山田太郎", Self.cannot)] {
+            let coord = try await Self.opened(Self.typedPage(name, RecognitionScript.english.line))
+            Self.box(name, at: Self.upper, on: coord)
+            let first = try await Self.checked(coord, name: name, lowerCovered: false)
+            coord.runVerifyOnly()
+            await (try #require(coord.documentState.activePipelineTask, "the second check started")).value
+            let ended: VerificationReport? = if case .verified(let report) = coord.documentState.phase { report } else { nil }
+            let again = try #require(ended, "the second check ended")
+            let layer = try #require(again.layers.first { $0.layer == .ocrCheck })
+            #expect(try first.row("Text Recognition of Each Page").word == word)
+            #expect(VerificationRowModel(layer: layer, perPageModes: again.perPageModes).outcome.word == word, "\(layer.shortDescription)")
+        }
     }
 
     // MARK: - One run
@@ -251,6 +269,8 @@ struct RecognitionByLanguageTests {
         let headline: String
         /// What a check could not do, kept beside the issue it reports.
         let besideAnIssue: [String: String]
+        /// The words a check names in its row.
+        let reviewTexts: [String: [String]]
 
         func row(_ title: String) throws -> CheckLine {
             try #require(lines.first { $0.title == title }, "\(title) is in the report: \(lines)")
@@ -270,13 +290,14 @@ struct RecognitionByLanguageTests {
         let lowerInk = try darkShare(of: file, in: place(of: name, at: lower))
         try #require(upperInk > 0.98, "the upper copy is covered: \(upperInk)")
         try #require(lowerCovered ? lowerInk > 0.98 : lowerInk > 0.01 && lowerInk < 0.6, "the lower copy: \(lowerInk)")
-        var lines: [CheckLine] = [], beside: [String: String] = [:]
+        var lines: [CheckLine] = [], beside: [String: String] = [:], texts: [String: [String]] = [:]
         for layer in report.layers {
             let row = VerificationRowModel(layer: layer, perPageModes: report.perPageModes)
             lines.append(CheckLine(title: row.title, word: row.outcome.word, says: layer.shortDescription))
             beside[row.title] = layer.couldNotVerifyPart
+            texts[row.title] = layer.reviewTermTexts
         }
-        return Checked(lines: lines, headline: report.overallStatus.title, besideAnIssue: beside)
+        return Checked(lines: lines, headline: report.overallStatus.title, besideAnIssue: beside, reviewTexts: texts)
     }
 
     // MARK: - Pages
