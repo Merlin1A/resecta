@@ -276,13 +276,25 @@ extension DocumentSearcher {
             guard words.contains(where: { heldMoreThanRead($0, near: box, tokens: tokens, layer: layer, layerBox: job.layerBox) }),
                   tokenBox(for: job.text ?? "", near: box, tokens: tokens) != nil else { return wide }
         }
+        var leaves = false
+        if let line, let range = job.range {
+            leaves = !isNearest(range, to: line, pageText: pageText, tokens: tokens, layer: layer, layerBox: job.layerBox)
+            // A nearer copy that stands apart may be placed on another print
+            // yet: told by the print it leaves, this match would take away
+            // recognition's own result there, and no box would hold it.
+            if leaves, standsApart(pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox) { return wide }
+        }
         var alone = job
         alone.lettersAlone = true
         let byLetters = fit(alone)
         if job.identity.value == nil { job.identity.set(byLetters) }
-        if let line, let range = job.range,
-           !isNearest(range, to: line, pageText: pageText, tokens: tokens, layer: layer, layerBox: job.layerBox) { return wide }
-        return wide.union(byLetters)
+        return leaves ? wide : wide.union(byLetters)
+    }
+
+    /// Whether the line at `lineRange` stands apart from its other copies.
+    nonisolated static func standsApart(_ lineRange: NSRange, layer: InkLayerText, tokens: [InkToken], layerBox: (Int) -> CGRect?) -> Bool {
+        if case .apart = lineCopies(at: lineRange, layer: layer, tokens: tokens, layerBox: layerBox) { return true }
+        return false
     }
 
     /// The print the letters alone name for a match whose line's copy cannot
@@ -369,8 +381,7 @@ extension DocumentSearcher {
             let word = InkLayerText.Word(key: "", start: letters[first].location, end: letters[last].location)
             return layer.place(of: word, layerBox: layerBox).map { (NSUnionRange(letters[first], letters[last]), $0) }
         }
-        var apart = false
-        if case .apart = lineCopies(at: own, layer: layer, tokens: tokens, layerBox: layerBox) { apart = true }
+        let apart = standsApart(own, layer: layer, tokens: tokens, layerBox: layerBox)
         func holdsInTurn(_ line: NSRange) -> Bool {
             switch lineCopies(at: line, layer: layer, tokens: tokens, layerBox: layerBox) {
             case .unsure: true
