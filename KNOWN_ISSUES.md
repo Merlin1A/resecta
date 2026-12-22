@@ -993,6 +993,31 @@ In a test with a number on a typed page, with no Scan before it, a Text search l
 
 ---
 
+### KI-98: On an Unusual Kind of File on iOS 27, Boxes from Search and Scan Miss Their Words, and the Checks Can Pass (High)
+**Affects:** Resecta 1.4.0 on iOS 27, Search and Scan, on a page whose turn the file stores as a decimal number. The PDF standard asks for a whole number, and we know of no common program that writes a decimal one; how many such files there are has not been measured. The sign you can see: after you tap Apply, a box lies in another place on the page and not on its word. The print of such a page can also run sideways or upside down. On iOS 27, a box that missed its word was seen on one iPhone, for a word from a Text search and for a street address from Scan. In tests on the iOS 27.2 simulator, the box missed its word for these two, and for a name and a number from Scan as well. On iOS 26.4.1, in tests on the simulator, the boxes of a Text search, and of Scan for a number, for a street address and for a name, lay on their words on all 20 such pages. Earlier versions of Resecta have not been tested.
+
+A PDF can store a page with a note to turn it when it is shown. Where that note is written as a decimal number, iOS shows the page without the turn. On iOS 27, Search and Scan read a copy of the page that does have the turn. They list the right words, but place each box where the word would be on the turned page. In the editor and in the exported file, the box lies in another place on the page, and the word stays printed.
+
+What the results say depends on how the box was made. In tests on a Mac and on the iOS 27.2 simulator, with every match or result applied:
+
+- **After Scan, a street address stayed printed and the results read "Checks Passed",** on 4 of 4 pages. A name, on 4 more pages turned in the same ways, stayed printed on all 4, and the results read "Checks Passed" again. The print of these pages ran sideways or upside down.
+- **After Scan, a Social Security number stayed printed too,** on 4 of 4 such pages. The results read "Needs Review", because the Detection Sweep reported that one item remains.
+- **After a Text search, the word stayed printed** on 8 of 8 pages. The results read "Needs Review", and the Search Re-check named the word.
+
+So on such a page, "Checks Passed" does not show that a street address or a name from Scan is covered. No check reported them. The Detection Sweep leaves out names and street addresses. The Search Re-check compares the boxes with the places Scan gave, which are wrong in the same way, and after a Scan it does not search the exported file again. Text Recognition of Each Page passed on all 8 of these pages (see KI-94), and Box Fill checks that each box is filled, not that it lies on its word.
+
+These tests ran the 1.4.0 code on a Mac and on the iOS 27.2 simulator, on pages with one line of print, made for the test. They ran the code that searches, scans, redacts and checks, not the app's screens. In the same tests, pages with a turn stored as a whole number came out right: 0 and 90 for Search, 90 for Scan.
+
+**On one iPhone with iOS 27.2.1,** three made files were tried by hand in Resecta 1.4.0. In the first, with its turn stored as a whole number, a word from a Text search was covered. In the second, Search listed a word; its box lay in another place on the page, the word stayed printed in the exported file, and the results read "Needs Review" and named the word. In the third, which printed only a street address, the one result Scan listed, the address, was applied; its box lay in another place on the page, the address stayed printed, and the results read "Checks Passed".
+
+**Workaround:** Before you scan, run a Text search for each name and street address you know of, and apply it. If one stays printed, the results should then name it. Then scan and apply what you want covered. After that, tap Dismiss and go through each page. Look for every copy of each name, address and number that must not stay readable, and check that it is under a box. A box on other print does not count. Where one is not under a box, draw a box over the whole of it with Rectangle. Leave the misplaced boxes, although each blacks out whatever it lies on: without them, the checks can stop reporting a word or number that is still printed. If you need the print under one, first draw your own box over the word it missed, then delete the misplaced box, and read that whole page in the preview: the checks may no longer look for that word. This has not been tested.
+
+After Redact, open Preview Redacted Document and read every page before you share, also when the results read "Checks Passed". If something you meant to cover still shows, tap Keep Editing, draw a box over it and redact again. If it still shows after that, do not share this file.
+
+Of these steps, two were tested. After a Text search for one word, the results named the word that stayed printed, on a Mac, on the iOS 27.2 simulator and on the iPhone; a search for a full name or a whole address was not tried. And in a test on a Mac and on the iOS 27.2 simulator, a box put over a street address covered all of it in the exported file, on 4 of 4 such pages in each. The test placed that box, with no other box on the page; it was not drawn in the app. By the app's code, Rectangle places a box on the page as it is shown.
+
+---
+
 ## Files made with Searchable Redaction in 1.3.1 or earlier
 
 Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
