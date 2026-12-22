@@ -27,6 +27,8 @@ struct UnreadTermPagesTests {
         #expect(unread("\u{1F0}") == ["\u{1F0}", "\u{30C}"], "its capital is a J and a mark")
         #expect(unread("García").isEmpty && unread("Straße").isEmpty && unread("10 Å").isEmpty)
         #expect(ReadableLetters.unreadLetters(of: "García", by: .accurateWithAccents) == ["Í", "í"])
+        #expect(ReadableLetters.hidesInAnotherCase("Straße", by: .accurateWithAccents) && !ReadableLetters.hidesInAnotherCase("Straße", by: .accurate),
+                "a pattern with ß can match STRASSE")
         #expect(ReadableLetters.hidesInAnotherCase("Yıldız", by: .accurate) && ReadableLetters.hidesInAnotherCase("GROẞE", by: .accurate))
         for text in ["Łukasz", "Иван", "Μαρία", "García", "ILDIZ"] { #expect(!ReadableLetters.hidesInAnotherCase(text, by: .accurate), "\(text)") }
     }
@@ -80,7 +82,7 @@ struct UnreadTermPagesTests {
         // A pattern: any letter it could need.
         Text(patterns: ["[А-Я][а-я]+"], "Петров", true),
         Text(patterns: ["Łu.*"], "Paid to Dvořák", true), Text(patterns: ["Łu.*"], "Paid to Hélène", true), Text(patterns: ["Łu.*"], "Согласие", true),
-        Text(patterns: ["Łu.*"], "Résumé, café", false), Text(patterns: ["Garc[ií]a"], "Paid to García", true), Text(patterns: ["Garc[ií]a"], Self.english, false),
+        Text(patterns: ["Łu.*"], "Résumé, café", true), Text(patterns: ["Łu.*"], "Paid to Lukasz", false), Text(patterns: ["Garc[ií]a"], "Paid to García", true), Text(patterns: ["Garc[ií]a"], Self.english, false),
         Text(["Łukasz"], patterns: ["Garc[ií]a"], "ŁUKASZ", true),
     ]
 

@@ -7,12 +7,13 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
-@@ -153,7 +153,7 @@
+@@ -153,7 +153,8 @@
          case "a"..."z", "A"..."Z", "0"..."9", "\u{B5}", "\u{3BC}": true
          default:
              switch reading {
--            case .fast: false
+-            case .fast, .accurateWithAccents: false
 +            case .fast: accurateLetters.contains(scalar)
++            case .accurateWithAccents: false
              case .fastWithoutAccents: lettersReadPlain.contains(scalar)
              case .accurate: accurateLetters.contains(scalar)
-             case .accurateWithAccents: lettersAsPrinted.contains(scalar)
+             }

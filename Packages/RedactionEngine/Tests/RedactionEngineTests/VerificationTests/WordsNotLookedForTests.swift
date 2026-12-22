@@ -75,28 +75,25 @@ struct WordsNotLookedForTests {
                                   searches: [Self.plain, Self.accurateAlone], scanTerms: Self.plain + ["José", "Müller", "Muñoz"]) == WordsNotLookedFor())
     }
 
-    @Test("A pattern keeps its accents, searched for or saved for the Scan: a word that may be read without them counts there, not in a typed search or a person's own Scan term")
+    @Test("A pattern keeps its accents, searched for or saved for the Scan: a word with any accented letter counts there, not in a typed search or a person's own Scan term")
     func comparedWithAccents() {
         let words = ["García", "José", "Sánchez", "Hélène", "Müller"]
         #expect(WordsNotLookedFor(placedBySearch: words, searches: [words], scanTerms: words) == WordsNotLookedFor())
         let saved = WordsNotLookedFor(scanTerms: words + ["Иван"], scanPatterns: words + ["Garc[ií]a", "x+"])
-        #expect(saved.scanTerms == ["Иван"] && saved.scanPatterns == ["Garc[ií]a", "García", "Hélène", "Sánchez"])
-        #expect(saved.holdsScanTerms && !WordsNotLookedFor(covered: ["Иван"], scanTerms: words, scanPatterns: ["José"]).holdsScanTerms)
+        #expect(saved.scanTerms == ["Иван"] && saved.scanPatterns == ["Garc[ií]a", "García", "Hélène", "José", "Müller", "Sánchez"])
+        #expect(saved.holdsScanTerms && !WordsNotLookedFor(covered: ["Иван"], scanTerms: words, scanPatterns: ["Jos."]).holdsScanTerms)
         #expect(WordsNotLookedFor(scanTerms: ["Иван"]).holdsScanTerms && WordsNotLookedFor(scanPatterns: ["García"]).holdsScanTerms)
         // Each pattern counts once: by a letter written in it, or by the
         // words of its rows, which may no longer match without the accent.
-        let quiet = [["J.*", "José"], ["José"], ["Garc[ié]a"], ["x+"]]
+        let quiet = [["J.*", "Jose"], ["Jos."], ["Garc[ia]a"], ["x+"]]
         #expect(WordsNotLookedFor(patterns: quiet) == WordsNotLookedFor())
-        for pattern in ["Bûcher", "GARCÍA", "Garc[ií]a", "[À-ÿ]+"] { #expect(WordsNotLookedFor(patterns: [[pattern]]).searches == [pattern]) }
-        for pattern in [#"\w*[^\x00-\x7F]\w*"#, "S[^a-z]nchez", #"S\u00E1nchez"#, "S[é-ú]nchez", "S.nchez"] {
+        for pattern in ["José", "Müll?er", "Bûcher", "GARCÍA", "Garc[ié]a", "S[é-ú]nchez", "[À-ÿ]+"] { #expect(WordsNotLookedFor(patterns: [[pattern]]).searches == [pattern]) }
+        for pattern in [#"\w*[^\x00-\x7F]\w*"#, "S[^a-z]nchez", #"S\u00E1nchez"#, "S.nchez"] {
             #expect(WordsNotLookedFor(patterns: [[pattern, "Sánchez", "Иван"]]).searches == ["Sánchez"], "\(pattern)")
         }
-        #expect(WordsNotLookedFor(placedByPattern: words).covered == ["García", "Hélène", "Sánchez"])
-        #expect(ReadableLetters.accentedAsPrinted.count == 16)
         for letter in ReadableLetters.accented {
             for text in ["x\(letter)", "x\(letter.uppercased())"] where text != "xSS" {
-                #expect(ReadableLetters.holdsUnreadableLetter(in: text, by: .accurateWithAccents)
-                        == !ReadableLetters.accentedAsPrinted.contains(letter), "\(text)")
+                #expect(ReadableLetters.holdsUnreadableLetter(in: text, by: .accurateWithAccents), "\(text)")
             }
         }
     }

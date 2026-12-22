@@ -44,7 +44,7 @@ struct RunWordsTests {
         return ([0: regions], metadata, audit)
     }
 
-    @Test("A typed search's rows apart from every other row; a pattern with the words of its rows; every Scan's own terms")
+    @Test("A typed search's rows apart from every other row, a pattern's among those; a pattern with the words of its rows; every Scan's own terms")
     func byWhoGaveThem() {
         let pattern = #"\p{Lu}\p{Ll}+"#
         let scan = AppliedSearchQuery.Kind.piiScan(categories: [.name])
@@ -56,11 +56,11 @@ struct RunWordsTests {
             requests: [Self.request(.text("José")), Self.request(.regex(pattern)), Self.request(.regex("G.*")), Self.request(.regex("Garc[ií]a")), Self.request(.multiTerm(["Zoë", "Ana"])),
                        Self.request(scan, own: ["ACME", "Пётр"]), Self.request(scan, own: ["García"], ownPatterns: ["Garc[ií]a", "x+"]), Self.request(.regex("x+"))])
         #expect(words == RunWords(
-            ofSearchRows: ["José", "Zoë"], ofPatternRows: ["Иван", "García", "Ana"], ofOtherRows: ["Müller", "Núñez", "É. Dupont"],
+            ofSearchRows: ["José", "Zoë"], ofOtherRows: ["Иван", "García", "Ana", "Müller", "Núñez", "É. Dupont"],
             searches: [["José"], ["Zoë", "Ana"]], patterns: [[pattern, "Иван"], ["G.*", "García"], ["Garc[ií]a", "Ana"], ["x+"]], scanTerms: ["ACME", "Пётр", "García"],
             scanPatterns: ["Garc[ií]a", "x+"]))
         let kept = SensitiveTermSet(terms: []).naming(words).notLookedFor
-        #expect(kept == WordsNotLookedFor(covered: ["Müller", "Núñez", "É. Dupont"], placedByPattern: ["Иван", "García"],
+        #expect(kept == WordsNotLookedFor(covered: ["Müller", "Núñez", "É. Dupont", "Иван", "García"],
                                           patterns: [["Иван"], ["García"], ["Garc[ií]a"]], scanTerms: ["Пётр"], scanPatterns: ["Garc[ií]a"]))
         #expect(kept.covered == ["García", "Müller", "Núñez", "É. Dupont", "Иван"])
         #expect(kept.searches.count == 3 && kept.scanTerms == ["Пётр"] && kept.scanPatterns == ["Garc[ií]a"])

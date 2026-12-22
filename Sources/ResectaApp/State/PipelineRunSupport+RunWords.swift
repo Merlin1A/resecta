@@ -8,10 +8,9 @@ nonisolated struct RunWords: Sendable, Equatable {
     /// The words of the applied rows that a typed search placed: the Search
     /// Re-check looks for them too.
     var ofSearchRows: [String] = []
-    /// The same for a search by pattern, which keeps accents.
-    var ofPatternRows: [String] = []
     /// The words of every other applied row: a Scan's, a detector's, one
-    /// accepted beside a hand-drawn box.
+    /// accepted beside a hand-drawn box, and those of a search by pattern,
+    /// which keeps accents that the Search Re-check's reading may lose.
     var ofOtherRows: [String] = []
     /// For each typed search of the run, the texts it looks for.
     var searches: [[String]] = []
@@ -48,7 +47,7 @@ extension PipelineCoordinator {
                 words.ofSearchRows.append(text)
                 continue
             }
-            words.ofPatternRows.append(text)
+            words.ofOtherRows.append(text)
             placed[query, default: []].append(text)
         }
         for request in requests {

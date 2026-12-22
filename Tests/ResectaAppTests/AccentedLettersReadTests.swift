@@ -8,14 +8,14 @@ import Vision
 
 // The accented letters of six languages, each one, small and capital, in a
 // name, at three sizes of print, on the pages of a real export, read with the
-// accurate reading the Search Re-check and the Detection Sweep use. The
-// recognised lines themselves are compared, for two lists (`ReadableLetters`):
-// Search takes accents off both sides on such a page, so a letter stays in
-// its list unless it was read as one that no longer matches. A person's own
-// Scan terms are compared with their accents, so their list keeps a letter
-// only when it was read as itself every time. The same pages are read the way
-// Text Recognition of Each Page reads them too: a piece of a word beside a box
-// is known again only where that reading returns the plain letter.
+// accurate reading the Search Re-check and the Detection Sweep use. Search
+// takes accents off both sides on such a page, so a letter stays in its list
+// (`ReadableLetters.accented`) unless it was read as another one. The letter
+// itself is judged, at its place in the name: a sign misread elsewhere in the
+// line, or a small letter for a capital, says nothing about it. The same pages
+// are read the way Text Recognition of Each Page reads them too: a piece of a
+// word beside a box is known again only where that reading returns the plain
+// letter.
 
 @Suite("Every accented letter the checks count as read is read back", .serialized, .tags(.search))
 @MainActor
@@ -31,11 +31,34 @@ struct AccentedLettersReadTests {
     ]
     static let sizes: [CGFloat] = [8, 11, 16]
 
+    /// What `word` holds where `name` holds `letter`, in small letters: at the
+    /// same place in a word as long as the name, else between the letters that
+    /// stand before and after it. Nil where neither tells.
+    static func whatCameBack(for letter: Character, of name: String, in word: String) -> String? {
+        let name = Array(name.lowercased()), word = Array(word.lowercased())
+        guard let place = name.firstIndex(of: Character(letter.lowercased())) else { return nil }
+        if word.count == name.count { return String(word[place]) }
+        func plain(_ letters: ArraySlice<Character>) -> [Character] { letters.flatMap { Array(TextNormalizer.foldDiacritics(String($0)).normalized) } }
+        let after = name.count - place - 1
+        guard word.count >= place + after, plain(word.prefix(place)) == plain(name.prefix(place)),
+              plain(word.suffix(after)) == plain(name.suffix(after)) else { return nil }
+        return String(word[place..<(word.count - after)])
+    }
+
+    @Test("The letter is judged at its place in the name, whatever stands round it")
+    func whatCameBackForALetter() {
+        func read(_ letter: Character, _ name: String, _ word: String) -> String? { Self.whatCameBack(for: letter, of: name, in: word) }
+        #expect(read("í", "García", "García") == "í" && read("Í", "GARCÍA", "GARCiA") == "i" && read("À", "PÀMIES", "PAMIEs") == "a")
+        #expect(read("ã", "Falcão", "ralcao") == "a", "the first letter was misread, not this one")
+        #expect(read("î", "Benoît", "Benoft") == "f" && read("û", "Bûcher", "Bücher") == "ü")
+        #expect(read("ß", "Weiß", "Weiss") == "ss" && read("œ", "Lacœur", "Lacur") == "")
+        #expect(read("í", "García", "") == nil && read("í", "García", "Gar") == nil && read("í", "García", "Garrcla") == nil)
+    }
+
     @Test("Small and capital, at 8, 11 and 16 points, on exported pages", .timeLimit(.minutes(5)))
     func everyLetterIsReadBack() async throws {
         #expect(Set(Self.names.map(\.letter)).subtracting(ReadableLetters.accented) == ["î", "œ"], "asked for, and in no list")
         #expect(Set(ReadableLetters.accented).isSubset(of: Self.names.map(\.letter)), "one name for each letter of the list")
-        #expect(Set(ReadableLetters.accentedAsPrinted).isSubset(of: ReadableLetters.accented))
         #expect(Self.names.allSatisfy { $0.name.contains($0.letter) })
 
         // Six pages: each size as written, then in capitals. "ß" has no
@@ -76,18 +99,17 @@ struct AccentedLettersReadTests {
                 let name = printed(entry.name, page.capitals), letter = printed(String(entry.letter), page.capitals)
                 let middle = 1 - (60 + CGFloat(row) * 25 + page.size * 0.6) / 792
                 let read = lines.filter { abs($0.normalizedRect.midY - middle) < 11 / 792 }.map(\.text).joined(separator: " ")
-                // The line's last sign may be lost; it is not asked for here.
-                let word = read.replacingOccurrences(of: "Signed by ", with: "").replacingOccurrences(of: " on Monday morning", with: "")
-                    .trimmingCharacters(in: CharacterSet(charactersIn: " ."))
-                let key = entry.letter
-                if word == name {
+                // The name is the line's third word.
+                let words = read.split(separator: " "), key = entry.letter, small = String(key)
+                let back = Self.whatCameBack(for: Character(letter), of: name, in: words.count > 2 ? String(words[2]) : "")
+                if back == small {
                     asItself[key, default: 0] += 1
-                } else if word == name.replacingOccurrences(of: letter, with: plain(letter)) {
+                } else if back == plain(small) {
                     asPlain[key, default: 0] += 1
-                    print("LETTER PLAIN \(letter) at \(Int(page.size)): \(name) read \(word)")
-                } else if plain(word) == plain(name) {
+                    print("LETTER PLAIN \(letter) at \(Int(page.size)): \(name) read \(words[2])")
+                } else if let back, plain(back) == plain(small) {
                     otherAccent[key, default: 0] += 1
-                    print("LETTER ACCENT \(letter) at \(Int(page.size)): \(name) read \(word)")
+                    print("LETTER ACCENT \(letter) at \(Int(page.size)): \(name) read \(words[2])")
                 } else {
                     asAnother[key, default: []].append("\(letter) at \(Int(page.size)): \(name) read \(read)")
                 }
@@ -107,10 +129,10 @@ struct AccentedLettersReadTests {
         }
         for letter in Self.names.map(\.letter) {
             print("LETTER \(letter) as itself \(asItself[letter, default: 0]), without its accent \(asPlain[letter, default: 0]), "
-                  + "with another accent \(otherAccent[letter, default: 0]), otherwise \(asAnother[letter, default: []])")
+                  + "with another accent \(otherAccent[letter, default: 0]), as another letter \(asAnother[letter, default: []])")
         }
         let counts = [asItself, asPlain, otherAccent].map { $0.values.reduce(0, +) } + [asAnother.values.reduce(0) { $0 + $1.count }]
-        print("LETTERS as itself, without its accent, with another accent, otherwise: \(counts)")
+        print("LETTERS as itself, without its accent, with another accent, as another letter: \(counts)")
         #expect(counts.reduce(0, +) == 165)
         for letter in Self.names.flatMap({ [String($0.letter), $0.letter.uppercased()] }).filter({ $0 != "SS" }).map(Character.init) {
             print("LETTER FAST \(letter) as its plain letter \(fastPlain[letter, default: 0]) of 3, words not the same \(fastOther[letter, default: []])")
@@ -118,10 +140,7 @@ struct AccentedLettersReadTests {
         for letter in ReadableLetters.accentedReadPlain + ReadableLetters.accentedReadPlain.uppercased() {
             #expect(fastPlain[letter] == 3, "\(letter) was not returned as its plain letter every time")
         }
-        for letter in ReadableLetters.accented { #expect(asAnother[letter] == nil, "\(letter) no longer matches") }
-        for letter in ReadableLetters.accentedAsPrinted {
-            #expect(asItself[letter] == (letter == "ß" ? 3 : 6), "\(letter) was not read as itself every time")
-        }
+        for letter in ReadableLetters.accented { #expect(asAnother[letter] == nil, "\(letter) no longer matches: \(asAnother[letter, default: []])") }
     }
 
     /// The accurate reading of one page, as Search makes it. The document is

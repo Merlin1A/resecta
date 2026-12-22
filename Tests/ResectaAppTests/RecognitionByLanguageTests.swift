@@ -175,10 +175,10 @@ struct RecognitionByLanguageTests {
     }
 
     /// The words of its rows count, and so do the letters written in it: a
-    /// pattern meets the recognised text with its accents, and "Bûcher" may
-    /// be read as "Bücher", "GARCÍA" as "GARCIA".
+    /// pattern meets the recognised text with its accents, and any of them may
+    /// be lost there: "Bûcher" may be read as "Bücher", "GARCÍA" as "GARCIA".
     @Test("A pattern over a name a reading does not return, one copy left printed",
-          arguments: [("Иван Петров", #"\p{Lu}\p{Ll}{3} \p{Lu}\p{Ll}{5}\b"#), ("Bûcher", "Bûcher"), ("GARCÍA", #"\b\w*[^\x00-\x7F]\w*\b"#)])
+          arguments: [("Иван Петров", #"\p{Lu}\p{Ll}{3} \p{Lu}\p{Ll}{5}\b"#), ("Bûcher", "Bûcher"), ("José", "José"), ("GARCÍA", #"\b\w*[^\x00-\x7F]\w*\b"#)])
     func patternOverANameInOtherLetters(name: String, pattern: String) async throws {
         let coord = try await Self.opened(Self.typedPage(name, "This agreement was signed in Oakland on Monday morning."))
         let listed = try await Self.tickRows(of: pattern, mode: .regex, all: false, on: coord)

@@ -29,12 +29,12 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     ///     whose only letter is one Latin letter does not count: the words
     ///     beside it are looked for by themselves. Rows and searches are
     ///     looked for as one text, so there it does.
-    ///   - covered: the words of rows no typed search placed.
+    ///   - covered: the words of rows no typed search placed; those of a
+    ///     search by pattern are among them, for it meets the recognised text
+    ///     with its accents, and any of them may be lost there.
     ///   - placedBySearch: the words of rows a typed search placed. The
     ///     Search Re-check looks for them with the accurate reading, so one
     ///     that reading returns is left to it.
-    ///   - placedByPattern: the same for a search by pattern, which meets the
-    ///     recognised text with its accents.
     ///   - searches: for each typed search, the texts it looks for.
     ///   - patterns: for each search by pattern, the pattern and the words of
     ///     its rows. Both count: "Garc[ií]a" holds the letter itself, and
@@ -43,15 +43,14 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     ///     reads the exported pages by recognition, where a Scan takes the
     ///     accents off both sides, so they count as a typed search does.
     ///   - scanPatterns: those of them that are patterns. A pattern keeps its
-    ///     accents, so one with an accent that may be lost counts.
-    public init(underBoxes: [String] = [], covered: [String] = [], placedBySearch: [String] = [], placedByPattern: [String] = [],
+    ///     accents, so one with any accented letter counts.
+    public init(underBoxes: [String] = [], covered: [String] = [], placedBySearch: [String] = [],
                 searches: [[String]] = [], patterns: [[String]] = [], scanTerms: [String] = [], scanPatterns: [String] = []) {
         func unread(_ texts: [String], by reading: ReadableLetters.Reading) -> [String] {
             texts.filter { ReadableLetters.holdsUnreadableLetter(in: $0, by: reading) }
         }
         let words = underBoxes.filter { !ReadableLetters.isOneLatinLetter($0) }
-        self.covered = Set(unread(words + covered, by: .fast) + unread(placedBySearch, by: .accurate)
-            + unread(placedByPattern, by: .accurateWithAccents)).sorted()
+        self.covered = Set(unread(words + covered, by: .fast) + unread(placedBySearch, by: .accurate)).sorted()
         self.searches = searches.compactMap { unread($0, by: .accurate).first }
             + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
         self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()

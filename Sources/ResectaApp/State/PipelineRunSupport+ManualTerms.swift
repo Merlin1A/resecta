@@ -51,7 +51,7 @@ nonisolated struct SensitiveTermSet: Sendable, Equatable {
     func naming(_ words: RunWords) -> SensitiveTermSet {
         var set = self
         set.notLookedFor = WordsNotLookedFor(
-            covered: notLookedFor.covered + words.ofOtherRows, placedBySearch: words.ofSearchRows, placedByPattern: words.ofPatternRows,
+            covered: notLookedFor.covered + words.ofOtherRows, placedBySearch: words.ofSearchRows,
             searches: words.searches, patterns: words.patterns, scanTerms: words.scanTerms, scanPatterns: words.scanPatterns)
         return set
     }
