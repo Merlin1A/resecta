@@ -1,0 +1,19 @@
+Property: The size is compared in CoreGraphics' reading too, the frame the ink fit and the export draw in.
+Area: search (the copy of the document)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ShownPageCopyTests
+Must go red: RedactionEngineTests/ShownPageCopyTests sizeIsAskedInBothReadings
+Note: iOS 26.4.1 only, where a box set in PDFKit does not reach CoreGraphics; on a Mac the test stays green.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+@@ -75,7 +75,7 @@ public enum ShownPageCopy {
+               isSameSize(page.bounds(for: .cropBox).size, own.bounds(for: .cropBox).size) else { return false }
+         // The frame the ink fit and the export draw in, which PDFKit's size
+         // need not be. No file known today differs in this one alone.
+-        return isSameSize(drawnSize(page.pageRef), drawnSize(own.pageRef))
++        return true   // mutant: PDFKit's size alone
+     }
+ 
+     private static func isSameSize(_ size: CGSize, _ own: CGSize) -> Bool {

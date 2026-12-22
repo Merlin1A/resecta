@@ -1,0 +1,18 @@
+Property: CoreGraphics' crop box is cut to the page before its size is compared, so a page with a larger crop box is read.
+Area: search (the copy of the document)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/ShownPageCopyTests
+Must go red: RedactionEngineTests/ShownPageCopyTests agreeingPageIsLeftAlone
+Note: iOS 26.4.1 only, where PDFKit writes the crop box already cut; on a Mac the test stays green.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+@@ -88,6 +88,6 @@ public enum ShownPageCopy {
+     private static func drawnSize(_ page: CGPDFPage?) -> CGSize {
+         guard let page else { return .zero }
+         let whole = page.getBoxRect(.mediaBox), cut = page.getBoxRect(.cropBox).intersection(whole)
+-        return cut.isEmpty ? whole.size : cut.size
++        return page.getBoxRect(.cropBox).size   // mutant: the entry as the file writes it
+     }
+ }

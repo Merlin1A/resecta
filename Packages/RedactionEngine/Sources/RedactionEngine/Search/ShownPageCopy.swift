@@ -14,19 +14,24 @@ import PDFKitGuard
 /// turned. A box is stored as a share of the page as shown: placed on such a
 /// copy, it lies away from its word on the page that is shown and exported.
 ///
-/// So each page of the copy is compared with the open document's page and,
-/// where they differ, set as that page is. A page that still differs is not
-/// read (`SendablePDFDocument.pagesNotRead`): it is reported as a page that
-/// could not be opened, never as a page with no match. The live preview alone
-/// still takes that page's text: it counts matches in the text and draws them
-/// on the open document's page, so the copy's turn does not reach it.
+/// So each page of the copy is compared with the open document's page. A page
+/// with another turn is given the turn it is shown with; nothing else is ever
+/// set. A page whose turn or size still differs is not read
+/// (`SendablePDFDocument.pagesNotRead`): it is reported as a page that could
+/// not be opened, never as a page with no match. The live preview alone still
+/// takes that page's text: it counts matches in the text and draws them on the
+/// open document's page, so the copy's turn does not reach it.
 ///
-/// Compared: the turn, and the crop box as PDFKit and as CoreGraphics read it.
-/// Not compared: the page's text and drawing, its other boxes, and /UserUnit
-/// (import refuses a page with one other than 1).
+/// Compared: the turn, and the page's size as PDFKit and as CoreGraphics read it.
+/// Not compared: where the page's box begins, the page's text and drawing, its
+/// other boxes, and /UserUnit (import refuses a page with one other than 1).
+/// PDFKit on iOS 26.4.1 writes a page that begins elsewhere so that it begins
+/// at 0,0, and moves the print with it, so a box lies at the same share of both
+/// pages; `ShownPageCopyTests` holds that on each system it runs on. Such a page
+/// must not be given the open page's box: that would cut it in another place.
 public enum ShownPageCopy {
-    /// How far a side of the crop box may differ, in points: the tolerance of
-    /// the run's own check of where its boxes lie.
+    /// How far a side of the page may differ in length, in points: the
+    /// tolerance of the run's own check of where its boxes lie.
     static let sideTolerance = RunRecord.boxPlaceTolerance
 
     /// The copy. nil when PDFKit cannot write the document or open what it
@@ -43,11 +48,11 @@ public enum ShownPageCopy {
         return SendablePDFDocument(copy, pagesNotRead: pagesNotRead)
     }
 
-    /// Sets each page of `copy` that is shown otherwise than `shown`'s page as
-    /// that page is, and leaves every other page alone. Gives the pages that
-    /// still differ; nil when the page counts do.
+    /// Gives each page of `copy` that is shown otherwise than `shown`'s page
+    /// that page's turn, and leaves every other page alone. Gives back the
+    /// pages that still differ; nil when the page counts do.
     static func showAlike(
-        _ copy: PDFDocument, _ shown: PDFDocument, set: (PDFPage, PDFPage) -> Void = setAsShown
+        _ copy: PDFDocument, _ shown: PDFDocument, set: (PDFPage, PDFPage) -> Void = { $0.rotation = $1.rotation }
     ) -> Set<Int>? {
         guard copy.pageCount == shown.pageCount else { return nil }
         var pagesNotRead: Set<Int> = []
@@ -64,23 +69,25 @@ public enum ShownPageCopy {
     }
 
     /// Whether a box stored as a share of one page lies at the same place on
-    /// the other. Every draw of a page takes its turn from PDFKit
-    /// (`PageRasterizer.drawingTransform`) and its box from CoreGraphics, so
-    /// the box is compared in both readings.
+    /// the other, by the turn and the size of the two.
     static func isShownAlike(_ page: PDFPage, _ own: PDFPage) -> Bool {
         guard ((page.rotation - own.rotation) % 360) == 0,
-              RunRecord.sideGap(page.bounds(for: .cropBox), own.bounds(for: .cropBox)) <= sideTolerance else { return false }
-        switch (page.pageRef, own.pageRef) {
-        case (nil, nil): return true
-        case let (drawn?, ownDrawn?):
-            return RunRecord.sideGap(drawn.getBoxRect(.cropBox), ownDrawn.getBoxRect(.cropBox)) <= sideTolerance
-        default: return false
-        }
+              isSameSize(page.bounds(for: .cropBox).size, own.bounds(for: .cropBox).size) else { return false }
+        // The frame the ink fit and the export draw in, which PDFKit's size
+        // need not be. No file known today differs in this one alone.
+        return isSameSize(drawnSize(page.pageRef), drawnSize(own.pageRef))
     }
 
-    static func setAsShown(_ page: PDFPage, _ own: PDFPage) {
-        page.rotation = own.rotation
-        let box = own.bounds(for: .cropBox)
-        if RunRecord.sideGap(page.bounds(for: .cropBox), box) > sideTolerance { page.setBounds(box, for: .cropBox) }
+    private static func isSameSize(_ size: CGSize, _ own: CGSize) -> Bool {
+        abs(size.width - own.width) <= sideTolerance && abs(size.height - own.height) <= sideTolerance
+    }
+
+    /// The size CoreGraphics draws a page at: its crop box cut to the page,
+    /// since `getBoxRect` gives the entry as the file writes it; the whole page
+    /// when nothing of the crop box lies on it.
+    private static func drawnSize(_ page: CGPDFPage?) -> CGSize {
+        guard let page else { return .zero }
+        let whole = page.getBoxRect(.mediaBox), cut = page.getBoxRect(.cropBox).intersection(whole)
+        return cut.isEmpty ? whole.size : cut.size
     }
 }

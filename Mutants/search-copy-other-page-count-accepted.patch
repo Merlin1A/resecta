@@ -7,9 +7,9 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
-@@ -47,7 +47,7 @@ public enum ShownPageCopy {
+@@ -54,7 +54,7 @@ public enum ShownPageCopy {
      static func showAlike(
-         _ copy: PDFDocument, _ shown: PDFDocument, set: (PDFPage, PDFPage) -> Void = setAsShown
+         _ copy: PDFDocument, _ shown: PDFDocument, set: (PDFPage, PDFPage) -> Void = { $0.rotation = $1.rotation }
      ) -> Set<Int>? {
 -        guard copy.pageCount == shown.pageCount else { return nil }
 +        // mutant: the page counts are not compared
