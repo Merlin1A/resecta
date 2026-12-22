@@ -129,8 +129,9 @@ struct WordsUnderBoxesTests {
         }
     }
 
-    /// The box is moved off the line before the run, so the file still prints
-    /// both numbers. Each must be named.
+    /// Search is closed and the box moved off the line before the run, so the
+    /// file still prints both numbers. Each must be named. With Search open,
+    /// Redact refuses: a ticked row that no box covers is not applied.
     @Test("When the box of such a line is moved away, the check on the exported file names both numbers", .timeLimit(.minutes(3)))
     func bothAreNamedInTheExportedFile() async throws {
         let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
@@ -138,6 +139,7 @@ struct WordsUnderBoxesTests {
         let rows = try await Self.scan(document, read: Self.twoNumbers)
         _ = await Self.apply(Self.scanSession(rows, defaults), to: run.redactionState)
         let box = try #require(run.redactionState.regions[0]?.first)
+        run.redactionState.dismissActiveSearch()
         run.redactionState.moveRegion(box.id, page: 0, newRect: box.normalizedRect.offsetBy(dx: 0, dy: -0.5), undoManager: nil)
         run.runFullPipeline(documentOverride: .secureRasterization)
         let task = try #require(run.documentState.activePipelineTask, "the run started")
