@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import PDFKit
 import Testing
@@ -6,10 +7,15 @@ import Testing
 @testable import ResectaApp
 
 // A word the person typed that Search listed no match for, while the page
-// prints it: the page's stored text spells the word another way than its
-// print does. Search reads the stored text and lists nothing; the export is
-// a picture of the page and still shows the word. Each run here is the app's
-// own Redact, and the finished file is read by the checks.
+// prints it: the word is drawn as shapes, with no character behind it, as a
+// logo or a heading can be. Search reads a typed page by its characters and
+// lists nothing; the export is a picture of the page and still shows the word.
+// Each run here is the app's own Redact, and the finished file is read by the
+// checks.
+//
+// The page is not one whose font reads a letter as another: Search reads a
+// copy of the document that PDFKit has written, and on iOS 26 a font's text
+// map does not always outlive that, so Search can list the word there.
 
 @Suite("A typed search that listed nothing, and the export", .serialized, .tags(.coordination))
 @MainActor
@@ -17,40 +23,68 @@ struct SearchThatListedNothingRunTests {
 
     typealias Controls = ExportControls
 
-    /// The word printed on the page, and how the page's text spells it.
+    /// The word printed on the page and held by none of its characters.
     static let printed = "Dunmore"
-    static let stored = "Dunnore"
     /// A word on no page, printed or stored.
     static let absent = "Quillfeather"
 
-    /// One page of plain print in Helvetica. The second line's name is drawn
-    /// from a font whose text map reads the letter m as n; every other
-    /// letter reads as itself.
+    /// `word` in Helvetica as filled shapes, its first letter at `origin`: the
+    /// letters' outlines as a page's content writes them.
+    private static func shapes(of word: String, size: CGFloat, at origin: CGPoint) throws -> String {
+        let font = CTFontCreateWithName("Helvetica" as CFString, size, nil)
+        let characters = Array(word.utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: characters.count)
+        let isDrawn = CTFontGetGlyphsForCharacters(font, characters, &glyphs, characters.count)
+        try #require(isDrawn, "the font has every letter of the word")
+        var advances = [CGSize](repeating: .zero, count: glyphs.count)
+        CTFontGetAdvancesForGlyphs(font, .horizontal, glyphs, &advances, glyphs.count)
+        let letters = CGMutablePath()
+        var x = origin.x
+        for (glyph, advance) in zip(glyphs, advances) {
+            var place = CGAffineTransform(translationX: x, y: origin.y)
+            if let letter = CTFontCreatePathForGlyph(font, glyph, &place) { letters.addPath(letter) }
+            x += advance.width
+        }
+        var content = "", here = CGPoint.zero
+        func add(_ points: [CGPoint], _ sign: String) {
+            content += points.map { String(format: "%.3f %.3f ", Double($0.x), Double($0.y)) }.joined() + sign + "\n"
+            here = points.last ?? here
+        }
+        letters.applyWithBlock { element in
+            let points = element.pointee.points
+            switch element.pointee.type {
+            case .moveToPoint: add([points[0]], "m")
+            case .addLineToPoint: add([points[0]], "l")
+            case .addQuadCurveToPoint:
+                // Content has cubic curves only.
+                let (middle, end) = (points[0], points[1])
+                add([CGPoint(x: here.x + (middle.x - here.x) * 2 / 3, y: here.y + (middle.y - here.y) * 2 / 3),
+                     CGPoint(x: end.x + (middle.x - end.x) * 2 / 3, y: end.y + (middle.y - end.y) * 2 / 3), end], "c")
+            case .addCurveToPoint: add([points[0], points[1], points[2]], "c")
+            case .closeSubpath: add([], "h")
+            @unknown default: break
+            }
+        }
+        return content + "f"
+    }
+
+    /// One page of plain print in Helvetica, its second line a word drawn as shapes.
     static func page() throws -> PDFDocument {
+        let word = try shapes(of: printed, size: 26, at: CGPoint(x: 72, y: 620))
         let content = """
         BT /F1 20 Tf 72 680 Td (Statement prepared for the review board) Tj ET
-        BT /F2 26 Tf 72 620 Td (\(printed)) Tj ET
+        \(word)
         BT /F1 20 Tf 72 560 Td (Account holder Marisol, second quarter) Tj ET
         BT /F1 20 Tf 72 500 Td (All amounts are given in whole dollars) Tj ET
         """
-        let map = """
-        /CIDInit /ProcSet findresource begin 12 dict begin begincmap
-        /CMapName /Shifted def /CMapType 2 def
-        1 begincodespacerange <00> <FF> endcodespacerange
-        2 beginbfrange <20> <6C> <0020> <6E> <7E> <006E> endbfrange
-        1 beginbfchar <6D> <006E> endbfchar
-        endcmap CMapName currentdict /CMap defineresource pop end end
-        """
-        let font = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding"
+        let font = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
         let objects = [
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
-                + "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
+                + "/Resources << /Font << /F1 5 0 R >> >> >>",
             "<< /Length \(content.utf8.count) >>\nstream\n\(content)\nendstream",
-            "\(font) >>",
-            "\(font) /ToUnicode 7 0 R >>",
-            "<< /Length \(map.utf8.count) >>\nstream\n\(map)\nendstream",
+            font,
         ]
         var file = Data("%PDF-1.4\n".utf8)
         var offsets: [Int] = []
@@ -115,8 +149,7 @@ struct SearchThatListedNothingRunTests {
     func printedWordIsNamed() async throws {
         let coord = try Self.editor()
         let text = coord.documentState.sourceDocument?.page(at: 0)?.string ?? ""
-        try #require(text.contains(Self.stored) && !text.contains(Self.printed),
-                     "the page's text spells the word another way: \(text)")
+        try #require(text.contains("Marisol") && !text.contains(Self.printed), "the page's text does not hold the word: \(text)")
         try #require(try await Self.search(Self.printed, on: coord) == 0, "Search lists nothing for the printed word")
 
         try await Controls.redact(coord)
