@@ -339,9 +339,9 @@ Scan builds an address from the lines of the page, and it reads each line across
 ### KI-57: On a Page Text Recognition Reads as Empty, Verification Can Pass Without Reading It (Medium)
 **Affects:** Verification (Text Recognition of Each Page, Search Re-check and Detection Sweep), on a page of the exported file that has print on it but on which text recognition reads no text, such as a page whose only print is a single line
 
-A page exported with Secure Rasterization holds only a picture, so these three checks read it with text recognition. Text recognition can return no text for a page that has print on it; a page whose only print is a single line is one known case. The checks then count the page as read, with nothing on it, so each can pass and the results can read "Checks Passed", although nothing on that page was read. A term left uncovered on such a page is not reported.
+A page exported with Secure Rasterization holds only a picture, so these three checks read it with text recognition. Text recognition can return no text for a page that has print on it; a page whose only print is a single line is one known case, and a page in Chinese or Thai can be another (KI-89). The checks then count the page as read, with nothing on it, so each can pass and the results can read "Checks Passed", although nothing on that page was read. A term left uncovered on such a page is not reported.
 
-**Workaround:** Before you share an export, open the exported file and look yourself at each page with little print, such as a page with a single line. Where a term you meant to cover is still printed, draw a box over it with Rectangle and export again.
+**Workaround:** Before you share an export, open the exported file and look yourself at each page with little print, such as a page with a single line, and at each page in a script other than Latin (KI-89). Where a term you meant to cover is still printed, draw a box over it with Rectangle and export again.
 
 ---
 
@@ -680,6 +680,34 @@ When you tap Share, Resecta can ask "Share with covered text?" and name the page
 After export, Text Recognition of Each Page passed on every test file. The Detection Sweep said on every one, the file with no mark included, that one possible item remains on the page; it does not check names or street addresses. A search that listed nothing is not run again after export, so the Search Re-check does not report the word. If the same search listed another copy and you applied it, those two checks, Text Recognition of Each Page and the Search Re-check, can report the copy left printed.
 
 **Workaround:** Before you tap Redact, draw a box with Rectangle over each mark you cannot see through, and over any other mark with something under it that must stay hidden. Make each box cover the whole of every word the mark touches, not only the line of a strike-out or pen stroke. A white mark may not show on the page. So after Redact, open Preview Redacted Document and look at every page before you share: it shows the copy without the marks. If anything shows that should be covered, tap Keep Editing, draw a box over it and redact again. These steps have not been tested.
+
+---
+
+### KI-89: In Japanese, Arabic, Greek and Other Scripts, the Checks Can Pass with a Name Left Printed, and Search Can Miss a Name in a Picture (High)
+**Affects:** Resecta 1.4.0, for text that is not in Latin letters (A to Z), such as Japanese, Chinese, Korean, Thai, Arabic, Hebrew, Greek, Hindi or Russian, even where that is only part of a document: the checks after export that read the pages by text recognition, and Search on pages that are pictures, such as a scan or a photo. A page that mixes languages has not been tested, nor have languages in Latin letters other than English, nor earlier versions.
+
+Resecta 1.4.0 asks Apple's text recognition for English only, and one check, Text Recognition of Each Page, uses a setting that on iOS 26.4.1 reads Latin letters only. Of a page in another script recognition can return nothing, or wrong letters. The checks that read the exported pages this way can then miss a name that was left printed, and pass. This concerns copies that no box covers: in the tests below, each box covered the copy under it.
+
+The tests ran on the iOS 26.4.1 simulator with the 1.4.0 code, on pages made for the test, with one name in each language. On a typed page the name was printed twice. One copy was covered and the other was left printed. The results are below. "Needs Review" is the right result here, because a name was left printed.
+
+| Language | Box drawn by hand | One of two Search rows applied |
+|---|---|---|
+| English | Needs Review | Needs Review |
+| Japanese, Chinese, Korean, Thai, Arabic, Hebrew, Greek | Checks Passed | Checks Passed |
+| Russian | Checks Passed | Needs Review |
+| Hindi | Checks Passed | not tested: Search did not list the name |
+
+So in the nine languages other than English, 16 of 17 exports read "Checks Passed" with a name left printed. On these typed pages, where Search reads the text the file stores, it listed both copies in English and in eight of the nine languages, and none in Hindi.
+
+On a page that was a picture, Search listed the name in English and in Russian, and in none of the other eight languages. No iPhone was used, and iOS 27 was not tested. Scan was not tested in these languages.
+
+**Workaround:** Where any part of a document is in a script other than Latin, do not take "Checks Passed" to mean that every copy is covered.
+
+- On a typed page, search for each name with "Whole word" off (KI-70) and apply every row, then look for copies Search did not list. In the Hindi test it listed none.
+- On a page that is a picture, look for the names yourself and draw a box over each with Rectangle, the dashed rectangle in the toolbar.
+- After Redact, open Preview Redacted Document on the results screen and read every page before you share. If a name still shows, tap Keep Editing, draw a box over it and redact again.
+
+These steps have not been tested.
 
 ---
 
