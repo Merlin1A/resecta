@@ -282,6 +282,28 @@ struct InkFitCopiesOnAScanTests {
         #expect(match.inkFitDegraded, "marked as wide")
     }
 
+    @Test("A name misread on one row, and three rows down read right, with one more print of it below without hidden text: the row read right is covered by its own box")
+    func countAgreesByChanceFarApart() async throws {
+        // Two copies hidden and two read, one a row: the first is matched to a
+        // print three rows down, which shows that the count agrees by chance,
+        // and so that the second one's match, a row below its own, is wrong too.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let printed = ["Varia Jensen", "Paid in full", "Sent by post", name, name]
+        let hidden = [name, "Paid in full", "Sent by post", name, ""]
+        let lines = printed.indices.map { Line(hidden: hidden[$0], printed: printed[$0], x: 72, y: 700 - 12.65 * CGFloat($0)) }
+        let document = try Self.scan(lines, points: points, raised: 0)
+        let page = try #require(document.page(at: 0))
+        let found = await Self.hits(document, name)
+        try #require(found.count == 2)
+        for (match, row) in zip(found, [0, 3]) {
+            let box = PageImageInkFitTests.points(match.normalizedRect, Self.size)
+            let word = try Self.print(printed[row], in: lines[row], points: points)
+            let outside = try PageImageInkFitTests.inkOutside(page, word: word, boxes: [box])
+            #expect(outside.share == 0, "row \(row + 1): \(outside.share) of its ink is outside its own box \(box)")
+            #expect(match.inkFitDegraded, "row \(row + 1) is marked as wide")
+        }
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10

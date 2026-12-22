@@ -241,6 +241,25 @@ struct InkFitCopiesTests {
         #expect(Search.onePlace(print.insetBy(dx: -5, dy: -1), print), "a little wider is the same print")
     }
 
+    @Test("As many copies hidden as read, one of them matched three rows down: no copy of the group is taken at the count's word")
+    func farPairDoubtsTheGroup() throws {
+        let rows: [(CGFloat, String?)] = [(0, "Varia Jensen"), (3, nil)]
+        func group(printBelow: CGFloat) throws -> [Bool] {
+            let page = Page(rows.map { Line(text: Self.name, x: 72, y: 700 - $0.0 * Self.pitch, read: $0.1) })
+            let tokens = page.tokens + InkFitOrdinalTests.row(["Maria", "Jensen"], x: 72, y: 700 - printBelow * Self.pitch, line: 9)
+            return try page.lines.indices.map { line in
+                let range = NSRange(location: line * 13, length: 12)
+                guard case .own(_, let among) = Search.lineCopies(at: page.text.lineRange(for: range), layer: InkLayerText(page.text),
+                                                                  tokens: tokens, layerBox: page.layerBox)
+                else { throw Missing.count }
+                return among.isEmpty
+            }
+        }
+        #expect(try group(printBelow: 4) == [true, true], "the first copy's print lies three rows down")
+        #expect(try group(printBelow: 1) == [false, false], "each print is a row off at most")
+    }
+    enum Missing: Error { case count }
+
     // MARK: - A word placed without its line
 
     @Test("A surname on two rows, the lower one misread: it is not placed on the upper row's", arguments: [0, 1, 2, 4] as [CGFloat])

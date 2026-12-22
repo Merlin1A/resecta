@@ -100,7 +100,9 @@ extension DocumentSearcher {
         /// around its place: the read words near its box.
         case once
         /// It holds it more than once: the read words of this one's own print,
-        /// and where each copy of the line was read.
+        /// and where each copy of the line was read. No place is given where
+        /// the count agrees by chance: a copy matched farther up or down than
+        /// a layer drifts shows that for every copy of its group.
         case own([InkToken], among: [CGRect])
         /// This one stands apart from the others: placed as a line the page
         /// holds once, on the read words that are not another copy's.
@@ -177,9 +179,13 @@ extension DocumentSearcher {
         let layerOrder = readingOrder(inLayer.map { known[$0] }, rowHeight: own.height)
         let readOrder = readingOrder(onPage.map { prints[$0] }, rowHeight: own.height)
         let agree = layerOrder.rows == readOrder.rows
+        let near = agree && layerOrder.places.indices.allSatisfy { k in
+            let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[k]]]
+            return abs(printed.midY - layerRow.midY) <= max(1.5 * layerRow.height, inkFitDriftAcross)
+        }
         var copies: [Int: InkLineCopies] = [:]
         for (k, member) in layerOrder.places.enumerated() {
-            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: prints) : .unsure
+            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: near ? prints : []) : .unsure
         }
         layer.keep(copies)
         return copies[start] ?? .unsure
@@ -293,9 +299,9 @@ extension DocumentSearcher {
 
     /// The box of a match whose line's copy the count told. It is the fit on
     /// that copy, unless the copy may not be its own: it lies too far off, or
-    /// the letters alone name none of the line's prints. Then the box holds the
-    /// drift envelope and the place the letters gave as well, and is marked as
-    /// wide.
+    /// the letters alone name none of the line's prints (`copies`, empty where
+    /// the count agrees by chance). Then the box holds the drift envelope and
+    /// the place the letters gave as well, and is marked as wide.
     nonisolated static func countedBox(of job: InkFitJob, box: CGRect, tokens: [InkToken], copies: [CGRect]) -> CGRect {
         var counted = job
         counted.countAlone = true
