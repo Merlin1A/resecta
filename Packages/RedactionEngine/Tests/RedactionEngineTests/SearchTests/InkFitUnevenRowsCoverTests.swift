@@ -77,9 +77,9 @@ struct InkFitUnevenRowsCoverTests {
 
     /// Hidden text much flatter than the print, and raised, so that the
     /// second row's match lies near enough to the first row's print to be
-    /// given it: only then does the third row's distance decide. Where the
-    /// count does not ask a pair's edges, the row is left bare in part at 11,
-    /// 11.25 and 12 points; the planted fault of that name shows it.
+    /// given it: only then does the third row's distance decide. Whether the
+    /// row is left bare where the count does not ask a pair's edges is for the
+    /// planted fault on that condition to show.
     struct Flat: CustomTestStringConvertible, Sendable {
         let tall: CGFloat, raised: CGFloat
         var testDescription: String { "hidden text \(tall) as high, \(raised) points up" }
@@ -88,6 +88,7 @@ struct InkFitUnevenRowsCoverTests {
     @Test("Hidden text much flatter than the print, the third row at every distance about the bound: the second row is covered",
           arguments: [Flat(tall: 0.5, raised: 2)])
     func thirdRowAboutTheBoundOfFlatText(flat: Flat) async throws {
+        var tight: [CGFloat] = [], wide: [CGFloat] = []
         for step in 0...16 {
             let below = 9 + 0.25 * CGFloat(step)
             let lines = Self.rows(9, below)
@@ -95,8 +96,15 @@ struct InkFitUnevenRowsCoverTests {
             let result = try await Self.bare(page, lines, points: 8)
             Swift.print("ROWS 9 and \(below) apart, \(flat): bare by row \(result.shares); wide \(result.wide)")
             #expect(result.shares[1] == 0, "\(below) points below: bare by row \(result.shares); wide \(result.wide)")
-            // Today's answer, not a goal: at 9 points a tight box would do.
-            #expect(result.wide[0], "\(below) points below: the second row's box is wide \(result.wide)")
+            #expect(result.wide[0] || wide.isEmpty, "\(below) points below: a tight box, after a wide one at \(wide)")
+            if result.wide[0] { wide.append(below) } else { tight.append(below) }
         }
+        Swift.print("SPLIT \(flat): tight at \(tight), wide at \(wide)")
+        #expect(!tight.isEmpty && !wide.isEmpty, "the pages reach both sides of the bound: tight at \(tight), wide at \(wide)")
+        #if os(macOS)
+        // Recorded as a Mac reads these pages; elsewhere the bound may lie a step off.
+        #expect(tight.last == 10.5 && wide.first == 10.75,
+                "a record of 2026-12-21, not a goal, the row is covered either way: its box is tight from 9 to 10.5 points and wide from 10.75 to 13; now tight at \(tight), wide at \(wide)")
+        #endif
     }
 }

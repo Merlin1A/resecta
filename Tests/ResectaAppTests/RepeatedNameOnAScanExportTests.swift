@@ -64,7 +64,10 @@ struct RepeatedNameOnAScanExportTests {
                          maxRow: Int(((ScannedPage.size.height - baseline(1)) * scale).rounded(.down)))
     }
 
+    /// Each is a document of its own: the app starts a new session at each one
+    /// it opens, and nothing kept for one page may answer for another.
     private static func document(_ pen: Pen) throws -> PDFDocument {
+        DocumentSearcher.startNewInkFitSession()
         let picture = try GrayPage { ctx in
             ctx.scaleBy(x: CGFloat(GrayPage.wide) / ScannedPage.size.width, y: CGFloat(GrayPage.high) / ScannedPage.size.height)
             drawText(in: ctx)
@@ -101,7 +104,13 @@ struct RepeatedNameOnAScanExportTests {
         session.searchModeType = .text
         session.queryText = Self.name
         session.options = SearchOptions(includeOCR: includeOCR)
+        let key = InkTokenCache.key(page: page, cgPage: try #require(page.pageRef), visual: page.bounds(for: .cropBox).size)
+        let before = InkTokenCache.shared.value(for: key) != nil
         try await ExportControls.run(session, on: coord)
+        let after = InkTokenCache.shared.value(for: key) != nil
+        print("KEPT session \(InkFitSession.shared.salt), \(pen), recognition \(includeOCR): before its search \(before ? "yes" : "no"), after it \(after ? "yes" : "no")")
+        #expect(!before, "words are kept for this page before its first search")
+        #expect(after, "the search keeps the page's words under the key looked up")
         let listed = session.results.map { "\($0.matchedText) [\($0.source)] x \(Int($0.normalizedRect.minX * 612))-\(Int($0.normalizedRect.maxX * 612))" }
         try await ExportControls.apply(session, on: coord) { _ in true }
         // With recognition off, Redact stops and names the page as one Search
