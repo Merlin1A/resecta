@@ -7,7 +7,7 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
-@@ -167,7 +167,7 @@ extension DocumentSearcher {
+@@ -176,7 +176,7 @@ extension DocumentSearcher {
          }
          let layerOrder = readingOrder(inLayer.map { known[$0] }, rowHeight: own.height)
          let readOrder = readingOrder(onPage.map { prints[$0] }, rowHeight: own.height)
@@ -15,4 +15,4 @@ diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSea
 +        let agree = layerOrder.places.count == readOrder.places.count
          var copies: [Int: InkLineCopies] = [:]
          for (k, member) in layerOrder.places.enumerated() {
-             copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]]) : .unsure
+             copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: prints) : .unsure
