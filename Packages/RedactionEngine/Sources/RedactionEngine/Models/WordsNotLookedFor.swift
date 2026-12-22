@@ -1,0 +1,51 @@
+import Foundation
+
+/// The words of one run that a check would look for on the exported pages
+/// and cannot, because they hold letters its reading does not return
+/// (`ReadableLetters`). Made once, where the run gathers its words, and kept
+/// with the run's inputs, so checking again has it. A check adds the reason
+/// it is handed to the ones it has: it can turn "Passed" or a note into
+/// "Could not verify", and takes nothing away. Empty for a run whose words,
+/// searches and Scan terms hold readable letters alone.
+///
+/// Document text: in memory for the run, never logged, never in a message.
+public struct WordsNotLookedFor: Sendable, Equatable {
+
+    /// Covered words Text Recognition of Each Page cannot look for.
+    public let covered: [String]
+    /// One text for each typed search the Search Re-check cannot answer.
+    let searches: [String]
+    /// The person's own Scan terms the Detection Sweep cannot look for.
+    let scanTerms: [String]
+
+    /// - Parameters:
+    ///   - covered: the words under hand-drawn boxes and those of rows no
+    ///     typed search placed.
+    ///   - placedBySearch: the words of rows a typed search placed. The
+    ///     Search Re-check looks for them with the accurate reading, so one
+    ///     that reading returns is left to it.
+    ///   - searches: for each typed search, the texts it looks for.
+    ///   - scanTerms: the person's own terms of the run's Scans.
+    public init(covered: [String] = [], placedBySearch: [String] = [],
+                searches: [[String]] = [], scanTerms: [String] = []) {
+        func unread(_ texts: [String], by reading: ReadableLetters.Reading) -> [String] {
+            texts.filter { ReadableLetters.holdsUnreadableLetter(in: $0, by: reading) }
+        }
+        self.covered = Set(unread(covered, by: .fast) + unread(placedBySearch, by: .accurate)).sorted()
+        self.searches = searches.compactMap { unread($0, by: .accurate).first }
+        self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+    }
+}
+
+/// The reason each check adds. DRAFTS: the words on screen are not settled,
+/// and nothing that shows them merges before they are.
+enum WordsNotLookedForCopy {
+    static let covered = "Could not look for some covered words: this check reads only Latin letters. Look for them on the exported pages yourself."
+    static let scanTerms = "could not look for some of your own terms: this check reads English, and they use other letters"
+
+    /// `count` of the `total` searches the row names just before it.
+    static func searches(_ count: Int, of total: Int) -> String {
+        let which = count < total ? "\(count) of them" : total == 1 ? "it" : "them"
+        return "could not check \(which): this check reads English, and the \(count == 1 ? "search uses" : "searches use") other letters"
+    }
+}

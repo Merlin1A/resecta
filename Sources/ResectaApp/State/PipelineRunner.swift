@@ -416,6 +416,7 @@ struct PipelineRunner {
         let deselectedItems = deselectionSnapshot?.items ?? []
         let appliedSearches = coordinator.collectAppliedSearches(deselected: deselectedItems)
             + [coordinator.collectSweepRequest(deselected: deselectedItems)]
+        sensitiveTerms = sensitiveTerms.naming(coordinator.collectRunWords(requests: appliedSearches))
         // The pages too large for recognition in the accounts that matter:
         // each applied search's, and the latest run's, typed or Scan, at the
         // result limit or stopped. Not the last completed Scan's record alone.
@@ -455,7 +456,7 @@ struct PipelineRunner {
         // resume banner offers Re-verify only while none changed since);
         // the version read now is the one the report describes.
         let burnedRegionVersion = coordinator.redactionState.regionVersion
-        let sensitiveTerms: SensitiveTermSet
+        var sensitiveTerms: SensitiveTermSet
         if let retainedTerms = retained?.sensitiveTerms {
             sensitiveTerms = retainedTerms
         } else {
@@ -473,6 +474,9 @@ struct PipelineRunner {
             let deselectedItems = coordinator.redactionState.runEntryDeselectionSnapshot()?.items ?? []
             appliedSearches = coordinator.collectAppliedSearches(deselected: deselectedItems)
                 + [coordinator.collectSweepRequest(deselected: deselectedItems)]
+        }
+        if retained == nil {
+            sensitiveTerms = sensitiveTerms.naming(coordinator.collectRunWords(requests: appliedSearches))
         }
         let pageCount = coordinator.documentState.pageCount
         // Per-page rasterize artifacts are not available on this
@@ -610,6 +614,7 @@ struct PipelineRunner {
             perPageFallbackReasons: runContext.perPageFallbackReasons,
             appliedSearches: runContext.appliedSearches,
             manualRegionsWithoutText: runContext.sensitiveTerms.manualRegionsWithoutText,
+            notLookedFor: runContext.sensitiveTerms.notLookedFor,
             sourceDocument: sourceCopy,
             record: record,
             provisionLayerDocuments: { layers in

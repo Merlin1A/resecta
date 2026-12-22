@@ -1,0 +1,66 @@
+import Foundation
+
+// Which letters each of the app's two text recognition readings returns, in
+// one place. Both are asked for US English. Measured on made pages with nine
+// accented names (iOS 26.4): the fast reading, behind Text Recognition of
+// Each Page, dropped, changed or lost every accent; the accurate reading,
+// behind the Search Re-check and the Detection Sweep, returned them. So the
+// fast list is A to Z and the digits, and the accurate one adds the accented
+// letters of English, French, Italian, German, Spanish and Portuguese. A
+// word with any other letter is one the reading is not shown to return, so a
+// check cannot say that it looked for it.
+//
+// The rule goes by letter alone; it guesses no language. Not measured, and
+// allowed so that a plain English file changes nothing: the micro sign, one
+// Greek letter in a word ("10 kΩ", "Δt") and Å standing alone, as a unit.
+
+enum ReadableLetters {
+
+    /// The two readings: the check of the exported pages reads fast, Search
+    /// and the checks that run it again read accurately.
+    enum Reading: Sendable { case fast, accurate }
+
+    /// The accented letters the accurate reading returns, lower case.
+    static let accented = "àáâãäçèéêëìíîïñòóôõöùúûüÿßæœ"
+
+    private static let accurateLetters = Set((accented + accented.uppercased() + "\u{1E9E}").unicodeScalars)
+
+    /// Whether `text` holds a letter, or a digit other than 0 to 9, that
+    /// `reading` does not return. Joined letters, small raised letters and
+    /// numbers are read as the plain ones the app folds them to; marks,
+    /// signs and modifier letters (the ʻ of "Hawaiʻi") are no letters here.
+    static func holdsUnreadableLetter(in text: String, by reading: Reading) -> Bool {
+        var others: [Unicode.Scalar] = []
+        var length = 0
+        /// Whether the word that ends here holds a letter not read.
+        func wordIsUnreadable() -> Bool {
+            defer { others = []; length = 0 }
+            let greek = others.allSatisfy(isGreek) && others.count == 1
+            let unit = length == 1 && others == ["\u{C5}"]
+            return !(others.isEmpty || greek || unit)
+        }
+        for scalar in TextNormalizer.normalize(text).unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .otherLetter, .letterNumber, .decimalNumber:
+                length += 1
+                if !isRead(scalar, by: reading) { others.append(scalar) }
+            case .modifierLetter, .nonspacingMark, .spacingMark, .enclosingMark, .format:
+                continue
+            default:
+                if wordIsUnreadable() { return true }
+            }
+        }
+        return wordIsUnreadable()
+    }
+
+    private static func isRead(_ scalar: Unicode.Scalar, by reading: Reading) -> Bool {
+        switch scalar {
+        case "a"..."z", "A"..."Z", "0"..."9", "\u{B5}", "\u{3BC}": true
+        default: reading == .accurate && accurateLetters.contains(scalar)
+        }
+    }
+
+    private static func isGreek(_ scalar: Unicode.Scalar) -> Bool {
+        (0x370...0x3FF).contains(scalar.value) || (0x1F00...0x1FFF).contains(scalar.value)
+    }
+}

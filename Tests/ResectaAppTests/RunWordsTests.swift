@@ -1,0 +1,92 @@
+import Foundation
+import PDFKit
+import Testing
+import UIKit
+@testable import RedactionEngine
+@testable import ResectaApp
+
+// Which words a run hands to the checks as ones they cannot look for: the
+// words under a hand-drawn box, each of them, and those of the applied rows,
+// the searches and the person's own Scan terms, by who gave them.
+
+@Suite("The words a run's checks look for, by who gave them", .tags(.coordination))
+@MainActor
+struct RunWordsTests {
+
+    private static func query(_ kind: AppliedSearchQuery.Kind) -> AppliedSearchQuery {
+        AppliedSearchQuery(kind: kind, options: SearchOptions())
+    }
+
+    private static func request(_ kind: AppliedSearchQuery.Kind, own terms: [String] = [], applied: Int = 1) -> SearchRecheckRequest {
+        SearchRecheckRequest(
+            record: AppliedSearchRecord(
+                query: query(kind), foundCount: applied,
+                scanConfiguration: terms.isEmpty ? nil : ScanRunConfiguration(
+                    thresholdVector: nil, alwaysFlag: terms.map { UserTerm(pattern: $0, isRegex: false) }, neverFlag: [])),
+            appliedCount: applied, appliedPages: [0])
+    }
+
+    /// Applied boxes, one for each row: its words and the search that placed
+    /// it; nil for a box no search is recorded for.
+    private static func applied(_ rows: [(String, AppliedSearchQuery.Kind?)]) -> (
+        [Int: [RedactionRegion]], [UUID: RegionMetadata], [UUID: MatchAuditSnapshot]) {
+        var regions: [RedactionRegion] = [], metadata: [UUID: RegionMetadata] = [:], audit: [UUID: MatchAuditSnapshot] = [:]
+        for (text, kind) in rows {
+            let region = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.05), source: .searchMatch(term: text, rationale: nil))
+            regions.append(region)
+            metadata[region.id] = RegionMetadata(piiKind: .searchMatch(term: text), confidence: 1, matchedText: text, recognitionLevel: .accurate)
+            guard let kind else { continue }
+            audit[region.id] = MatchAuditSnapshot(
+                origin: .search, resultID: UUID(), regionID: region.id, pageIndex: 0, matchedText: text, source: .textLayer,
+                piiCategory: nil, piiConfidence: nil, rationale: nil, term: nil, appliedAt: Date(),
+                searchRecord: AppliedSearchRecord(query: query(kind), foundCount: 1))
+        }
+        return ([0: regions], metadata, audit)
+    }
+
+    @Test("A typed search's rows apart from every other row; a pattern with the words of its rows; every Scan's own terms")
+    func byWhoGaveThem() {
+        let pattern = #"\p{Lu}\p{Ll}+"#
+        let scan = AppliedSearchQuery.Kind.piiScan(categories: [.name])
+        let (regions, metadata, audit) = Self.applied([
+            ("José", .text("José")), ("Иван", .regex(pattern)), ("Zoë", .multiTerm(["Zoë", "Ana"])), ("Müller", scan), ("Núñez", nil),
+        ])
+        let words = PipelineCoordinator.runWords(
+            fromAppliedRegions: regions, metadata: metadata, audit: audit,
+            requests: [Self.request(.text("José")), Self.request(.regex(pattern)), Self.request(.multiTerm(["Zoë", "Ana"])),
+                       Self.request(scan, own: ["ACME", "Пётр"]), Self.request(.regex("x+"))])
+        #expect(words == RunWords(
+            ofSearchRows: ["José", "Иван", "Zoë"], ofOtherRows: ["Müller", "Núñez"],
+            searches: [["José"], [pattern, "Иван"], ["Zoë", "Ana"], ["x+"]], scanTerms: ["ACME", "Пётр"]))
+        let kept = SensitiveTermSet(terms: []).naming(words).notLookedFor
+        #expect(kept == WordsNotLookedFor(covered: ["Müller", "Núñez"], placedBySearch: ["Иван"], searches: [["Иван"]], scanTerms: ["Пётр"]))
+        #expect(kept.covered == ["Müller", "Núñez", "Иван"])
+        #expect(kept.searches.count == 1 && kept.scanTerms == ["Пётр"])
+    }
+
+    @Test("A search with no box of its own counts when the run asks it again")
+    func aSearchWithNoBox() {
+        let words = PipelineCoordinator.runWords(
+            fromAppliedRegions: [:], metadata: [:], audit: [:], requests: [Self.request(.text("محمد"), applied: 0)])
+        #expect(SensitiveTermSet.empty.naming(words).notLookedFor.searches == ["محمد"])
+        #expect(PipelineCoordinator.runWords(fromAppliedRegions: [:], metadata: [:], audit: [:], requests: []) == RunWords())
+    }
+
+    @Test("Under a hand-drawn box each word counts, also one too short to be a term")
+    func shortWordsUnderABox() throws {
+        let font = UIFont.systemFont(ofSize: 24)
+        func set(_ line: String) throws -> SensitiveTermSet {
+            let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+                context.beginPage()
+                (line as NSString).draw(at: CGPoint(x: 72, y: 100), withAttributes: [.font: font, .foregroundColor: UIColor.black])
+            }
+            let document = try #require(PDFDocument(data: data))
+            let box = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.8, width: 0.8, height: 0.1), source: .manual)
+            return PipelineCoordinator.sensitiveTermSet(applied: [], manualRegions: [0: [box]], in: document, textLayerStatus: [0: .rich])
+        }
+        let short = try set("Signed by \u{141}u Jensen")
+        #expect(!short.terms.map(\.text).contains("\u{141}u"), "the short word is no term: \(short.terms.map(\.text))")
+        #expect(short.notLookedFor.covered == ["\u{141}u"])
+        #expect(try set("Signed by Maria Jensen").notLookedFor == WordsNotLookedFor())
+    }
+}

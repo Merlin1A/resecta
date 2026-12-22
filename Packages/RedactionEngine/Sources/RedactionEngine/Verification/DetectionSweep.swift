@@ -102,7 +102,8 @@ struct DetectionSweep: Sendable {
     func run(
         outputDocument: SendablePDFDocument,
         requests: [SearchRecheckRequest],
-        observations: [RecheckObservation]?
+        observations: [RecheckObservation]?,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) async throws -> Outcome {
         try Task.checkCancellation()
         let scans = requests.enumerated().filter { Self.isOwnRequest($0.element) }
@@ -122,7 +123,7 @@ struct DetectionSweep: Sendable {
         // page or a count the pass did not give is a page not checked.
         let whole = RecheckObservation.completed(
             observed, pageCount: pageCount, requestCount: scanRequests.count)
-        return Self.fold(requests: scanRequests, observations: whole, pageCount: pageCount)
+        return Self.fold(requests: scanRequests, observations: whole, pageCount: pageCount, notLookedFor: notLookedFor)
     }
 
     private static let idle = Outcome(
@@ -138,7 +139,8 @@ struct DetectionSweep: Sendable {
     static func fold(
         requests: [SearchRecheckRequest],
         observations: [RecheckObservation],
-        pageCount: Int
+        pageCount: Int,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) -> Outcome {
         guard !requests.isEmpty else { return idle }
         let requestCount = requests.count
@@ -315,6 +317,13 @@ struct DetectionSweep: Sendable {
         let uncheckedClause = k == 0
             ? ""
             : "\(k) \(k == 1 ? "page" : "pages") could not be checked: \(uncheckedList)"
+        // What the sweep could not do, in order: the pages it could not
+        // check, then the person's own terms whose letters its reading does
+        // not return, which name no page.
+        let conditions = (k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)])
+            + (notLookedFor.scanTerms.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: [])])
+        let couldNot = CheckRowComposition.join(conditions.map(\.sentence))
+        let couldNotDetail = conditions.map { $0.sentence.prefix(1).uppercased() + $0.sentence.dropFirst() + "." }
         // The "further" body: what remains beyond the items left unredacted.
         let hasFurther = further > 0 || possible > 0
         let furtherBody: String
@@ -375,12 +384,9 @@ struct DetectionSweep: Sendable {
         // the issue, with the pages the sweep could not check beside it.
         if further > 0 {
             let message = "\(lead) — \(furtherBody). Open Scan to review."
-            let detail = joined([leadSentence, routeSentence, furtherSentence,
-                                 k == 0 ? "" : uncheckedClause + "."])
+            let detail = joined([leadSentence, routeSentence, furtherSentence] + couldNotDetail)
             let row = CheckRowComposition.compose(
-                issue: (.attention(message), furtherPages),
-                conditions: k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)],
-                warnings: [])
+                issue: (.attention(message), furtherPages), conditions: conditions, warnings: [])
             return Outcome(
                 status: .attention(message),
                 copyOverride: LayerCopy(short: message, detail: detail),
@@ -391,16 +397,16 @@ struct DetectionSweep: Sendable {
                 partPages: row?.partPages)
         }
 
-        // A page the check could not read outranks every note (the
+        // A page or a term the check could not read outranks every note (the
         // could-not-verify precedence): the WARN carries the further items
         // in its detail; its page chips are the pages it could not check.
-        if k > 0 {
-            let message = "\(lead); \(uncheckedClause)"
-            let detail = joined([leadSentence, routeSentence, furtherSentence, uncheckedClause + "."])
+        if !conditions.isEmpty {
+            let message = "\(lead); \(couldNot)"
+            let detail = joined([leadSentence, routeSentence, furtherSentence] + couldNotDetail)
             return Outcome(
                 status: .warn(message),
                 copyOverride: LayerCopy(short: message, detail: detail),
-                pageReferences: uncheckedPages,
+                pageReferences: uncheckedPages.isEmpty ? nil : uncheckedPages,
                 reviewTermTexts: nil,
                 queryLines: queryLines)
         }

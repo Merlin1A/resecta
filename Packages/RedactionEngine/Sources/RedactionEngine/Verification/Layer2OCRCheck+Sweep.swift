@@ -319,7 +319,8 @@ extension VerificationEngine {
         pipelineMode: PipelineMode,
         regions: [Int: [RedactionRegion]],
         sensitiveTerms: [SensitiveTerm],
-        perPageModes: [PipelineMode]
+        perPageModes: [PipelineMode],
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) async throws -> (VerificationStatus, [Int]?, [String]?, Bool, LayerCopy?, Bool, String?, [Int]?) {
         // Entry-level cooperative cancellation, plus a
         // per-page check inside the OCR loop. A 50-page OCR pass that does
@@ -477,7 +478,8 @@ extension VerificationEngine {
             pageOutcomes,
             pipelineMode: pipelineMode,
             documentHasRegions: documentHasRegions,
-            reviewTermsByPage: reviewTermsByPage)
+            reviewTermsByPage: reviewTermsByPage,
+            notLookedFor: notLookedFor)
     }
 
     /// The outside-text PASS detail: pages carrying only their own content
@@ -504,7 +506,8 @@ extension VerificationEngine {
         _ pageOutcomes: [PageOutcome],
         pipelineMode: PipelineMode,
         documentHasRegions: Bool,
-        reviewTermsByPage: [Int: [String]] = [:]
+        reviewTermsByPage: [Int: [String]] = [:],
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) -> (VerificationStatus, [Int]?, [String]?, Bool, LayerCopy?, Bool, String?, [Int]?) {
         // Fold the per-page buckets into the per-bucket page lists, SORTED
         // ascending so the message text is byte-identical regardless of OCR
@@ -528,8 +531,9 @@ extension VerificationEngine {
 
         // The could-not-verify conditions, in order: pages whose OCR
         // coordinates could not be mapped (multi-image or padded thumbnail),
-        // then pages whose OCR could not run. The fold has every page, so
-        // every issue carries them.
+        // then pages whose OCR could not run, then covered words this check's
+        // reading does not return, which names no page. The fold has every
+        // page, so every issue carries them.
         var conditions: [UnverifiedCondition] = []
         if !pagesWithUnmappableImages.isEmpty {
             let list = pagesWithUnmappableImages.map(String.init).joined(separator: ", ")
@@ -541,6 +545,9 @@ extension VerificationEngine {
             conditions.append(UnverifiedCondition(
                 sentence: "OCR could not be run on \(pageCountPhrase(uncheckedPages.count))",
                 pages: uncheckedPages.map { $0 - 1 }))
+        }
+        if !notLookedFor.covered.isEmpty {
+            conditions.append(UnverifiedCondition(sentence: WordsNotLookedForCopy.covered, pages: []))
         }
         // The in-region text warning on a Searchable page: joined after the
         // conditions, beside an issue or alone.

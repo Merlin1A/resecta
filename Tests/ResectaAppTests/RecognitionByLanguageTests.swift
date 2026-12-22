@@ -197,6 +197,19 @@ struct RecognitionByLanguageTests {
         #expect(run.lines == CheckLine.english() && run.headline == "Checks Passed", "\(run.lines) \(run.headline)")
     }
 
+    @Test("Checked again, the same file still says what a check could not read")
+    func checkedAgain() async throws {
+        let coord = try await Self.opened(Self.typedPage("Müller", RecognitionScript.english.line))
+        Self.box("Müller", at: Self.upper, on: coord)
+        let first = try await Self.checked(coord, name: "Müller", lowerCovered: false)
+        coord.runVerifyOnly()
+        await (try #require(coord.documentState.activePipelineTask, "the second check started")).value
+        let again: VerificationReport? = if case .verified(let report) = coord.documentState.phase { report } else { nil }
+        let layer = try #require(again?.layers.first { $0.layer == .ocrCheck }, "the second check ended")
+        #expect(try first.row("Text Recognition of Each Page").word == Self.cannot)
+        #expect(layer.couldNotVerify && layer.status.isWarn, "\(layer.shortDescription)")
+    }
+
     // MARK: - One run
 
     private struct Checked {

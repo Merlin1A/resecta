@@ -141,6 +141,7 @@ public struct VerificationOrchestrator: Sendable {
         perPageFallbackReasons: [TextLayerDetector.FallbackReason?],
         appliedSearches: [SearchRecheckRequest],
         manualRegionsWithoutText: Int = 0,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
         sourceDocument: SendablePDFDocument? = nil,
         record: RunRecord? = nil,
         provisionLayerDocuments: ([VerificationLayer]) async -> [VerificationLayer: SendablePDFDocument]?,
@@ -204,7 +205,8 @@ public struct VerificationOrchestrator: Sendable {
                 pipelineMode: pipelineMode,
                 filterDigests: filterDigests,
                 perPageModes: perPageModes,
-                manualRegionsWithoutText: manualRegionsWithoutText
+                manualRegionsWithoutText: manualRegionsWithoutText,
+                notLookedFor: notLookedFor
             )
 
             // Canonical order within the batch so the announcements and the
@@ -285,6 +287,7 @@ public struct VerificationOrchestrator: Sendable {
                     perPageModes: perPageModes,
                     appliedSearches: appliedSearches,
                     manualRegionsWithoutText: manualRegionsWithoutText,
+                    notLookedFor: notLookedFor,
                     batch: batch,
                     sourceDocument: sourceDocument
                 )
@@ -386,7 +389,8 @@ public struct VerificationOrchestrator: Sendable {
         pipelineMode: PipelineMode,
         filterDigests: [PageFilterDigest?],
         perPageModes: [PipelineMode],
-        manualRegionsWithoutText: Int = 0
+        manualRegionsWithoutText: Int = 0,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) async throws -> [(VerificationLayer, LayerResult)] {
         guard let perLayerDocuments else {
             // Debug-only diagnostic; no Phase change, no PipelineError, no
@@ -407,7 +411,8 @@ public struct VerificationOrchestrator: Sendable {
                     pipelineMode: pipelineMode,
                     filterDigests: filterDigests,
                     perPageModes: perPageModes,
-                    manualRegionsWithoutText: manualRegionsWithoutText
+                    manualRegionsWithoutText: manualRegionsWithoutText,
+                    notLookedFor: notLookedFor
                 )
                 collected.append((layer, result))
             }
@@ -428,7 +433,8 @@ public struct VerificationOrchestrator: Sendable {
                         pipelineMode: pipelineMode,
                         filterDigests: filterDigests,
                         perPageModes: perPageModes,
-                        manualRegionsWithoutText: manualRegionsWithoutText
+                        manualRegionsWithoutText: manualRegionsWithoutText,
+                        notLookedFor: notLookedFor
                     )
                     return (layer, result)
                 }

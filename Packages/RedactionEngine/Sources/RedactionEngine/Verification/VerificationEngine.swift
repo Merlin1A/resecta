@@ -109,6 +109,7 @@ public struct VerificationEngine: Sendable {
         perPageModes: [PipelineMode],
         appliedSearches: [SearchRecheckRequest] = [],
         manualRegionsWithoutText: Int = 0,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
         sourceDocument: SendablePDFDocument? = nil,
         record: RunRecord? = nil
     ) async -> LayerResult {
@@ -117,6 +118,7 @@ public struct VerificationEngine: Sendable {
             regions: regions, sensitiveTerms: sensitiveTerms, pipelineMode: pipelineMode,
             filterDigests: filterDigests, perPageModes: perPageModes,
             appliedSearches: appliedSearches, manualRegionsWithoutText: manualRegionsWithoutText,
+            notLookedFor: notLookedFor,
             batch: nil,
             sourceDocument: sourceDocument,
             record: record)
@@ -137,6 +139,7 @@ public struct VerificationEngine: Sendable {
         perPageModes: [PipelineMode],
         appliedSearches: [SearchRecheckRequest],
         manualRegionsWithoutText: Int,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
         batch: PostSequentialBatch?,
         sourceDocument: SendablePDFDocument? = nil,
         record: RunRecord? = nil
@@ -217,7 +220,7 @@ public struct VerificationEngine: Sendable {
                 let (s1, pages1, terms1, cnv1, copy1, fragment1, part1, partPages1) = try await runLayer2OCR(
                     doc, pipelineMode: pipelineMode,
                     regions: regions, sensitiveTerms: sensitiveTerms,
-                    perPageModes: perPageModes)
+                    perPageModes: perPageModes, notLookedFor: notLookedFor)
                 status = s1
                 layerPageReferences = pages1
                 layerReviewTerms = terms1
@@ -263,7 +266,8 @@ public struct VerificationEngine: Sendable {
                     requests: appliedSearches,
                     observations: batch?.observations,
                     sourceDocument: sourceDocument,
-                    regions: regions
+                    regions: regions,
+                    notLookedFor: notLookedFor
                 )
                 status = outcome.status
                 layerPageReferences = outcome.pageReferences
@@ -287,7 +291,8 @@ public struct VerificationEngine: Sendable {
                 let outcome = try await DetectionSweep().run(
                     outputDocument: outputDocument,
                     requests: appliedSearches,
-                    observations: batch?.observations
+                    observations: batch?.observations,
+                    notLookedFor: notLookedFor
                 )
                 status = outcome.status
                 layerPageReferences = outcome.pageReferences
