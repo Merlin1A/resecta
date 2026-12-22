@@ -80,7 +80,7 @@ struct WordsNotLookedForTests {
         #expect(WordsNotLookedFor(underBoxes: alone + ["Dupont", "12", "mm"]) == WordsNotLookedFor())
         #expect(WordsNotLookedFor(covered: alone).covered.count == alone.count)
         #expect(WordsNotLookedFor(covered: ["\u{C9}. Dupont"]).covered == ["\u{C9}. Dupont"], "a row is looked for as one text")
-        for word in ["\u{141}u", "Z\u{E9}", "李", "И.", "\u{D8}12\u{E5}"] {
+        for word in ["\u{141}u", "Z\u{E9}", "李", "И.", "\u{D8}12\u{E5}", "A\u{661}\u{662}\u{663}", "\u{661}"] {
             #expect(WordsNotLookedFor(underBoxes: [word]).covered == [word])
         }
     }

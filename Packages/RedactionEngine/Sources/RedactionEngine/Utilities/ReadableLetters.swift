@@ -53,13 +53,15 @@ enum ReadableLetters {
         return wordIsUnreadable()
     }
 
-    /// Whether the only letter of `word` is one Latin letter; digits and
-    /// signs beside it change nothing. Bullets, ticked boxes and units print
+    /// Whether the only letter of `word` is one Latin letter; the digits 0 to
+    /// 9 and signs beside it change nothing, any other digit is one more
+    /// letter no reading returns. Bullets, ticked boxes and units print
     /// as such letters ("Ø", "ü", "10Å"), and so do initials ("É.").
     static func isOneLatinLetter(_ word: String) -> Bool {
         let letters = TextNormalizer.normalize(word).unicodeScalars.filter {
             switch $0.properties.generalCategory {
             case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .otherLetter, .letterNumber: true
+            case .decimalNumber: !$0.isASCII
             default: false
             }
         }

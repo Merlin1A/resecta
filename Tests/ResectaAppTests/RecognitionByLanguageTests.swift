@@ -201,6 +201,18 @@ struct RecognitionByLanguageTests {
         #expect(try run.row("Text Recognition of Each Page").word == Self.cannot, "\(run.lines)")
     }
 
+    /// Its one letter is Latin, its digits are of a script no reading
+    /// returns, so a copy left printed goes unseen.
+    @Test("A number of one Latin letter and Arabic digits, covered once and left printed once")
+    func digitsOfAnotherScript() async throws {
+        let number = "A\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}"
+        let coord = try await Self.opened(Self.typedPage(number, RecognitionScript.english.line))
+        Self.box(number, at: Self.upper, on: coord)
+        let run = try await Self.checked(coord, name: number, lowerCovered: false)
+        #expect(try run.row("Text Recognition of Each Page").word == Self.cannot, "\(run.lines)")
+        #expect(run.headline != "Checks Passed")
+    }
+
     @Test("Signs and joined letters of an English page change nothing")
     func englishSigns() async throws {
         let signs = "Gri\u{FB03}th 50 \u{B5}g 10 k\u{3A9} 1\u{BA} m\u{B2} Hawai\u{2BB}i 10 \u{C5}"
