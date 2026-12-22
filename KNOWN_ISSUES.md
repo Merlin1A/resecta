@@ -369,7 +369,7 @@ A number printed with very wide spaces between its characters can be missed too,
 
 ---
 
-### KI-61: After a Second Scan, a Deleted Box From an Earlier Scan Can Go Unreported (Low–Medium)
+### KI-61: After a Second Scan, a Deleted Box From an Earlier Scan Can Go Unreported (Medium)
 **Affects:** Resecta 1.4.0, Verification (Search Re-check and Detection Sweep), when Scan is run again on a document that already has boxes from an earlier Scan, something from the second Scan is applied, and one of the earlier Scan's boxes is then deleted. Earlier versions have not been tested.
 
 The Search Re-check reports a match of an applied Scan that has no box, unless it is one of the results left unticked, and the Detection Sweep leaves those results out too. A second Scan lists again a value that a box from the earlier Scan already covers, and it lists that result unticked; it stays unticked unless you tap Select All. Once anything from the second Scan is applied, its unticked results count as results left unticked. If the earlier Scan's box over that value is then deleted, the value's match counts as left unticked, so neither check reports that it has no box.
@@ -685,7 +685,7 @@ After export, Text Recognition of Each Page passed on every test file. The Detec
 
 ---
 
-### KI-82: Undo While a Finger Rests on the Page Can Leave a Box Drawn That Resecta No Longer Holds (Medium)
+### KI-82: Undo While a Finger Rests on the Page Can Leave a Box Drawn That Resecta No Longer Holds (High)
 **Affects:** Resecta 1.4.0, the editor. Earlier versions have not been tested.
 
 If you tap Undo with one finger while another finger rests on the page, the page can keep showing the boxes as they were before the Undo, also after you lift both. This happens with Rectangle or Add to Selection on, or while a finger holds a selected box. A box you undid can stay drawn although Resecta no longer holds it. A box whose move or resize you undid can stay drawn in its new place although Resecta holds it in the old one. If you then tap Redact, Resecta covers only the boxes it holds: the text under the box you see can be readable in the exported file. The same can happen with Command-Z on a keyboard.
