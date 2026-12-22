@@ -328,6 +328,11 @@ struct BoxCheckDrawingTests {
 
     @Test("Every page the app's pipeline exports is admitted: its one picture, at its sides", arguments: [
         ("Secure, one typed page, 300 dpi, black", [D.Source.text(D.letter, D.typed)], PipelineMode.secureRasterization, 300, FillColor.black),
+        ("Secure, white fill, 200 dpi", [.text(D.letter, D.typed)], .secureRasterization, 200, .white),
+        ("Secure, four pages of three sizes, A4 to the hundredth of a point, a scan last", [.text(D.letter, D.typed), .text(D.a4, D.typed),
+            .text(D.wide, D.typed), .scan(D.letter, gray: false)], .secureRasterization, 150, .black),
+        ("Secure, a grey A4 scan then a typed page", [.scan(D.a4, gray: true), .text(D.letter, D.typed)], .secureRasterization, 300, .black),
+        ("Secure, lines in many scripts, ligatures and emoji", [.text(D.letter, D.mixed)], .secureRasterization, 300, .black),
         ("Searchable, one typed page, 300 dpi", [.text(D.letter, D.typed)], .searchableRedaction, 300, .black),
         ("Searchable, white fill, 200 dpi", [.text(D.letter, D.typed)], .searchableRedaction, 200, .white),
         ("Searchable, four pages of three sizes, A4 to the hundredth of a point, a scan last", [.text(D.letter, D.typed), .text(D.a4, D.typed),

@@ -1,7 +1,7 @@
 Property: The producer runs the ink check only on a box the plan marks checkable, so a box placed from the page's picture is never judged.
 Area: the producer, at the switch policy
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter PlanSwitchTests
-Must go red: RedactionEngineTests/PlanSwitchTests uncheckableBoxNeverJudged
+Must go red: RedactionEngineTests/PlanSwitchTests uncheckableBoxNeverJudged; RedactionEngineTests/PlanSwitchTests searchablePageDropsItsTextLayerWhenABoxIsWidened
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer+Plan.swift
