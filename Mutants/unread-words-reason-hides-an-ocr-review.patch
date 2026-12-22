@@ -5,7 +5,7 @@ Must go red: RedactionEngineTests/WordsNotLookedForTests textRecognitionRows
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
-index 361653ab8..fd2e69e96 100644
+index 624bef0fb..9c6e39269 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
 @@ -614,7 +614,7 @@ extension VerificationEngine {
@@ -14,6 +14,6 @@ index 361653ab8..fd2e69e96 100644
          // attention, never a FAIL: the redacted output itself is intact.
 -        if !pagesWithSensitiveTermOutsideRegions.isEmpty {
 +        if !pagesWithSensitiveTermOutsideRegions.isEmpty, notLookedFor.covered.isEmpty {
-             let list = pagesWithSensitiveTermOutsideRegions.map(String.init).joined(separator: ", ")
              var seen = Set<String>()
              var reviewTerms: [String] = []
+             for page in pagesWithSensitiveTermOutsideRegions {
