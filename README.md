@@ -157,10 +157,10 @@ Tests and gates: [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Testing
 
-The test tree is larger than the source tree: roughly 97,000 lines of Swift source to roughly 188,000 lines of test code, about 2.0×. Counted from the current tree:
+The test tree is larger than the source tree: roughly 97,000 lines of Swift source to roughly 195,000 lines of test code, about 2.0×. Counted from the current tree:
 
-- **Engine package** (`Packages/RedactionEngine/Tests`) — 3,044 Swift Testing `@Test` functions across 441 suites: the pipeline and rasterization, the verification layers, the security suites (fake redaction, pixel destruction, rotated-page coordinates, adversarial verification), search, detection, and the corpus measurement harnesses.
-- **App target** (`Tests/ResectaAppTests`) — 3,308 `@Test` functions across 477 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
+- **Engine package** (`Packages/RedactionEngine/Tests`) — 3,085 Swift Testing `@Test` functions across 450 suites: the pipeline and rasterization, the verification layers, the security suites (fake redaction, pixel destruction, rotated-page coordinates, adversarial verification), search, detection, and the corpus measurement harnesses.
+- **App target** (`Tests/ResectaAppTests`) — 3,313 `@Test` functions across 481 suites: the pipeline state machine, cancellation and restart races, view-level predicates, and the honesty guards that keep the docs and UI copy accurate.
 - **UI / end-to-end** (`Tests/ResectaAppUITests`) — 394 XCUITest methods that drive the built app on a simulator (run from Xcode, or one suite at a time with `Scripts/test-batched.sh ResectaAppUI`; the checks on a pull request build them without running them, and one suite, `DocumentLinkUITests`, runs weekly and on each release tag): the first-launch legal gate, search-to-redaction flows, the search re-check on the results screen, and the editor's handling of links inside a document.
 
 Together the suites carry about 21,900 `#expect`/`#require` assertions. Beyond ordinary coverage, they pin the things this project cannot afford to regress: the named fake-redaction attacks (text under an opaque annotation must be destroyed at the text-layer, byte, and annotation level), where a box lands on a turned page, fill-readback edge cases, cancellation and restart races, and the app's own copy — overclaiming is treated as a defect class with its own red tests. The reasoning behind that structure is in [`ENGINEERING.md`](./ENGINEERING.md).

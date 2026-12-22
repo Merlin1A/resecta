@@ -1,0 +1,20 @@
+Property: The recognition check tells names apart by their accents.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.Layer2TermBoundaryTests/'
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests otherWordIsNotMatched
+Note: the row "Jose attended" goes red.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 5ee8d1c61..e6da44304 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -523,7 +523,7 @@ extension VerificationEngine {
+         }
+         var searchRange = text.startIndex..<text.endIndex
+         while let match = text.range(
+-            of: termText, options: .caseInsensitive, range: searchRange,
++            of: termText, options: [.caseInsensitive, .diacriticInsensitive], range: searchRange,
+             locale: Locale(identifier: "en_US_POSIX")) {
+             let boundedBefore = match.lowerBound == text.startIndex
+                 || !embedsToken(text[text.index(before: match.lowerBound)])

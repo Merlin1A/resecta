@@ -77,6 +77,9 @@ struct PlacedBoxesOnScansTests {
     @Test("On a scan the word is painted over, the box shown is the box painted, the words beside it stay but for a Scan of a bare picture, and Cover Other Words changes nothing",
           .timeLimit(.minutes(5)), arguments: scans)
     func boxesOnAScan(_ scan: ScannedPage) async throws {
+        // As at each document the app opens: the scan turned and offset has the
+        // key of the one turned alone, and is read for itself.
+        DocumentSearcher.startNewInkFitSession()
         let printed = try scan.picture()
         let off = try await Self.outcome(scan, coverOtherWords: false)
         let on = try await Self.outcome(scan, coverOtherWords: true)

@@ -267,7 +267,7 @@ jobs:
           fi
           echo "SURFACE_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
 
-      # Seam fences: six rules over where code may reach, each holding the
+      # Seam fences: eight rules over where code may reach, each holding the
       # sites the tree has today as a list that may only shrink
       # (Scripts/seam-fence.sh). Runs the base branch's copy as the gate, so
       # a change cannot widen a list it is gated by, then compares this

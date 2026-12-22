@@ -1,0 +1,17 @@
+Property: An inline picture drawn in a page's own content, or in a form object the page reaches, is seen.
+Area: page content facts, the inline-picture question
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InlinePictureWalkTests|PageContentFactsTests'
+Must go red: RedactionEngineTests/InlinePictureWalkTests inThePage; RedactionEngineTests/InlinePictureWalkTests inAForm; RedactionEngineTests/PageContentFactsTests inlineImageInPage; RedactionEngineTests/PageContentFactsTests inlineImageInForm
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
+@@ -153,7 +153,6 @@ public struct PageContentFacts: Equatable, Sendable {
+             visited.insert(stream)
+             var format = CGPDFDataFormat.raw
+             guard let data = CGPDFStreamCopyData(stream, &format) as Data?, format == .raw else { failClosed(); return }
+-            if Self.hasInlineImageOperator(data) { inlineImage = true }
+         }
+ 
+         private mutating func failClosed() {
