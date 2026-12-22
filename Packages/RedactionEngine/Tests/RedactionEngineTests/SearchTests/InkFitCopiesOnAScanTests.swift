@@ -201,14 +201,17 @@ struct InkFitCopiesOnAScanTests {
         #expect(wide == [true, true], "marked as wide: \(wide)")
     }
 
-    @Test("Two near columns, the left one printed with a wrong letter, hidden text 95 points to the left: the right one's own box covers it whole")
-    func wordsOfTwoPrints() async throws {
+    @Test("Two near columns, the left one printed with a wrong letter, hidden text far to the left: the right one's own box covers it whole",
+          arguments: [8, 11] as [CGFloat])
+    func wordsOfTwoPrints(points: CGFloat) async throws {
         // Word by word, the right column's match has its surname's nearest
         // print in the left column, and a box from there to its own first name.
+        // In 11-point type that box lies past the drift bound; in small type
+        // it does not, and nothing else would refuse it.
         // The right column is written first: so each is a line of its own.
-        let name = "Maria Jensen", points: CGFloat = 11
-        let lines = [Line(hidden: name, x: 360, y: 700), Line(hidden: name, printed: "Varia Jensen", x: 240, y: 700)]
-        let document = try Self.scan(lines, points: points, raised: 0, left: 95)
+        let name = "Maria Jensen", small = points < 10
+        let lines = [Line(hidden: name, x: 360, y: 700), Line(hidden: name, printed: "Varia Jensen", x: small ? 245 : 240, y: 700)]
+        let document = try Self.scan(lines, points: points, raised: 0, left: small ? 61 : 95)
         let page = try #require(document.page(at: 0))
         let found = await Self.hits(document, name)
         try #require(found.count == 2)
