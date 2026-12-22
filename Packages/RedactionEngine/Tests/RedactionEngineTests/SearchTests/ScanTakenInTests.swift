@@ -97,6 +97,26 @@ struct ScanTakenInTests {
         #expect(await taken(numbers, isAdded: true).isEmpty, "beside, such a number has a row of its own")
     }
 
+    /// A typed page's lines are read word by word, without the signs between
+    /// the words, so the address of this one says "555 201 0147". A check that
+    /// looked for that would pass over the number as the page prints it.
+    @Test("A number that an address with no place takes in is written as the page prints it, not as the address writes it")
+    func asThePagePrintsIt() async throws {
+        let printed = "555-201-0147"
+        let document = try #require(CourierPageScan(typed: ["Tacoma, WA 98402, Phone \(printed)"]).document())
+        defer { withExtendedLifetime(document) {} }
+        let page = try #require(document.page(at: 0)), pageText = page.string ?? ""
+        let searcher = DocumentSearcher(), lines = try #require(searcher.addressLinesWithRanges(on: page))
+        let assembly = await searcher.assembledAddressMatches(
+            lines: lines.lines, lineRanges: lines.ranges, haystack: pageText as NSString) { _ in nil }
+        let address = try #require(assembly.matches.first { $0.text.contains("555 201 0147") }, "\(assembly.matches.map(\.text))")
+        try #require(address.range.length == 0)
+        let number = Match(text: printed, range: (pageText as NSString).range(of: printed), kind: .phone, confidence: 0.99)
+        let taken = await searcher.matchesTakenIn(by: address, isAdded: false, of: [number], unlisted: [number], assembly: assembly,
+                                                  pageText: pageText)
+        #expect(DocumentSearcher.takenIn(taken, tails: []).map(\.text) == [printed])
+    }
+
     private static let text = "61 Munjoy St, Portland, ME 04101 jane@example.com"
 
     private static func match(_ words: String, _ kind: RedactionRegion.PIIKind, _ confidence: Double = 0.99) -> Match {
