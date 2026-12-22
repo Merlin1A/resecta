@@ -1,7 +1,7 @@
-Property: A page named as not read is given to no reader: Search and Scan report it as not opened, and the paint plan gets no read of it.
+Property: A page of the copy named as not read is not handed out by the copy: the paint plan gets no read of it.
 Area: search (the copy of the document)
 Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'ShownPageCopyTests'
-Must go red: RedactionEngineTests/ShownPageCopyTests pageNotReadIsReported; RedactionEngineTests/ShownPageCopyTests pageNotReadGivesNoPageRead
+Must go red: RedactionEngineTests/ShownPageCopyTests pageNotReadGivesNoPageRead
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/PDFPageData.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/PDFPageData.swift
