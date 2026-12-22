@@ -17,7 +17,9 @@ import PDFKitGuard
 /// So each page of the copy is compared with the open document's page and,
 /// where they differ, set as that page is. A page that still differs is not
 /// read (`SendablePDFDocument.pagesNotRead`): it is reported as a page that
-/// could not be opened, never as a page with no match.
+/// could not be opened, never as a page with no match. The live preview alone
+/// still takes that page's text: it counts matches in the text and draws them
+/// on the open document's page, so the copy's turn does not reach it.
 ///
 /// Compared: the turn, and the crop box as PDFKit and as CoreGraphics read it.
 /// Not compared: the page's text and drawing, its other boxes, and /UserUnit

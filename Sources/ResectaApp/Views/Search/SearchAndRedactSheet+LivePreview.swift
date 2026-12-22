@@ -26,7 +26,7 @@ extension SearchAndRedactSheet {
             totalPageCount: liveDoc.pageCount,
             pageTextProvider: { idx in
                 guard idx >= 0 && idx < previewDoc.document.pageCount else { return nil }
-                return previewDoc.page(at: idx)?.string
+                return previewDoc.document.page(at: idx)?.string
             }
         )
     }

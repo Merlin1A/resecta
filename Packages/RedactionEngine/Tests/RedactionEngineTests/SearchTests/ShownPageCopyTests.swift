@@ -105,10 +105,49 @@ struct ShownPageCopyTests {
         let turns = (0..<3).map { copy.page(at: $0)?.rotation }, shownTurns = (0..<3).map { three.page(at: $0)?.rotation }
         #expect(turns == shownTurns)
 
-        let inherited = try #require(PDFDocument(data: Self.file([(Self.letter, Self.line)], tree: "/Rotate 90.0")))
-        let made = try #require(ShownPageCopy.copy(of: SendablePDFDocument(inherited)))
-        #expect(made.pagesNotRead.isEmpty)
-        #expect(made.document.page(at: 0)?.rotation == inherited.page(at: 0)?.rotation)
+        // A decimal turn on the page tree, or on a page under a turn it inherits.
+        for (own, tree) in [("", "/Rotate 90.0"), (" /Rotate 90.0", "/Rotate 180"), (" /Rotate 0.0", "/Rotate 90")] {
+            let shown = try #require(PDFDocument(data: Self.file([(Self.letter + own, Self.line)], tree: tree)))
+            let made = try #require(ShownPageCopy.copy(of: SendablePDFDocument(shown)))
+            let turn = made.document.page(at: 0)?.rotation, shownTurn = shown.page(at: 0)?.rotation
+            print("TURN inherited, page\(own), tree \(tree) | shown \(String(describing: shownTurn)), copy \(String(describing: turn))")
+            #expect(made.pagesNotRead.isEmpty, "page\(own), tree \(tree)")
+            #expect(turn == shownTurn, "page\(own), tree \(tree)")
+        }
+    }
+
+    /// Where a search places the page's one "Marisol", as a share of the page.
+    private static func place(in document: PDFDocument) async throws -> CGRect {
+        var places: [CGRect] = []
+        let rows = DocumentSearcher().search(SendablePDFDocument(document), mode: .text("Marisol", options: SearchOptions()), progress: { _, _ in })
+        for await row in rows { places.append(row.normalizedRect) }
+        try #require(places.count == 1, "one match: \(places)")
+        return places[0]
+    }
+
+    private static func gap(_ a: CGRect, _ b: CGRect) -> CGFloat {
+        max(abs(a.minX - b.minX), abs(a.minY - b.minY), abs(a.maxX - b.maxX), abs(a.maxY - b.maxY))
+    }
+
+    /// Two files made with different whole turns, so the step is asked its
+    /// question on every system, whatever PDFKit's own write does.
+    @Test("A page with another turn is set as shown, and a match then lies at the same place on both pages",
+          arguments: [("", " /Rotate 90"), (" /Rotate 90", ""), (" /Rotate 180", " /Rotate 270")])
+    func otherTurnIsSetAsShown(shownTurn: String, copyTurn: String) async throws {
+        let shown = try #require(PDFDocument(data: Self.file([(Self.letter + shownTurn, Self.line)])))
+        let turned = Self.file([(Self.letter + copyTurn, Self.line)])
+        let asItStands = try #require(PDFDocument(data: turned)), copy = try #require(PDFDocument(data: turned))
+        let wanted = try await Self.place(in: shown), before = try await Self.place(in: asItStands)
+        #expect(Self.gap(before, wanted) > 0.05, "as it stands, the match lies elsewhere: \(before), \(wanted)")
+
+        let notRead = ShownPageCopy.showAlike(copy, shown)
+        #expect(notRead == [])
+        let page = try #require(copy.page(at: 0)), own = try #require(shown.page(at: 0))
+        #expect(page.rotation == own.rotation)
+        let drawn = page.pageRef?.rotationAngle, ownDrawn = own.pageRef?.rotationAngle
+        #expect(drawn == ownDrawn, "CoreGraphics' turn")
+        let after = try await Self.place(in: copy)
+        #expect(Self.gap(after, wanted) < 0.002, "\(after), \(wanted)")
     }
 
     @Test("A page with another crop box is set right in both readings of the box, or it is not read")
