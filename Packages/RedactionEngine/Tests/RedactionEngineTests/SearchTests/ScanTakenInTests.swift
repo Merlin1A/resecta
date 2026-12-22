@@ -45,6 +45,26 @@ struct ScanTakenInTests {
         #expect(!wide.takenIn.contains { $0.text.contains(number) }, "\(Self.said(rows))")
     }
 
+    /// At Conservative the number's reading as a Social Security number wins
+    /// its group and is then dropped by its own cutoff. The address is put
+    /// together from its lines and has no place of its own in the text, yet
+    /// its lines count as held, so the reading as an account gets no row.
+    @Test("A number that no row names comes with the address over its line; one with a row of its own does not", arguments: [
+        (["Tacoma, WA 98402, Acct 123456789"], false), (["12 Main St", "Tacoma, WA 98402, Acct 123456789"], true),
+    ])
+    func anAddressWithNoPlaceCarriesTheNumber(lines: [String], scanned: Bool) async throws {
+        let page = scanned ? CourierPageScan(read: lines) : CourierPageScan(typed: lines), number = "123456789"
+        func carries(_ row: SearchResult) -> Bool { row.takenIn.contains(TakenInMatch(text: number, category: .account)) }
+        let alone = try await page.rows(at: .conservative)
+        try #require(!alone.contains { $0.matchedText == number }, "it has a row of its own: \(Self.said(alone))")
+        try #require(alone.contains { !$0.isAddedBeside && $0.matchedText.contains(number) }, "\(Self.said(alone))")
+        #expect(alone.contains { !$0.isAddedBeside && carries($0) }, "\(Self.said(alone))")
+
+        let both = try await page.rows(at: .balanced)
+        try #require(both.contains { $0.matchedText == number }, "\(Self.said(both))")
+        #expect(!both.contains { $0.takenIn.contains { $0.text == number } }, "\(Self.said(both))")
+    }
+
     // MARK: - Which matches
 
     private static let text = "61 Munjoy St, Portland, ME 04101 jane@example.com"
