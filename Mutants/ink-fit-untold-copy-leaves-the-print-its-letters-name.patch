@@ -7,12 +7,12 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
-@@ -282,7 +282,7 @@ extension DocumentSearcher {
+@@ -288,7 +288,7 @@ extension DocumentSearcher {
+         alone.lettersAlone = true
+         let byLetters = fit(alone)
          if job.identity.value == nil { job.identity.set(byLetters) }
-         if let line, let range = job.range,
-            !isNearest(range, to: line, pageText: pageText, tokens: tokens, layer: layer, layerBox: job.layerBox) { return wide }
--        return wide.union(byLetters)
+-        return leaves ? wide : wide.union(byLetters)
 +        return wide
      }
  
-     /// The print the letters alone name for a match whose line's copy cannot
+     /// Whether the line at `lineRange` stands apart from its other copies.

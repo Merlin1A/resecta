@@ -1,0 +1,18 @@
+Property: A copy that stands apart and leaves a print to a nearer one is not told by that print beside recognition's own results: the nearer one may lie on another print yet, and the result that covers this one would be dropped.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests surnameOnTheMisreadPrint
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -282,7 +282,7 @@ extension DocumentSearcher {
+             // A nearer copy that stands apart may be placed on another print
+             // yet: told by the print it leaves, this match would take away
+             // recognition's own result there, and no box would hold it.
+-            if leaves, standsApart(pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox) { return wide }
++            if false, leaves, standsApart(pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox) { return wide }
+         }
+         var alone = job
+         alone.lettersAlone = true
