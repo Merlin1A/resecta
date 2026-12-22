@@ -118,6 +118,7 @@ struct ShownPageCopyTests {
         let writtenIsRight = !before.isNull && !wanted.isNull && Self.gap(before, wanted) < 0.002
         #expect(!writtenIsRight || made.pagesNotRead.isEmpty, "\(name): PDFKit's copy is right and is not read")
         #expect(before.isNull || !after.isNull || !made.pagesNotRead.isEmpty, "\(name): a match is lost and the page is not named")
+        #expect(!name.hasPrefix("a decimal turn") || made.pagesNotRead.isEmpty, "\(name): the page is given its turn and read")
     }
 
     @Test("A page the copy already shows alike is left alone", arguments: agreeing.indices)

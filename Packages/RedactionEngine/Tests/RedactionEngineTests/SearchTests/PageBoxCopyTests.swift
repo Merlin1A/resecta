@@ -9,7 +9,9 @@ import Testing
 // another box and moves the print with it. The copy is compared by turn and size,
 // not by where its box begins (`ShownPageCopy`), so these tests hold, on the
 // system they run on, that a box of Search or Scan, or one the ink fit made on
-// its own further copy, still covers its print in the exported picture. Lines
+// its own further copy, still covers its print in the exported picture. Where the
+// print lies is reckoned from the file as it is written, never from the app's own
+// search, so a fault in that search does not move the measure with the box. Lines
 // that begin with BOX say what each page gave.
 @Suite("Search's copy of a page whose box is written in another way", .serialized, .tags(.search))
 struct PageBoxCopyTests {
@@ -150,6 +152,29 @@ struct PageBoxCopyTests {
         return "PDFKit crop \(page.bounds(for: .cropBox)) media \(page.bounds(for: .mediaBox)), CoreGraphics \(drawn)"
     }
 
+    /// Where the file prints `value`, as a share of the page as it is shown.
+    /// Each file here prints the typed page's line at that page's place, 72,700
+    /// in 16 points; the page's own box and turn then say where it is seen.
+    private static func printPlace(of value: String, in line: String, on page: PDFPage) throws -> CGRect {
+        let typed = try #require(PDFDocument(data: Typed.Sheet(turn: "0", laid: false).file(line)))
+        let typedPage = try #require(typed.page(at: 0))
+        let printedAt = try #require(typed.findString(value, withOptions: []).first).bounds(for: typedPage)
+        try #require(printedAt.minX >= 72 && printedAt.minY < 700 && printedAt.maxY > 700, "the line is written at 72,700: \(printedAt)")
+        let shownAt = printedAt.applying(page.transform(for: .cropBox))
+        let crop = page.bounds(for: .cropBox), turned = page.rotation % 180 != 0
+        let width = turned ? crop.height : crop.width, height = turned ? crop.width : crop.height
+        return CGRect(x: shownAt.minX / width, y: shownAt.minY / height, width: shownAt.width / width, height: shownAt.height / height)
+    }
+
+    /// How far the print reaches out of the box on its worst side, as a share of the page; below 0 when it lies inside.
+    private static func bare(_ print: CGRect, under box: CGRect) -> CGFloat {
+        max(box.minX - print.minX, box.minY - print.minY, print.maxX - box.maxX, print.maxY - box.maxY)
+    }
+
+    private static func timesItsSize(_ box: CGRect, _ print: CGRect) -> CGFloat {
+        box.width * box.height / (print.width * print.height)
+    }
+
     private static func rows(_ document: SendablePDFDocument, _ query: AppliedSearchQuery) async -> [SearchResult] {
         let searcher = DocumentSearcher()
         await searcher.setThresholdVector(Typed.balanced.thresholdVector)
@@ -174,19 +199,25 @@ struct PageBoxCopyTests {
         let copiedWord = copy.document.findString(value, withOptions: []).first?.bounds(for: copied) ?? .null
         print("\(label) | print at \(word) in the page, \(copiedWord) in the copy")
 
-        // The same search on the open document itself gives the place on the page as shown.
+        // The print's place from the file, and the same search on the open document and on the copy.
+        let place = try Self.printPlace(of: value, in: line, on: page)
         let query = asked.query
         let own = await Self.rows(SendablePDFDocument(source), query), listed = await Self.rows(copy, query)
-        let place = asked.place(own), copiedPlace = asked.place(listed)
+        let ownPlace = asked.place(own), copiedPlace = asked.place(listed)
         print("\(label) | listed on the page \(own.map(\.matchedText)), on the copy \(listed.map(\.matchedText))")
-        #expect(place.isNull == copiedPlace.isNull, "\(label): listed on one of the two alone")
+        #expect(ownPlace.isNull == copiedPlace.isNull, "\(label): listed on one of the two alone")
         // A system with no model for names may list none: then nothing was asked of the box.
-        if asked == .name, place.isNull { print("\(label) | NOT ASKED: no name is listed on this system"); return }
-        try #require(!place.isNull && !copiedPlace.isNull, "\(label): the value is listed")
-        let gap = max(abs(copiedPlace.minX - place.minX), abs(copiedPlace.minY - place.minY),
-                      abs(copiedPlace.maxX - place.maxX), abs(copiedPlace.maxY - place.maxY))
-        print("\(label) | the box lies \(gap) of the page off: \(copiedPlace), on the page itself \(place)")
-        #expect(gap < (asked == .picture ? 0.01 : 0.002), "\(label): the box lies \(gap) of the page off its print")
+        if asked == .name, ownPlace.isNull { print("\(label) | NOT ASKED: no name is listed on this system"); return }
+        try #require(!ownPlace.isNull && !copiedPlace.isNull, "\(label): the value is listed")
+        let gap = max(abs(copiedPlace.minX - ownPlace.minX), abs(copiedPlace.minY - ownPlace.minY),
+                      abs(copiedPlace.maxX - ownPlace.maxX), abs(copiedPlace.maxY - ownPlace.maxY))
+        print("\(label) | the box lies \(gap) of the page off: \(copiedPlace), on the page itself \(ownPlace)")
+        #expect(gap < (asked == .picture ? 0.01 : 0.002), "\(label): the copy's box lies \(gap) of the page off the open page's")
+        for (box, whose) in [(ownPlace, "the open page"), (copiedPlace, "the copy")] {
+            let bare = Self.bare(place, under: box), times = Self.timesItsSize(box, place)
+            print("\(label) | the box of \(whose): the print at \(place) reaches \(bare) of the page out of it, and it is \(times) times the print")
+            #expect(bare < (asked == .picture ? 0.005 : 0.002), "\(label), \(whose): the print reaches \(bare) of the page out of its box")
+        }
 
         try await Self.exportAndMeasure(label, bytes: bytes, page: page, place: place, listed: listed, query: query, copy: copy)
     }
@@ -205,13 +236,7 @@ struct PageBoxCopyTests {
         print("\(label) | copy \(copied.rotation) \(Self.boxes(of: copied))")
 
         // The picture fills 0,0 to 612,792, so its print lies where the typed page has it.
-        let typed = try #require(PDFDocument(data: Typed.Sheet(turn: "0", laid: false).file(line)))
-        let typedPage = try #require(typed.page(at: 0))
-        let printedAt = try #require(typed.findString(Typed.Listed.address.rawValue, withOptions: []).first).bounds(for: typedPage)
-        let shownAt = printedAt.applying(page.transform(for: .cropBox))
-        let crop = page.bounds(for: .cropBox), turned = page.rotation % 180 != 0
-        let width = turned ? crop.height : crop.width, height = turned ? crop.width : crop.height
-        let place = CGRect(x: shownAt.minX / width, y: shownAt.minY / height, width: shownAt.width / width, height: shownAt.height / height)
+        let place = try Self.printPlace(of: Typed.Listed.address.rawValue, in: line, on: page)
 
         // Recognition is off, so each row comes from the hidden text and its box from the fit.
         let query = AppliedSearchQuery(kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions(includeOCR: false))
@@ -219,6 +244,8 @@ struct PageBoxCopyTests {
         let fitted = Asked.scan.place(listed)
         print("\(label) | listed \(listed.map(\.matchedText)) at \(fitted), the print is at \(place)")
         try #require(!fitted.isNull, "\(label): the address is listed")
+        // A close fit was 1.3 to 2.4 times its print's area, the fit's wide fall-back 7 to 12 times: printed, not asked.
+        print("\(label) | the box is \(Self.timesItsSize(fitted, place)) times the print, which reaches \(Self.bare(place, under: fitted)) of the page out of it")
         #expect(PrivatePDFCopies.shared.madeCount(of: copy.document) == 1, "\(label): the box was fitted on a further copy of the page")
         try await Self.exportAndMeasure(label, bytes: bytes, page: page, place: place, listed: listed, query: query, copy: copy)
     }
