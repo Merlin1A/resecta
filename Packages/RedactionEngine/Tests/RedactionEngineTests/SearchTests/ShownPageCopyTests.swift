@@ -5,8 +5,8 @@ import Testing
 @testable import RedactionEngine
 
 // The copy Search and Scan read shows each page as the open document does: a
-// page that agrees is left alone, a page that differs is set right, and a page
-// that cannot be set right is reported as not opened to every reader.
+// page that agrees is left alone, a page with another turn is given its turn,
+// and a page that still differs is reported as not opened to every reader.
 @Suite("The search copy's pages are shown as the open document's", .serialized, .tags(.search))
 struct ShownPageCopyTests {
 
@@ -59,7 +59,66 @@ struct ShownPageCopyTests {
         ("a crop box past the media box", letter + " /CropBox [-50 -50 700 900]", ""),
         ("inherited boxes", "", letter + " /CropBox [36 36 576 756]"),
         ("a unit of 1", letter + " /UserUnit 1.0", ""),
+        ("a page that starts at 50,50", "/MediaBox [50 50 662 842]", ""),
+        ("a crop box inside a page that starts at -20,-30", "/MediaBox [-20 -30 592 762] /CropBox [16 6 556 726]", ""),
+        ("a crop box partly off the page", letter + " /CropBox [50 50 700 900]", ""),
+        ("a crop box past a page that starts at -20,-30", "/MediaBox [-20 -30 592 762] /CropBox [-100 -100 700 900]", ""),
     ]
+
+    /// Both readings of a page's boxes, for the log.
+    private static func boxes(of page: PDFPage) -> String {
+        let drawn = page.pageRef.map { "crop \($0.getBoxRect(.cropBox)) media \($0.getBoxRect(.mediaBox)) turn \($0.rotationAngle)" } ?? "none"
+        return "PDFKit \(page.rotation) \(page.bounds(for: .cropBox)), CoreGraphics \(drawn)"
+    }
+
+    /// Where a search places the page's one "Marisol", as a share of the page; null where it lists none.
+    private static func placeIfListed(in document: SendablePDFDocument) async -> CGRect {
+        var place = CGRect.null
+        for await row in DocumentSearcher().search(document, mode: .text("Marisol", options: SearchOptions()), progress: { _, _ in })
+        where row.hasBox { place = place.union(row.normalizedRect) }
+        return place
+    }
+
+    /// The comparison does not ask where a box begins: PDFKit on iOS 26.4.1
+    /// writes a page that starts elsewhere so that it starts at 0,0, and moves
+    /// the print with it. This test holds that it does, on the system it runs on.
+    @Test("On a page that is left alone, a match lies at the same place on the page and on PDFKit's copy", arguments: agreeing.indices)
+    func agreeingPageKeepsItsPlace(row: Int) async throws {
+        let (name, entries, tree) = Self.agreeing[row]
+        let shown = try #require(PDFDocument(data: Self.file([(entries, Self.line)], tree: tree)))
+        let copy = try Self.rewritten(shown)
+        let own = try #require(shown.page(at: 0)), page = try #require(copy.page(at: 0))
+        let ownBoxes = Self.boxes(of: own), copyBoxes = Self.boxes(of: page)
+        let wanted = try await Self.place(in: shown), copied = try await Self.place(in: copy)
+        print("TURN place, \(name) | \(Self.gap(copied, wanted)) of the page off | shown \(ownBoxes) | copy \(copyBoxes)")
+        #expect(Self.gap(copied, wanted) < 0.002, "\(name): \(copied), \(wanted)")
+    }
+
+    /// Two things at once, or a box no reader can use. The import refuses a page with another unit.
+    static let unusual: [(name: String, entries: String)] = [
+        ("a decimal turn on a page that starts at -20,-30", "/MediaBox [-20 -30 592 762] /Rotate 90.0"),
+        ("a decimal turn on a page that starts at 50,50", "/MediaBox [50 50 662 842] /Rotate 270.0"),
+        ("a decimal turn and a crop box past the page", letter + " /CropBox [-50 -50 700 900] /Rotate 180.0"),
+        ("a crop box wholly off the page", letter + " /CropBox [700 900 900 1100]"),
+        ("a unit of 2", letter + " /UserUnit 2.0"),
+    ]
+
+    @Test("On an unusual page, a match the copy lists lies at its place, and a page PDFKit's copy shows rightly is read",
+          arguments: unusual.indices)
+    func unusualPageIsReadNoLess(row: Int) async throws {
+        let (name, entries) = Self.unusual[row]
+        let shown = try #require(PDFDocument(data: Self.file([(entries, Self.line)])))
+        let written = try Self.rewritten(shown), made = try #require(ShownPageCopy.copy(of: SendablePDFDocument(shown)))
+        let own = try #require(shown.page(at: 0)), page = try #require(written.page(at: 0))
+        print("TURN unusual, \(name) | shown \(Self.boxes(of: own)) | written \(Self.boxes(of: page))")
+        let wanted = await Self.placeIfListed(in: SendablePDFDocument(shown))
+        let before = await Self.placeIfListed(in: SendablePDFDocument(written)), after = await Self.placeIfListed(in: made)
+        print("TURN unusual, \(name) | on the page \(wanted), on PDFKit's copy \(before), on the copy read \(after), not read \(made.pagesNotRead.sorted())")
+        #expect(after.isNull || (!wanted.isNull && Self.gap(after, wanted) < 0.002), "\(name): \(after), \(wanted)")
+        let writtenIsRight = !before.isNull && !wanted.isNull && Self.gap(before, wanted) < 0.002
+        #expect(!writtenIsRight || made.pagesNotRead.isEmpty, "\(name): PDFKit's copy is right and is not read")
+        #expect(before.isNull || !after.isNull || !made.pagesNotRead.isEmpty, "\(name): a match is lost and the page is not named")
+    }
 
     @Test("A page the copy already shows alike is left alone", arguments: agreeing.indices)
     func agreeingPageIsLeftAlone(row: Int) throws {
@@ -74,18 +133,44 @@ struct ShownPageCopyTests {
         #expect(set == 0, "\(name): nothing is set on the page")
     }
 
-    @Test("No page of the stored sample files is touched")
-    func storedFilesAreLeftAlone() throws {
-        let files = try #require(Bundle.module.urls(forResourcesWithExtension: "pdf", subdirectory: "TestResources"))
-        #expect(files.count >= 6, "the stored files are there: \(files.count)")
-        for url in files {
-            let shown = try #require(PDFDocument(url: url), "\(url.lastPathComponent)")
-            var set = 0
-            let copy = try Self.rewritten(shown)
-            let notRead = ShownPageCopy.showAlike(copy, shown, set: { _, _ in set += 1 })
-            #expect(notRead == [], "\(url.lastPathComponent)")
-            #expect(set == 0, "\(url.lastPathComponent)")
+    /// Every PDF stored in the repository: the engine's and the app's test
+    /// files, the screens' test files and the app's own sample.
+    static func storedFiles() throws -> [URL] {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<6 { root.deleteLastPathComponent() }
+        var files: [URL] = []
+        for folder in ["Packages/RedactionEngine/Tests", "Tests", "UITestFixtures", "Resources"] {
+            let walker = try #require(FileManager.default.enumerator(at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil),
+                                      "\(folder) is not readable")
+            for case let url as URL in walker where url.pathExtension == "pdf" { files.append(url) }
         }
+        return files.sorted { $0.path < $1.path }
+    }
+
+    @Test("In every PDF stored in the repository, each page is read and nothing is set on it", .timeLimit(.minutes(5)))
+    func storedFilesAreLeftAlone() throws {
+        // The locked samples' passwords (TestResources/Encrypted/README.md, Scripts/generate_uitest_locked.py).
+        let passwords = ["user", "owner", "p\u{E4}ssw\u{F6}rd", "\u{5BC6}\u{7801}", "uitest-open"]
+        func unlock(_ document: PDFDocument) { for word in passwords where document.isLocked { _ = document.unlock(withPassword: word) } }
+        var files = 0, pages = 0, notOpened: [String] = []
+        for url in try Self.storedFiles() {
+            let name = url.lastPathComponent
+            guard let shown = PDFDocument(url: url) else { notOpened.append(name); continue }
+            unlock(shown)
+            guard !shown.isLocked else { notOpened.append(name); continue }
+            guard let copy = try? Self.rewritten(shown) else { continue }   // recorded as an issue there
+            unlock(copy)
+            #expect(!copy.isLocked, "\(name): the copy opens")
+            var set: [Int] = []
+            let notRead = ShownPageCopy.showAlike(copy, shown, set: { page, _ in set.append(copy.index(for: page)) })
+            #expect(notRead == [], "\(name): every page is read")
+            #expect(set == [], "\(name): nothing is set")
+            files += 1
+            pages += shown.pageCount
+        }
+        print("TURN stored files | \(files) files, \(pages) pages, not opened \(notOpened)")
+        // 35 files are stored; two stand in for encryption no reader here knows, and need not open.
+        #expect(files >= 33 && pages >= 96, "the walk read \(files) files, \(pages) pages; not opened: \(notOpened)")
     }
 
     // MARK: - A page that differs
@@ -98,7 +183,7 @@ struct ShownPageCopyTests {
         let copy = try Self.rewritten(three)
         let notRead = ShownPageCopy.showAlike(copy, three, set: { page, own in
             set.append(copy.index(for: page))
-            ShownPageCopy.setAsShown(page, own)
+            page.rotation = own.rotation
         })
         #expect(notRead == [])
         #expect(set.allSatisfy { $0 == 1 }, "pages set: \(set)")
@@ -150,17 +235,32 @@ struct ShownPageCopyTests {
         #expect(Self.gap(after, wanted) < 0.002, "\(after), \(wanted)")
     }
 
-    @Test("A page with another crop box is set right in both readings of the box, or it is not read")
+    @Test("A page of another size is not read, and nothing but its turn is ever set")
     func otherCropBoxIsNeverReadAsItStands() throws {
-        let shown = try #require(PDFDocument(data: Self.file([(Self.letter + " /CropBox [36 36 576 756]", Self.line)])))
+        let shown = try #require(PDFDocument(data: Self.file([(Self.letter + " /CropBox [36 36 576 756] /Rotate 90", Self.line)])))
         let other = try #require(PDFDocument(data: Self.file([(Self.letter, Self.line)])))
         let own = try #require(shown.page(at: 0)), page = try #require(other.page(at: 0))
-        #expect(!ShownPageCopy.isShownAlike(page, own), "the two pages differ to begin with")
         let notRead = try #require(ShownPageCopy.showAlike(other, shown))
-        let drawn = try #require(page.pageRef).getBoxRect(.cropBox), box = page.bounds(for: .cropBox)
-        print("TURN other crop box | not read \(notRead.sorted()), PDFKit \(box), CoreGraphics \(drawn)")
-        let wanted = CGRect(x: 36, y: 36, width: 540, height: 720)
-        #expect(notRead == [0] || (box == wanted && drawn == wanted), "read with PDFKit \(box), CoreGraphics \(drawn)")
+        print("TURN other crop box | not read \(notRead.sorted()), \(Self.boxes(of: page))")
+        #expect(notRead == [0])
+        #expect(page.rotation == own.rotation, "the turn is set")
+        #expect(page.bounds(for: .cropBox) == CGRect(x: 0, y: 0, width: 612, height: 792), "the box is not")
+    }
+
+    @Test("A page whose size agrees in PDFKit alone is not alike: CoreGraphics' size, cut to the page, is asked too")
+    func sizeIsAskedInBothReadings() throws {
+        let shown = try #require(PDFDocument(data: Self.file([(Self.letter + " /CropBox [36 36 576 756]", Self.line)])))
+        let plain = try #require(PDFDocument(data: Self.file([(Self.letter, Self.line)])))
+        let own = try #require(shown.page(at: 0)), page = try #require(plain.page(at: 0))
+        // On iOS 26.4.1 a box set in PDFKit does not reach CoreGraphics.
+        page.setBounds(CGRect(x: 36, y: 36, width: 540, height: 720), for: .cropBox)
+        #expect(page.bounds(for: .cropBox).size == own.bounds(for: .cropBox).size, "PDFKit's sizes agree")
+        let drawn = try #require(page.pageRef), ownDrawn = try #require(own.pageRef)
+        let size = drawn.getBoxRect(.cropBox).intersection(drawn.getBoxRect(.mediaBox)).size
+        let ownSize = ownDrawn.getBoxRect(.cropBox).intersection(ownDrawn.getBoxRect(.mediaBox)).size
+        let alike = ShownPageCopy.isShownAlike(page, own)
+        print("TURN size in both readings | alike \(alike), \(Self.boxes(of: page))")
+        #expect(alike == (size == ownSize), "CoreGraphics draws \(size) and \(ownSize)")
     }
 
     @Test("A copy with another number of pages is no copy")
