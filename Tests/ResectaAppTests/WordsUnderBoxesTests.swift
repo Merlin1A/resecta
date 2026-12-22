@@ -197,6 +197,33 @@ struct WordsUnderBoxesTests {
         #expect((check.reviewTermTexts ?? []).contains("207-555-0161"), "\(check.status), named \(check.reviewTermTexts ?? [])")
     }
 
+    /// The address starts on the year of the date above it, so neither holds
+    /// the other, and the row's own words have only the year. The date's copy
+    /// on the next page is left as it is.
+    @Test("A date that an address overlaps only in part is named by the check on the exported file where a copy of it stays printed",
+          .timeLimit(.minutes(3)))
+    func aCopyOfADateOverlappedInPartIsNamed() async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let date = "03/14/1980"
+        let document = try Self.typedPages([["DOB \(date)", "Elm Street, Dallas, TX 75201"], ["Born \(date)"]])
+        let run = makeLoadedCoordinator(document: document)
+        var rows = try await Self.scan(document)
+        let first = rows.filter { $0.pageIndex == 0 }
+        try #require(first.contains { $0.piiCategory == .address && $0.matchedText.hasPrefix("1980") }, "\(Self.texts(rows))")
+        try #require(!first.contains { $0.matchedText.contains(date) }, "a row of the first page has the date in its own words: \(Self.texts(rows))")
+        for index in rows.indices { rows[index].isSelected = rows[index].pageIndex == 0 }
+        _ = await Self.apply(Self.scanSession(rows, defaults), to: run.redactionState)
+        run.redactionState.dismissActiveSearch()
+        run.runFullPipeline(documentOverride: .secureRasterization)
+        await (try #require(run.documentState.activePipelineTask, "the run started")).value
+        guard case .verified(let report) = run.documentState.phase else {
+            Issue.record("the run ended as \(run.documentState.phase)")
+            return
+        }
+        let check = try #require(report.layers.first { $0.layer == .ocrCheck }, "the check ran")
+        #expect((check.reviewTermTexts ?? []).contains(date), "\(check.status), named \(check.reviewTermTexts ?? [])")
+    }
+
     /// The address stands on one line, so the row listed beside the rest has
     /// its place in the text and could carry the number. The number has a row
     /// of its own: unticked, it was kept on purpose, and no check may ask for it.

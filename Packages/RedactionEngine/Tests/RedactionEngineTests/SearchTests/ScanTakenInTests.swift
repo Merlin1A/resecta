@@ -34,6 +34,18 @@ struct ScanTakenInTests {
         if !scanned { #expect(holding.allSatisfy(carries), "\(Self.said(rows))") }
     }
 
+    /// The address pattern starts on up to five digits, so here it starts on
+    /// the year: neither match holds the other, and of the date the row's own
+    /// words have the year alone.
+    @Test("A date that an address overlaps only in part comes with the address's row, on a typed and on a scanned page", arguments: [false, true])
+    func theAddressCarriesADateItOverlapsInPart(scanned: Bool) async throws {
+        let lines = ["DOB 03/14/1980", "Elm Street, Dallas, TX 75201"], date = "03/14/1980"
+        let rows = try await (scanned ? CourierPageScan(read: lines) : CourierPageScan(typed: lines)).rows(at: .balanced)
+        try #require(!rows.contains { $0.matchedText == date }, "it has a row of its own: \(Self.said(rows))")
+        let row = try #require(rows.first { !$0.isAddedBeside && $0.matchedText.hasPrefix("1980") }, "\(Self.said(rows))")
+        #expect(row.takenIn.contains(TakenInMatch(text: date, category: .dateOfBirth)), "\(Self.said(rows))")
+    }
+
     /// The address stands on one line, so the row listed beside the rest has
     /// its place in the text, and the number lies inside it.
     @Test("A row listed beside the rest does not carry a number that has a row of its own")
@@ -123,10 +135,10 @@ struct ScanTakenInTests {
         Match(text: words, range: (text as NSString).range(of: words), kind: kind, confidence: confidence)
     }
 
-    private static func taken(_ matches: [Match], by row: Match) async throws -> [String] {
+    private static func taken(_ matches: [Match], by row: Match, in pageText: String = text) async throws -> [String] {
         let searcher = DocumentSearcher()
         await searcher.setThresholdVector(try #require(PresetThresholdBundle.loadFromEngineBundle().presets[.balanced]))
-        return await searcher.matchesTakenIn(by: row, among: matches, pageText: text).map(\.text)
+        return await searcher.matchesTakenIn(by: row, among: matches, pageText: pageText).map(\.text)
     }
 
     @Test("Taken in is what lies inside the row, clears its own cutoff and has other words than the row's")
@@ -136,6 +148,25 @@ struct ScanTakenInTests {
         #expect(try await Self.taken([Self.match("jane@example.com", .email, 0.01)], by: row).isEmpty, "under its cutoff")
         #expect(try await Self.taken([Self.match("jane@example.com", .email)], by: short).isEmpty, "outside the row")
         #expect(try await Self.taken([Self.match("ME", .email)], by: row).isEmpty, "too short to be searched for")
+    }
+
+    /// The address starts on the last four digits of what stands before it.
+    /// The overlap step keeps the one that scores higher and widens its range
+    /// over both; its words stay its own.
+    @Test("Of two matches that overlap only in part, the one kept takes in the other, whichever of the two it is", arguments: [
+        ("DOB 03/14/1980\nElm Street, Dallas, TX 75201", "03/14/1980", RedactionRegion.PIIKind.dateOfBirth, 0.35),
+        ("Call 207-555-0161 Elm Street, Dallas, TX 75201", "207-555-0161", RedactionRegion.PIIKind.phone, 0.80),
+    ])
+    func whatOverlapsInPart(text: String, words: String, kind: RedactionRegion.PIIKind, confidence: Double) async throws {
+        let place = (text as NSString).range(of: words), start = NSMaxRange(place) - 4
+        let from = NSRange(location: start, length: (text as NSString).length - start)
+        let before = Match(text: words, range: place, kind: kind, confidence: confidence)
+        let address = Match(text: (text as NSString).substring(with: from), range: from, kind: .address, confidence: 0.70)
+        let kept = DetectionOrchestrator.resolveOverlaps([before, address]).surviving
+        let row = try #require(kept.first), other = row.kind == .address ? before : address
+        try #require(kept.count == 1 && row.range == NSUnionRange(place, from) && !row.text.contains(other.text), "\(kept)")
+        try #require((row.kind == .address) == (confidence < 0.70), "\(kept)")
+        #expect(try await Self.taken([before, address], by: row, in: text) == [other.text])
     }
 
     @Test("A name of one word that the row holds, a town or a street, is not taken in")
