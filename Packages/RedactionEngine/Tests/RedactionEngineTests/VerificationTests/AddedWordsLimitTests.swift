@@ -42,8 +42,8 @@ struct AddedWordsLimitTests {
         for (word, isThere) in [("CLASSIFIED", true), ("CONFIDED", false)] {
             let result = await VerificationEngine().runLayer(
                 .binaryStringSearch, outputDocument: SendablePDFDocument(doc), sourcePageCount: 1, regions: [:],
-                sensitiveTerms: [SensitiveTerm(text: word), Self.own, Self.added], pipelineMode: .searchableRedaction,
-                filterDigests: [nil], perPageModes: [.searchableRedaction])
+                sensitiveTerms: [SensitiveTerm(text: word), Self.own, Self.added], pipelineMode: .secureRasterization,
+                filterDigests: [nil], perPageModes: [.secureRasterization])
             let said = "\(result.status)"
             #expect(said.contains(VerificationEngine.termLimitSentence), "\(said.prefix(300))")
             #expect(said.contains("still readable") == isThere, "\(said.prefix(300))")
