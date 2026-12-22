@@ -17,8 +17,10 @@ nonisolated struct RunWords: Sendable, Equatable {
     var searches: [[String]] = []
     /// For each search by pattern, the pattern and the words of its rows.
     var patterns: [[String]] = []
-    /// The person's own terms the run's Scans look for.
+    /// The person's own terms the run's Scans look for, and those of them
+    /// that are patterns, which keep accents.
     var scanTerms: [String] = []
+    var scanPatterns: [String] = []
 }
 
 extension PipelineCoordinator {
@@ -56,7 +58,9 @@ extension PipelineCoordinator {
             case .multiTerm(let terms): words.searches.append(terms)
             case .regex(let pattern): words.patterns.append([pattern] + placed[query, default: []])
             case .piiScan:
-                words.scanTerms += (request.record.scanConfiguration?.alwaysFlag ?? []).map(\.pattern)
+                let own = request.record.scanConfiguration?.alwaysFlag ?? []
+                words.scanTerms += own.filter { !$0.isRegex }.map(\.pattern)
+                words.scanPatterns += own.filter(\.isRegex).map(\.pattern)
             }
         }
         return words

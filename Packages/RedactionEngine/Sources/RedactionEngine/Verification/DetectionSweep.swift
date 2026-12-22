@@ -66,8 +66,8 @@ struct DetectionSweep: Sendable {
     struct Outcome: Sendable {
         let status: VerificationStatus
         let copyOverride: LayerCopy?
-        /// INFO: pages with something further. WARN: pages that could not
-        /// be checked, plus those. Nil otherwise. 0-based.
+        /// INFO, ATTENTION: pages with something further. WARN: pages that
+        /// could not be checked in full. Nil otherwise. 0-based.
         let pageReferences: [Int]?
         /// Always nil: the sweep never names text at the masthead.
         let reviewTermTexts: [String]?
@@ -101,12 +101,16 @@ struct DetectionSweep: Sendable {
     /// the FULL request list; nil runs the page loop here for the scan
     /// requests alone (the public `runLayer` contract; the schedule hands the
     /// pass to every check that reads it, so a run of the schedule never
-    /// takes this loop).
+    /// takes this loop). `sourceDocument` is the run's own copy of the
+    /// source: where it says that a custom term the reading does not return
+    /// cannot stand on a page, the sweep does not name that page
+    /// (`UnreadTermPages`); with none, every page is named.
     func run(
         outputDocument: SendablePDFDocument,
         requests: [SearchRecheckRequest],
         observations: [RecheckObservation]?,
-        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
+        sourceDocument: SendablePDFDocument? = nil
     ) async throws -> Outcome {
         try Task.checkCancellation()
         let scans = requests.enumerated().filter { Self.isOwnRequest($0.element) }
@@ -126,7 +130,9 @@ struct DetectionSweep: Sendable {
         // page or a count the pass did not give is a page not checked.
         let whole = RecheckObservation.completed(
             observed, pageCount: pageCount, requestCount: scanRequests.count)
-        return Self.fold(requests: scanRequests, observations: whole, pageCount: pageCount, notLookedFor: notLookedFor)
+        return Self.fold(
+            requests: scanRequests, observations: whole, pageCount: pageCount, notLookedFor: notLookedFor,
+            unreadTermPages: try UnreadTermPages.pages(for: notLookedFor, in: sourceDocument, pageCount: pageCount))
     }
 
     private static let idle = Outcome(
@@ -138,12 +144,15 @@ struct DetectionSweep: Sendable {
     /// Fold sorted per-page observations into the layer outcome. Static and
     /// pure so the status shapes are unit-testable without a document.
     /// `requests` are the scan requests only; observations are keyed by
-    /// their indices.
+    /// their indices. `unreadTermPages` are the pages where a term of
+    /// `notLookedFor` could stand; nil, which says nothing about any page, is
+    /// all of them.
     static func fold(
         requests: [SearchRecheckRequest],
         observations: [RecheckObservation],
         pageCount: Int,
-        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
+        unreadTermPages: [Int]? = nil
     ) -> Outcome {
         guard !requests.isEmpty else { return idle }
         let requestCount = requests.count
@@ -324,9 +333,11 @@ struct DetectionSweep: Sendable {
             : "\(k) \(k == 1 ? "page" : "pages") could not be checked: \(uncheckedList)"
         // What the sweep could not do, in order: the pages it could not
         // check, then the person's own terms whose letters its reading does
-        // not return, which name no page.
+        // not return, with the pages where one of them could stand.
+        let termPages = notLookedFor.holdsScanTerms ? unreadTermPages ?? Array(0..<pageCount) : []
         let conditions = (k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)])
-            + (notLookedFor.scanTerms.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: [])])
+            + (termPages.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: termPages)])
+        let conditionPages = Array(Set(conditions.flatMap(\.pages))).sorted()
         let couldNot = CheckRowComposition.join(conditions.map(\.sentence))
         let couldNotDetail = conditions.map { $0.sentence.prefix(1).uppercased() + $0.sentence.dropFirst() + "." }
         // The "further" body: what remains beyond the items left unredacted.
@@ -404,9 +415,9 @@ struct DetectionSweep: Sendable {
 
         // A page or a term the check could not read outranks every note (the
         // could-not-verify precedence): the WARN carries the further items
-        // in its detail; its page chips are the pages it could not check.
-        // Where a custom term is the only reason, every file of that person
-        // has it, so the row names the items as the note does.
+        // in its detail; its page chips are the pages it could not check in
+        // full. Where a custom term is the only reason, every page was read,
+        // so the row names the items as the note does.
         if !conditions.isEmpty {
             let namesItems = k == 0 && hasFurther
             let message = namesItems ? "\(lead) — \(furtherBody); \(couldNot)" : "\(lead); \(couldNot)"
@@ -414,7 +425,7 @@ struct DetectionSweep: Sendable {
             return Outcome(
                 status: .warn(message),
                 copyOverride: LayerCopy(short: message, detail: detail),
-                pageReferences: uncheckedPages.isEmpty ? nil : uncheckedPages,
+                pageReferences: conditionPages.isEmpty ? nil : conditionPages,
                 reviewTermTexts: nil,
                 queryLines: queryLines,
                 possibleItemPages: namesItems ? furtherPages : nil)

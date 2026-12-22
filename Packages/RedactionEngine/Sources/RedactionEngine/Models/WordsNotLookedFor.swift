@@ -15,8 +15,10 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     public private(set) var covered: [String]
     /// One text for each typed search the Search Re-check cannot answer.
     let searches: [String]
-    /// The person's own Scan terms the Detection Sweep cannot look for.
+    /// The person's own Scan terms the Detection Sweep cannot look for, and
+    /// their own patterns, which it compares with their accents.
     let scanTerms: [String]
+    let scanPatterns: [String]
 
     /// - Parameters:
     ///   - underBoxes: the words under hand-drawn boxes, one by one. A word
@@ -34,10 +36,12 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     ///     its rows. Both count: "Garc[ií]a" holds the letter itself, and
     ///     "[^ -~]" holds none and matches no word that lost its accent.
     ///   - scanTerms: the person's own terms of the run's Scans. The sweep
-    ///     compares them with their accents, so one whose accent may be lost
-    ///     counts.
+    ///     reads the exported pages by recognition, where a Scan takes the
+    ///     accents off both sides, so they count as a typed search does.
+    ///   - scanPatterns: those of them that are patterns. A pattern keeps its
+    ///     accents, so one with an accent that may be lost counts.
     public init(underBoxes: [String] = [], covered: [String] = [], placedBySearch: [String] = [], placedByPattern: [String] = [],
-                searches: [[String]] = [], patterns: [[String]] = [], scanTerms: [String] = []) {
+                searches: [[String]] = [], patterns: [[String]] = [], scanTerms: [String] = [], scanPatterns: [String] = []) {
         func unread(_ texts: [String], by reading: ReadableLetters.Reading) -> [String] {
             texts.filter { ReadableLetters.holdsUnreadableLetter(in: $0, by: reading) }
         }
@@ -46,8 +50,13 @@ public struct WordsNotLookedFor: Sendable, Equatable {
             + unread(placedByPattern, by: .accurateWithAccents)).sorted()
         self.searches = searches.compactMap { unread($0, by: .accurate).first }
             + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
-        self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
+        self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+        self.scanPatterns = Set(unread(scanPatterns, by: .accurateWithAccents)).sorted()
     }
+
+    /// Whether it holds a term or a pattern the Detection Sweep cannot look
+    /// for. On which pages one of them could stand, `UnreadTermPages` says.
+    var holdsScanTerms: Bool { !scanTerms.isEmpty || !scanPatterns.isEmpty }
 
     /// Without the covered words that `isAsked` says the accurate reading is
     /// asked for. A word that reading does not return stays, whatever it says,

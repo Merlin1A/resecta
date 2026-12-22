@@ -295,7 +295,8 @@ public struct VerificationEngine: Sendable {
                     outputDocument: outputDocument,
                     requests: appliedSearches,
                     observations: batch?.observations,
-                    notLookedFor: notLookedFor
+                    notLookedFor: notLookedFor,
+                    sourceDocument: sourceDocument
                 )
                 status = outcome.status
                 layerPageReferences = outcome.pageReferences

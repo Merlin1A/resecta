@@ -8,7 +8,8 @@ import Testing
 // words are kept as not looked for, and what the reason does to each check's
 // row. The row's rule: the reason turns a pass or a note into "Could not
 // verify", stands beside every other reason, a warning, a failure or a match
-// to review, and takes no page, no term and no sentence away.
+// to review, and takes no page, no term and no sentence away. The Detection
+// Sweep's reason brings the pages where a term could stand.
 
 @Suite("Words a check cannot look for")
 struct WordsNotLookedForTests {
@@ -74,13 +75,14 @@ struct WordsNotLookedForTests {
                                   searches: [Self.plain, Self.accurateAlone], scanTerms: Self.plain + ["José", "Müller", "Muñoz"]) == WordsNotLookedFor())
     }
 
-    @Test("A person's own Scan term and a search by pattern keep their accents: a word that may be read without them counts there, not in a typed search")
+    @Test("A pattern keeps its accents, searched for or saved for the Scan: a word that may be read without them counts there, not in a typed search or a person's own Scan term")
     func comparedWithAccents() {
         let words = ["García", "José", "Sánchez", "Hélène", "Müller"]
-        #expect(WordsNotLookedFor(searches: [words], scanTerms: words) == WordsNotLookedFor(scanTerms: ["García", "Hélène", "Sánchez"]))
-        #expect(WordsNotLookedFor(scanTerms: words).scanTerms.count == 3)
-        let typed = WordsNotLookedFor(placedBySearch: words, searches: [words])
-        #expect(typed == WordsNotLookedFor())
+        #expect(WordsNotLookedFor(placedBySearch: words, searches: [words], scanTerms: words) == WordsNotLookedFor())
+        let saved = WordsNotLookedFor(scanTerms: words + ["Иван"], scanPatterns: words + ["Garc[ií]a", "x+"])
+        #expect(saved.scanTerms == ["Иван"] && saved.scanPatterns == ["Garc[ií]a", "García", "Hélène", "Sánchez"])
+        #expect(saved.holdsScanTerms && !WordsNotLookedFor(covered: ["Иван"], scanTerms: words, scanPatterns: ["José"]).holdsScanTerms)
+        #expect(WordsNotLookedFor(scanTerms: ["Иван"]).holdsScanTerms && WordsNotLookedFor(scanPatterns: ["García"]).holdsScanTerms)
         // Each pattern counts once: by a letter written in it, or by the
         // words of its rows, which may no longer match without the accent.
         let quiet = [["J.*", "José"], ["José"], ["Garc[ié]a"], ["x+"]]
@@ -149,16 +151,19 @@ struct WordsNotLookedForTests {
 
     /// Holds the row with the reason to the rule above against the same row
     /// without it. An issue keeps its status, its pages and its terms, and
-    /// its sentence stays whole at the front.
-    static func holdsTheRule(_ before: Row, _ after: Row, reason: String, _ name: String) {
+    /// its sentence stays whole at the front. `pages` are the reason's own:
+    /// they join the pages of a "Could not verify", of the row or of the part
+    /// beside an issue.
+    static func holdsTheRule(_ before: Row, _ after: Row, reason: String, pages: [Int] = [], _ name: String) {
         // Its first letter is a capital only where the sentence stands first.
         let reason = String(stem(reason).dropFirst()), said = words(before.status), says = words(after.status)
+        func joined(_ earlier: [Int]?) -> [Int] { Set((earlier ?? []) + pages).sorted() }
         switch before.status {
         case .pass, .info:
             #expect(after.status.isWarn && says.contains(reason), "\(name): \(after.status)")
         case .warn:
             #expect(after.status.isWarn && says.contains(stem(said)) && says.contains(reason), "\(name): \(after.status)")
-            #expect(after.pages == before.pages, "\(name)")
+            #expect(after.pages == (pages.isEmpty ? before.pages : joined(before.pages)), "\(name)")
         default:
             #expect(kind(after.status) == kind(before.status) && says.hasPrefix(said), "\(name): \(after.status)")
             #expect(after.pages == before.pages && after.terms == before.terms, "\(name)")
@@ -166,7 +171,7 @@ struct WordsNotLookedForTests {
             if let earlier = before.part {
                 #expect(after.part?.contains(stem(earlier)) == true, "\(name): \(after.part ?? "nil")")
             }
-            #expect(after.partPages == (before.partPages ?? []), "\(name)")
+            #expect(after.partPages == joined(before.partPages), "\(name)")
         }
     }
 
@@ -257,28 +262,37 @@ struct WordsNotLookedForTests {
                     RecheckObservation(pageIndex: 1, route: opens ? .textLayer : .unopenable, regexTimedOut: false,
                                        counts: opens ? [0: counts([]), 1: counts([])] : [:], textLayerRead: opens),
                 ]
-                func row(_ words: WordsNotLookedFor) -> Row {
-                    let o = DetectionSweep.fold(requests: requests, observations: pages, pageCount: 2, notLookedFor: words)
-                    return Row(status: o.status, pages: o.pageReferences, terms: o.reviewTermTexts, part: o.partSentence, partPages: o.partPages)
+                func outcome(_ words: WordsNotLookedFor, on termPages: [Int]?) -> DetectionSweep.Outcome {
+                    DetectionSweep.fold(requests: requests, observations: pages, pageCount: 2, notLookedFor: words, unreadTermPages: termPages)
                 }
-                let before = row(WordsNotLookedFor(covered: ["Иван"], searches: [["Иван"]]))
-                Self.holdsTheRule(before, row(Self.unread), reason: WordsNotLookedForCopy.scanTerms, "\(yours.count), \(others.count), opens \(opens)")
+                func row(_ o: DetectionSweep.Outcome) -> Row {
+                    Row(status: o.status, pages: o.pageReferences, terms: o.reviewTermTexts, part: o.partSentence, partPages: o.partPages)
+                }
+                let name = "\(yours.count), \(others.count), opens \(opens)"
+                let without = outcome(WordsNotLookedFor(covered: ["Иван"], searches: [["Иван"]]), on: nil), before = row(without)
                 kinds.append(Self.kind(before.status))
-                // A custom term is on every file of the person who saved it,
-                // so there the possible items keep their place in the row.
-                let outcome = DetectionSweep.fold(requests: requests, observations: pages, pageCount: 2, notLookedFor: Self.unread)
-                let named = !others.isEmpty && opens
-                #expect(outcome.possibleItemPages == (named ? [0] : nil))
-                if named {
-                    #expect(Self.words(outcome.status).contains("1 possible item on page 1; \(WordsNotLookedForCopy.scanTerms)"), "\(outcome.status)")
-                    #expect(outcome.pageReferences == nil, "no page was left unchecked")
+                // The pages where the term could stand; not known is all of them.
+                for (termPages, all) in [(nil, [0, 1]), ([0], [0]), ([1], [1]), ([0, 1], [0, 1])] as [([Int]?, [Int])] {
+                    let with = outcome(Self.unread, on: termPages)
+                    Self.holdsTheRule(before, row(with), reason: WordsNotLookedForCopy.scanTerms, pages: all, "\(name), term on \(all)")
+                    if case .attention = with.status {} else { #expect(with.pageReferences?.isEmpty == false, "\(name)") }
+                    // The possible items keep their place in the row.
+                    let named = !others.isEmpty && opens
+                    #expect(with.possibleItemPages == (named ? [0] : nil))
+                    guard named else { continue }
+                    #expect(Self.words(with.status).contains("1 possible item on page 1; \(WordsNotLookedForCopy.scanTerms)"), "\(with.status)")
+                    #expect(with.pageReferences == all, "the term's pages, apart from the items'")
                     itemRows += 1
                 }
-                #expect(DetectionSweep.fold(requests: requests, observations: pages, pageCount: 2).possibleItemPages == nil)
+                // On no page: the row is the one without the reason.
+                let nowhere = outcome(Self.unread, on: [])
+                #expect(nowhere.status == without.status && Self.words(nowhere.status) == Self.words(without.status), "\(name)")
+                #expect(nowhere.pageReferences == without.pageReferences && nowhere.partSentence == without.partSentence, "\(name)")
+                #expect(nowhere.copyOverride == without.copyOverride && nowhere.possibleItemPages == nil && without.possibleItemPages == nil, "\(name)")
             }
         }
         #expect(kinds == ["pass", "warn", "note", "warn", "review", "review"])
-        #expect(itemRows == 1)
+        #expect(itemRows == 4)
     }
 
     // MARK: - The sentences

@@ -19,8 +19,9 @@ enum ReadableLetters {
 
     /// The two readings: the check of the exported pages reads fast, Search
     /// and the checks that run it again read accurately. Search takes accents
-    /// off both sides on a recognised page; a search by pattern
-    /// and a person's own Scan terms are compared with theirs.
+    /// off both sides on a recognised page, and so does a Scan with a person's
+    /// own terms; a search by pattern, and a pattern among those terms, is
+    /// compared with its accents.
     /// `fastWithoutAccents` is the fast reading as the rule for a piece beside
     /// a box compares it: the letters that come back as their plain ones.
     enum Reading: Sendable { case fast, fastWithoutAccents, accurate, accurateWithAccents }
@@ -81,7 +82,70 @@ enum ReadableLetters {
             }
         }
         guard letters.count == 1, let letter = letters.first else { return false }
-        return letter.isASCII || (0xC0...0x24F).contains(letter.value) || (0x1E00...0x1EFF).contains(letter.value)
+        return isLatin(letter)
+    }
+
+    /// The letters of `text` that `reading` does not return, in every case a
+    /// page can print them in: "Ł" and "ł" for either. A case form that is
+    /// more than one letter gives its marks too ("ǰ" is "J̌" in capitals).
+    /// Empty where the text is readable (`holdsUnreadableLetter`); past that,
+    /// one Greek letter or an Å counts here, for it may stand in a word.
+    static func unreadLetters(of text: String, by reading: Reading) -> Set<Unicode.Scalar> {
+        guard holdsUnreadableLetter(in: text, by: reading) else { return [] }
+        return caseForms(of: TextNormalizer.normalize(text).unicodeScalars.filter {
+            isLetter($0) && !comesBack($0, by: reading)
+        }).filter { isMark($0) || isLetter($0) && !comesBack($0, by: reading) }
+    }
+
+    /// Whether `text` holds a letter not read that has a case form of read
+    /// letters alone: "Yıldız" prints as "YILDIZ" in capitals. A page can then
+    /// hold the word and none of its unread letters.
+    static func hidesInAnotherCase(_ text: String, by reading: Reading) -> Bool {
+        TextNormalizer.normalize(text).unicodeScalars.contains { scalar in
+            isLetter(scalar) && !comesBack(scalar, by: reading) && ownCaseForms(of: scalar).contains { form in
+                form.unicodeScalars.allSatisfy { comesBack($0, by: reading) }
+            }
+        }
+    }
+
+    /// Whether `text` holds a letter, or a digit other than 0 to 9, that
+    /// `reading` does not return, alone or in a word.
+    static func holdsAnyLetter(notReadBy reading: Reading, in text: String) -> Bool {
+        text.unicodeScalars.contains { isLetter($0) && !isRead($0, by: reading) }
+    }
+
+    static func isLatin(_ letter: Unicode.Scalar) -> Bool {
+        letter.isASCII || (0xC0...0x24F).contains(letter.value) || (0x1E00...0x1EFF).contains(letter.value)
+    }
+
+    /// `letters` and all their case forms, and the forms of those.
+    private static func caseForms(of letters: [Unicode.Scalar]) -> Set<Unicode.Scalar> {
+        var known = Set(letters), next = letters
+        while let letter = next.popLast() {
+            for form in ownCaseForms(of: letter).flatMap(\.unicodeScalars) where known.insert(form).inserted { next.append(form) }
+        }
+        return known
+    }
+
+    private static func ownCaseForms(of letter: Unicode.Scalar) -> [String] {
+        [letter.properties.lowercaseMapping, letter.properties.uppercaseMapping, letter.properties.titlecaseMapping]
+            .filter { $0 != String(letter) }
+    }
+
+    /// Read, and no Greek letter: µ is read as a unit, not in a Greek word.
+    private static func comesBack(_ scalar: Unicode.Scalar, by reading: Reading) -> Bool {
+        isRead(scalar, by: reading) && !isGreek(scalar)
+    }
+
+    private static func isLetter(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .otherLetter, .letterNumber, .decimalNumber: true
+        default: false
+        }
+    }
+
+    private static func isMark(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.properties.generalCategory == .nonspacingMark
     }
 
     private static func isRead(_ scalar: Unicode.Scalar, by reading: Reading) -> Bool {

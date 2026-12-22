@@ -302,7 +302,7 @@ struct CouldNotVerifyFlagTests {
             "DetectionSweep.swift": [
                 Marker(text: "status: .warn(message)", family: true, sites: 1, lines: 1),
                 Marker(text: "UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)", family: false, sites: 0, lines: 1),
-                Marker(text: "UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: [])", family: false, sites: 0, lines: 1),
+                Marker(text: "UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: termPages)", family: false, sites: 0, lines: 1),
             ],
             // The accurate reading's answer on Text Recognition's row: the
             // check's own sentences again, and one place for a page that was

@@ -17,12 +17,12 @@ struct RunWordsTests {
         AppliedSearchQuery(kind: kind, options: SearchOptions())
     }
 
-    private static func request(_ kind: AppliedSearchQuery.Kind, own terms: [String] = [], applied: Int = 1) -> SearchRecheckRequest {
-        SearchRecheckRequest(
+    private static func request(_ kind: AppliedSearchQuery.Kind, own terms: [String] = [], ownPatterns: [String] = [], applied: Int = 1) -> SearchRecheckRequest {
+        let own = terms.map { UserTerm(pattern: $0, isRegex: false) } + ownPatterns.map { UserTerm(pattern: $0, isRegex: true) }
+        return SearchRecheckRequest(
             record: AppliedSearchRecord(
                 query: query(kind), foundCount: applied,
-                scanConfiguration: terms.isEmpty ? nil : ScanRunConfiguration(
-                    thresholdVector: nil, alwaysFlag: terms.map { UserTerm(pattern: $0, isRegex: false) }, neverFlag: [])),
+                scanConfiguration: own.isEmpty ? nil : ScanRunConfiguration(thresholdVector: nil, alwaysFlag: own, neverFlag: [])),
             appliedCount: applied, appliedPages: [0])
     }
 
@@ -54,15 +54,16 @@ struct RunWordsTests {
         let words = PipelineCoordinator.runWords(
             fromAppliedRegions: regions, metadata: metadata, audit: audit,
             requests: [Self.request(.text("José")), Self.request(.regex(pattern)), Self.request(.regex("G.*")), Self.request(.regex("Garc[ií]a")), Self.request(.multiTerm(["Zoë", "Ana"])),
-                       Self.request(scan, own: ["ACME", "Пётр"]), Self.request(.regex("x+"))])
+                       Self.request(scan, own: ["ACME", "Пётр"]), Self.request(scan, own: ["García"], ownPatterns: ["Garc[ií]a", "x+"]), Self.request(.regex("x+"))])
         #expect(words == RunWords(
             ofSearchRows: ["José", "Zoë"], ofPatternRows: ["Иван", "García", "Ana"], ofOtherRows: ["Müller", "Núñez", "É. Dupont"],
-            searches: [["José"], ["Zoë", "Ana"]], patterns: [[pattern, "Иван"], ["G.*", "García"], ["Garc[ií]a", "Ana"], ["x+"]], scanTerms: ["ACME", "Пётр"]))
+            searches: [["José"], ["Zoë", "Ana"]], patterns: [[pattern, "Иван"], ["G.*", "García"], ["Garc[ií]a", "Ana"], ["x+"]], scanTerms: ["ACME", "Пётр", "García"],
+            scanPatterns: ["Garc[ií]a", "x+"]))
         let kept = SensitiveTermSet(terms: []).naming(words).notLookedFor
         #expect(kept == WordsNotLookedFor(covered: ["Müller", "Núñez", "É. Dupont"], placedByPattern: ["Иван", "García"],
-                                          patterns: [["Иван"], ["García"], ["Garc[ií]a"]], scanTerms: ["Пётр"]))
+                                          patterns: [["Иван"], ["García"], ["Garc[ií]a"]], scanTerms: ["Пётр"], scanPatterns: ["Garc[ií]a"]))
         #expect(kept.covered == ["García", "Müller", "Núñez", "É. Dupont", "Иван"])
-        #expect(kept.searches.count == 3 && kept.scanTerms == ["Пётр"])
+        #expect(kept.searches.count == 3 && kept.scanTerms == ["Пётр"] && kept.scanPatterns == ["Garc[ií]a"])
     }
 
     @Test("A search with no box of its own counts when the run asks it again")

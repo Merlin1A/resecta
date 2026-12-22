@@ -199,13 +199,12 @@ struct RecognitionByLanguageTests {
         #expect(listed.filter { $0 == term }.count == 2, "\(listed)")
         let run = try await Self.checked(coord, name: term, lowerCovered: true)
         let text = try run.row("Text Recognition of Each Page"), sweep = try run.row("Detection Sweep")
-        // The accurate reading returns both accented names as a search without
-        // accents asks, is asked for them, and does not see them; neither
-        // reading returns the third. The sweep compares with accents, and
-        // "García" may be read without its own.
-        #expect(text.word == (term == "Иван Петров" ? Self.cannot : "Passed"), "\(text)")
-        #expect(sweep.word == (term == "José" ? "Passed" : Self.cannot), "\(sweep)")
-        #expect((run.headline == "Checks Passed") == (term == "José"), "\(run.headline)")
+        // Both checks ask for the accented names without their accents, and do
+        // not see them; neither reading returns the third.
+        let isRead = term != "Иван Петров"
+        #expect(text.word == (isRead ? "Passed" : Self.cannot), "\(text)")
+        #expect(sweep.word == (isRead ? "Passed" : Self.cannot), "\(sweep)")
+        #expect((run.headline == "Checks Passed") == isRead, "\(run.headline)")
     }
 
     @Test("A box drawn too short leaves part of an accented name printed")
