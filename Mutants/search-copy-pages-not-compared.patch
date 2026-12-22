@@ -1,0 +1,18 @@
+Property: Each page of the copy Search, Scan and the check of the boxes read is shown as the open document shows it: a page PDFKit wrote with another turn is set right. (On macOS 27.2; PDFKit on iOS 26.4.1 keeps the turn.)
+Area: search (the copy of the document)
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'DecimalPageTurn|ShownPageCopyTests'
+Must go red: RedactionEngineTests/DecimalPageTurnCopyTests copyKeepsTheTurn; RedactionEngineTests/DecimalPageTurnCopyTests wordIsUnderTheFill; RedactionEngineTests/DecimalPageTurnCopyTests scannedValueIsUnderTheFill; RedactionEngineTests/DecimalPageTurnPictureTests scannedAddressIsUnderTheFill; RedactionEngineTests/ShownPageCopyTests decimalTurnIsSetRight
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+@@ -37,7 +37,7 @@ public enum ShownPageCopy {
+               let copy = PDFDocument(data: data) else { return nil }
+         if copy.isLocked { unlock(copy) }
+         guard !copy.isLocked else { return SendablePDFDocument(copy) }
+-        guard let pagesNotRead = showAlike(copy, source.document) else { return nil }
++        let pagesNotRead: Set<Int> = []   // mutant: the pages are not compared
+         return SendablePDFDocument(copy, pagesNotRead: pagesNotRead)
+     }
+ 

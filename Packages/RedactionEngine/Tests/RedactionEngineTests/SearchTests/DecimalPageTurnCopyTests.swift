@@ -1,22 +1,16 @@
 import CoreGraphics
 import Foundation
 import PDFKit
-import PDFKitGuard
 import Testing
 @testable import RedactionEngine
 
 // A page whose turn is written with a decimal point, "/Rotate 90.0". The PDF
 // standard asks for a whole number, and PDFKit and CoreGraphics show such a
-// page unturned. Search reads its own copy of the open document. Where PDFKit
-// writes the copy with a whole number, the copy is a turned page, and a box
-// placed on it lies beside its word on the page that is shown and exported.
-//
-// `DocumentState.makeSearchCopy` is in the app, out of this target's reach, so
-// `searchCopy` below repeats its two steps:
-//     guard let data = RSGuardedDataRepresentation(source.document),
-//           let copy = PDFDocument(data: data) else { return nil }
-// Where that function changes, this one must be changed with it. Search and
-// Scan read the one copy, and so does the check of the boxes after export.
+// page unturned. Search and Scan read their own copy of the open document. Where
+// PDFKit writes that copy with a whole number, the copy is a turned page, and a
+// box placed on it lies away from its word on the page that is shown and
+// exported. `ShownPageCopy` makes the copy and sets its pages as the open
+// document shows them; the check of the boxes after export reads the same copy.
 // Lines that begin with TURN say what each page gave, the rows of the checks
 // after export included.
 @Suite("Search's copy of a page whose turn is written as a decimal", .serialized, .tags(.search))
@@ -73,8 +67,9 @@ struct DecimalPageTurnCopyTests {
 
     /// Search's copy of the open document, as the app makes it.
     static func searchCopy(of source: PDFDocument) throws -> SendablePDFDocument {
-        let written = try #require(RSGuardedDataRepresentation(source))
-        return SendablePDFDocument(try #require(PDFDocument(data: written)))
+        let copy = try #require(ShownPageCopy.copy(of: SendablePDFDocument(source)))
+        #expect(copy.pagesNotRead.isEmpty, "every page is read")
+        return copy
     }
 
     /// The first page as it is shown, in gray, 2 pixels to the point.

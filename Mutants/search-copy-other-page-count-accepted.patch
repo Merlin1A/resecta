@@ -1,0 +1,18 @@
+Property: A copy with another number of pages than the open document is no copy.
+Area: search (the copy of the document)
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'ShownPageCopyTests'
+Must go red: RedactionEngineTests/ShownPageCopyTests otherPageCountIsNoCopy
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+@@ -47,7 +47,7 @@ public enum ShownPageCopy {
+     static func showAlike(
+         _ copy: PDFDocument, _ shown: PDFDocument, set: (PDFPage, PDFPage) -> Void = setAsShown
+     ) -> Set<Int>? {
+-        guard copy.pageCount == shown.pageCount else { return nil }
++        // mutant: the page counts are not compared
+         var pagesNotRead: Set<Int> = []
+         for index in 0..<shown.pageCount {
+             guard let page = copy.page(at: index), let own = shown.page(at: index) else {

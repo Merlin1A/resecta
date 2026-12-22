@@ -28,7 +28,7 @@ extension DocumentSearcher {
             await Task.yield()
             progress(pageIndex + 1, pageCount)
 
-            guard let page = doc.page(at: pageIndex) else {
+            guard let page = Self.walkPage(doc, pageIndex) else {
                 Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .unopenable))
                 continue
             }
@@ -102,7 +102,7 @@ extension DocumentSearcher {
             await Task.yield()
             progress(pageIndex + 1, pageCount)
 
-            guard let page = doc.page(at: pageIndex) else {
+            guard let page = Self.walkPage(doc, pageIndex) else {
                 Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .unopenable))
                 continue
             }
@@ -240,7 +240,7 @@ extension DocumentSearcher {
                 await Task.yield()
                 progress(pageIndex + 1, pageCount)
 
-                guard let page = doc.page(at: pageIndex) else {
+                guard let page = Self.walkPage(doc, pageIndex) else {
                 Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .unopenable))
                 continue
             }
@@ -302,7 +302,7 @@ extension DocumentSearcher {
             await Task.yield()
             progress(pageIndex + 1, pageCount)
 
-            guard let page = doc.page(at: pageIndex) else {
+            guard let page = Self.walkPage(doc, pageIndex) else {
                 Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .unopenable))
                 continue
             }
