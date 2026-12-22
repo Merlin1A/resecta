@@ -87,7 +87,7 @@ A pass does not mean:
 - that a box is where its content was: all three take their boxes from the run;
 - that ink beside a box is gone: ink left outside the paint is in view (S1, 2.3);
 - that Box Fill is a second opinion throughout: it opens the file, reads each page's keys and drawing and locates each picture through Apple's PDF reader; its planned boxes are the run's; and its rule from box to pixels is a second copy of the painter's, so `PixelPaintDifferentialTests` shows a drift between the two, not a rule wrong in both;
-- that text recognition reads what a person can: it misses some handwriting, marks and small print, and some print on a poor scan, such as a blurred, low-resolution or faxed page; it can read a space inside a number with hyphens, or split a widely spaced number into pieces, and a check that reads by it can then miss the number; and it is Apple's recogniser, the one Search uses on a scan or photo, at a faster setting;
+- that text recognition reads what a person can: it misses some handwriting, marks and small print, and some print on a poor scan, such as a blurred, low-resolution or faxed page; it can read a space inside a number with hyphens, or split a widely spaced number into pieces, and a check that reads by it can then miss the number; it is asked for English only, so of a page in another script, such as Japanese or Arabic, it can read nothing or wrong letters (`KNOWN_ISSUES.md`, KI-89); and it is Apple's recogniser, the one Search uses on a scan or photo, at a faster setting;
 - that a second pass would read the same: in development runs a check that uses text recognition has reported on one run what it did not on the next;
 - that Box Fill stays quiet on a correct file. The app says so beside such a result: "This check is new and has not yet been shown to stay quiet on correct files."
 
@@ -106,8 +106,8 @@ A pass does not mean:
 - that every line of a match has a box: one without area on the page gets none and, on a made page, showed in the exported file; only a typed search's boxed match on one page then reads "Failed";
 - that the detectors looked again for names and addresses in the exported file: the sweep leaves them out;
 - that the sweep read every item: paint past a box (2.2) can cover part of an unboxed item, which can then go unread;
-- that every page was read: an exported page on which text recognition reads no text, as it can on a page whose only print is a single line, counts as read, and Search Re-check, Detection Sweep and Text Recognition of Each Page can each pass (`KNOWN_ISSUES.md`, KI-57);
-- that very short text was looked for: the two checks that take boxed text leave out text of one or two characters, two-character Chinese, Japanese or Korean text apart. Boxed Text in the File then reads "Could not verify" and says so, unless it has more to report; Text Recognition of Each Page says nothing;
+- that every page was read: an exported page on which text recognition reads no text, as it can on a page whose only print is a single line or is in Chinese or Thai (KI-89), counts as read, and Search Re-check, Detection Sweep and Text Recognition of Each Page can each pass (`KNOWN_ISSUES.md`, KI-57);
+- that very short text was looked for: the two checks that take boxed text leave out text of one or two characters, two-character Chinese, Japanese or Korean text apart. Boxed Text in the File then reads "Could not verify" and says so, unless it has more to report; Text Recognition of Each Page says nothing, and in the tests for KI-89 it did not read Chinese, Japanese or Korean;
 - anything about what the checks were not told (1.2).
 
 Status: Reduced (S1 covered), while Verify Before Export is on. What remains is the list above and rule 2.4.
