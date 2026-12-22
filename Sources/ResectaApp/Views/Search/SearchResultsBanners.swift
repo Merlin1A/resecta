@@ -94,8 +94,9 @@ extension SearchResultsSection {
     static func widenedBoxBannerHeadline(pages: [Int]) -> String {
         let oneBased = pages.map { $0 + 1 }
         let pageNoun = oneBased.count == 1 ? "page" : "pages"
-        return "Some boxes on \(pageNoun) \(formatPageList(oneBased)) were drawn larger than their words, because the "
-            + "text could not be fitted to the printed words. Keep them that size: shrinking one can leave part of a word readable."
+        return "Some boxes on \(pageNoun) \(formatPageList(oneBased)) could not be fitted to the printed words, so they "
+            + "were drawn larger. A box like this can still miss its word, or part of it. Check each box on the page, and do "
+            + "not shrink it. Where print shows beside a box, draw another box over the print."
     }
     /// English-list formatter for page numbers. "3" / "3 and 5"
     /// / "3, 5, and 7". Caller passes 1-based numbers.
