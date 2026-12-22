@@ -71,7 +71,8 @@ struct ScanTakenInTests {
     /// inside "(608) 555-0192" is in none of them.
     @Test("An address with no place in the text takes in what lies on its lines and no listed row holds")
     func whatLiesOnItsLines() async throws {
-        let lines = ["12 Main St", "Tacoma, WA 98402, (608) 555-0192", "Office (312) 555-0143"], text = lines.joined(separator: "\n") as NSString
+        let lines = ["12 Main St", "Tacoma, WA 98402, (608) 555-0192", "Office (312) 555-0143"]
+        let pageText = lines.joined(separator: "\n"), text = pageText as NSString
         let given = lines.enumerated().map { index, line in
             OCREngine.TextLine(text: line, normalizedRect: CGRect(x: 0.1, y: 0.8 - 0.05 * Double(index), width: 0.6, height: 0.02), confidence: 1)
         }
@@ -83,13 +84,13 @@ struct ScanTakenInTests {
             }
         }
         let searcher = DocumentSearcher()
-        let assembly = await searcher.assembledAddressMatches(lines: given, lineRanges: words, haystack: text) { _ in nil }
+        let assembly = await searcher.assembledAddressMatches(lines: given, lineRanges: words, haystack: pageText as NSString) { _ in nil }
         let address = try #require(assembly.matches.first)
         try #require(address.range.length == 0 && address.text == "12 Main St, Tacoma, WA 98402, (608) 555-0192", "\(address.text)")
         let numbers = ["(608) 555-0192", "(312) 555-0143"].map { Match(text: $0, range: text.range(of: $0), kind: .phone, confidence: 0.99) }
         func taken(_ unlisted: [Match], isAdded: Bool = false) async -> [String] {
             await searcher.matchesTakenIn(by: address, isAdded: isAdded, of: numbers, unlisted: unlisted, assembly: assembly,
-                                          pageText: text as String).map(\.text)
+                                          pageText: pageText).map(\.text)
         }
         #expect(await taken(numbers) == ["(608) 555-0192"], "the other is on a line below")
         #expect(await taken([numbers[1]]).isEmpty, "the number has a row of its own")
