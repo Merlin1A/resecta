@@ -1,0 +1,268 @@
+# The simulator suites on iOS 27.2: the products are built with Xcode 26.6
+# on a macos-26 runner, as the shipped app is, handed over, and run by
+# Scripts/test-batched.sh on an iPhone 17 simulator of iOS 27.2 on GitHub's
+# xcode-27 runner (the macos-26 image has iOS 26 simulators only). Both
+# machines check out to the same path, which the products carry.
+#
+# Both schemes run every Monday and on release tags; a dispatch runs the
+# scheme it names, and only the suites it names when it names any. It never
+# runs on a pull request and is not a required check. The account runs at
+# most five macOS jobs at once (see sim-suite.yml): a weekly or tag run
+# here takes two at a time, beside sim-suite's two.
+#
+# A dispatch can also plant one of the stored faults (Mutants/<name>.patch)
+# before it builds: such a run is there to turn red, by the tests the
+# patch's "Must go red" line names, and is never a result for the commit.
+name: ios27-suite
+
+on:
+  workflow_dispatch:
+    inputs:
+      scheme:
+        description: Test scheme for the batched runner
+        type: choice
+        options: [RedactionEngine, ResectaApp]
+        default: RedactionEngine
+      suites:
+        description: Only these suites, separated by spaces (empty = the whole scheme)
+        type: string
+        default: ''
+      fault:
+        description: Plant this stored fault first, a file name in Mutants/ (empty = none)
+        type: string
+        default: ''
+  # KEEP-ALIVE: GitHub disables a scheduled workflow after sixty days
+  # without repository activity; a disabled workflow is re-enabled by hand
+  # in the Actions tab.
+  schedule:
+    - cron: '0 13 * * 1' # Monday 13:00 UTC, four hours after sim-suite
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios27-suite-${{ github.ref }}-${{ inputs.scheme || 'both' }}-${{ inputs.suites }}-${{ inputs.fault }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  XCODEGEN_VERSION: 2.45.3
+  XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
+  FAULT: ${{ inputs.fault }}
+
+jobs:
+  build:
+    name: build with Xcode 26.6 (${{ matrix.scheme }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: ${{ inputs.scheme && fromJSON(format('["{0}"]', inputs.scheme)) || fromJSON('["RedactionEngine", "ResectaApp"]') }}
+    env:
+      SCHEME: ${{ matrix.scheme }}
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Plant the fault
+        if: env.FAULT != ''
+        run: |
+          [[ "$FAULT" =~ ^[A-Za-z0-9-]+\.patch$ ]] || { echo "not a file name in Mutants/: $FAULT"; exit 1; }
+          git apply "Mutants/$FAULT"
+          git diff --stat
+
+      - name: XcodeGen (pinned release, digest-checked)
+        run: |
+          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  ${RUNNER_TEMP}/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "${RUNNER_TEMP}/xcodegen.zip" -d "${RUNNER_TEMP}/xcodegen"
+          echo "${RUNNER_TEMP}/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Build the tests
+        run: |
+          xcodebuild -version
+          ./regenerate.sh
+          t0=$SECONDS
+          xcodebuild build-for-testing -scheme "$SCHEME" \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            -derivedDataPath "${RUNNER_TEMP}/dd" > "${RUNNER_TEMP}/build.log" 2>&1 \
+            || { /usr/bin/grep -m 20 -E 'error:' "${RUNNER_TEMP}/build.log" || true; tail -n 30 "${RUNNER_TEMP}/build.log"; exit 1; }
+          echo "build: $((SECONDS - t0)) s"
+
+      # The commit goes with the products: the runner refuses products of any
+      # other commit. A tar keeps the file modes and links that an artifact
+      # upload drops.
+      - name: Pack the products
+        run: |
+          git rev-parse HEAD > "${RUNNER_TEMP}/dd/Build/Products/built-from.txt"
+          tar -C "${RUNNER_TEMP}/dd/Build" -czf "${RUNNER_TEMP}/products.tar.gz" Products
+          du -h "${RUNNER_TEMP}/products.tar.gz"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: products-${{ matrix.scheme }}
+          path: ${{ runner.temp }}/products.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  suite:
+    name: iOS 27.2 (${{ matrix.scheme }})
+    needs: build
+    # One scheme's failed build does not keep the other's suites from
+    # running; the failed one's job stops at the missing products.
+    if: ${{ !cancelled() }}
+    runs-on: xcode-27
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: ${{ inputs.scheme && fromJSON(format('["{0}"]', inputs.scheme)) || fromJSON('["RedactionEngine", "ResectaApp"]') }}
+    env:
+      SCHEME: ${{ matrix.scheme }}
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      TEST_BATCHED_ONLY: ${{ inputs.suites }}
+      TEST_BATCHED_STALL_SECS: '900'
+      # The suites sim-suite.yml leaves out on a hosted Mac, for the reasons
+      # it gives; the two lists are kept the same.
+      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Planted here too, so that the checkout is what the products were
+      # built from and the verdict file says that tracked files were changed.
+      - name: Plant the fault
+        if: env.FAULT != ''
+        run: |
+          [[ "$FAULT" =~ ^[A-Za-z0-9-]+\.patch$ ]] || { echo "not a file name in Mutants/: $FAULT"; exit 1; }
+          git apply "Mutants/$FAULT"
+          /usr/bin/grep -E '^Must go red:' "Mutants/$FAULT"
+
+      - name: The machine
+        run: |
+          sw_vers
+          xcodebuild -version
+          sysctl -n hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: products-${{ matrix.scheme }}
+          path: ${{ runner.temp }}/handed-over
+
+      - name: Unpack the products
+        run: |
+          mkdir -p "${RUNNER_TEMP}/dd/Build"
+          tar -C "${RUNNER_TEMP}/dd/Build" -xzf "${RUNNER_TEMP}/handed-over/products.tar.gz"
+          files=("${RUNNER_TEMP}"/dd/Build/Products/*.xctestrun)
+          [ "${#files[@]}" -eq 1 ] && [ -f "${files[0]}" ] || { echo "expected one .xctestrun file, found: ${files[*]}"; exit 1; }
+          echo "test run file: ${files[0]##*/}, built from $(cat "${RUNNER_TEMP}/dd/Build/Products/built-from.txt")"
+          {
+            echo "TEST_BATCHED_PRODUCTS=${files[0]}"
+            echo "TEST_BATCHED_DD=${RUNNER_TEMP}/dd"
+          } >> "$GITHUB_ENV"
+
+      - name: Boot an iPhone 17 on iOS 27.2
+        timeout-minutes: 20
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              for d in devices:
+                  if runtime.endswith("iOS-27-2") and d["name"] == "iPhone 17":
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit("no iPhone 17 on iOS 27.2")
+          ')
+          t0=$SECONDS
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "boot: $((SECONDS - t0)) s"
+          memory_pressure -Q
+          echo "TEST_BATCHED_SIM_UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Batched suite
+        run: |
+          t0=$SECONDS
+          rc=0
+          Scripts/test-batched.sh "$SCHEME" --timeout-mins 25 2>&1 | tee "${RUNNER_TEMP}/batched.log" || rc=$?
+          echo "SUITE_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
+          echo "SUITE_RC=$rc" >> "$GITHUB_ENV"
+          exit "$rc"
+
+      - name: Collect logs and failing result bundles
+        if: always()
+        run: |
+          log="${RUNNER_TEMP}/batched.log"
+          up="${RUNNER_TEMP}/upload"
+          run_dir=""
+          for d in /tmp/test-batched-"$SCHEME"-*/; do
+            if [ -d "$d" ]; then run_dir="${d%/}"; fi
+          done
+          mkdir -p "$up"
+          cp "$log" "$up/" 2>/dev/null || true
+          if [ -n "$run_dir" ]; then
+            cp "$run_dir"/*.log "$run_dir"/*.txt "$run_dir"/verdict.json "$up/" 2>/dev/null || true
+            if [ -s "$run_dir/failures.txt" ]; then
+              awk '{print $2}' "$run_dir/failures.txt" | sort -u | while read -r label; do
+                for xc in "$run_dir/$label".xcresult "$run_dir/$label"-r*.xcresult; do
+                  if [ -d "$xc" ]; then cp -R "$xc" "$up/"; fi
+                done
+              done
+            fi
+          fi
+          du -sh "$up"
+          {
+            echo "## iOS 27.2 ($SCHEME)"
+            echo
+            if [ -n "$FAULT" ]; then
+              echo "**A stored fault was planted: \`$FAULT\`. This run is meant to be red and says nothing about the commit.**"
+              echo
+              /usr/bin/grep -E '^Must go red:' "Mutants/$FAULT" || true
+              echo
+            fi
+            echo "- wall: ${SUITE_SECS:-—} s · rc: ${SUITE_RC:-—}"
+            echo
+            echo '```'
+            /usr/bin/grep -E '^simulator:|^named suites|^VERDICT:|^totals:|^OFFENDERS:|non-gating reds|^  FAIL ' "$log" || echo "(no verdict line)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Result bundles are uploadable only because the corpus is synthetic and frozen; never point this workflow at a real document.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios27-suite-logs-${{ matrix.scheme }}
+          path: ${{ runner.temp }}/upload
+          retention-days: 14
+          if-no-files-found: warn
+
+  # A scheduled or tag run that fails leaves an annotation and a step
+  # summary naming the run. It sends nothing anywhere. Linux runner, no
+  # macOS slot.
+  failure-notice:
+    needs: [build, suite]
+    if: ${{ failure() && (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          echo "::error::ios27-suite failed on ${GITHUB_EVENT_NAME} (${GITHUB_REF_NAME}): ${RUN_URL}"
+          {
+            echo "## failure notice"
+            echo
+            echo "- ios27-suite failed on ${GITHUB_EVENT_NAME} (${GITHUB_REF_NAME}): ${RUN_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"
