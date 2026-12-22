@@ -16,8 +16,8 @@ import Testing
 // Every other input of the checks is the good run's. A leak counts as seen by
 // a check whose row asks to be looked at: failed, needs review, or could not
 // verify. A leak no check sees is a named limit of the checks, held here so
-// that it cannot grow unnoticed; its row first asks that the file's bytes hold
-// what was planted, or silence would say nothing.
+// that it cannot grow unnoticed. Every row first asks that the plant changed the
+// picture or stands in the file's bytes, or silence would say nothing.
 
 @Suite("Every check on a planted leak", .serialized)
 struct PlantedLeakTableTests {
@@ -41,6 +41,9 @@ struct PlantedLeakTableTests {
         /// What a leak planted in the file adds to the file's bytes.
         var adds: String? = nil
         let seenBy: Set<VerificationLayer>
+        /// Checks that may speak or not: whether recognition reads a print this
+        /// faint is the system's own, and may differ from one to the next.
+        var mayAlsoSee: Set<VerificationLayer> = []
         var testDescription: String { name }
     }
 
@@ -56,9 +59,14 @@ struct PlantedLeakTableTests {
         Leak(name: "the box is not painted", place: .picture { context, bare, box in
             show(bare, in: box, on: context)
         }, seenBy: [.boxFill, .ocrCheck, .searchRecheck]),
-        Leak(name: "the box ends two pixels short", place: .picture { context, bare, box in
-            show(bare, in: CGRect(x: box.maxX - 2, y: box.minY, width: 2, height: box.height), on: context)
+        // Box Fill judges whole blocks of 8 by 8 pixels. The paint reaches
+        // past the planned box, and its last columns may lie in no whole block.
+        Leak(name: "the box ends a block of pixels short", place: .picture { context, bare, box in
+            show(bare, in: columns(of: box, from: lastWholeBlock(of: box) - 8), on: context)
         }, seenBy: [.boxFill]),
+        Leak(name: "the paint ends short, within its last seven columns", place: .picture { context, bare, box in
+            show(bare, in: columns(of: box, from: lastWholeBlock(of: box)), on: context)
+        }, seenBy: []),
         Leak(name: "the box is almost black", place: .picture { context, _, box in
             context.setFillColor(CGColor(srgbRed: 6 / 255, green: 6 / 255, blue: 6 / 255, alpha: 1))
             context.fill(box)
@@ -66,7 +74,7 @@ struct PlantedLeakTableTests {
         Leak(name: "the name shows faintly through the box", place: .picture { context, bare, box in
             context.setAlpha(0.06)
             show(bare, in: box, on: context)
-        }, seenBy: [.boxFill]),
+        }, seenBy: [.boxFill], mayAlsoSee: [.ocrCheck, .searchRecheck]),
         Leak(name: "the name is printed again away from the box", place: .picture { context, bare, box in
             let free = CGRect(x: box.minX, y: box.height, width: box.width, height: box.height)
             context.saveGState()
@@ -96,6 +104,14 @@ struct PlantedLeakTableTests {
             try $0.setContents(FinishedFile.drawsThePicture($0) + "\n% \(word)")
         }, adds: word, seenBy: []),
     ]
+
+    /// The column where the box's last whole block of 8 pixels ends.
+    private static func lastWholeBlock(of box: CGRect) -> CGFloat { (box.maxX / 8).rounded(.down) * 8 }
+
+    /// The box's columns from `first` to its right edge.
+    private static func columns(of box: CGRect, from first: CGFloat) -> CGRect {
+        CGRect(x: first, y: box.minY, width: box.maxX - first, height: box.height)
+    }
 
     /// Draw the part of `bare` that lies in `area` over the same area.
     private static func show(_ bare: CGImage, in area: CGRect, on context: CGContext) {
@@ -176,8 +192,11 @@ struct PlantedLeakTableTests {
                 space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
             context.interpolationQuality = .none
             context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let before = try #require(context.makeImage()?.dataProvider?.data) as Data
             plant(context, run.bare, run.box)
             image = try #require(context.makeImage())
+            let after = try #require(image.dataProvider?.data) as Data
+            try #require((before == after) == leak.name.hasPrefix("control"), "a leak changes the picture, a control does not")
         }
         let writer = PDFStreamReconstructor(tempURL: url)
         try await writer.begin(firstPageSize: run.painted.pageOutput.size)
@@ -227,7 +246,7 @@ struct PlantedLeakTableTests {
         let report = try await Self.report(leak)
         #expect(Set(report.layers.compactMap(\.layer)) == Set(VerificationLayer.allCases), "all eight checks reported")
         let seen = report.layers.filter { $0.status.isFail || $0.status.isAttention || $0.status.isWarn }
-        #expect(Set(seen.compactMap(\.layer)) == leak.seenBy,
+        #expect(Set(seen.compactMap(\.layer)).subtracting(leak.mayAlsoSee) == leak.seenBy,
                 "\(report.layers.map { "\($0.name): \($0.status) \($0.shortDescription)" })")
     }
 }
