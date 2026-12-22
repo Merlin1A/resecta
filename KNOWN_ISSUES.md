@@ -850,6 +850,32 @@ On a typed page, where the first line ends with the hyphen, a search can place b
 
 ---
 
+### KI-92: When Other Words Stand Close to a Box You Drew, the Results Can Say to Adjust It Whether It Is Right or Too Short (Medium)
+**Affects:** Resecta 1.4.0, boxes drawn by hand on pages with their own text. Earlier versions have not been tested.
+
+Do not skip "Needs Review", and do not draw a box smaller to make it go away. The same message can appear for a box that is right and for one that is too short. Only looking at the page tells them apart, so follow the steps below before you share.
+
+When you draw a box by hand, Resecta works out which words are under it, and the checks look for those words in the exported copy. It also counts a word on the same line that the box does not touch, if that word is within 3 points (about a millimeter) of the box. The space between two words is often no wider than that. So the words on either side of a name can count as covered while they are still printed, and the export can read "Needs Review" even where the box covers the whole name.
+
+The results then say at the top, for example: Keep editing, then use text search to redact "by Maria Jensen in". Lower down they say "Part of boxed text is readable beside its box." That line, when you tap it, says "Adjust the box and redact again.", or "Adjust the boxes and redact again." when it names more than one text. The same words can also appear when a box really is too short, and then they are right. Look at the page first, by the steps below. If the box covers everything, leave it as it is: a box made smaller can leave part of a letter readable.
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, the name "Maria Jensen" stood between "by" and "in" in an English sentence, with a box over the whole name, in two typefaces and three sizes. Of 18 exports, 16 read "Needs Review", some with a little room at the sides of the name and some with none. With the name alone on its line, two more exports read "Checks Passed". What the screen says, what happens when a box is too short or covers part of the next word, and what a box made with Duplicate does are taken from the app's code and were not part of this test. No iPhone was used, and iOS 27 was not tested.
+
+A box that covers part of the next word can also read "Needs Review", because the rest of that word can still be read. If you did not mean to cover that word, leave the box as it is. If you did, make the box larger.
+
+**Workaround:** Look at the new copy yourself, in this order.
+
+1. Before you share, tap Preview Redacted Document on the results screen and go through every page, not only the pages the message names. At each box, zoom in, look along all its edges, and read what is printed just before and just after it.
+2. If any part of a letter you meant to cover shows, that box is too short. Tap Keep Editing, make it larger, redact again and start again at step 1. The message can still be there when the box is right, so go by what you see on the page.
+3. If nothing you meant to cover shows at any edge of any box, the boxes are right. Leave them as they are, with any space they have around the letters, and do not draw one smaller to make the message go away. Do step 4 before you share: another copy of the name can be printed where there is no box.
+4. Read every line of the results as well: "Needs Review" can have more than one cause. The line at the top can quote the name together with the words beside it, as in "by Maria Jensen in". That does not tell you whether another copy is printed, so look for the name on every page of the preview. If you see a copy, tap Keep Editing, search for the name by itself, cover every copy, redact again and start again at step 1.
+
+When no part of anything you meant to cover shows on any page, and the results ask for nothing beyond the lines quoted above, this message alone is no reason to change a box.
+
+A box placed by Search does not count the words beside it. A box made with Duplicate counts them, as a drawn box does. For a name in a sentence, search first, and draw a box only over a copy Search did not list.
+
+---
+
 ## Files made with Searchable Redaction in 1.3.1 or earlier
 
 Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
