@@ -1,0 +1,61 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [9 0 R] /Contents 10 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+6 0 obj
+<< /Type /EmbeddedFile /Length 14 >>
+stream
+ATTACHED WORDS
+endstream
+endobj
+7 0 obj
+<< /Type /Filespec /F (held.txt) /UF (held.txt) /EF << /F 6 0 R >> >>
+endobj
+8 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 24 24] /Resources << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /Length 20 >>
+stream
+0.2 g 0 0 24 24 re f
+endstream
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /FileAttachment /Rect [400 600 424 624] /P 5 0 R /F 4 /Name /Paperclip /FS 7 0 R /AP << /N 8 0 R >> >>
+endobj
+10 0 obj
+<<  /Length 133 >>
+stream
+BT /F1 12 Tf 0 g 100 610 Td (See the attachment) Tj ET
+BT /F1 12 Tf 0 g 100 700 Td (Made for a test. Every value is invented.) Tj ET
+
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000291 00000 n 
+0000000434 00000 n 
+0000000518 00000 n 
+0000000603 00000 n 
+0000000774 00000 n 
+0000000917 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+1103
+%%EOF
