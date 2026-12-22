@@ -161,18 +161,23 @@ struct RecognitionByLanguageTests {
         }
     }
 
-    @Test("A pattern that matched a name in other letters: the words of its rows decide, not the pattern")
-    func patternOverANameInOtherLetters() async throws {
-        let coord = try await Self.opened(Self.typedPage("Иван Петров", "This agreement was signed in Oakland on Monday morning."))
-        let listed = try await Self.tickRows(of: #"\p{Lu}\p{Ll}{3} \p{Lu}\p{Ll}{5}\b"#, mode: .regex, all: false, on: coord)
-        #expect(listed == ["Иван Петров", "Иван Петров"])
-        let run = try await Self.checked(coord, name: "Иван Петров", lowerCovered: false)
+    /// The words of its rows count, and so do the letters written in it: a
+    /// pattern meets the recognised text with its accents, and "Bûcher" may
+    /// be read as "Bücher", "GARCÍA" as "GARCIA".
+    @Test("A pattern over a name a reading does not return, one copy left printed",
+          arguments: [("Иван Петров", #"\p{Lu}\p{Ll}{3} \p{Lu}\p{Ll}{5}\b"#), ("Bûcher", "Bûcher"), ("GARCÍA", #"\b\w*[^\x00-\x7F]\w*\b"#)])
+    func patternOverANameInOtherLetters(name: String, pattern: String) async throws {
+        let coord = try await Self.opened(Self.typedPage(name, "This agreement was signed in Oakland on Monday morning."))
+        let listed = try await Self.tickRows(of: pattern, mode: .regex, all: false, on: coord)
+        #expect(listed == [name, name])
+        let run = try await Self.checked(coord, name: name, lowerCovered: false)
         let text = try run.row("Text Recognition of Each Page"), search = try run.row("Search Re-check")
         #expect(text.word == Self.cannot, "\(text)")
         #expect(search.word == Self.cannot || run.besideAnIssue["Search Re-check"] != nil, "\(search)")
+        #expect(run.headline != "Checks Passed")
     }
 
-    @Test("A Scan with a term of the person's own that a check cannot read, every copy covered", arguments: ["Иван Петров", "José"])
+    @Test("A Scan with a term of the person's own that a check cannot read, every copy covered", arguments: ["Иван Петров", "José", "García"])
     func ownScanTerm(term: String) async throws {
         let coord = try await Self.opened(Self.typedPage(term, "This agreement was signed in Oakland on Monday morning."))
         #expect(coord.userTermsStore.addAlwaysFlag(UserTerm(pattern: term, isRegex: false)) == .saved)
@@ -181,17 +186,17 @@ struct RecognitionByLanguageTests {
         let run = try await Self.checked(coord, name: term, lowerCovered: true)
         let text = try run.row("Text Recognition of Each Page"), sweep = try run.row("Detection Sweep")
         // A Scan's row is not asked again by the Search Re-check, so the fast
-        // reading alone decides; the accurate one reads "José".
+        // reading alone decides; the accurate one reads "José". The sweep
+        // compares with accents, and "García" may be read without its own.
         #expect(text.word == Self.cannot, "\(text)")
         #expect(sweep.word == (term == "José" ? "Passed" : Self.cannot), "\(sweep)")
         #expect(run.headline != "Checks Passed")
     }
 
-    /// A word within three points of a hand-drawn box counts as one under it,
-    /// a rule of the capture that has its own tests. So a neighbour nobody
-    /// covered is looked for too, with accents or without.
-    @Test("A box over a plain name standing beside an accented one")
-    func accentedNeighbour() async throws {
+    /// The lower box takes in the whole line, so "José" is a covered word
+    /// too, and its upper copy stays printed beside the box over the name.
+    @Test("An accented word covered in one place and left printed in another, beside a plain name covered in both")
+    func accentedWordLeftPrinted() async throws {
         let line = "Maria Jensen José"
         let coord = try await Self.opened(Self.typedPage(line, RecognitionScript.english.line))
         let name = Self.place(of: "Maria Jensen", at: Self.upper).insetBy(dx: -2 / Self.size.width, dy: -4 / Self.size.height)

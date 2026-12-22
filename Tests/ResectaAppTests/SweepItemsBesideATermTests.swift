@@ -59,8 +59,8 @@ struct SweepItemsBesideATermTests {
             #expect(FindingRowModel.mainLine(items, report: both, previewAvailable: chips)
                     == FindingRowModel.mainLine(was, report: note, previewAvailable: chips))
         }
-        #expect(FindingRowModel.mainLine(items, report: both, previewAvailable: false) == "1 possible item remains on page\u{00A0}1."
-                || FindingRowModel.mainLine(items, report: both, previewAvailable: false) == "1 possible item remains on page 1.")
+        #expect(FindingRowModel.mainLine(items, report: both, previewAvailable: false)
+                == VerificationRowModel.sweepRemainingCaption(note.layers[0]))
         #expect(FindingRowModel.step(items, report: both, previewAvailable: true) == .reviewInScan)
         #expect(reason.pages.isEmpty)
         #expect(FindingRowModel.subLine(reason, report: both)?.contains(WordsNotLookedForCopy.scanTerms) == true)

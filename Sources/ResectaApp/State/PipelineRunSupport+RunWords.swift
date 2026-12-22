@@ -8,11 +8,15 @@ nonisolated struct RunWords: Sendable, Equatable {
     /// The words of the applied rows that a typed search placed: the Search
     /// Re-check looks for them too.
     var ofSearchRows: [String] = []
+    /// The same for a search by pattern, which keeps accents.
+    var ofPatternRows: [String] = []
     /// The words of every other applied row: a Scan's, a detector's, one
     /// accepted beside a hand-drawn box.
     var ofOtherRows: [String] = []
     /// For each typed search of the run, the texts it looks for.
     var searches: [[String]] = []
+    /// For each search by pattern, the pattern and the words of its rows.
+    var patterns: [[String]] = []
     /// The person's own terms the run's Scans look for.
     var scanTerms: [String] = []
 }
@@ -38,7 +42,11 @@ extension PipelineCoordinator {
                 words.ofOtherRows.append(text)
                 continue
             }
-            words.ofSearchRows.append(text)
+            guard case .regex = query.kind else {
+                words.ofSearchRows.append(text)
+                continue
+            }
+            words.ofPatternRows.append(text)
             placed[query, default: []].append(text)
         }
         for request in requests {
@@ -46,7 +54,7 @@ extension PipelineCoordinator {
             switch query.kind {
             case .text(let text): words.searches.append([text])
             case .multiTerm(let terms): words.searches.append(terms)
-            case .regex(let pattern): words.searches.append([pattern] + placed[query, default: []])
+            case .regex(let pattern): words.patterns.append([pattern] + placed[query, default: []])
             case .piiScan:
                 words.scanTerms += (request.record.scanConfiguration?.alwaysFlag ?? []).map(\.pattern)
             }

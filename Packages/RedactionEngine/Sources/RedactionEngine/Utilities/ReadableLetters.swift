@@ -1,14 +1,15 @@
 import Foundation
 
 // Which letters each of the app's two text recognition readings returns, in
-// one place. Both are asked for US English. Measured on made pages with nine
-// accented names (iOS 26.4): the fast reading, behind Text Recognition of
-// Each Page, dropped, changed or lost every accent; the accurate reading,
-// behind the Search Re-check and the Detection Sweep, returned them. So the
-// fast list is A to Z and the digits, and the accurate one adds the accented
-// letters of English, French, Italian, German, Spanish and Portuguese. A
-// word with any other letter is one the reading is not shown to return, so a
-// check cannot say that it looked for it.
+// one place. Both are asked for US English. Measured on made pages (iOS
+// 26.4): the fast reading, behind Text Recognition of Each Page, dropped,
+// changed or lost every accent. The accurate reading, behind the Search
+// Re-check and the Detection Sweep, was asked for every accented letter of
+// English, French, Italian, German, Spanish and Portuguese, small and
+// capital, at three sizes (`AccentedLettersReadTests`). So the fast list is A
+// to Z and the digits, and the accurate one adds the accented letters that
+// came back. A word with any other letter is one the reading is not shown to
+// return, so a check cannot say that it looked for it.
 //
 // The rule goes by letter alone; it guesses no language. Not measured, and
 // allowed so that a plain English file changes nothing: the micro sign, one
@@ -17,13 +18,21 @@ import Foundation
 enum ReadableLetters {
 
     /// The two readings: the check of the exported pages reads fast, Search
-    /// and the checks that run it again read accurately.
-    enum Reading: Sendable { case fast, accurate }
+    /// and the checks that run it again read accurately. Search takes accents
+    /// off both sides on a recognised page; a search by pattern
+    /// and a person's own Scan terms are compared with theirs.
+    enum Reading: Sendable { case fast, accurate, accurateWithAccents }
 
-    /// The accented letters the accurate reading returns, lower case.
-    static let accented = "àáâãäçèéêëìíîïñòóôõöùúûüÿßæœ"
+    /// The accented letters the accurate reading returns well enough for a
+    /// search without accents, lower case. Left out: œ and î, for "LACŒUR"
+    /// came back as "LACOUR" and "Benoît" as "Benoft".
+    static let accented = "àáâãäçèéêëìíïñòóôõöùúûüÿßæ"
+    /// Those it returned with their accent every time. "García" is not one of
+    /// their words: "GARCÍA" came back as "GARCIA".
+    static let accentedAsPrinted = "âãæçéêñòóôõöùúüß"
 
-    private static let accurateLetters = Set((accented + accented.uppercased() + "\u{1E9E}").unicodeScalars)
+    private static let accurateLetters = Set((accented + accented.uppercased()).unicodeScalars)
+    private static let lettersAsPrinted = Set((accentedAsPrinted + accentedAsPrinted.uppercased()).unicodeScalars)
 
     /// Whether `text` holds a letter, or a digit other than 0 to 9, that
     /// `reading` does not return. Joined letters, small raised letters and
@@ -72,7 +81,12 @@ enum ReadableLetters {
     private static func isRead(_ scalar: Unicode.Scalar, by reading: Reading) -> Bool {
         switch scalar {
         case "a"..."z", "A"..."Z", "0"..."9", "\u{B5}", "\u{3BC}": true
-        default: reading == .accurate && accurateLetters.contains(scalar)
+        default:
+            switch reading {
+            case .fast: false
+            case .accurate: accurateLetters.contains(scalar)
+            case .accurateWithAccents: lettersAsPrinted.contains(scalar)
+            }
         }
     }
 

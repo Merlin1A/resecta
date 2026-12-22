@@ -23,12 +23,12 @@ struct WordsNotLookedForTests {
     ]
     static let accurateAlone = [
         "M\u{FC}ller", "Wei\u{DF}", "Fran\u{E7}ois", "H\u{E9}l\u{E8}ne", "N\u{FA}\u{F1}ez", "Jo\u{E3}o", "Niccol\u{F2}",
-        "Jos\u{E9}", "Jose\u{301}", "caf\u{E9}", "\u{152}uvre", "\u{DC}BER", "Maria Mu\u{F1}oz",
+        "Jos\u{E9}", "Jose\u{301}", "caf\u{E9}", "\u{DC}BER", "Maria Mu\u{F1}oz",
     ]
     static let neither = [
         "山田太郎", "张小明", "李 明", "明", "홍길동", "สมชายใจดี", "राजेश कुमार", "محمد الأحمد", "דוד כהן", "Иван Петров", "Νίκος",
         "\u{141}ukasz", "Dvo\u{159}\u{E1}k", "Nguy\u{1EC5}n", "\u{D8}ystein", "\u{C5}sa", "\u{661}\u{662}\u{663}", "\u{967}\u{968}",
-        "Invoice for Иван", "二\u{3007}二六",
+        "Invoice for Иван", "二\u{3007}二六", "\u{152}uvre", "Lac\u{153}ur", "Beno\u{EE}t",
     ]
 
     @Test("Each reading's letters: the fast one returns A to Z, the accurate one six languages' accents as well")
@@ -57,7 +57,7 @@ struct WordsNotLookedForTests {
                 #expect(!ReadableLetters.holdsUnreadableLetter(in: text, by: .accurate), "\(text.debugDescription)")
             }
         }
-        #expect(ReadableLetters.accented.count == 28)
+        #expect(ReadableLetters.accented.count == 26)
         for letter in ReadableLetters.accented {
             for text in ["x\(letter)", "x\(letter.uppercased())"] where text != "xSS" {
                 #expect(!ReadableLetters.holdsUnreadableLetter(in: text, by: .accurate), "\(text)")
@@ -71,7 +71,32 @@ struct WordsNotLookedForTests {
     @Test("A run whose words hold readable letters alone keeps nothing")
     func nothingKept() {
         #expect(WordsNotLookedFor(covered: Self.plain, placedBySearch: Self.plain + Self.accurateAlone,
-                                  searches: [Self.plain, Self.accurateAlone], scanTerms: Self.accurateAlone) == WordsNotLookedFor())
+                                  searches: [Self.plain, Self.accurateAlone], scanTerms: Self.plain + ["José", "Müller", "Muñoz"]) == WordsNotLookedFor())
+    }
+
+    @Test("A person's own Scan term and a search by pattern keep their accents: a word that may be read without them counts there, not in a typed search")
+    func comparedWithAccents() {
+        let words = ["García", "José", "Sánchez", "Hélène", "Müller"]
+        #expect(WordsNotLookedFor(searches: [words], scanTerms: words) == WordsNotLookedFor(scanTerms: ["García", "Hélène", "Sánchez"]))
+        #expect(WordsNotLookedFor(scanTerms: words).scanTerms.count == 3)
+        let typed = WordsNotLookedFor(placedBySearch: words, searches: [words])
+        #expect(typed == WordsNotLookedFor())
+        // Each pattern counts once: by a letter written in it, or by the
+        // words of its rows, which may no longer match without the accent.
+        let quiet = [["J.*", "José"], ["José"], ["Garc[ié]a"], ["x+"]]
+        #expect(WordsNotLookedFor(patterns: quiet) == WordsNotLookedFor())
+        for pattern in ["Bûcher", "GARCÍA", "Garc[ií]a", "[À-ÿ]+"] { #expect(WordsNotLookedFor(patterns: [[pattern]]).searches == [pattern]) }
+        for pattern in [#"\w*[^\x00-\x7F]\w*"#, "S[^a-z]nchez", #"S\u00E1nchez"#, "S[é-ú]nchez", "S.nchez"] {
+            #expect(WordsNotLookedFor(patterns: [[pattern, "Sánchez", "Иван"]]).searches == ["Sánchez"], "\(pattern)")
+        }
+        #expect(WordsNotLookedFor(placedByPattern: words).covered == ["García", "Hélène", "Sánchez"])
+        #expect(ReadableLetters.accentedAsPrinted.count == 16)
+        for letter in ReadableLetters.accented {
+            for text in ["x\(letter)", "x\(letter.uppercased())"] where text != "xSS" {
+                #expect(ReadableLetters.holdsUnreadableLetter(in: text, by: .accurateWithAccents)
+                        == !ReadableLetters.accentedAsPrinted.contains(letter), "\(text)")
+            }
+        }
     }
 
     @Test("One Latin letter alone does not count under a box; in a row it does, and one letter of another script always does")

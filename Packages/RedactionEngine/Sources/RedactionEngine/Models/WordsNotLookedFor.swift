@@ -27,17 +27,26 @@ public struct WordsNotLookedFor: Sendable, Equatable {
     ///   - placedBySearch: the words of rows a typed search placed. The
     ///     Search Re-check looks for them with the accurate reading, so one
     ///     that reading returns is left to it.
+    ///   - placedByPattern: the same for a search by pattern, which meets the
+    ///     recognised text with its accents.
     ///   - searches: for each typed search, the texts it looks for.
-    ///   - scanTerms: the person's own terms of the run's Scans.
-    public init(underBoxes: [String] = [], covered: [String] = [], placedBySearch: [String] = [],
-                searches: [[String]] = [], scanTerms: [String] = []) {
+    ///   - patterns: for each search by pattern, the pattern and the words of
+    ///     its rows. Both count: "Garc[ií]a" holds the letter itself, and
+    ///     "[^ -~]" holds none and matches no word that lost its accent.
+    ///   - scanTerms: the person's own terms of the run's Scans. The sweep
+    ///     compares them with their accents, so one whose accent may be lost
+    ///     counts.
+    public init(underBoxes: [String] = [], covered: [String] = [], placedBySearch: [String] = [], placedByPattern: [String] = [],
+                searches: [[String]] = [], patterns: [[String]] = [], scanTerms: [String] = []) {
         func unread(_ texts: [String], by reading: ReadableLetters.Reading) -> [String] {
             texts.filter { ReadableLetters.holdsUnreadableLetter(in: $0, by: reading) }
         }
         let words = underBoxes.filter { !ReadableLetters.isOneLatinLetter($0) }
-        self.covered = Set(unread(words + covered, by: .fast) + unread(placedBySearch, by: .accurate)).sorted()
+        self.covered = Set(unread(words + covered, by: .fast) + unread(placedBySearch, by: .accurate)
+            + unread(placedByPattern, by: .accurateWithAccents)).sorted()
         self.searches = searches.compactMap { unread($0, by: .accurate).first }
-        self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+            + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
+        self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
     }
 }
 
