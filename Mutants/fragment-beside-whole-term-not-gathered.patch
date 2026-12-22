@@ -1,0 +1,20 @@
+Property: On a page where a whole redacted term is still readable, a part of another left beside a box is kept with it. Planted: such a page carries the whole term alone.
+Area: a whole boxed word and part of one in one export, both named (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter FragmentsBesideWholeTermsTests
+Must go red: RedactionEngineTests/FragmentsBesideWholeTermsTests bothOnOnePage, onePlaceOnce, acrossALineBreak
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift
+@@ -51,8 +51,8 @@
+         case .sensitiveTermOutsideRegions:
+             let whole = outsideRegionTermTexts(hits: hits, pageRegions: pageRegions, sensitiveTerms: sensitiveTerms)
+             let beside = fragments(hits: hits, pageRegions: pageRegions, sensitiveTerms: sensitiveTerms, pageIndex: page - 1)
+-            return PageOCRResult(page, bucket, reviewTermTexts: whole,
+-                                 fragments: fragments(beside, withoutWholeTerms: [page - 1: whole]))
++            _ = fragments(beside, withoutWholeTerms: [page - 1: whole])
++            return PageOCRResult(page, bucket, reviewTermTexts: whole)
+         case .sensitiveTermFragmentBesideRegion:
+             let read = fragments(hits: hits, pageRegions: pageRegions, sensitiveTerms: sensitiveTerms, pageIndex: page - 1)
+             return PageOCRResult(page, bucket, reviewTermTexts: termTexts(of: read), fragments: read)
