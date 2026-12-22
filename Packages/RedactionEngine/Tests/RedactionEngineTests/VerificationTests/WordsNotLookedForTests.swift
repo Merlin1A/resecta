@@ -125,7 +125,10 @@ struct WordsNotLookedForTests {
         default:
             #expect(kind(after.status) == kind(before.status) && says.hasPrefix(said), "\(name): \(after.status)")
             #expect(after.pages == before.pages && after.terms == before.terms, "\(name)")
-            #expect(after.part?.contains(reason) == true && after.part?.contains(stem(before.part ?? "")) != false, "\(name): \(after.part ?? "nil")")
+            #expect(after.part?.contains(reason) == true, "\(name): \(after.part ?? "nil")")
+            if let earlier = before.part {
+                #expect(after.part?.contains(stem(earlier)) == true, "\(name): \(after.part ?? "nil")")
+            }
             #expect(after.partPages == (before.partPages ?? []), "\(name)")
         }
     }
