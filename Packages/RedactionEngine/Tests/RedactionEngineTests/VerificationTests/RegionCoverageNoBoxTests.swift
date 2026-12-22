@@ -131,6 +131,30 @@ struct RegionCoverageNoBoxTests {
         #expect(covered.status == .pass, "\(covered.status)")
     }
 
+    /// The match was read and its box is elsewhere: the failure says so, and
+    /// no sentence beside it may say that the re-run read no match.
+    @Test("A scan whose one box stands clear of its match fails, alone and beside a search that listed nothing, and says nothing else")
+    func scanBoxClearOfItsMatchBesideAnEmptySearch() async throws {
+        let doc = try #require(PDFDocument(data: Self.doc))
+        let (first, second) = try await Self.scanResults(doc)
+        let source = SendablePDFDocument(doc)
+        let moved = RedactionRegion(id: UUID(), normalizedRect: Self.box(over: second).normalizedRect.offsetBy(dx: 0, dy: -0.4),
+                                    source: .detectedPII(kind: .phone))
+        let scan = Self.scanRequest(deselected: [first], applied: 1)
+        let empty = try #require(SearchRecheckRequest.forSearchThatListedNothing(
+            AppliedSearchQuery(kind: .text("Dunmore"), options: SearchOptions(includeOCR: false))))
+
+        let coverage = try await RegionCoverage.check(source: source, requests: [scan], regions: [0: [moved]])
+        try #require(coverage.shortfalls.count == 1 && coverage.comparedMatches == 2 && coverage.untouchedMatches == 2
+            && coverage.unboxedScanMatches == 0, "\(coverage)")
+
+        for requests in [[scan], [scan, empty]] {
+            let layer = try await SearchRecheck().run(outputDocument: source, requests: requests, sourceDocument: source, regions: [0: [moved]])
+            #expect(layer.status.isFail, "\(requests.map(\.origin)): \(layer.status)")
+            #expect(layer.partSentence == nil, "\(requests.map(\.origin)): \(layer.partSentence ?? "")")
+        }
+    }
+
     // MARK: - A typed search
 
     @Test("A typed search with its box deleted: no no-box count; the output re-run's remaining line stands alone, as before")
