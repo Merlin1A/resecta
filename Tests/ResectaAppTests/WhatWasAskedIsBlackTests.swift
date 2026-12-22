@@ -42,12 +42,16 @@ struct WhatWasAskedIsBlackTests {
         /// The fault that leaves part of the value printed today, if one does.
         /// The case then has to fail, so the change that mends it takes this out.
         var open: String?
+        /// Whether that fault shows on a scan with hidden text too, where the
+        /// print is read by recognition as well.
+        var openOnScans = true
 
         var testDescription: String { "\(name), \(print.rawValue)" }
 
         func stored(as print: ScannedPage.Print) -> Case {
             var copy = self
             copy.print = print
+            if !openOnScans { copy.open = nil }
             return copy
         }
     }
@@ -80,7 +84,8 @@ struct WhatWasAskedIsBlackTests {
              open: "KI-68, a term over two lines"),
         Case(name: "A flagged term printed with a curly apostrophe", lines: ["Seen again at Kid\u{2019}s Place", last],
              act: .scan([.email], alwaysFlag: ["Kid's Place"]), asked: "Kid\u{2019}s Place",
-             open: "KI-68, the other apostrophe"),
+             // Recognition returns the printed apostrophe as a straight one.
+             open: "KI-68, the other apostrophe", openOnScans: false),
         Case(name: "A licence number that ends in a letter", lines: ["DL: 8205059A", last],
              act: .scan([.driversLicense]), asked: "8205059A",
              open: "Scan lists a licence number without its last letter"),
@@ -101,7 +106,8 @@ struct WhatWasAskedIsBlackTests {
         }
 
         let file = try await Self.file(of: page, after: row.act)
-        #expect(file.black(in: try page.pixels(of: Self.kept)) < 0.8, "\(Self.kept) is still print")
+        let beside = file.black(in: try page.pixels(of: Self.kept))
+        #expect(beside > 0.02 && beside < 0.8, "\(Self.kept) is still print: \(beside)")
         let left = areas.map { 1 - file.black(in: $0) }
         guard let open = row.open else {
             #expect(left.allSatisfy { $0 == 0 }, "\(row.asked): the share of each place left unpainted is \(left)")
