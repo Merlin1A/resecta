@@ -99,8 +99,9 @@ extension DocumentSearcher {
         /// The hidden text holds the line once, and no two prints of it stand
         /// around its place: the read words near its box.
         case once
-        /// It holds it more than once: the read words of this one's own print.
-        case own([InkToken])
+        /// It holds it more than once: the read words of this one's own print,
+        /// and where each copy of the line was read.
+        case own([InkToken], among: [CGRect])
         /// This one stands apart from the others: placed as a line the page
         /// holds once, on the read words that are not another copy's.
         case apart([InkToken])
@@ -153,7 +154,7 @@ extension DocumentSearcher {
             let order = readingOrder(prints, rowHeight: prints.map(\.height).max() ?? 0)
             let oneColumn = (prints.map(\.minX).max() ?? 0) < (prints.map(\.maxX).min() ?? 0)
             guard order.rows.count == 1 || oneColumn, read.count == hidden.count else { return .unsure }
-            return .own(read[order.places[mine]])
+            return .own(read[order.places[mine]], among: prints)
         }
 
         let own = known[mine]
@@ -178,7 +179,7 @@ extension DocumentSearcher {
         let agree = layerOrder.rows == readOrder.rows
         var copies: [Int: InkLineCopies] = [:]
         for (k, member) in layerOrder.places.enumerated() {
-            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]]) : .unsure
+            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: prints) : .unsure
         }
         layer.keep(copies)
         return copies[start] ?? .unsure
@@ -248,8 +249,7 @@ extension DocumentSearcher {
     // MARK: - A copy that cannot be told
 
     /// The box of a match no read word was placed for: the drift envelope.
-    /// Where that is because its copy cannot be told from others, or the one
-    /// it was given lies too far off (`copyRefused`), the letters
+    /// Where that is because its copy cannot be told from others, the letters
     /// alone may still name a print, and a hidden layer far to one side of it
     /// leaves the envelope short of it. The nearest of the copies they put on
     /// that print holds it in its box as well: so no print is less covered
@@ -258,11 +258,11 @@ extension DocumentSearcher {
     /// recognition's own results each is told by the place its letters gave.
     /// `holding` is where its words stood one by one, when that was set aside.
     nonisolated static func wideBox(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText,
-                                    copyRefused: Bool = false, holding: CGRect? = nil) -> CGRect {
+                                    holding: CGRect? = nil) -> CGRect {
         let held = holding.map { job.normalized($0.insetBy(dx: -inkFitMargin, dy: -inkFitMargin)) }
         let wide = held.map(job.envelope().union) ?? job.envelope()
         let pageText = job.pageText as NSString
-        let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer, copyRefused: copyRefused)
+        let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer)
         if line == nil {
             // A word placed without its line reaches four line heights at
             // most: each copy may hold the print it would have had.
@@ -280,18 +280,45 @@ extension DocumentSearcher {
     }
 
     /// The print the letters alone name for a match whose line's copy cannot
-    /// be told, or was refused; nil for every other match.
-    nonisolated static func untoldPrint(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText,
-                                        copyRefused: Bool = false) -> CGRect? {
+    /// be told; nil for every other match.
+    nonisolated static func untoldPrint(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText) -> CGRect? {
         let pageText = job.pageText as NSString
         guard !job.lettersAlone, let range = job.range, range.location >= 0, range.length > 0, NSMaxRange(range) <= pageText.length
         else { return nil }
-        if !copyRefused {
-            guard case .unsure = lineCopies(at: pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox)
-            else { return nil }
-        }
+        guard case .unsure = lineCopies(at: pageText.lineRange(for: range), layer: layer, tokens: tokens, layerBox: job.layerBox)
+        else { return nil }
         var model: InkLineModel?
         return alignedBox(range: range, pageText: pageText, near: box, tokens: tokens, lettersAlone: true, model: &model)?.rect
+    }
+
+    /// The box of a match whose line's copy the count told. It is the fit on
+    /// that copy, unless the copy may not be its own: it lies too far off, or
+    /// the letters alone name none of the line's prints. Then the box holds the
+    /// drift envelope and the place the letters gave as well, and is marked as
+    /// wide: so no print is less covered than if the copies had not been counted.
+    nonisolated static func countedBox(of job: InkFitJob, box: CGRect, tokens: [InkToken], copies: [CGRect]) -> CGRect {
+        var counted = job
+        counted.countAlone = true
+        let own = fit(counted), refused = job.uncached.isRaised
+        guard refused || lettersNameNoCopy(for: job.range, pageText: job.pageText as NSString, near: box, tokens: tokens, copies: copies)
+        else { return own }
+        let place = job.identity.value ?? own
+        var alone = job
+        alone.lettersAlone = true
+        let byLetters = fit(alone)
+        // Beside recognition's own results it is told by one print.
+        job.identity.set(refused ? byLetters : place)
+        return own.union(job.envelope()).union(byLetters)
+    }
+
+    /// Whether the letters alone put a match on none of the prints of its line
+    /// (`copies`): its own may be a print that was misread, and the count of
+    /// copies agree only because another copy has no hidden text.
+    nonisolated static func lettersNameNoCopy(for range: NSRange?, pageText: NSString, near box: CGRect, tokens: [InkToken], copies: [CGRect]) -> Bool {
+        var model: InkLineModel?
+        guard let range, let named = alignedBox(range: range, pageText: pageText, near: box, tokens: tokens, lettersAlone: true, model: &model)?.rect
+        else { return true }
+        return !copies.contains { $0.insetBy(dx: -1, dy: -1).contains(CGPoint(x: named.midX, y: named.midY)) }
     }
 
     /// Whether two read boxes are one print: they share half of what they

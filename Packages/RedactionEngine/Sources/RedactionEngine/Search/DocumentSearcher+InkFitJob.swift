@@ -28,8 +28,10 @@ extension DocumentSearcher {
         /// page text (read on the caller's thread, from its page).
         var layerBox: (Int) -> CGRect? = { _ in nil }
         /// Whether the fit goes by the match's letters alone, as for a line
-        /// the page holds once (`wideBox`).
+        /// the page holds once (`wideBox`), or by the count of its copies
+        /// alone (`countedBox`).
         var lettersAlone = false
+        var countAlone = false
         /// Set by a fit that fell back on a timeout: its box is not cached.
         let uncached = Flag()
         final class Flag: @unchecked Sendable {

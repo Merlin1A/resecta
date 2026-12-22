@@ -241,6 +241,7 @@ extension DocumentSearcher {
             inkFitLogger.log("ink fit: no read word matched a text-layer box; the box is the drift envelope")
             return job.lettersAlone ? job.envelope() : wideBox(of: job, box: box, tokens: tokens, layer: layer, holding: setAside)
         }
+        if aligned, let model, model.repeats, !job.countAlone { return countedBox(of: job, box: box, tokens: tokens, copies: model.copies) }
         // A read word where its line's drift does not put it is a wrong one
         // (another word, another row): the envelope, never a fit there. An
         // aligned word is held to its line's own drift, read from the line's
@@ -371,7 +372,7 @@ extension DocumentSearcher {
             let bound = driftBound(around: box).insetBy(dx: 0, dy: -inkFitMargin)
             guard placed.rect.minY >= bound.minY, placed.rect.maxY <= bound.maxY else {
                 inkFitLogger.log("ink fit: a repeated line's copy lies above or below the drift bound; the box is the drift envelope")
-                return wideBox(of: job, box: box, tokens: tokens, layer: layer, copyRefused: true)
+                return job.envelope()
             }
         }
         // A cut from a longer token by the token's own glyphs: its ink split
