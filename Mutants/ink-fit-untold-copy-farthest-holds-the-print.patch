@@ -7,9 +7,9 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
-@@ -336,7 +336,7 @@ extension DocumentSearcher {
+@@ -384,7 +384,7 @@ extension DocumentSearcher {
              guard line.range != own, line.words.map(\.key).joined() == text,
-                   case .unsure = lineCopies(at: line.range, layer: layer, tokens: tokens, layerBox: layerBox), let other = match(on: line.range),
+                   holdsInTurn(line.range), let other = match(on: line.range),
                    abs(other.box.midY - print.midY) <= max(other.box.height, 4),
 -                  (distance(other.box), line.range.location) < (distance(mine.box), own.location) else { return false }
 +                  (distance(other.box), line.range.location) > (distance(mine.box), own.location) else { return false }

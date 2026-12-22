@@ -16,7 +16,7 @@ diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSea
          // A read word where its line's drift does not put it is a wrong one
          // (another word, another row): the envelope, never a fit there. An
          // aligned word is held to its line's own drift, read from the line's
-@@ -370,7 +370,7 @@ extension DocumentSearcher {
+@@ -372,7 +372,7 @@ extension DocumentSearcher {
          // its letters say which print it is.
          if aligned, model?.repeats == true {
              let bound = driftBound(around: box).insetBy(dx: 0, dy: -inkFitMargin)

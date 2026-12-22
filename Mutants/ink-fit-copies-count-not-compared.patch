@@ -7,16 +7,21 @@ Apply in a scratch worktree with `git apply`; discard after.
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
-@@ -176,10 +176,10 @@ extension DocumentSearcher {
+@@ -178,14 +178,14 @@ extension DocumentSearcher {
          }
          let layerOrder = readingOrder(inLayer.map { known[$0] }, rowHeight: own.height)
          let readOrder = readingOrder(onPage.map { prints[$0] }, rowHeight: own.height)
 -        let agree = layerOrder.rows == readOrder.rows
 +        let agree = !onPage.isEmpty
+         let near = agree && layerOrder.places.indices.allSatisfy { k in
+-            let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[k]]]
++            let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[min(k, onPage.count - 1)]]]
+             return abs(printed.midY - layerRow.midY) <= max(1.5 * layerRow.height, inkFitDriftAcross)
+         }
          var copies: [Int: InkLineCopies] = [:]
          for (k, member) in layerOrder.places.enumerated() {
--            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: prints) : .unsure
-+            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[min(k, onPage.count - 1)]]], among: prints) : .unsure
+-            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: near ? prints : []) : .unsure
++            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[min(k, onPage.count - 1)]]], among: near ? prints : []) : .unsure
          }
          layer.keep(copies)
          return copies[start] ?? .unsure

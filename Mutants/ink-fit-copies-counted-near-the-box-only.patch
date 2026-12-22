@@ -1,7 +1,7 @@
 Property: The copies of a repeated line are counted over their whole group, not over what is within a line's height of one box: with the hidden text low, other rows are near a box than near its print.
 Area: Search on a scan with hidden text, a line the page holds more than once
 Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests|InkFitRepeatedLineTests'
-Must go red: RedactionEngineTests/InkFitCopiesTests tenRows; RedactionEngineTests/InkFitCopiesTests twoByThree; RedactionEngineTests/InkFitCopiesTests oneRowMisread; RedactionEngineTests/InkFitCopiesTests farCopy; RedactionEngineTests/InkFitCopiesTests farColumns; RedactionEngineTests/InkFitCopiesTests farColumnsBothMisread; RedactionEngineTests/InkFitCopiesTests nearestHoldsThePrint
+Must go red: RedactionEngineTests/InkFitCopiesTests tenRows; RedactionEngineTests/InkFitCopiesTests twoByThree; RedactionEngineTests/InkFitCopiesTests oneRowMisread; RedactionEngineTests/InkFitCopiesTests farCopy; RedactionEngineTests/InkFitCopiesTests farColumns; RedactionEngineTests/InkFitCopiesTests farColumnsBothMisread; RedactionEngineTests/InkFitCopiesTests nearestHoldsThePrint; RedactionEngineTests/InkFitCopiesTests farPairDoubtsTheGroup
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
