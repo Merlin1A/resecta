@@ -75,7 +75,8 @@ struct InkFitKeptReadingCheckTests {
         for data in [try Made.scanPDF(shifts: [0]), TestFixtures.layerOverScanPDF(mode: 3), statement] {
             let told = Told(), check = Self.check(told)
             let one = try #require(PDFDocument(data: data))
-            let saved = try #require(PDFDocument(data: try #require(one.dataRepresentation())))
+            let bytes = try #require(one.dataRepresentation())
+            let saved = try #require(PDFDocument(data: bytes))
             for document in [one, PDFDocument(data: data), saved] { try Self.look(check, at: document, key: 7) }
             #expect(told.messages.isEmpty, "\(told.messages)")
         }
