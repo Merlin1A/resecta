@@ -1,0 +1,19 @@
+Property: A person's own Scan term whose accent may be lost in the reading counts as not looked for by the Detection Sweep.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests comparedWithAccents; ResectaAppTests/RecognitionByLanguageTests ownScanTerm
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
+index 31aa2c39a..e5ef43792 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
+@@ -46,7 +46,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
+             + unread(placedByPattern, by: .accurateWithAccents)).sorted()
+         self.searches = searches.compactMap { unread($0, by: .accurate).first }
+             + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
+-        self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
++        self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+     }
+ }
+ 
