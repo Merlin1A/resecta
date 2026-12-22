@@ -190,7 +190,7 @@ struct InkFitReadJoinTests {
 
     @Test("Searches of one page at once take one read of it, and each fits from it")
     func concurrentSearchesOfOnePageShareOneRead() async throws {
-        let data = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.024, y: 0.012, width: 0.011, height: 0.008))
+        let data = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.024, y: 0.012, width: 0.011, height: 0.008), dpi: 305)
         // The page's document stays alive: the content key names the page's
         // place in its document, so a page whose document is gone keys apart.
         let firstDocument = try #require(PDFDocument(data: data))
@@ -246,8 +246,8 @@ struct InkFitReadJoinTests {
         // 3 s limit: a head that moves, never retired, so it leaves no hung
         // lane behind for other tests' reads); page B's search queues its read
         // behind it and is cancelled.
-        let dataA = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.025, y: 0.013, width: 0.010, height: 0.007))
-        let dataB = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.026, y: 0.011, width: 0.009, height: 0.008))
+        let dataA = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.025, y: 0.013, width: 0.010, height: 0.007), dpi: 306)
+        let dataB = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.026, y: 0.011, width: 0.009, height: 0.008), dpi: 307)
         let docA = try #require(PDFDocument(data: dataA)), pageA = try #require(docA.page(at: 0))
         let keyA = InkTokenCache.key(page: pageA, cgPage: try #require(pageA.pageRef), visual: pageA.bounds(for: .cropBox).size)
         DocumentSearcher.inkFitInjectedLaneStalls.set((2.5, 3.0), for: keyA)

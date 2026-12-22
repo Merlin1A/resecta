@@ -69,16 +69,47 @@ struct InkFitKeptReadingCheckTests {
         #expect(message.hasPrefix(InkFitKeptReadingCheck.headline) && message.contains("DocumentSearcher.startNewInkFitSession()"), "\(message)")
     }
 
-    @Test("The same page is never told: opened twice from one file, or from a saved copy of the document; nor are two pages with two keys")
+    /// Looks at page 1 of each document under one key: the names of those told of, and what was said.
+    private static func toldOf(_ documents: [(name: String, document: PDFDocument?)]) throws -> (names: [String], messages: [String]) {
+        let told = Told(), check = Self.check(told)
+        var names: [String] = []
+        for (name, document) in documents {
+            let before = told.messages.count
+            try look(check, at: document, key: 7)
+            if told.messages.count > before { names.append(name) }
+        }
+        return (names, told.messages)
+    }
+
+    @Test("The same page is never told: opened twice from one file, or in two copies written from one open document; nor are two pages with two keys")
     func samePageIsNotTold() throws {
-        let statement = try TestFixtures.pictureUnderHiddenLayer(try TestFixtures.sampleStatementPDF())
-        for data in [try Made.scanPDF(shifts: [0]), TestFixtures.layerOverScanPDF(mode: 3), statement] {
-            let told = Told(), check = Self.check(told)
-            let one = try #require(PDFDocument(data: data))
-            let bytes = try #require(one.dataRepresentation())
-            let saved = try #require(PDFDocument(data: bytes))
-            for document in [one, PDFDocument(data: data), saved] { try Self.look(check, at: document, key: 7) }
-            #expect(told.messages.isEmpty, "\(told.messages)")
+        let files: [(name: String, data: Data)] = [
+            ("a scan whose picture sits in a form", try Made.scanPDF(shifts: [0])),
+            ("a scan under a hidden layer", TestFixtures.layerOverScanPDF(mode: 3)),
+            ("the sample statement as pictures", try TestFixtures.pictureUnderHiddenLayer(try TestFixtures.sampleStatementPDF())),
+        ]
+        for (name, data) in files {
+            let opened = try #require(PDFDocument(data: data))
+            let copies = try (0..<2).map { _ in
+                let bytes = try #require(opened.dataRepresentation())
+                return try #require(PDFDocument(data: bytes))
+            }
+            let again = try Self.toldOf([("the open document", opened), ("its file opened again", PDFDocument(data: data))])
+            #expect(again.names.isEmpty, "\(name): told of \(again.names): \(again.messages)")
+            // What a search reads: a copy written from the open document, a new one for each search.
+            let written = try Self.toldOf([("one written copy", copies[0]), ("another written copy", copies[1])])
+            #expect(written.names.isEmpty, "\(name): told of \(written.names): \(written.messages)")
+            // The open document beside a copy written from it. On iOS 26
+            // PDFKit writes the page's content anew, so the check tells of the
+            // copy; the one key here is given by hand (the statement's text
+            // changes in its copy too, so the two would have two keys there).
+            let beside = try Self.toldOf([("the open document", opened), ("a copy written from it", copies[0])])
+            if #available(iOS 27, *) {
+                #expect(beside.names.isEmpty, "\(name): told of \(beside.names): \(beside.messages)")
+            } else {
+                #expect(beside.names == ["a copy written from it"], "\(name): told of \(beside.names): \(beside.messages)")
+                #expect(beside.messages.allSatisfy { $0.contains("They differ in \(InkFitPagePrint.contentDiffers).\n") }, "\(name): \(beside.messages)")
+            }
         }
         let told = Told(), check = Self.check(told)
         let first = PDFDocument(data: try Made.scanPDF(shifts: [0])), second = PDFDocument(data: try Made.scanPDF(shifts: [40]))

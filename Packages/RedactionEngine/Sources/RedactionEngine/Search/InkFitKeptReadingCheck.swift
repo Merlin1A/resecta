@@ -31,7 +31,10 @@ import PDFKit
 /// What a page draws, as far as a reading kept for it depends on it, taken
 /// without drawing: its visible box, the bytes of its content and of the forms
 /// it reaches (where its picture and every hidden letter are placed), and the
-/// bytes of its pictures. A saved and reopened copy of a document has the same.
+/// bytes of its pictures. A file opened twice has the same both times, and so
+/// have two copies PDFKit writes from one open document. Such a copy has what
+/// the open document has on iOS 27 and macOS 27; on iOS 26 PDFKit writes the
+/// page's content anew, so there the two differ.
 struct InkFitPagePrint: Equatable, Sendable {
     var visibleBox: CGRect
     var content: [Data]
