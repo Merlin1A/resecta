@@ -36,7 +36,7 @@ struct AccentedTermsTests {
         #expect(AccentedTerms(among: []).leftOut(of: words) == words)
     }
 
-    static func page(_ index: Int, _ route: PageSearchCoverage.Route? = .ocr, _ counts: [Int: [String: Int]]) -> RecheckObservation {
+    static func page(_ index: Int, _ counts: [Int: [String: Int]], route: PageSearchCoverage.Route? = .ocr) -> RecheckObservation {
         RecheckObservation(pageIndex: index, route: route, regexTimedOut: false, counts: counts.mapValues {
             RecheckObservation.Count(remaining: $0.values.reduce(0, +), hitCap: false, perTerm: $0)
         })
@@ -53,7 +53,7 @@ struct AccentedTermsTests {
         #expect(AccentedTerms.answer(from: pages, at: 1..<3)
                 == AccentedTerms.Answer(pages: [1, 2], texts: ["José", "Müller", "Signed by José Núñez"], unanswered: false))
         #expect(AccentedTerms.answer(from: [Self.page(0, [0: [:], 1: [:]])], at: 1..<3).unanswered, "a count is missing")
-        #expect(!AccentedTerms.answer(from: [Self.page(0, .unopenable, [:]), Self.page(1, .ocrSkippedOversize, [0: [:]])], at: 1..<3).unanswered,
+        #expect(!AccentedTerms.answer(from: [Self.page(0, [:], route: .unopenable), Self.page(1, [0: [:]], route: .ocrSkippedOversize)], at: 1..<3).unanswered,
                 "a page not read is named by the check that folds the pass")
         var late = Self.page(0, [0: [:], 1: [:], 2: [:]])
         late.counts[2]?.timedOut = true

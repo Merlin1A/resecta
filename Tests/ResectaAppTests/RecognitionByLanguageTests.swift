@@ -209,7 +209,8 @@ struct RecognitionByLanguageTests {
         coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: name, source: .manual), page: 0, undoManager: nil)
         Self.box(line, at: Self.lower, on: coord)
         let run = try await Self.checked(coord, name: "Maria Jensen", lowerCovered: true)
-        #expect(try run.row("Text Recognition of Each Page").word == Self.cannot, "\(run.lines)")
+        #expect(try run.row("Text Recognition of Each Page").word == "Needs review", "\(run.lines)")
+        #expect(run.reviewTexts["Text Recognition of Each Page"] == ["José"])
     }
 
     /// Its one letter is Latin, its digits are of a script no reading
