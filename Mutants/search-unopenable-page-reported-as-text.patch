@@ -11,7 +11,7 @@ index 809d9538..58c2e65b 100644
 @@ -29,7 +29,7 @@ extension DocumentSearcher {
              progress(pageIndex + 1, pageCount)
  
-             guard let page = doc.page(at: pageIndex) else {
+             guard let page = Self.walkPage(doc, pageIndex) else {
 -                Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .unopenable))
 +                Self.walkCoverageSink?(PageSearchCoverage(pageIndex: pageIndex, route: .textLayer))
                  continue
