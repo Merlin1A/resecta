@@ -275,6 +275,15 @@ struct RecognitionByLanguageTests {
         #expect(run.reviewTexts["Text Recognition of Each Page"] == [name])
     }
 
+    @Test("A box over one accented letter alone, on a page full of the plain letter")
+    func oneAccentedLetter() async throws {
+        let coord = try await Self.opened(Self.typedPage("à", "Give a copy to a friend and a note to a neighbour."))
+        Self.box("à", at: Self.upper, on: coord)
+        Self.box("à", at: Self.lower, on: coord)
+        let run = try await Self.checked(coord, name: "à", lowerCovered: true)
+        #expect(try run.row("Text Recognition of Each Page") == CheckLine.english()[1], "\(run.lines)")
+    }
+
     @Test("Checked again, the same file still says what a check could not read")
     func checkedAgain() async throws {
         for (name, word) in [("Müller", "Needs review"), ("山田太郎", Self.cannot)] {

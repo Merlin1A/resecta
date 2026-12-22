@@ -15,9 +15,12 @@ struct AccentedTerms: Sendable {
 
     let terms: [SensitiveTerm]
 
+    /// One Latin letter alone ("à", "É.") is no term to ask for: without its
+    /// accent it stands on nearly every page.
     init(among sensitiveTerms: [SensitiveTerm]) {
         terms = sensitiveTerms.filter {
-            ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .fast)
+            !ReadableLetters.isOneLatinLetter($0.text)
+                && ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .fast)
                 && !ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .accurate)
         }
     }

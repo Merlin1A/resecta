@@ -25,6 +25,9 @@ struct AccentedTermsTests {
             AppliedSearchQuery(kind: .multiTerm(["Signed by José Núñez"]), options: SearchOptions(wholeWord: false)),
         ])
         #expect(AccentedTerms(among: [Self.terms[2], Self.terms[3]]).requests.isEmpty)
+        // One accented letter alone would be asked for as "a" or "E".
+        let short = ["à", "É.", "10é", "Zé", "É. Dupont"].map { SensitiveTerm(text: $0) }
+        #expect(AccentedTerms(among: short).terms.map(\.text) == ["Zé", "É. Dupont"], "a row's text is asked for whole")
     }
 
     @Test("What is asked for leaves the words not looked for; the others stay")
