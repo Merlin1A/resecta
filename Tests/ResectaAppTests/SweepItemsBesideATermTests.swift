@@ -109,10 +109,13 @@ struct SweepItemsBesideATermTests {
         #expect(rows[0].last?.kind == (itemLeft ? .couldNotFinish : .couldNotRunOnPages) && rows[1].last?.kind == .couldNotFinish)
         #expect(rows[0].last?.pages == termPages)
 
-        // Share's line is the same line with the pages after it.
+        // Share's line is the same line with the pages after it. (Its last words
+        // are held together by no-break spaces.)
         let line = try #require(DocumentEditorView.couldNotVerifyItemLines(report: with).first)
         let bare = try #require(DocumentEditorView.couldNotVerifyItemLines(report: without).first)
-        #expect(bare == "Detection Sweep: could not verify" && line.hasPrefix(bare + " on page"), "\(line)")
+        let pages = termPages.count == 1 ? "page \(termPages[0] + 1)" : "pages 1 and 2"
+        #expect(bare == "Detection Sweep: could not verify")
+        #expect(line.replacingOccurrences(of: "\u{00A0}", with: " ") == "Detection Sweep: could not verify on \(pages)")
         #expect(DocumentEditorView.possibleItemLines(report: with, formFieldCount: 0).count == (itemLeft ? 1 : 0))
     }
 }
