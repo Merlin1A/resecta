@@ -615,7 +615,6 @@ extension VerificationEngine {
         // pages. The remedy is the user's — a text search — so the tier is
         // attention, never a FAIL: the redacted output itself is intact.
         if !pagesWithSensitiveTermOutsideRegions.isEmpty {
-            let list = pagesWithSensitiveTermOutsideRegions.map(String.init).joined(separator: ", ")
             var seen = Set<String>()
             var reviewTerms: [String] = []
             for page in pagesWithSensitiveTermOutsideRegions {
@@ -623,7 +622,7 @@ extension VerificationEngine {
                     reviewTerms.append(text)
                 }
             }
-            return found(.attention("Text matching your redactions is still readable on \(pagePhrase(pagesWithSensitiveTermOutsideRegions, list: list)) — read by OCR outside every redacted region"),
+            return found(.attention(Self.termReadableOutsideSentence(onPages: pagesWithSensitiveTermOutsideRegions)),
                          pagesWithSensitiveTermOutsideRegions,
                          terms: reviewTerms.isEmpty ? nil : reviewTerms)
         }
@@ -694,5 +693,13 @@ extension VerificationEngine {
             }
         }
         return (.pass, nil, nil, false, nil, false, nil, nil)
+    }
+
+    /// The sentence for a whole redacted term still readable outside every
+    /// box, for this fold and for the terms the accurate reading is asked for
+    /// (`AccentedTerms`). `pages` are 1-based.
+    static func termReadableOutsideSentence(onPages pages: [Int]) -> String {
+        let list = pages.map(String.init).joined(separator: ", ")
+        return "Text matching your redactions is still readable on \(pagePhrase(pages, list: list)) — read by OCR outside every redacted region"
     }
 }

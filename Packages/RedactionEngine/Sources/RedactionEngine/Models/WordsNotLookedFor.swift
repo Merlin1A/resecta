@@ -12,7 +12,7 @@ import Foundation
 public struct WordsNotLookedFor: Sendable, Equatable {
 
     /// Covered words Text Recognition of Each Page cannot look for.
-    public let covered: [String]
+    public private(set) var covered: [String]
     /// One text for each typed search the Search Re-check cannot answer.
     let searches: [String]
     /// The person's own Scan terms the Detection Sweep cannot look for.
@@ -47,6 +47,14 @@ public struct WordsNotLookedFor: Sendable, Equatable {
         self.searches = searches.compactMap { unread($0, by: .accurate).first }
             + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
         self.scanTerms = Set(unread(scanTerms, by: .accurateWithAccents)).sorted()
+    }
+
+    /// Without the covered words that `isAsked` says the accurate reading is
+    /// asked for. A word that reading does not return stays, whatever it says.
+    func withoutCovered(where isAsked: (String) -> Bool) -> WordsNotLookedFor {
+        var words = self
+        words.covered.removeAll { !ReadableLetters.holdsUnreadableLetter(in: $0, by: .accurate) && isAsked($0) }
+        return words
     }
 }
 

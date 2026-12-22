@@ -244,12 +244,12 @@ struct CouldNotVerifyFlagTests {
     // MARK: - Source census
 
     /// Every `.warn(` construction in the verification files is classified
-    /// here — the could-not-verify family (18 sites) and the routine-note
+    /// here — the could-not-verify family (19 sites) and the routine-note
     /// WARNs — and so is every could-not-verify condition and joined warning
     /// a check hands the row composer (`UnverifiedCondition(`,
     /// `CheckWarning(`), so a new site cannot land silently: an
     /// unclassified construction, a moved message or a changed count fails.
-    @Test("source census: the could-not-verify family is exactly 18 sites and every WARN construction is classified")
+    @Test("source census: the could-not-verify family is exactly 19 sites and every WARN construction is classified")
     func warnSiteCensus() throws {
         struct Marker { let text: String; let family: Bool; let sites: Int; let lines: Int }
         let markers: [String: [Marker]] = [
@@ -304,6 +304,14 @@ struct CouldNotVerifyFlagTests {
                 Marker(text: "UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)", family: false, sites: 0, lines: 1),
                 Marker(text: "UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: [])", family: false, sites: 0, lines: 1),
             ],
+            // The accurate reading's answer on Text Recognition's row: the
+            // check's own sentences again, and one place for a page that was
+            // read and gave no answer.
+            "AccentedTerms.swift": [
+                Marker(text: "parts.append(WordsNotLookedForCopy.covered)", family: true, sites: 1, lines: 1),
+                Marker(text: "UnverifiedCondition(sentence: $1, pages:", family: false, sites: 0, lines: 1),
+                Marker(text: "CheckWarning(sentence: said, pages: before.pageReferences)", family: false, sites: 0, lines: 1),
+            ],
             // The row composer: it joins the sentences the checks hand it and
             // classifies none of its own.
             "CheckRowComposition.swift": [
@@ -317,19 +325,20 @@ struct CouldNotVerifyFlagTests {
             "VerificationEngine.swift": 2, "VerificationEngine+Structural.swift": 3,
             "VerificationEngine+Layer3.swift": 3,
             "Layer2OCRCheck+Sweep.swift": 0,
-            "SearchRecheck.swift": 2, "DetectionSweep.swift": 1,
+            "SearchRecheck.swift": 2, "DetectionSweep.swift": 1, "AccentedTerms.swift": 0,
             "CheckRowComposition.swift": 2,
         ]
         let conditionCounts = [
             "VerificationEngine.swift": 2, "VerificationEngine+Structural.swift": 3,
             "VerificationEngine+Layer3.swift": 2,
             "Layer2OCRCheck+Sweep.swift": 3,
-            "SearchRecheck.swift": 0, "DetectionSweep.swift": 2,
+            "SearchRecheck.swift": 0, "DetectionSweep.swift": 2, "AccentedTerms.swift": 1,
             "CheckRowComposition.swift": 0,
         ]
         let joinedWarningCounts = [
             "VerificationEngine+Structural.swift": 1,
             "VerificationEngine+Layer3.swift": 1, "Layer2OCRCheck+Sweep.swift": 1,
+            "AccentedTerms.swift": 1,
         ]
 
         let sources = URL(fileURLWithPath: #filePath)
@@ -358,6 +367,6 @@ struct CouldNotVerifyFlagTests {
                 familySites += m.sites
             }
         }
-        #expect(familySites == 18, "the could-not-verify family is \(familySites) sites; the contract says 18")
+        #expect(familySites == 19, "the could-not-verify family is \(familySites) sites; the contract says 19")
     }
 }
