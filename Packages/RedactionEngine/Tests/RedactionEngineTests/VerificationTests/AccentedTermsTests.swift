@@ -47,7 +47,8 @@ struct AccentedTermsTests {
         #expect(accented.leftOut(of: WordsNotLookedFor(covered: texts)).covered == ["François", "Lætitia", "Weiß"])
         for letter in ReadableLetters.accentedReadPlain {
             #expect(ReadableLetters.accented.contains(letter.lowercased()), "\(letter): the accurate reading returns it too")
-            #expect(TextNormalizer.foldDiacritics(String(letter)).normalized.allSatisfy(\.isASCII), "\(letter)")
+            let plain = TextNormalizer.foldDiacritics(String(letter)).normalized
+            #expect(plain.utf8.count == 1, "\(letter) has a plain form, \(plain)")
         }
         #expect(AccentedTerms(among: [SensitiveTerm(text: "Benoît"), SensitiveTerm(text: "Dvořák")]).terms.isEmpty, "no reading returns these")
     }
