@@ -207,6 +207,21 @@ struct RecognitionByLanguageTests {
         #expect((run.headline == "Checks Passed") == isRead, "\(run.headline)")
     }
 
+    /// A pattern meets the exported page's recognised text with its accents, and
+    /// one of them may be lost there, so the check says it could not look.
+    @Test("A Scan with a pattern of the person's own, every copy covered: with an accented letter in it the Detection Sweep could not verify, without one it passes",
+          arguments: ["Garc[ií]a", "Garc.a"])
+    func ownScanPattern(pattern: String) async throws {
+        let coord = try await Self.opened(Self.typedPage("García", "This agreement was signed in Oakland on Monday morning."))
+        #expect(coord.userTermsStore.addAlwaysFlag(UserTerm(pattern: pattern, isRegex: true)) == .saved)
+        let listed = try await Self.tickRows(of: "", mode: .piiScan, all: true, on: coord)
+        #expect(listed.filter { $0 == "García" }.count == 2, "\(listed)")
+        let run = try await Self.checked(coord, name: "García", lowerCovered: true)
+        let sweep = try run.row("Detection Sweep"), hasAccent = pattern.contains("í")
+        #expect(sweep.word == (hasAccent ? Self.cannot : "Passed"), "\(sweep)")
+        #expect((run.headline == "Checks Passed") == !hasAccent, "\(run.headline)")
+    }
+
     /// The run tells the check which pages have a text that says what stands
     /// on them. Untold, it would name every page of every file.
     @Test("A Scan with a term of the person's own that a check cannot read, in a typed file without one of its letters: every check passes")
