@@ -199,6 +199,19 @@ struct RecognitionByLanguageTests {
         #expect((run.headline == "Checks Passed") == (term == "José"), "\(run.headline)")
     }
 
+    @Test("A box drawn too short leaves part of an accented name printed")
+    func boxTooShort() async throws {
+        let coord = try await Self.opened(Self.typedPage("Núñez", RecognitionScript.english.line))
+        let first = Self.place(of: "N", at: Self.upper)
+        let short = CGRect(x: first.minX - 0.01, y: first.minY - 0.005, width: first.width + 0.01, height: first.height + 0.01)
+        coord.redactionState.addRegion(RedactionRegion(id: UUID(), normalizedRect: short, source: .manual), page: 0, undoManager: nil)
+        Self.box("Núñez", at: Self.lower, on: coord)
+        let run = try await Self.checked(coord, name: "Núñez", lowerCovered: true, upperCovered: false)
+        #expect(try run.row("Text Recognition of Each Page").word == "Needs review", "\(run.lines)")
+        #expect(run.reviewTexts["Text Recognition of Each Page"] == ["Núñez"])
+        #expect(run.headline == "Needs Review")
+    }
+
     /// The lower box takes in the whole line, so "José" is a covered word
     /// too, and its upper copy stays printed beside the box over the name.
     @Test("An accented word covered in one place and left printed in another, beside a plain name covered in both")
@@ -280,7 +293,7 @@ struct RecognitionByLanguageTests {
 
     /// Redacts, and reads the report: the upper copy must be black in the
     /// file, and the lower one covered or still printed, as the case says.
-    private static func checked(_ coord: PipelineCoordinator, name: String, lowerCovered: Bool) async throws -> Checked {
+    private static func checked(_ coord: PipelineCoordinator, name: String, lowerCovered: Bool, upperCovered: Bool = true) async throws -> Checked {
         try #require(!(coord.redactionState.regions[0] ?? []).isEmpty, "the page has a box to apply")
         coord.runFullPipeline(documentOverride: nil)
         await (try #require(coord.documentState.activePipelineTask, "the run started")).value
@@ -289,7 +302,7 @@ struct RecognitionByLanguageTests {
         let file = try #require(coord.redactionState.outputURL, "the run made a file")
         let upperInk = try darkShare(of: file, in: place(of: name, at: upper))
         let lowerInk = try darkShare(of: file, in: place(of: name, at: lower))
-        try #require(upperInk > 0.98, "the upper copy is covered: \(upperInk)")
+        try #require((upperInk > 0.98) == upperCovered, "the upper copy: \(upperInk)")
         try #require(lowerCovered ? lowerInk > 0.98 : lowerInk > 0.01 && lowerInk < 0.6, "the lower copy: \(lowerInk)")
         var lines: [CheckLine] = [], beside: [String: String] = [:], texts: [String: [String]] = [:]
         for layer in report.layers {

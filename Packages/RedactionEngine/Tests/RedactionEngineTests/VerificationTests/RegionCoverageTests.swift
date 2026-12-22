@@ -509,6 +509,22 @@ struct Layer2FragmentBesideRegionTests {
         #expect(VerificationEngine.fragmentTermTexts(hits: [hit("ffile ffile 123-", x: 0.30, width: 0.19)], pageRegions: [box], sensitiveTerms: [term]) == ["123-45-6789"])
     }
 
+    @Test("A piece of an accented word beside a box is read without its accents, on both edges; the whole word beside a box is no piece of itself")
+    func pieceOfAnAccentedWord() {
+        let name = SensitiveTerm(text: "N\u{FA}\u{F1}ez", requiresTokenBoundary: true)
+        func classified(_ text: String, x: CGFloat, width: CGFloat, _ term: SensitiveTerm) -> VerificationEngine.PageOCRFinding {
+            VerificationEngine.classifyPageOCR(hits: [hit(text, x: x, width: width)], pageRegions: [box], sensitiveTerms: [term])
+        }
+        for read in ["unez", "\u{FA}\u{F1}ez", "u\u{F1}ez on file"] {
+            #expect(classified(read, x: 0.61, width: 0.08, name) == .sensitiveTermFragmentBesideRegion, "\(read)")
+        }
+        #expect(classified("signed Nun", x: 0.40, width: 0.09, name) == .sensitiveTermFragmentBesideRegion)
+        #expect(VerificationEngine.fragmentTermTexts(hits: [hit("unez", x: 0.61, width: 0.08)], pageRegions: [box], sensitiveTerms: [name]) == [name.text])
+        let jose = SensitiveTerm(text: "Jos\u{E9}", requiresTokenBoundary: true)
+        #expect(classified("Jose", x: 0.61, width: 0.08, jose) == .textOutsideRegionsOnly)
+        #expect(classified("Jos\u{E9}", x: 0.61, width: 0.08, jose) == .sensitiveTermOutsideRegions)
+    }
+
     @Test("Not a fragment: a neighbouring word that is not the term's edge, a fragment far from any box, a line that merely ends in two characters of the term, and the whole term (the outside-term arm)")
     func notAFragment() {
         let delia = SensitiveTerm(text: "Delia")
