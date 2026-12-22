@@ -180,8 +180,12 @@ extension DocumentSearcher {
         let readOrder = readingOrder(onPage.map { prints[$0] }, rowHeight: own.height)
         let agree = layerOrder.rows == readOrder.rows
         let near = agree && layerOrder.places.indices.allSatisfy { k in
+            // As the fit refuses a copy: by its middle, and by its edges,
+            // which come first where the hidden text is much flatter.
             let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[k]]]
+            let bound = driftBound(around: layerRow).insetBy(dx: 0, dy: -inkFitMargin)
             return abs(printed.midY - layerRow.midY) <= max(1.5 * layerRow.height, inkFitDriftAcross)
+                && printed.minY >= bound.minY && printed.maxY <= bound.maxY
         }
         var copies: [Int: InkLineCopies] = [:]
         for (k, member) in layerOrder.places.enumerated() {
