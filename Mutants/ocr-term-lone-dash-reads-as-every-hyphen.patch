@@ -1,0 +1,22 @@
+Property: A term with no letter or digit in it is not folded: a box over a lone long dash does not match each hyphen of the page.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.Layer2TermBoundaryTests/'
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests otherWordIsNotMatched
+Note: dashes and quotes are folded with no regard to what the term holds; the row "a - b" goes red.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 5ee8d1c61..241f4900f 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -511,8 +511,8 @@ extension VerificationEngine {
+         }
+         // The same normalization as the substring check above, applied
+         // before the walk so the adjacency test reads the normalized text.
+-        let text = TextNormalizer.normalize(text)
+-        let termText = TextNormalizer.normalize(term.text)
++        let text = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text))
++        let termText = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(term.text))
+         func embedsToken(_ character: Character) -> Bool {
+             guard character.unicodeScalars.count == 1,
+                   let scalar = character.unicodeScalars.first, scalar.isASCII

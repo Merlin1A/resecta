@@ -1,0 +1,23 @@
+Property: A never-flagged term is compared with letters and case folded and nothing else: a match written with a long dash or a curly apostrophe is not taken for it.
+Area: How a value is written, against every matcher
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.WrittenFormsMatrixTests/'
+Must go red: RedactionEngineTests/WrittenFormsMatrixTests number; RedactionEngineTests/WrittenFormsMatrixTests word
+Note: the change makes the Never column answer yes on the dash forms and on the curly apostrophe; the tables name the cells.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift
+index d07f46814..426773e0e 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift
+@@ -123,9 +123,9 @@ public struct UserTermMatcher: Sendable {
+     func shouldSuppress(_ matchedText: String) -> String? {
+         guard !neverFlag.isEmpty else { return nil }
+ 
+-        let normalized = TextNormalizer.normalizeForSearch(
++        let normalized = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalizeForSearch(
+             matchedText, caseSensitive: false
+-        )
++        ))
+ 
+         for term in neverFlag {
+             if let literal = term.normalizedLiteral {
