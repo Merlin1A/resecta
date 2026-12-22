@@ -358,7 +358,9 @@ extension DocumentSearcher {
             let fixed = driftBound(around: box, wideBefore: job.wideBefore).insetBy(dx: -inkFitMargin, dy: -inkFitMargin)
             guard fixed.contains(placed.rect) else {
                 inkFitLogger.log("ink fit: the read word placed lies outside the drift bound; the box is the drift envelope")
-                return job.envelope()
+                // The words of a copy that cannot be told, placed one by one:
+                // its line's letters may still name that print (`wideBox`).
+                return aligned || job.lettersAlone || job.countAlone ? job.envelope() : wideBox(of: job, box: box, tokens: tokens, layer: layer)
             }
         }
         // One copy of a repeated line was told by its place among the others,

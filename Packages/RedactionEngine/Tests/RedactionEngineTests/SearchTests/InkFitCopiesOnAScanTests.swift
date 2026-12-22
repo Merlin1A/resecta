@@ -264,6 +264,24 @@ struct InkFitCopiesOnAScanTests {
         }
     }
 
+    @Test("A name hidden once and printed on two rows 16 points apart, hidden text 75 points to the left: its own row is covered by its own box",
+          arguments: [false, true])
+    func hiddenOnceFarToTheLeft(includeOCR: Bool) async throws {
+        // Which of the two prints is the hidden one's is not told by the count.
+        // Word by word it stands on the right one, but farther along than a
+        // word placed without its line may lie; the wide box ends short of it.
+        let name = "Maria Jensen", points: CGFloat = 11
+        let lines = [Line(hidden: name, x: 200, y: 700), Line(hidden: "", printed: name, x: 200, y: 684)]
+        let document = try Self.scan(lines, points: points, raised: 0, left: 75)
+        let page = try #require(document.page(at: 0))
+        let found = includeOCR ? await PageImageInkFitTests.hits(document, name, includeOCR: true) : await Self.hits(document, name)
+        let match = try #require(found.first)
+        let box = PageImageInkFitTests.points(match.normalizedRect, Self.size)
+        let outside = try PageImageInkFitTests.inkOutside(page, word: try Self.print(name, in: lines[0], points: points), boxes: [box])
+        #expect(outside.share == 0, "\(outside.share) of its ink is outside its box \(box)")
+        #expect(match.inkFitDegraded, "marked as wide")
+    }
+
     @Test("A surname on two rows whose lower copy is printed with a wrong letter: the lower one is covered too")
     func misprintedSurname() async throws {
         let points: CGFloat = 10

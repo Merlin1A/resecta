@@ -252,10 +252,10 @@ extension DocumentSearcher {
     /// Where that is because its copy cannot be told from others, the letters
     /// alone may still name a print, and a hidden layer far to one side of it
     /// leaves the envelope short of it. The nearest of the copies they put on
-    /// that print holds it in its box as well: so no print is less covered
-    /// than if the copies had not been counted. The others keep the envelope
-    /// alone, so that no box stretches from one column to the next. Beside
-    /// recognition's own results each is told by the place its letters gave.
+    /// that print holds it in its box as well, as it would had the copies not
+    /// been counted. The others keep the envelope alone, so that no box
+    /// stretches from one column to the next. Beside recognition's own results
+    /// each is told by the place its letters gave.
     /// `holding` is where its words stood one by one, when that was set aside.
     nonisolated static func wideBox(of job: InkFitJob, box: CGRect, tokens: [InkToken], layer: InkLayerText,
                                     holding: CGRect? = nil) -> CGRect {
@@ -295,7 +295,7 @@ extension DocumentSearcher {
     /// that copy, unless the copy may not be its own: it lies too far off, or
     /// the letters alone name none of the line's prints. Then the box holds the
     /// drift envelope and the place the letters gave as well, and is marked as
-    /// wide: so no print is less covered than if the copies had not been counted.
+    /// wide.
     nonisolated static func countedBox(of job: InkFitJob, box: CGRect, tokens: [InkToken], copies: [CGRect]) -> CGRect {
         var counted = job
         counted.countAlone = true
