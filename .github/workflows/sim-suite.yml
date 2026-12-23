@@ -3,7 +3,7 @@
 # an iPhone 17 simulator under a watchdog, perf suites alone and
 # report-only. Both schemes run every Monday and on release tags, one job
 # each; a dispatch runs the scheme it names; ResectaApp alone runs on every
-# pull request to main as a required check (twenty to forty minutes).
+# pull request to main as a required check (about forty-five minutes).
 # A pull request that changes only documents (Scripts/docs-only-change.sh:
 # Markdown at the root other than EULA.md and PRIVACY.md, and the release
 # records in RELEASES/) runs the same job, under the same check name, on a
@@ -20,10 +20,10 @@
 # DerivedData path from the environment set below.
 #
 # The account runs at most five macOS jobs at once, and every push to a
-# pull request starts three of them (the ci.yml gate, this workflow's
-# ResectaApp job and code scanning's Swift analysis): a fourth job on the
-# same account waits for a slot. The weekly and tag runs add the engine
-# job and the egress pins step below; a dispatch adds one job.
+# pull request starts two of them (the ci.yml gate and this workflow's
+# ResectaApp job). The weekly and tag runs add the engine job and the
+# egress pins step below; a dispatch adds one job. A job that gets no
+# Mac from GitHub ends as cancelled after fifteen minutes, with nothing tested.
 #
 # The hosted runner is a three-vCPU virtual machine without Neural Engine
 # access (the engine logs "E5RTNetwork: unable to compile network" there),
@@ -74,6 +74,10 @@ defaults:
 env:
   XCODEGEN_VERSION: 2.45.3
   XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
+  # The toolchain by name, the same as ci.yml's: an image update moves
+  # neither the compiler nor, with the choice of simulator below, the
+  # system under the required check.
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   # On a pull request: whether it changes only documents, by the base
@@ -225,7 +229,7 @@ jobs:
       - name: XcodeGen (pinned release, digest-checked)
         if: env.DOCS_ONLY != 'true'
         run: |
-          curl -fsSL -o xcodegen.zip \
+          curl -fsSL --retry 5 --retry-all-errors -o xcodegen.zip \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
           echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
           unzip -q xcodegen.zip -d "${RUNNER_TEMP}/xcodegen"
@@ -238,6 +242,7 @@ jobs:
       - name: iOS 26 simulator runtime
         if: env.DOCS_ONLY != 'true'
         run: |
+          xcodebuild -version
           xcrun simctl list runtimes
           if xcrun simctl list runtimes | /usr/bin/grep -q 'iOS 26'; then
             echo "iOS 26 runtime present; no download"
@@ -255,6 +260,8 @@ jobs:
       # invocation and erases the device; boot once here and wait for it.
       # The runner does not resolve simulators by name: the id found here is
       # exported as TEST_BATCHED_SIM_UDID (the job fails when none exists).
+      # Only an iOS 26 simulator is taken, the newest one: a newer system on
+      # the image is not what this check has been judged on.
       - name: Boot the simulator
         if: env.DOCS_ONLY != 'true'
         run: |
@@ -264,13 +271,15 @@ jobs:
           for runtime, devs in json.load(sys.stdin)["devices"].items():
               m = re.search(r"iOS-(\d+)-(\d+)$", runtime)
               ver = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+              if ver[0] != 26:
+                  continue
               for d in devs:
                   if d["name"] != "iPhone 17":
                       continue
                   if best is None or ver > best[0]:
                       best = (ver, d["udid"], runtime)
           if best is None:
-              sys.exit("no iPhone 17 simulator")
+              sys.exit("no iPhone 17 simulator of iOS 26")
           print(best[1])
           ')
           echo "booting $udid"
@@ -357,22 +366,26 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-  # A scheduled or tag run that fails leaves an annotation and a step
-  # summary naming the run. It sends nothing anywhere. Linux runner, no
+  # A scheduled or tag run that does not pass leaves an annotation and a
+  # step summary naming the run, and this job fails with it. That covers a
+  # run that got no Mac from GitHub: its jobs end as cancelled, not as failed,
+  # and nothing was tested. It sends nothing anywhere. Linux runner, no
   # macOS slot.
   failure-notice:
     needs: sim-suite
-    if: ${{ failure() && (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')) }}
+    if: ${{ always() && needs.sim-suite.result != 'success' && (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     env:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RESULT: ${{ needs.sim-suite.result }}
     steps:
       - run: |
-          echo "::error::sim-suite failed on ${GITHUB_EVENT_NAME} (${GITHUB_REF_NAME}): ${RUN_URL}"
-          {
-            echo "## failure notice"
-            echo
-            echo "- sim-suite failed on ${GITHUB_EVENT_NAME} (${GITHUB_REF_NAME}): ${RUN_URL}"
-          } >> "$GITHUB_STEP_SUMMARY"
+          said="sim-suite did not pass on ${GITHUB_EVENT_NAME} (${GITHUB_REF_NAME}), result ${RESULT}: ${RUN_URL}"
+          if [ "$RESULT" = cancelled ]; then
+            said="${said} (at least one job was stopped or got no Mac: what it was to test is untested; run it again)"
+          fi
+          echo "::error::${said}"
+          { echo "## failure notice"; echo; echo "- ${said}"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
