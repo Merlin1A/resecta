@@ -323,7 +323,7 @@ struct PageFloorTests {
         let entry = try await PipelineRunner.captureRunEntry(
             coordinator: coord, effectiveMode: .secureRasterization,
             runSettings: .snapshot(from: coord.settingsState)
-        ) { await coord.collectSensitiveTermSet() }
+        ) { await coord.collectSensitiveTermSet(planInk: false) }
         #expect(entry.confirmed.pagesWithBoxesNotPainted == [0])
         #expect(coord.documentState.phaseKind == .editing, "the entry itself throws nothing while editing")
     }
@@ -386,7 +386,7 @@ struct PageFloorTests {
         let entry = try await PipelineRunner.captureRunEntry(
             coordinator: coord, effectiveMode: .secureRasterization,
             runSettings: .snapshot(from: coord.settingsState)
-        ) { await coord.collectSensitiveTermSet() }
+        ) { await coord.collectSensitiveTermSet(planInk: false) }
         #expect(entry.confirmed.pagesWithBoxesNotPainted.isEmpty)
         #expect(entry.pages.first?.regions.count == 1)
     }
