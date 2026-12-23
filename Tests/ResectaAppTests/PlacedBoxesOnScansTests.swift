@@ -123,7 +123,7 @@ struct PlacedBoxesOnScansTests {
     @Test("On typed text Cover Other Words widens the box over the words beside it, and off it does not",
           .timeLimit(.minutes(5)))
     func typedTextBesideThem() async throws {
-        let page = ScannedPage(print: .typed, lines: InkStripRunEntryTests.lines)
+        let page = ScannedPage(print: .typed, lines: DriftedScanPage.lines)
         let word = try page.pixels(of: Self.name), beside = try page.pixels(of: "today.")
         let off = try await Self.outcome(page, coverOtherWords: false, scans: false)
         let on = try await Self.outcome(page, coverOtherWords: true, scans: false)

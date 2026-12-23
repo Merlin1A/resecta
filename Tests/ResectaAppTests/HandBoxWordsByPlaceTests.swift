@@ -7,7 +7,7 @@ import PDFKit
 
 // The words the app's own run takes from a hand-drawn box, for its checks to
 // look for, on a scan whose hidden text sits 30 points along the line from its
-// print (the page of `InkStripRunEntryTests`). A run takes the words whose
+// print (the page is `DriftedScanPage`). A run takes the words whose
 // hidden copies lie under the box, by place. It makes no ink plan, which would
 // take the words whose print the box covers. The words are read from the
 // inputs the finished run keeps, so the run's own call is what is tested, and
@@ -33,8 +33,8 @@ struct HandBoxWordsByPlaceTests {
     /// The app's run of the page with one hand-drawn box, to its verified
     /// report; the term set the run kept beside its output.
     static func termsKept(box: CGRect) async throws -> SensitiveTermSet {
-        let coord = try InkStripRunEntryTests.coordinator()
-        coord.redactionState.addRegion(InkStripRunEntryTests.hand(box), page: 0, undoManager: nil)
+        let coord = try DriftedScanPage.coordinator()
+        coord.redactionState.addRegion(DriftedScanPage.hand(box), page: 0, undoManager: nil)
         coord.runFullPipeline(documentOverride: nil)
         let run = try #require(coord.documentState.activePipelineTask, "the run started")
         await run.value
@@ -56,7 +56,7 @@ struct HandBoxWordsByPlaceTests {
     @Test("A box over a name takes the name and the word printed before it", .timeLimit(.minutes(2)))
     func boxOnANameTakesWordsByPlace() async throws {
         let kept = try await Self.termsKept(
-            box: InkStripRunEntryTests.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
+            box: DriftedScanPage.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
         Self.expect(kept, takes: [
             SensitiveTerm(text: "Contact", requiresTokenBoundary: true),
             SensitiveTerm(text: "Contact Marisol Vance-Oduya", requiresTokenBoundary: false),
@@ -68,7 +68,7 @@ struct HandBoxWordsByPlaceTests {
 
     @Test("A box over a short word takes the words printed before it, not the word", .timeLimit(.minutes(2)))
     func boxOnAShortWordTakesWordsByPlace() async throws {
-        let kept = try await Self.termsKept(box: InkStripRunEntryTests.inkRect(line: 11, phrase: "Lee"))
+        let kept = try await Self.termsKept(box: DriftedScanPage.inkRect(line: 11, phrase: "Lee"))
         Self.expect(kept, takes: [
             SensitiveTerm(text: "Signed", requiresTokenBoundary: true),
             SensitiveTerm(text: "Signed by", requiresTokenBoundary: false),
