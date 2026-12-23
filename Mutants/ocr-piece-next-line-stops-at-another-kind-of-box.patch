@@ -1,0 +1,19 @@
+Property: The words of a covered term on the line next to a search's box are told whatever other boxes the page has. Planted: a box of another kind ends the look.
+Area: Text Recognition of Each Page, the pieces it looks for beside a box
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FragmentPlaceFirstTests
+Must go red: RedactionEngineTests/Layer2FragmentPlaceFirstTests sameAnswers
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+CrossLineFragment.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+CrossLineFragment.swift
+index 04dab7269..3c6780aaa 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+CrossLineFragment.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+CrossLineFragment.swift
+@@ -42,7 +42,7 @@ extension VerificationEngine {
+         func isNextLine(_ gap: CGFloat) -> Bool { gap >= -lineHeight * 0.5 && gap <= lineHeight }
+         var found = (above: false, below: false)
+         for region in pageRegions {
+-            guard case .searchMatch = region.source else { continue }
++            guard case .searchMatch = region.source else { return found }
+             let rect = region.normalizedRect
+             if !found.above, isNextLine(rect.minY - box.maxY),
+                !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX }) {
