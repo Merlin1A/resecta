@@ -829,6 +829,8 @@ On a page that was a picture, Search listed the name in English and in Russian, 
 
 These steps have not been tested.
 
+**Fix:** Planned for 1.4.1: where the checks know a word you covered and cannot read it, they will say "Could not verify" instead of passing. They still cannot read it. For a box you drew on a page that is only a picture, they do not know the word and can still pass, and Search can still miss a name in a picture.
+
 ---
 
 ### KI-90: For a Name with an Accent, Such as Müller or Núñez, the Checks Can Pass with a Copy Left Printed (High)
@@ -847,6 +849,8 @@ On pages that were pictures, Search listed eight of the nine names, and missed "
 The order matters. As a rule the Search Re-check runs only for a search that placed a box: if boxes you drew already cover every match, Apply stays gray, and that search is not run again after export.
 
 After Redact, open Preview Redacted Document on the results screen and read every page before you share. If a copy still shows, tap Keep Editing, draw a box over it and redact again. Apart from the search, these steps have not been tested.
+
+**Fix:** Planned for 1.4.1: the checks will also look for names with most accents, such as Müller or Núñez. For letters such as ß, ç, ř or Ł, the results will say "Could not verify". For a box you drew on a page that is only a picture, the checks do not know the name and can still pass. A name on your Always Flag list will also be looked for without its accents, as a whole word; where the accent is lost inside a longer or joined word, the Detection Sweep can still pass.
 
 ---
 
