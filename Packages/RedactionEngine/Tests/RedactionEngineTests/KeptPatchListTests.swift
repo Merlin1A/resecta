@@ -22,7 +22,7 @@ struct KeptPatchListTests {
         try #require(lines.first == ["patch", "guards"], "the list starts with its two headings")
         let rows = lines.dropFirst()
         // A patch and its line can leave together: the change that means it lowers this number too.
-        #expect(rows.filter { $0.last != "searchable" }.count >= 688, "patches have left the list")
+        #expect(rows.filter { $0.last != "searchable" }.count >= 719, "patches have left the list")
         #expect(rows.allSatisfy { $0.count == 2 && Self.guards.contains($0[1]) }, "\(rows.filter { $0.count != 2 || !Self.guards.contains($0[1]) })")
         let names = rows.map { $0[0] }
         #expect(Set(names).count == names.count, "a patch is listed twice")

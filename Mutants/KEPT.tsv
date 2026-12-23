@@ -158,6 +158,7 @@ file-protection-saved-list-request-dropped.patch	privacy
 file-protection-share-copy-asked-before-it-is-placed.patch	privacy
 file-protection-share-copy-request-dropped.patch	privacy
 file-protection-temporary-pdf-request-dropped.patch	privacy
+finding-row-stop-line-without-page-count.patch	false-clear
 findings-group-drops-a-problem.patch	false-clear
 findings-list-row-ticks-when-a-check-failed.patch	false-clear
 findings-opened-words-cut-to-the-closed-row.patch	false-clear
@@ -441,6 +442,7 @@ run-entry-boxes-not-painted-unchecked.patch	leak
 run-entry-pages-without-the-record.patch	leak
 run-log-named-in-a-log-line.patch	privacy
 run-plan-refusal-question-always-no.patch	leak
+run-plans-ink-for-hand-box-words.patch	false-clear
 run-record-boxes-floor-before-the-clamp.patch	leak
 run-record-boxes-right-and-top-rounded-down.patch	leak
 run-record-boxes-sides-not-turned.patch	leak
