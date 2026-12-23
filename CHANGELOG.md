@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - CI: a new workflow, `ios27-suite.yml`, runs the simulator suites on iOS 27.2 weekly, on release tags and by hand. The batched runner can run finished products built elsewhere (`TEST_BATCHED_PRODUCTS`; products of another commit are refused) and named suites alone (`TEST_BATCHED_ONLY`). The verdict of either run does not stand for the scheme. The pre-push hook ignores both settings.
 - CI: the pull-request gate runs its lints before it compiles. The simulator suites name their Xcode and take only an iOS 26 simulator, and a weekly or release-tag run that got no Mac from GitHub now says so instead of ending in silence.
 
+### Fixed
+
+- Search and Scan: on a scan that carries hidden text from another app, a box now stays with its own copy in more of the cases where a name is printed more than once on a page. Before, two boxes could land on one copy and leave another printed; in one tested case the results still read "Checks Passed". Where Resecta cannot tell the copies apart, it draws a larger box and says so; such a box can still miss its copy. (KNOWN_ISSUES KI-96)
+
 ## [1.4.0] — 2026-12-17
 
 Resecta no longer offers Searchable Redaction; every export uses Secure Rasterization. Search matches a name that wraps between its words onto a second line, or breaks at its own hyphen, as one match, with a box on each line (on a scan, also where the print runs sideways, upside down or at a slant, if at least three of the page's lines run the same way). On photos and scans, a typed search now boxes the words it matched instead of the whole line. Share now also asks you to confirm first when the Detection Sweep lists possible items outside your boxes, or when form values were not carried over; slide to share. Copies of different documents get their own names, so saving several in one folder no longer replaces one with another. A redaction and its checks keep the screen awake while they run.
