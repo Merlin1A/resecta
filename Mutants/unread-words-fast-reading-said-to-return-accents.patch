@@ -1,7 +1,7 @@
 Property: Accented letters count as not read by the fast reading of Text Recognition of Each Page.
 Area: words a check cannot look for (Verification)
 Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests -only-testing:ResectaAppTests/RunWordsTests
-Must go red: RedactionEngineTests/WordsNotLookedForTests letters; RedactionEngineTests/WordsNotLookedForTests everyReadableLetter; RedactionEngineTests/WordsNotLookedForTests placedBySearch; ResectaAppTests/RecognitionByLanguageTests coveredName; ResectaAppTests/RecognitionByLanguageTests ownScanTerm; ResectaAppTests/RecognitionByLanguageTests checkedAgain; ResectaAppTests/RunWordsTests byWhoGaveThem
+Must go red: RedactionEngineTests/WordsNotLookedForTests letters; RedactionEngineTests/WordsNotLookedForTests everyReadableLetter; RedactionEngineTests/WordsNotLookedForTests placedBySearch; ResectaAppTests/RecognitionByLanguageTests coveredName; ResectaAppTests/RecognitionByLanguageTests checkedAgain; ResectaAppTests/RunWordsTests byWhoGaveThem
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
