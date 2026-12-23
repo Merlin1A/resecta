@@ -4,11 +4,13 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter L
 Must go red: RedactionEngineTests/Layer2FragmentBesideRegionTests pieceOfAWordWithAnApostrophe; RedactionEngineTests/Layer2CrossLineFragmentTests apostropheAcrossALineBreak
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 2fa8c68f9..7f1489a88 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-@@ -312,7 +312,7 @@
+@@ -312,7 +312,7 @@ extension VerificationEngine {
      /// straight apostrophe is a piece of the name stored with a curly one. The
-     /// whole term is `containsTerm`'s case.
+     /// whole term is `containsTerm`'s case, which keeps the accents.
      static func fragmentFold(_ text: String) -> [Character] {
 -        let lowered = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
 +        let lowered = TextNormalizer.normalize(text).lowercased()

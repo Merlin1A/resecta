@@ -310,7 +310,7 @@ extension VerificationEngine {
     /// accents. The fast reading returns no accents, so the "unez" it reads
     /// beside a box is a piece of "Núñez", and a piece of a name read with a
     /// straight apostrophe is a piece of the name stored with a curly one. The
-    /// whole term is `containsTerm`'s case.
+    /// whole term is `containsTerm`'s case, which keeps the accents.
     static func fragmentFold(_ text: String) -> [Character] {
         let lowered = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
         let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
