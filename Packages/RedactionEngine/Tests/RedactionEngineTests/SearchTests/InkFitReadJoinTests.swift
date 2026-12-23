@@ -138,7 +138,7 @@ struct InkFitReadJoinTests {
         let release = DispatchSemaphore(value: 0)
         defer { release.signal(); release.signal() }
         for _ in 0..<2 {
-            #expect(threads.submit { _ = threads.drawing { entered.add(1); _ = release.wait(timeout: .now() + 120) } })
+            #expect(threads.submit { _ = threads.drawing { entered.add(1); release.wait() } })
         }
         let deadline = Date().addingTimeInterval(60)
         while entered.count < 2, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
@@ -169,7 +169,7 @@ struct InkFitReadJoinTests {
         let entered = OCRLegConcurrencyTests.ResultBox(), outcome = OCRLegConcurrencyTests.ResultBox()
         let release = DispatchSemaphore(value: 0)
         defer { release.signal() }
-        #expect(threads.submit { _ = threads.drawing { entered.add(1); _ = release.wait(timeout: .now() + 120) } })
+        #expect(threads.submit { _ = threads.drawing { entered.add(1); release.wait() } })
         let deadline = Date().addingTimeInterval(60)
         while entered.count == 0, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
         try #require(entered.count == 1, "the draw began")
