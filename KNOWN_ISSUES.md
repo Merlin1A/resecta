@@ -1018,6 +1018,25 @@ Of these steps, two were tested. After a Text search for one word, the results n
 
 ---
 
+### KI-99: A Scan You Close Right After It Starts Can Count as Finished (Medium)
+**Affects:** Resecta 1.4.0, Scan. Earlier versions have not been tested.
+
+When you start a Scan, Resecta first makes a copy of the document to read from. If you tap Dismiss and the copy is still being made when the sheet has closed, the Scan does not stop. It goes on where you cannot see it, to the end of the document, and is recorded as finished. Its results are not kept, and you are not shown them.
+
+When you tap Redact, Resecta can stop at "Before You Redact" and name pages that a Scan did not read in full. Once one Scan has read a page, the page is no longer named for another Scan, and the Scan you closed counts there like one whose results you saw. So a page that an earlier Scan left unread may not be named. By the app's code, the line on the results screen that begins "Before Redact" and counts the pages not searched in full leaves that page out too.
+
+This was shown in a test of the 1.4.0 code on the iOS 26.4.1 simulator, with an 80-page document made for the test. The test recorded an earlier Scan as stopped on page 4 with no page read in full, and all 80 pages were named. A second Scan was then started and closed at once. When it had ended, no page was named. The test made the calls the app makes when the sheet closes; nobody tapped Dismiss.
+
+If you open another document while the copy is still being made, the closed Scan is counted for the new document. A test showed this by opening the next document at once. By the app's code, pages of the new document may then not be named either. It has not been tried by hand.
+
+The closed Scan adds no box. The checks after export do not tell you that a Scan was closed. The Detection Sweep can still list a number or an email address that was left on a page, but it does not look for names or street addresses.
+
+A longer document takes longer to copy. How long it takes on an iPhone has not been measured.
+
+**Workaround:** After you start a Scan, wait until it has finished before you tap Dismiss. While it runs, the sheet shows "Scanning page" with a page number; if the sheet is at its smallest height, pull it up to see that line. If you closed a Scan right after it started, tap Scan again and let it finish. Go through its results before you tap Redact, and read any line there that says a page was not searched: Resecta may not name that page again at Redact.
+
+---
+
 ## Files made with Searchable Redaction in 1.3.1 or earlier
 
 Resecta no longer offers Searchable Redaction from 1.4.0. The entries under this heading are still true of files already made with it in 1.3.1 or earlier; updating the app does not change those files. Where a workaround says to export with Secure Rasterization, that means redacting the original again: from 1.4.0 it is the only export mode.
