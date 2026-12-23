@@ -217,7 +217,7 @@ enum FindingRowModel {
                 ? "\(VerificationRowModel.title(for: layer)): skipped"
                 : DocumentEditorView.confirmFactLine(layer: layer, outcome: check.outcome.word.lowercased())
             var stops: [String] = []
-            if let stop = VerificationRowModel.stopLine(layer.stopped, pageCount: report.perPageModes.count) {
+            if let stop = VerificationRowModel.stopLine(layer.stopped, pageCount: report.pageCount) {
                 stops.append(stop)
             }
             return CheckLine(layerIndex: check.layerIndex, line: line,

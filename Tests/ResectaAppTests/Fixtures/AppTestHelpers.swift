@@ -265,8 +265,10 @@ func withUndoGroup(_ mgr: UndoManager, _ body: () -> Void) {
 
 extension RedactionState.LastRunInputs {
     /// The run inputs with every field defaulted to the empty run; the
-    /// fallback reasons default to one nil per page.
+    /// fallback reasons default to one nil per page, and the page count to
+    /// the modes' own.
     static func fixture(
+        pageCount: Int? = nil,
         perPageModes: [PipelineMode] = [.secureRasterization],
         perPageFallbackReasons: [TextLayerDetector.FallbackReason?]? = nil,
         sensitiveTerms: [SensitiveTerm] = [],
@@ -278,6 +280,7 @@ extension RedactionState.LastRunInputs {
         burnedRegionVersion: Int? = nil
     ) -> RedactionState.LastRunInputs {
         RedactionState.LastRunInputs(
+            pageCount: pageCount ?? perPageModes.count,
             perPageModes: perPageModes,
             perPageFallbackReasons: perPageFallbackReasons
                 ?? Array(repeating: nil, count: perPageModes.count),

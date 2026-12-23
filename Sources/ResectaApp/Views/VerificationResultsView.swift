@@ -290,7 +290,7 @@ struct VerificationResultsView: View {
                 degradeFailures: inputs?.degradeFailures,
                 runMode: RunMode.of(perPageModes: inputs?.perPageModes ?? [],
                                     fallbackReasons: inputs?.perPageFallbackReasons ?? []),
-                pageCount: inputs?.perPageModes.count ?? 0,
+                pageCount: inputs?.pageCount ?? 0,
                 burnedBoxes: inputs?.burnedRegions?.values.reduce(0) { $0 + $1.count } ?? 0,
                 outputBytes: inputs?.outputBytes,
                 pagesNotSearchedInFull: inputs?.pagesNotSearchedInFull ?? [],
