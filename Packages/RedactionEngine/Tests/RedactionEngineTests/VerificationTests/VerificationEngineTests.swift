@@ -23,6 +23,11 @@ struct VerificationEngineTests {
             .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
             .searchRecheck, .detectionSweep, .boxFill,
         ])
+        #expect(engine.layers(for: .secureRasterization).suffix(3) == [.searchRecheck, .detectionSweep, .boxFill])
+        #expect(engine.layers(for: .secureRasterization) == [
+            .textExtraction, .ocrCheck, .binaryStringSearch, .structureCheck, .metadataCheck,
+            .searchRecheck, .detectionSweep, .boxFill,
+        ])
         #expect(engine.layers(for: .secureRasterization)[5].name == "Search Re-check")
         #expect(engine.layers(for: .secureRasterization)[6].name == "Detection Sweep")
     }

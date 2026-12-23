@@ -7,7 +7,7 @@ import CryptoKit
 
 // H2.2 — the verification corpus runner (1.2 instrumentation plan §4).
 //
-// For each (document × mode × region set) this suite runs the REDACTION
+// For each (document × region set) this suite runs the REDACTION
 // pipeline the way `PipelineCoordinator` runs it — `buildPDFPageData` region
 // floor + per-page mode selection, `PageRasterizer` with the one half-DPI
 // retry, `PDFStreamReconstructor` in append order, the written-page-count
@@ -39,11 +39,18 @@ import CryptoKit
 // (`sweep.json`), Secure Rasterization.
 //
 // Region sets (plan §4): `all-must-fire` (every GT `must_fire` box, rect),
-// `seeded-subset` (k boxes, seeded PRNG), `polygon` (the all-must-fire boxes
-// as 4-vertex polygon regions). Documents without drawable GT run bespoke
+// `seeded-subset` (k boxes, seeded PRNG), and for the documents in the
+// repository `placed` and `placed-cover-other-words` (the boxes Search places
+// for the first value of each category, with each page's read, so the ink
+// check and the Search Re-check run; the second with the switch on).
+// Documents without drawable GT run bespoke
 // sets recorded in regions.json (`seeded-grid` for the statement,
 // `painted-bars` verify-only for the fill-hallucination artifact, `factory`
 // for the RawPDFBuilder adversarial set).
+//
+// Every cell runs in Secure Rasterization, the only mode the app exports in.
+// A run fails unless it holds exactly the cells it owes (`expectedCells`): a
+// document or its ground truth that cannot be read is a failure, not a skip.
 //
 // MEASUREMENT HARNESS: env-gated (RESECTA_VERIFY_OUT / RESECTA_DOCS_ROOT,
 // plus the TEST_RUNNER_-prefixed forms xcodebuild forwards). Never in the
@@ -105,14 +112,18 @@ struct VerificationCorpusRunnerTests {
         /// For a locked twin of a plain document: the plain cell's doc id.
         /// The compare asserts the twin's output bytes equal the plain cell's.
         var plainTwinId: String? = nil
+        /// The boxes are placed by typing these values into Search, not drawn
+        /// from the region set's seeds.
+        var placedValues: [String]? = nil
+        /// The run's Cover Other Words switch; read for placed boxes only.
+        var switchOn = false
     }
 
-    /// Run one (doc × mode × region set) cell end-to-end and write its
-    /// evidence files. Returns nil on a skip (with the reason).
-    static func runCell(
-        _ input: CellInput, mode: PipelineMode, out: String
-    ) async throws -> String? {
-        let cellDir = "\(out)/\(input.docId)/\(mode.rawValue)/\(input.regionSet.name)"
+    /// Run one (doc × region set) cell end-to-end and write its evidence
+    /// files. Returns the reason when the cell could not run, else nil.
+    static func runCell(_ input: CellInput, out: String) async throws -> String? {
+        let cell = cellName(input.docId, input.regionSet.name)
+        let cellDir = "\(out)/\(cell)"
         try FileManager.default.createDirectory(
             atPath: cellDir, withIntermediateDirectories: true)
         let outputURL = URL(fileURLWithPath: "\(cellDir)/output.pdf")
@@ -145,15 +156,19 @@ struct VerificationCorpusRunnerTests {
         }
 
         // Regions with the floor mirror; record drops.
+        var placed: PlacedBoxes?
+        if let values = input.placedValues { placed = await placedBoxes(typing: values, in: doc) }
+        let seeds = placed?.boxes.map(\.seed) ?? input.regionSet.seeds
         var regionsByPage: [Int: [RedactionRegion]] = [:]
         var regionRows: [RegionRow] = []
-        var floorDropped: [String] = []
-        for seed in input.regionSet.seeds {
+        var floorDropped: [String] = placed?.dropped ?? []
+        for (index, seed) in seeds.enumerated() {
             guard seed.page >= 0, seed.page < doc.pageCount else {
                 floorDropped.append("\(seed.gtId) (page out of range)")
                 continue
             }
-            guard let region = region(from: seed, polygon: input.regionSet.polygon) else {
+            guard let region = placed?.boxes[index].region
+                    ?? Self.region(from: seed, polygon: input.regionSet.polygon) else {
                 floorDropped.append(seed.gtId)
                 continue
             }
@@ -180,10 +195,10 @@ struct VerificationCorpusRunnerTests {
         // on rich pages and are counted on every other page — the app's
         // run-entry rule, mirrored in `manualRegionTerms`.
         let manual = manualRegionTerms(
-            seeds: input.regionSet.seeds, doc: doc, polygon: input.regionSet.polygon,
+            seeds: seeds, doc: doc, polygon: input.regionSet.polygon,
             textLayerStatus: status)
         let terms = mergeTerms(
-            input.termsOverride ?? sensitiveTerms(for: input.regionSet.seeds), manual.terms)
+            input.termsOverride ?? sensitiveTerms(for: seeds), manual.terms)
 
         // --- Redaction (or verify-only passthrough) ---
         let clock = ContinuousClock()
@@ -199,9 +214,15 @@ struct VerificationCorpusRunnerTests {
                 perPageFallbackReasons: Array(repeating: nil,
                                               count: doc.pageCount))
         } else {
+            var reads: [Int: RunRecord.PageRead] = [:]
+            if placed != nil {
+                reads = await RunRecord.PageRead.reads(
+                    of: SendablePDFDocument(doc), pages: regionsByPage.keys.sorted(), hasHiddenOCG: hasHiddenOCG)
+            }
             let pages = buildPages(
-                doc: doc, effectiveMode: mode, regionsByPage: regionsByPage,
-                textLayerStatus: status, hasHiddenOCG: hasHiddenOCG)
+                doc: doc, effectiveMode: .secureRasterization, regionsByPage: regionsByPage,
+                textLayerStatus: status, hasHiddenOCG: hasHiddenOCG,
+                switchOn: input.switchOn, reads: reads)
             outcome = try await runRedaction(pages: pages, outputURL: outputURL)
             record = Self.record(pages: pages, outcome: outcome)
         }
@@ -209,9 +230,9 @@ struct VerificationCorpusRunnerTests {
         let redactionSeconds = Double(redactionElapsed.components.seconds)
             + Double(redactionElapsed.components.attoseconds) / 1e18
 
-        // --- The scan requests: the run's sweep, plus the applied scan on
-        // the full-apply set ---
-        var appliedSearches: [SearchRecheckRequest] = []
+        // --- The applied searches: the typed ones of a placed cell, the
+        // applied scan on the full-apply set, then the run's sweep ---
+        var appliedSearches: [SearchRecheckRequest] = placed?.searches ?? []
         if let scan = input.appliedScan {
             appliedSearches.append(Self.appliedScanRequest(
                 results: scan,
@@ -233,7 +254,7 @@ struct VerificationCorpusRunnerTests {
                 sourcePageCount: doc.pageCount,
                 regions: regionsByPage,
                 sensitiveTerms: terms,
-                effectiveMode: mode,
+                effectiveMode: .secureRasterization,
                 filterDigests: outcome.filterDigests,
                 perPageModes: outcome.perPageModes,
                 perPageFallbackReasons: outcome.perPageFallbackReasons,
@@ -277,9 +298,9 @@ struct VerificationCorpusRunnerTests {
             if !input.verifyOnly && !stoppedAtThePageCount {
                 let boxFillRows = firstReport.layers.filter { $0.layer == .boxFill }
                 #expect(boxFillRows.count == 1,
-                        "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name): \(boxFillRows.count) Box Fill rows, not one")
+                        "\(cell): \(boxFillRows.count) Box Fill rows, not one")
                 #expect(!boxFillRows.contains { $0.status == .skipped },
-                        "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name): Box Fill was skipped, so the run's record did not reach it")
+                        "\(cell): Box Fill was skipped, so the run's record did not reach it")
             }
         }
         try Self.recordText(record).write(
@@ -288,7 +309,7 @@ struct VerificationCorpusRunnerTests {
             $0 == identityPerSweep[0]
         }
         #expect(deterministic,
-                "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name): non-OCR layers must report identically across sweeps")
+                "\(cell): non-OCR layers must report identically across sweeps")
 
         let outputData = (try? Data(contentsOf: outputURL)) ?? Data()
         let outputSHA = sha256Hex(outputData)
@@ -298,7 +319,7 @@ struct VerificationCorpusRunnerTests {
                 schema_version: 1,
                 generated_by: "VerificationCorpusRunnerTests.emitVerificationCorpus",
                 doc_id: input.docId,
-                mode: mode.rawValue,
+                mode: modeName,
                 region_set: input.regionSet.name,
                 region_source: input.regionSource,
                 params: input.regionSet.params,
@@ -319,7 +340,7 @@ struct VerificationCorpusRunnerTests {
             CellJSON(
                 schema_version: 1,
                 doc_id: input.docId,
-                mode: mode.rawValue,
+                mode: modeName,
                 region_set: input.regionSet.name,
                 verify_only: input.verifyOnly,
                 n_verification_sweeps: sweepCount,
@@ -423,36 +444,43 @@ struct VerificationCorpusRunnerTests {
             TestGate.skip("[H2.2] RESECTA_VERIFY_OUT unset — the verification corpus runner was not requested")
             return
         }
-        let root = Self.docsRoot()
-        let only = Self.onlyDocs()
-        var cellsRun: [String] = []
-        var cellsSkipped: [String: String] = [:]
-        var shaMismatches: [String] = []
-
         // Warm Vision once (Layer 2 runs it every cell).
         if let ss = try? TestFixtures.loanPacketScanSimPDF() {
             await DocumentHarnessTests.warmUpVision(scanSimData: ss)
         }
+        let shortfall = try await Self.emit(
+            manifest: Self.loadManifest(), root: Self.docsRoot(), only: Self.onlyDocs(),
+            fullApply: Self.fullApply(), out: out)
+        #expect(shortfall.isEmpty, "the run does not hold exactly the cells it owes: \(shortfall.joined(separator: "; "))")
+    }
 
-        func execute(_ input: CellInput, modes: [PipelineMode]) async throws {
+    /// Runs every cell the manifest owes and writes its evidence under `out`.
+    /// Returns what the run lacks (`shortfall`): none for a whole run.
+    static func emit(
+        manifest: [ManifestRow], root: String?, only: Set<String>?, fullApply: Bool, out: String
+    ) async throws -> [String] {
+        let expected = Self.expectedCells(manifest: manifest, fullApply: fullApply, only: only)
+        var cellsRun: [String] = []
+        var cellsSkipped: [String: String] = [:]
+        var shaMismatches: [String] = []
+
+        func execute(_ input: CellInput) async throws {
             if let only, !only.contains(input.docId) { return }
-            for mode in modes {
-                let cellName = "\(input.docId)/\(mode.rawValue)/\(input.regionSet.name)"
-                if let skip = try await Self.runCell(input, mode: mode, out: out) {
-                    cellsSkipped[cellName] = skip
-                } else {
-                    cellsRun.append(cellName)
-                    print("[H2.2] done \(cellName)")
-                }
+            let name = Self.cellName(input.docId, input.regionSet.name)
+            if let skip = try await Self.runCell(input, out: out) {
+                cellsSkipped[name] = skip
+            } else {
+                cellsRun.append(name)
+                print("[H2.2] done \(name)")
             }
         }
 
         // --- FULL-APPLY (the measurement mode): every manifest PDF seeded
         // from its own source scan, every hit applied, in Secure Rasterization; nothing
         // else runs ---
-        if Self.fullApply() {
-            let manifest = try Self.loadManifest()
+        if fullApply {
             for row in manifest where row.path.hasSuffix(".pdf") {
+                if let only, !only.contains(row.id) { continue }
                 guard let url = Self.resolve(row, root: root),
                       let data = try? Data(contentsOf: url) else {
                     cellsSkipped[row.id] = row.source == "external"
@@ -464,7 +492,6 @@ struct VerificationCorpusRunnerTests {
                     shaMismatches.append(row.id)
                     #expect(hex == row.sha256, "\(row.id): loaded bytes drift from the manifest pin")
                 }
-                if let only, !only.contains(row.id) { continue }
                 guard let doc = PDFDocument(data: data) else {
                     cellsSkipped[row.id] = "PDFDocument(data:) failed"
                     continue
@@ -472,7 +499,7 @@ struct VerificationCorpusRunnerTests {
                 let results = await Self.scanSource(doc)
                 let seeds = Self.scanSeeds(from: results)
                 guard !seeds.isEmpty else {
-                    cellsSkipped[row.id] = "the source scan read nothing at the balanced preset"
+                    cellsSkipped[row.id] = Self.scanReadNothingReason
                     continue
                 }
                 let input = CellInput(
@@ -482,7 +509,7 @@ struct VerificationCorpusRunnerTests {
                     expectedVisible: [],
                     notes: "full apply: every source-scan hit at the balanced preset is redacted; the Detection Sweep's residual is the measurement",
                     verifyOnly: false, termsOverride: nil, appliedScan: results)
-                try await execute(input, modes: [.secureRasterization])
+                try await execute(input)
             }
             try Self.writeJSON(
                 RunnerSummary(
@@ -495,12 +522,13 @@ struct VerificationCorpusRunnerTests {
                 to: "\(out)/runner-summary.json")
             print("[H2.2] full-apply done: \(cellsRun.count) cells -> \(out); skipped: \(cellsSkipped.count)")
             #expect(shaMismatches.isEmpty)
-            return
+            return Self.shortfall(run: cellsRun, skipped: cellsSkipped, expected: expected)
         }
 
-        // --- A. Manifest rows with drawable GT: three region sets in Secure Rasterization ---
-        let manifest = try Self.loadManifest()
+        // --- A. Manifest rows with drawable GT: two region sets, and two
+        // more whose boxes Search places for a document in the repository ---
         for row in manifest where row.path.hasSuffix(".pdf") && row.gt != nil {
+            if let only, !only.contains(row.id) { continue }
             guard let url = Self.resolve(row, root: root),
                   let data = try? Data(contentsOf: url) else {
                 cellsSkipped[row.id] = row.source == "external"
@@ -529,7 +557,19 @@ struct VerificationCorpusRunnerTests {
                     expectedVisible: [],
                     notes: "regions from GT must_fire boxes; ambient-value handling is the oracle's (carried_stmt values recur unburned)",
                     verifyOnly: false, termsOverride: nil)
-                try await execute(input, modes: [.secureRasterization])
+                try await execute(input)
+            }
+            guard row.source == "bundled" else { continue }
+            for arm in PlacedArm.allCases {
+                let input = CellInput(
+                    docId: row.id, data: data, docSHA: hex,
+                    regionSet: Self.fixedSet(arm.rawValue, seeds: []),
+                    regionSource: "typed-search",
+                    expectedVisible: [],
+                    notes: "boxes placed by typed Search for the first value of each category, with each page's read; Cover Other Words \(arm == .on ? "on" : "off")",
+                    verifyOnly: false, termsOverride: nil,
+                    placedValues: Self.placedValues(from: seeds), switchOn: arm == .on)
+                try await execute(input)
             }
         }
 
@@ -546,7 +586,7 @@ struct VerificationCorpusRunnerTests {
                 expectedVisible: [],
                 notes: "no drawable GT (carried_stmt is count-declared); fixed grid probes fill/placement/structure only — no term claims",
                 verifyOnly: false, termsOverride: [])
-            try await execute(input, modes: [.secureRasterization])
+            try await execute(input)
         } else {
             cellsSkipped["sample-bank-statement"] = "bundle resource missing"
         }
@@ -576,16 +616,14 @@ struct VerificationCorpusRunnerTests {
                 expectedVisible: [],
                 notes: "verify-only: the fixture IS a Secure Rasterization output (the S1 Layer-2 fill-hallucination reproducer); regions from its sidecar; no term claims",
                 verifyOnly: true, termsOverride: [])
-            try await execute(input, modes: [.secureRasterization])
+            try await execute(input)
         } else {
             cellsSkipped["secureraster-fill-hallucination"] = "bundle resource missing"
         }
 
         // --- D. The RawPDFBuilder adversarial factory set ---
-        for input in Self.factoryInputs() {
-            try await execute(
-                input, modes: [.secureRasterization])
-        }
+        let factories = Self.factoryInputs()
+        for input in factories { try await execute(input) }
 
         #if targetEnvironment(simulator)
         let platform = "simulator \(ProcessInfo.processInfo.operatingSystemVersionString)"
@@ -603,6 +641,11 @@ struct VerificationCorpusRunnerTests {
             to: "\(out)/runner-summary.json")
         print("[H2.2] done: \(cellsRun.count) cells -> \(out); skipped: \(cellsSkipped.count)")
         #expect(shaMismatches.isEmpty)
+        var lines = Self.shortfall(run: cellsRun, skipped: cellsSkipped, expected: expected)
+        if factories.count != Self.factoryCellCount {
+            lines.append("\(factories.count) factory and encrypted inputs, not \(Self.factoryCellCount)")
+        }
+        return lines
     }
 }
 

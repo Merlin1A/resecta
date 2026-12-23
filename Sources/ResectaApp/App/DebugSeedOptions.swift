@@ -275,6 +275,7 @@ extension DebugSeedOptions {
     func lastRunInputs(over run: (modes: [PipelineMode], reasons: [TextLayerDetector.FallbackReason?],
                                   ocrSkippedPages: Set<Int>)) -> RedactionState.LastRunInputs {
         withRunLineFacts(.init(
+            pageCount: pageModes(run.modes).count,
             perPageModes: pageModes(run.modes), perPageFallbackReasons: fallbackReasons(run.reasons),
             sensitiveTerms: sensitiveTerms, appliedSearches: appliedSearches, deselection: deselection,
             ocrSkippedPages: run.ocrSkippedPages, degradeFailures: nil))

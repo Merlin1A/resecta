@@ -1,13 +1,13 @@
-# Pull-request gate; also runs on every push to main. Builds the app and
-# its unit- and UI-test bundles and the engine package's test bundle
-# without running them, runs the audit lint
-# over the lines the change adds and the claims lint over the shipping
-# docs and the view-layer strings, checks the documented counts against
-# the tree, checks the shipped-asset hashes, fails when a source or test
-# file already over 800 lines grows (the growth ratchet), fails when the
-# engine package's public and open declaration lines exceed their cap
-# (the engine public-surface check) and reports the silent-guard census
-# over the three test trees. The scripts run
+# Pull-request gate; also runs on every push to main. First the lints: the
+# audit lint over the lines the change adds and the claims lint over the
+# shipping docs and the view-layer strings, the documented counts against
+# the tree, the shipped-asset hashes, the growth ratchet (fails when a
+# source or test file already over 800 lines grows), the engine
+# public-surface check (fails when the engine package's public and open
+# declaration lines exceed their cap), the seam fences, and the
+# silent-guard census over the three test trees, which only reports. Then
+# the app, its unit- and UI-test bundles and the engine package's test
+# bundle are built without running them. The scripts run
 # from the base branch's copies, so a change cannot edit a lint script it is
 # gated by (an edit to this workflow is itself reviewed in the pull
 # request); the change's own copies run once more, report-only. About twenty
@@ -77,60 +77,9 @@ jobs:
           echo "DOCS_ONLY=$docs_only" >> "$GITHUB_ENV"
           echo "documents-only: $docs_only" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: XcodeGen (pinned release, digest-checked)
-        run: |
-          curl -fsSL -o xcodegen.zip \
-            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
-          echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
-          unzip -q xcodegen.zip -d "${RUNNER_TEMP}/xcodegen"
-          echo "${RUNNER_TEMP}/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
-          "${RUNNER_TEMP}/xcodegen/xcodegen/bin/xcodegen" --version
-
-      - name: Toolchain
-        run: |
-          xcodebuild -version
-          { echo "## toolchain"; echo; echo '```'; xcodebuild -version; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Generate the project
-        run: ./regenerate.sh
-
-      - name: Build the app
-        if: env.DOCS_ONLY != 'true'
-        run: |
-          t0=$SECONDS
-          xcodebuild build \
-            -project ResectaApp.xcodeproj -scheme ResectaApp \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "${RUNNER_TEMP}/dd" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
-          echo "BUILD_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
-
-      - name: Build the test bundles
-        if: env.DOCS_ONLY != 'true'
-        run: |
-          t0=$SECONDS
-          xcodebuild build-for-testing \
-            -project ResectaApp.xcodeproj -scheme ResectaApp \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "${RUNNER_TEMP}/dd" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
-          echo "BFT_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
-
-      # The engine package's tests run on a simulator before each push and in
-      # the weekly suite, not here; compiling their bundle on every pull
-      # request means an engine change that breaks a test target fails the
-      # gate instead of the next local run.
-      - name: Build the engine test bundle
-        if: env.DOCS_ONLY != 'true'
-        run: |
-          t0=$SECONDS
-          xcodebuild build-for-testing \
-            -project ResectaApp.xcodeproj -scheme RedactionEngine \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "${RUNNER_TEMP}/dd" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
-          echo "EBFT_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
-
+      # The lints come before the compiles: a lint that fails is known in
+      # minutes, and none of them needs the generated project.
+      #
       # The copies sit one directory under the checkout because two of the
       # scripts locate the tree relative to their own path. audit-lint.sh
       # runs the silent-guard scanner that sits beside it, so the scanner is
@@ -267,7 +216,7 @@ jobs:
           fi
           echo "SURFACE_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
 
-      # Seam fences: six rules over where code may reach, each holding the
+      # Seam fences: eight rules over where code may reach, each holding the
       # sites the tree has today as a list that may only shrink
       # (Scripts/seam-fence.sh). Runs the base branch's copy as the gate, so
       # a change cannot widen a list it is gated by, then compares this
@@ -319,6 +268,61 @@ jobs:
           Scripts/verify-shipped-asset-hashes.sh || { echo "::warning::this change's verify-shipped-asset-hashes.sh failed"; rc=1; }
           Scripts/engine-public-surface-check.sh "${base}" HEAD || { echo "::warning::this change's engine-public-surface-check.sh failed"; rc=1; }
           exit "$rc"
+
+      - name: XcodeGen (pinned release, digest-checked)
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o xcodegen.zip \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
+          unzip -q xcodegen.zip -d "${RUNNER_TEMP}/xcodegen"
+          echo "${RUNNER_TEMP}/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+          "${RUNNER_TEMP}/xcodegen/xcodegen/bin/xcodegen" --version
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          { echo "## toolchain"; echo; echo '```'; xcodebuild -version; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate the project
+        run: ./regenerate.sh
+
+      - name: Build the app
+        if: env.DOCS_ONLY != 'true'
+        run: |
+          t0=$SECONDS
+          xcodebuild build \
+            -project ResectaApp.xcodeproj -scheme ResectaApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "${RUNNER_TEMP}/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
+          echo "BUILD_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
+
+      - name: Build the test bundles
+        if: env.DOCS_ONLY != 'true'
+        run: |
+          t0=$SECONDS
+          xcodebuild build-for-testing \
+            -project ResectaApp.xcodeproj -scheme ResectaApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "${RUNNER_TEMP}/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
+          echo "BFT_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
+
+      # The engine package's tests do not run here: the pre-push hook asks for
+      # a passing run of them on the Mac, and the weekly suite runs them on a
+      # simulator. Compiling their bundle on every pull request means an
+      # engine change that breaks a test target fails the gate instead of the
+      # next local run.
+      - name: Build the engine test bundle
+        if: env.DOCS_ONLY != 'true'
+        run: |
+          t0=$SECONDS
+          xcodebuild build-for-testing \
+            -project ResectaApp.xcodeproj -scheme RedactionEngine \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "${RUNNER_TEMP}/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
+          echo "EBFT_SECS=$((SECONDS - t0))" >> "$GITHUB_ENV"
 
       - name: Summary
         if: always()

@@ -1,0 +1,19 @@
+Property: A page whose characters all have a box of no size is read by text recognition: a match in its text would have no place on the page.
+Area: Search, which pages are read by text recognition
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.TextLayerDetectorTests/'
+Must go red: RedactionEngineTests/TextLayerDetectorTests zeroSizeBoxesAreReadByOCR
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
+@@ -77,9 +77,6 @@ public enum TextLayerDetector {
+         }
+ 
+         // Zero-size bounds: all PDFSelection.bounds return .zero
+-        if allSelectionBoundsAreZero(page) {
+-            return .zeroSizeBounds
+-        }
+ 
+         // Character diversity floor for custom/unresolvable encoding
+         // (absolute distinct-character count; see hasLowCharacterDiversity)

@@ -54,6 +54,22 @@
 #                          forces a cold boot, which on a hosted runner
 #                          outlasts the stall allowance and wedges the next
 #                          batch in turn.
+#   TEST_BATCHED_ONLY      when set, the space-separated suites (or
+#                          Target/Suite) to run, and no other. A name that
+#                          no suite has is refused, as is a list of nothing
+#                          but spaces. The verdict's scheme
+#                          reads "<scheme> (named suites)", so it never
+#                          stands for a run of the whole scheme.
+#   TEST_BATCHED_PRODUCTS  when set, the .xctestrun file of a finished
+#                          build-for-testing (made on another machine, say):
+#                          nothing is built here, and every invocation runs
+#                          those products. `built-from.txt` beside it holds
+#                          the commit they were built from; the run is
+#                          refused unless this checkout is at that commit.
+#                          The check compares the commit alone and cannot
+#                          see a changed tree, so the verdict's scheme reads
+#                          "<scheme> (finished products)" and never stands
+#                          for a run that built the commit itself.
 #   TEST_BATCHED_VERDICT_DIR  when set, the run's verdict files (below) are
 #                          also copied to <dir>/<run dir name>/.
 #   TEST_BATCHED_BOOT_SETTLE_SECS  seconds of idle after the simulator
@@ -150,6 +166,8 @@ TIMEOUT_MINS=15        # hard per-invocation ceiling
 STALL_SECS="${TEST_BATCHED_STALL_SECS:-180}"   # kill if the log stops growing this long
 RECOVERY="${TEST_BATCHED_RECOVERY:-reboot}"    # reboot | erase (see the header)
 EXCLUDE="${TEST_BATCHED_EXCLUDE:-}"            # suites not run on this runtime (see the header)
+ONLY="${TEST_BATCHED_ONLY:-}"                  # the only suites to run; empty = all of the scheme (see the header)
+PRODUCTS="${TEST_BATCHED_PRODUCTS:-}"          # a finished .xctestrun; empty = build here (see the header)
 BOOT_WAIT_SECS=300     # how long the recovery waits for the simulator to report booted
 BOOT_SETTLE_SECS="${TEST_BATCHED_BOOT_SETTLE_SECS:-15}"   # idle after boot, before the first batch
 POLL_SECS=10           # the watchdog's poll interval
@@ -157,7 +175,7 @@ LAUNCH_MARKER="^Test Suite '|^◇ Test run started"   # the test host came up: a
 LOAD_WARN=8            # 1-min load average warning threshold
 LOG_CAP_BYTES=20000000 # per-batch filtered-log size bound
 
-usage() { sed -n '3,60p' "$0"; exit 64; }
+usage() { sed -n '3,76p' "$0"; exit 64; }
 
 # ── Suite enumeration (runtime, from Tests sources) ──────────────────────
 # Every top-level (column-0) type whose body carries a `@Test` function — with
@@ -240,7 +258,7 @@ enumerate_targets() { # Target=dir... — one `Target/Suite` per line
 # re-reads `nonce` and `summary.txt` from the run dir the verdict names.
 # The writer never changes the exit code: a failure is printed and passed over.
 write_verdict() { # verdict summary-line...
-    TBV_SCHEME="${SCHEME:-}" TBV_RUN_DIR="${RUN_DIR:-}" TBV_DD="${DD:-}" \
+    TBV_SCHEME="${VERDICT_SCHEME:-${SCHEME:-}}" TBV_RUN_DIR="${RUN_DIR:-}" TBV_DD="${DD:-}" \
     TBV_SIM_UDID="${SIM_UDID:-}" TBV_HEAD="${START_HEAD:-}" TBV_TREE="${START_TREE:-}" \
     TBV_CLEAN="${START_CLEAN:-}" TBV_STARTED="${STARTED:-}" \
     TBV_TESTS="${TOT_TESTS:-}" TBV_SUITES="${TOT_SUITES:-}" TBV_FAILED="${TOT_FAILED:-}" \
@@ -379,7 +397,7 @@ self_test() {
     if $GREP -q -- "$pat" "$me"; then echo "self-test: '$pat' present outside recover_sim" >&2; n=1; fi
     if [ "$n" -eq 0 ]; then echo "self-test: recovery scoped to its own process tree and \$SIM_UDID OK"; else fails=1; fi
     # 3. Both xcodebuild invocations carry the per-run DerivedData path.
-    n="$($GREP -cE '^[[:space:]]*(if ! )?xcodebuild .*-derivedDataPath "\$DD"' "$me" || true)"
+    n="$($GREP -cE '^[[:space:]]*(if (.* )?! )?xcodebuild .*-derivedDataPath "\$DD"' "$me" || true)"
     if [ "$n" -eq 2 ]; then echo "self-test: -derivedDataPath on both xcodebuild calls OK"
     else echo "self-test: expected 2 xcodebuild calls with -derivedDataPath \"\$DD\", found $n" >&2; fails=1; fi
     # 4. The four wall-clock suites are report-only.
@@ -430,10 +448,10 @@ self_test() {
     #    PASS), and a dry call writes every field, the nonce and the summary.
     n=0
     got="$(awk '
-        /^if ! xcodebuild build-for-testing/ || /^if \[ -n "\$OFFENDERS" \]/ { on = 1 }
+        /^if .*! xcodebuild build-for-testing/ || /^if \[ -n "\$OFFENDERS" \]/ { on = 1 }
         on && $1 == "exit" { printf "%s>%s ", prev, $2 }
         on && NF { prev = ($1 == "write_verdict") ? $2 : "-" }
-        /^echo "build ok"/ { on = 0 }' "$me")"
+        /echo "build ok"; fi$/ { on = 0 }' "$me")"
     [ "$got" = "BUILD-FAILED>1 FAIL>1 INCOMPLETE>2 PASS>0 " ] \
         || { echo "self-test: write_verdict does not precede each verdict exit (got '$got')" >&2; n=1; }
     tdir="$(mktemp -d "${TMPDIR:-/tmp}/test-batched-selftest.XXXXXX")"
@@ -577,7 +595,8 @@ STUB
     done
     $GREP -qx '\[ "\$SCHEME" = "ResectaAppUI" \] && BATCH_SIZE=1' "$me" \
         || { echo "self-test: the ResectaAppUI mode does not fix the batch size at 1 after the options" >&2; n=1; }
-    [ "$($GREP -cE '^[[:space:]]*(if ! )?xcodebuild [a-z-]+ -scheme "\$XCB_SCHEME" ' "$me")" -eq 2 ] \
+    [ "$($GREP -cE '^[[:space:]]*(if .*! xcodebuild build-for-testing |RUN_FROM=\()-scheme "\$XCB_SCHEME"' "$me")" -eq 2 ] \
+        && [ "$($GREP -cE '^[[:space:]]*xcodebuild test-without-building "\$\{RUN_FROM\[@\]\}" ' "$me")" -eq 1 ] \
         || { echo "self-test: an xcodebuild call does not take -scheme \"\$XCB_SCHEME\"" >&2; n=1; }
     local ui_suites
     ui_suites="$(enumerate_suites "$(cd "$(dirname "$me")/.." && pwd)/Tests/ResectaAppUITests")"
@@ -659,6 +678,60 @@ PS
 )"
     [ "$got" = "102 103 " ] || { echo "self-test: test_offenders read '$got', not '102 103 '" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: the pre-flight refuses a test or test-without-building already on this simulator and passes over a compile that names it OK"; else fails=1; fi
+    # 17. Finished products: with none named the invocations take the scheme;
+    #     named and built from this commit they are what runs, and the build
+    #     step is behind the same setting; a missing file, a missing note of
+    #     the commit and another commit's products are each refused.
+    n=0
+    tdir="$(mktemp -d "${TMPDIR:-/tmp}/test-batched-selftest.XXXXXX")"
+    : > "$tdir/T.xctestrun"
+    tb_from() { # products, this checkout's commit → what the invocations run from, or "refused"
+        PRODUCTS="$1" START_HEAD="$2" XCB_SCHEME=S bash -c '
+            eval "$(sed -n "/^RUN_FROM=(-scheme/,/^fi\$/p" "$1")"; echo "${RUN_FROM[*]}"' _ "$me" 2>/dev/null || echo refused
+    }
+    got="$(tb_from "" c1)"
+    [ "$got" = "-scheme S" ] || { echo "self-test: no products named expected '-scheme S', got '$got'" >&2; n=1; }
+    got="$(tb_from "$tdir/T.xctestrun" c1)"
+    [ "$got" = "refused" ] || { echo "self-test: products of an unnamed commit were not refused (got '$got')" >&2; n=1; }
+    echo c1 > "$tdir/built-from.txt"
+    got="$(tb_from "$tdir/T.xctestrun" c1)"
+    [ "$got" = "-xctestrun $tdir/T.xctestrun" ] || { echo "self-test: products of this commit expected '-xctestrun', got '$got'" >&2; n=1; }
+    got="$(tb_from "$tdir/T.xctestrun" c2)"
+    [ "$got" = "refused" ] || { echo "self-test: another commit's products were not refused (got '$got')" >&2; n=1; }
+    got="$(tb_from "$tdir/absent.xctestrun" c1)"
+    [ "$got" = "refused" ] || { echo "self-test: a missing products file was not refused (got '$got')" >&2; n=1; }
+    rm -rf "$tdir"
+    $GREP -q '^if \[ -z "\$PRODUCTS" \] && ! xcodebuild build-for-testing ' "$me" \
+        || { echo "self-test: the build step is not behind TEST_BATCHED_PRODUCTS" >&2; n=1; }
+    #     Such a run's verdict carries a scheme name of its own, alone and
+    #     beside named suites; a run with neither setting carries the scheme.
+    for x in "||S" "P||S (finished products)" "|A|S (named suites)" "P|A|S (finished products, named suites)"; do
+        got="${x#*|}"
+        got="$(PRODUCTS="${x%%|*}" ONLY="${got%%|*}" SCHEME=S bash -c '
+            eval "$(sed -n "/^verdict_scheme()/,/^}/p" "$1")"; verdict_scheme' _ "$me" 2>/dev/null || echo failed)"
+        [ "$got" = "${x##*|}" ] || { echo "self-test: products and named suites '${x%|*}' expected the scheme name '${x##*|}', got '$got'" >&2; n=1; }
+    done
+    if [ "$n" -eq 0 ]; then echo "self-test: finished products run only when built from this very commit, nothing is built then, and the verdict does not stand for the scheme OK"; else fails=1; fi
+    # 18. Named suites: a bare name and a Target/Suite each keep their suite
+    #     and no other; a name no suite has is refused; such a run's verdict
+    #     carries a scheme name of its own, which the pre-push hook does not
+    #     take for the whole scheme.
+    n=0
+    tdir="$(mktemp -d "${TMPDIR:-/tmp}/test-batched-selftest.XXXXXX")"
+    tb_only() { # names → the suites kept, or "refused"
+        printf 'T/Alpha\nT/AlphaBeta\nC/Gamma\n' > "$tdir/s"
+        bash -c 'GREP=/usr/bin/grep; eval "$(sed -n "/^only_named()/,/^}/p" "$1")"; only_named "$2" $3' _ "$me" "$tdir/s" "$1" 2>/dev/null \
+            && tr '\n' ' ' < "$tdir/s" || echo refused
+    }
+    for x in "Alpha|T/Alpha " "C/Gamma Alpha|C/Gamma T/Alpha " "Alph|refused" "Alpha Delta|refused" "T/Gamma|refused" "  |refused"; do
+        got="$(tb_only "${x%%|*}")"
+        [ "$got" = "${x#*|}" ] || { echo "self-test: named suites '${x%%|*}' expected '${x#*|}', got '$got'" >&2; n=1; }
+    done
+    rm -rf "$tdir"
+    $GREP -qx 'VERDICT_SCHEME="\$(verdict_scheme)"' "$me" && [ "$($GREP -c '^    VERDICT_LINE="VERDICT: [A-Z]* scheme=\${VERDICT_SCHEME:-\$SCHEME} ' "$me")" -eq 3 ] \
+        && $GREP -q '^    TBV_SCHEME="\${VERDICT_SCHEME:-\${SCHEME:-}}" ' "$me" \
+        || { echo "self-test: the verdict does not carry the scheme name verdict_scheme gives" >&2; n=1; }
+    if [ "$n" -eq 0 ]; then echo "self-test: named suites run alone, an unknown name is refused, and the verdict does not stand for the scheme OK"; else fails=1; fi
     [ "$fails" -eq 0 ] && { echo "self-test: PASS"; exit 0; }
     echo "self-test: FAIL" >&2; exit 1
 }
@@ -733,6 +806,19 @@ xcrun simctl list devices -j | $GREP -q "\"$SIM_UDID\"" \
 DEST="id=$SIM_UDID"
 DD="${TEST_BATCHED_DD:-$REPO_ROOT/.dd}"
 
+# Where the invocations take their tests from: the scheme built below, or
+# finished products, which must be of this very commit.
+RUN_FROM=(-scheme "$XCB_SCHEME")
+if [ -n "$PRODUCTS" ]; then
+    [ -f "$PRODUCTS" ] || { echo "PRE-FLIGHT: TEST_BATCHED_PRODUCTS names no file: $PRODUCTS" >&2; exit 1; }
+    built_from="$(head -1 "$(dirname "$PRODUCTS")/built-from.txt" 2>/dev/null || true)"
+    if [ -z "$built_from" ] || [ "$built_from" != "$START_HEAD" ]; then
+        echo "PRE-FLIGHT: the products were built from '${built_from:-an unnamed commit}', this checkout is at '$START_HEAD'" >&2
+        exit 1
+    fi
+    RUN_FROM=(-xctestrun "$PRODUCTS")
+fi
+
 STAMP="$(date +%Y%m%d-%H%M%S)"
 RUN_DIR="/tmp/test-batched-${SCHEME}-${STAMP}"
 mkdir -p "$RUN_DIR"
@@ -778,6 +864,25 @@ in_list() { # word, space-separated list
     return 1
 }
 
+only_named() { # suites-file names... → keeps the named suites in the file; a name no suite has is refused
+    local f="$1" x missing="" kept; shift
+    [ $# -gt 0 ] || { echo "PRE-FLIGHT: TEST_BATCHED_ONLY is set and names no suite" >&2; return 1; }
+    kept="$(for x in "$@"; do $GREP -xE "([^/]*/)?$x" "$f" || echo "?$x"; done | sort -u)"
+    missing="$(printf '%s\n' "$kept" | sed -n 's/^?//p' | tr '\n' ' ')"
+    [ -z "$missing" ] || { echo "PRE-FLIGHT: TEST_BATCHED_ONLY names no suite of this scheme: $missing" >&2; return 1; }
+    printf '%s\n' "$kept" > "$f"
+}
+verdict_scheme() { # the scheme as the verdict names it: a run of finished products or of named suites never reads as the scheme's own
+    local how="${PRODUCTS:+finished products}"
+    [ -z "$ONLY" ] || how="${how:+$how, }named suites"
+    echo "$SCHEME${how:+ ($how)}"
+}
+VERDICT_SCHEME="$(verdict_scheme)"
+if [ -n "$ONLY" ]; then
+    only_named "$SUITES_FILE" $ONLY || exit 1     # the names hold no spaces: split on purpose
+    echo "named suites only (TEST_BATCHED_ONLY): $(tr '\n' ' ' < "$SUITES_FILE")"
+fi
+
 BATCHABLE=()
 ALONE=()
 EXCLUDED=()
@@ -791,16 +896,16 @@ echo "batchable: ${#BATCHABLE[@]}   perf-alone: ${#ALONE[@]}   excluded on this 
 
 # ── Build once ────────────────────────────────────────────────────────────
 
-echo "build-for-testing ($SCHEME) ..."
+[ -n "$PRODUCTS" ] || echo "build-for-testing ($SCHEME) ..."
 BUILD_LOG="$RUN_DIR/build.log"
-if ! xcodebuild build-for-testing -scheme "$XCB_SCHEME" -destination "$DEST" -derivedDataPath "$DD" \
+if [ -z "$PRODUCTS" ] && ! xcodebuild build-for-testing -scheme "$XCB_SCHEME" -destination "$DEST" -derivedDataPath "$DD" \
         > "$BUILD_LOG" 2>&1; then
     echo "BUILD FAILED — tail of $BUILD_LOG:" >&2
     tail -40 "$BUILD_LOG" >&2
     write_verdict BUILD-FAILED "BUILD FAILED — tail of $BUILD_LOG:"
     exit 1
 fi
-echo "build ok"
+if [ -n "$PRODUCTS" ]; then echo "finished products, nothing built here: $PRODUCTS"; else echo "build ok"; fi
 
 # ── Batch execution with watchdog ─────────────────────────────────────────
 
@@ -905,7 +1010,7 @@ run_invocation() { # label mode suite...
         state="completed"
         local lastsize size lastprogress
         start="$(date +%s)"
-        xcodebuild test-without-building -scheme "$XCB_SCHEME" -destination "$DEST" -derivedDataPath "$DD" \
+        xcodebuild test-without-building "${RUN_FROM[@]}" -destination "$DEST" -derivedDataPath "$DD" \
             -resultBundlePath "$xc" "${args[@]}" > "$raw" 2>&1 &
         local pid=$!
         lastsize=0; lastprogress="$start"
@@ -1088,17 +1193,17 @@ echo "$TOTALS_LINE"
 
 if [ -n "$OFFENDERS" ]; then
     echo "OFFENDERS:$OFFENDERS"
-    VERDICT_LINE="VERDICT: FAIL scheme=$SCHEME tests=$TOT_TESTS suites=$TOT_SUITES gating-failures-in:$OFFENDERS"
+    VERDICT_LINE="VERDICT: FAIL scheme=${VERDICT_SCHEME:-$SCHEME} tests=$TOT_TESTS suites=$TOT_SUITES gating-failures-in:$OFFENDERS"
     echo "$VERDICT_LINE"
     write_verdict FAIL "$TOTALS_LINE" "$VERDICT_LINE"
     exit 1
 elif [ "$WEDGED" -gt 0 ] || [ "$UNREAD" -gt 0 ] || [ "$EMPTY" -gt 0 ] || [ "$TOT_TESTS" -eq 0 ]; then
-    VERDICT_LINE="VERDICT: INCOMPLETE scheme=$SCHEME tests=$TOT_TESTS suites=$TOT_SUITES wedged=$WEDGED unread=$UNREAD empty=$EMPTY excluded=${#EXCLUDED[@]} (no gating reds in completed batches)"
+    VERDICT_LINE="VERDICT: INCOMPLETE scheme=${VERDICT_SCHEME:-$SCHEME} tests=$TOT_TESTS suites=$TOT_SUITES wedged=$WEDGED unread=$UNREAD empty=$EMPTY excluded=${#EXCLUDED[@]} (no gating reds in completed batches)"
     echo "$VERDICT_LINE"
     write_verdict INCOMPLETE "$TOTALS_LINE" "$VERDICT_LINE"
     exit 2
 else
-    VERDICT_LINE="VERDICT: PASS scheme=$SCHEME tests=$TOT_TESTS suites=$TOT_SUITES known-issues=$TOT_KNOWN gating-failures=0 excluded=${#EXCLUDED[@]}"
+    VERDICT_LINE="VERDICT: PASS scheme=${VERDICT_SCHEME:-$SCHEME} tests=$TOT_TESTS suites=$TOT_SUITES known-issues=$TOT_KNOWN gating-failures=0 excluded=${#EXCLUDED[@]}"
     echo "$VERDICT_LINE"
     write_verdict PASS "$TOTALS_LINE" "$VERDICT_LINE"
     exit 0

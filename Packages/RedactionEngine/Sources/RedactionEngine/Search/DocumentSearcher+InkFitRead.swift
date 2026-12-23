@@ -104,6 +104,9 @@ extension DocumentSearcher {
         let visual = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
         guard visual.width > 0, visual.height > 0 else { return [] }
         let pageKey = InkTokenCache.key(page: page, cgPage: cgPage, visual: visual)
+        #if DEBUG
+        InkFitKeptReadingCheck.shared.look(page, cgPage: cgPage, key: pageKey)
+        #endif
         let missing = inkFitReads(for: page.string ?? "").enumerated()
             .map { (key: inkFitReadKey(pageKey: pageKey, read: $0.offset), languages: $0.element) }
             .filter { InkTokenCache.shared.value(for: $0.key) == nil }

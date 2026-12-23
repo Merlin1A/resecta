@@ -11,15 +11,18 @@ import PDFKit
 @Suite("Ink fit: a busy task pool")
 struct InkFitBusyPoolTests {
     /// The statement as pictures under a hidden text layer
-    /// (`TestFixtures.pictureUnderHiddenLayer`) with a mark of this
-    /// test's own in a blank corner of each page, so its page content keys
-    /// (and any stall set on them) are no other test's.
-    static func export(mark: CGRect) async throws -> Data {
+    /// (`TestFixtures.pictureUnderHiddenLayer`) with a mark in a blank corner
+    /// of each page. Every caller gives a `dpi` no other caller has (301 to
+    /// 306; 300 is other fixtures' own): the picture's width and height are in
+    /// a page's content key, so its keys (and any stall set on them) are no
+    /// other test's, whichever test runs first or beside it. The mark alone
+    /// does not do that: of the picture's bytes the key holds the length only.
+    static func export(mark: CGRect, dpi: CGFloat) async throws -> Data {
         let data = try TestFixtures.sampleStatementPDF()
         let pages = try #require(PDFDocument(data: data)).pageCount
         var regions: [Int: [RedactionRegion]] = [:]
         for index in 0..<pages { regions[index] = [RedactionRegion(id: UUID(), normalizedRect: mark, source: .manual)] }
-        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: 300)
+        let url = try TestFixtures.pictureUnderHiddenLayerFile(data, regions: regions, dpi: dpi)
         defer { try? FileManager.default.removeItem(at: url) }
         return try Data(contentsOf: url)
     }
@@ -46,7 +49,7 @@ struct InkFitBusyPoolTests {
 
     @Test("More hidden-layer searches than the task pool has threads fit side by side, not one at a time, and a regex scan beside them cancels promptly")
     func busyPoolLeavesOtherWorkMoving() async throws {
-        let data = try await Self.export(mark: CGRect(x: 0.013, y: 0.011, width: 0.019, height: 0.008))
+        let data = try await Self.export(mark: CGRect(x: 0.013, y: 0.011, width: 0.019, height: 0.008), dpi: 301)
         // The pages read first (as each search's first page read would), so
         // the searches below spend their time fitting.
         let reader = try #require(PDFDocument(data: data))
@@ -125,7 +128,7 @@ struct InkFitBusyPoolTests {
 
     @Test("A hidden-layer search cancelled while it fits returns promptly: its remaining words are not rendered")
     func cancelledSearchStopsFitting() async throws {
-        let data = try await Self.export(mark: CGRect(x: 0.015, y: 0.013, width: 0.016, height: 0.009))
+        let data = try await Self.export(mark: CGRect(x: 0.015, y: 0.013, width: 0.016, height: 0.009), dpi: 302)
         let doc = try #require(PDFDocument(data: data))
         for index in 0..<doc.pageCount { if let page = doc.page(at: index) { await DocumentSearcher.prepareInkFit(page) } }
         let shared = SendablePDFDocument(doc)
@@ -145,7 +148,7 @@ struct InkFitBusyPoolTests {
 
     @Test("A page with a draw that has not returned is not drawn again from another copy; another page still draws")
     func hungDrawIsNotRepeated() async throws {
-        let data = try await Self.export(mark: CGRect(x: 0.017, y: 0.012, width: 0.015, height: 0.008))
+        let data = try await Self.export(mark: CGRect(x: 0.017, y: 0.012, width: 0.015, height: 0.008), dpi: 303)
         // Two documents of the same content (two private copies, one page
         // content key), and another page of it.
         let one = try #require(PDFDocument(data: data)), two = try #require(PDFDocument(data: data))
@@ -185,7 +188,7 @@ struct InkFitBusyPoolTests {
 
     @Test("A page whose read timed out in one search is read again by later ones, which fit it, not degraded")
     func timedOutReadIsReadAgainNextSearch() async throws {
-        let data = try await Self.export(mark: CGRect(x: 0.012, y: 0.014, width: 0.018, height: 0.007))
+        let data = try await Self.export(mark: CGRect(x: 0.012, y: 0.014, width: 0.018, height: 0.007), dpi: 304)
         let doc = try #require(PDFDocument(data: data))
         let page = try #require(doc.page(at: 0)), cgPage = try #require(page.pageRef)
         let key = InkTokenCache.key(page: page, cgPage: cgPage, visual: page.bounds(for: .cropBox).size)

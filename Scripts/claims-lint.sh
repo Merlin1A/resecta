@@ -269,7 +269,10 @@ self_test() {
             "$d/Packages/RedactionEngine/Sources/RedactionEngine/Verification"
         printf 'public enum LegalPhrases {\n    public static let bannedTerms: [String] = [\n        "guarantee",\n        "ensures",\n        "100%%",\n    ]\n    public static let wordEdgeTerms: [String] = [\n        "proven",\n    ]\n}\n' \
             > "$d/$LIST_FILE"
-        for f in $DOCS; do printf '# doc\nclean text.\n' > "$d/$f"; done
+        for f in $DOCS; do
+            case "$f" in */*) mkdir -p "$d/${f%/*}" ;; esac
+            printf '# doc\nclean text.\n' > "$d/$f"
+        done
         printf '%s' "$d"
     }
     check() { # $1 = name, $2 = root, $3 = PASS|FAIL wanted, $4 = a line the output must hold (optional)

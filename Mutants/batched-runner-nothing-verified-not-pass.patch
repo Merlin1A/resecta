@@ -12,6 +12,6 @@ Apply in a scratch worktree with `git apply`; discard after.
      exit 1
 -elif [ "$WEDGED" -gt 0 ] || [ "$UNREAD" -gt 0 ] || [ "$EMPTY" -gt 0 ] || [ "$TOT_TESTS" -eq 0 ]; then
 +elif [ "$WEDGED" -gt 0 ]; then
-     VERDICT_LINE="VERDICT: INCOMPLETE scheme=$SCHEME tests=$TOT_TESTS suites=$TOT_SUITES wedged=$WEDGED unread=$UNREAD empty=$EMPTY excluded=${#EXCLUDED[@]} (no gating reds in completed batches)"
+     VERDICT_LINE="VERDICT: INCOMPLETE scheme=${VERDICT_SCHEME:-$SCHEME} tests=$TOT_TESTS suites=$TOT_SUITES wedged=$WEDGED unread=$UNREAD empty=$EMPTY excluded=${#EXCLUDED[@]} (no gating reds in completed batches)"
      echo "$VERDICT_LINE"
      write_verdict INCOMPLETE "$TOTALS_LINE" "$VERDICT_LINE"
