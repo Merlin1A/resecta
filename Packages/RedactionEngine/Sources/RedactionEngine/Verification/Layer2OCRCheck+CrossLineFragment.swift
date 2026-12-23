@@ -17,39 +17,43 @@ extension VerificationEngine {
     /// the page's other OCR lines: a box with recognised text after it on
     /// its own line does not end that line (and one with text before it
     /// does not open its line). Boxes, hits and regions share the
-    /// normalized bottom-left space.
+    /// normalized bottom-left space. Where such a box stands is asked first,
+    /// as in `fragmentBesideRegion`.
     static func fragmentAcrossLineBreak(
         hit: OCRHit, text: String, hits: [OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> Bool {
+        let box = searchBoxOnTheNextLine(to: hit.box, hits: hits, among: pageRegions)
+        guard box.above || box.below else { return false }
         let termWords = foldedWords(term.text)
         let lineWords = foldedWords(text)
-        guard termWords.count >= 2, !lineWords.isEmpty, hit.box.height > 0 else { return false }
+        guard termWords.count >= 2, !lineWords.isEmpty else { return false }
         let pieces = 1..<termWords.count
-        let opensWithTail = pieces.contains { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
-        let endsWithHead = pieces.contains { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
-        guard opensWithTail || endsWithHead else { return false }
-        let lineHeight = hit.box.height
-        return pageRegions.contains { region in
-            guard case .searchMatch = region.source else { return false }
+        return box.above && pieces.contains { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
+            || box.below && pieces.contains { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
+    }
+
+    /// Whether a box a search placed ends the line directly above a line's
+    /// box, and whether one opens the line directly below it.
+    static func searchBoxOnTheNextLine(
+        to box: CGRect, hits: [OCRHit], among pageRegions: [RedactionRegion]
+    ) -> (above: Bool, below: Bool) {
+        let lineHeight = box.height
+        guard lineHeight > 0 else { return (false, false) }
+        func isNextLine(_ gap: CGFloat) -> Bool { gap >= -lineHeight * 0.5 && gap <= lineHeight }
+        var found = (above: false, below: false)
+        for region in pageRegions {
+            guard case .searchMatch = region.source else { continue }
             let rect = region.normalizedRect
-            if opensWithTail {
-                // The box on the line directly above, ending it.
-                let gap = rect.minY - hit.box.maxY
-                if gap >= -lineHeight * 0.5, gap <= lineHeight,
-                   !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX }) {
-                    return true
-                }
+            if !found.above, isNextLine(rect.minY - box.maxY),
+               !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX }) {
+                found.above = true
             }
-            if endsWithHead {
-                // The box on the line directly below, opening it.
-                let gap = hit.box.minY - rect.maxY
-                if gap >= -lineHeight * 0.5, gap <= lineHeight,
-                   !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX }) {
-                    return true
-                }
+            if !found.below, isNextLine(box.minY - rect.maxY),
+               !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX }) {
+                found.below = true
             }
-            return false
         }
+        return found
     }
 
     /// The whitespace-separated words of `text`, each in the fragment

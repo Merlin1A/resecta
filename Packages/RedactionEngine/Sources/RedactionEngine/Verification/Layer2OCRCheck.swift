@@ -322,9 +322,14 @@ extension VerificationEngine {
     /// begins within one line height after such a region. A residue shorter
     /// than `fragmentMinimumLength` must be the whole word beside the box.
     /// Boxes and regions share the normalized bottom-left space.
+    ///
+    /// Where a region stands is asked first: it needs no text, and most lines
+    /// of a page have no region at either end.
     static func fragmentBesideRegion(
         text: String, box: CGRect, term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> Bool {
+        let region = regionAtTheEnds(of: box, among: pageRegions)
+        guard region.after || region.before else { return false }
         let normalizedLine = TextNormalizer.normalize(text).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let line = fragmentFold(normalizedLine)
         let whole = fragmentFold(term.text)
@@ -347,16 +352,24 @@ extension VerificationEngine {
             }
             if endsWithPrefix && beginsWithSuffix { break }
         }
-        guard endsWithPrefix || beginsWithSuffix, box.height > 0 else { return false }
+        return (endsWithPrefix && region.after) || (beginsWithSuffix && region.before)
+    }
+
+    /// At which ends of a line's box a region stands: one that overlaps it
+    /// vertically by half its height or more and lies within one line height
+    /// of that end. `after` is the end of the line, `before` its beginning.
+    static func regionAtTheEnds(of box: CGRect, among pageRegions: [RedactionRegion]) -> (after: Bool, before: Bool) {
+        guard box.height > 0 else { return (false, false) }
         let reach = box.height
-        return pageRegions.contains { region in
+        var found = (after: false, before: false)
+        for region in pageRegions {
             let rect = region.normalizedRect
             let verticalOverlap = min(box.maxY, rect.maxY) - max(box.minY, rect.minY)
-            guard verticalOverlap >= box.height * 0.5 else { return false }
-            let before = endsWithPrefix && rect.minX - box.maxX <= reach && rect.minX - box.maxX >= -reach
-            let after = beginsWithSuffix && box.minX - rect.maxX <= reach && box.minX - rect.maxX >= -reach
-            return before || after
+            guard verticalOverlap >= box.height * 0.5 else { continue }
+            if rect.minX - box.maxX <= reach && rect.minX - box.maxX >= -reach { found.after = true }
+            if box.minX - rect.maxX <= reach && box.minX - rect.maxX >= -reach { found.before = true }
         }
+        return found
     }
 
     /// Display-only companion for a page classified
