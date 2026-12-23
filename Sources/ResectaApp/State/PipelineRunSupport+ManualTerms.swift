@@ -156,7 +156,7 @@ extension PipelineCoordinator {
     /// every page whose text is a hidden layer over a picture of the page is
     /// read first (`DocumentSearcher.inkStripPlan`), and the capture and the
     /// run's pages read it.
-    func collectSensitiveTermSet(planInk: Bool = true) async -> SensitiveTermSet {
+    func collectSensitiveTermSet(planInk: Bool) async -> SensitiveTermSet {
         let applied = collectSensitiveTerms()
         guard let document = documentState.sourceDocument else {
             return SensitiveTermSet(terms: applied)

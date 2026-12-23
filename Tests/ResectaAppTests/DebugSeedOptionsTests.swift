@@ -149,6 +149,17 @@ struct DebugSeedOptionsTests {
                 == "--seedVerifying=\(rows): the fixture secureAllPass has \(rows) rows, so no row is left running.")
     }
 
+    // MARK: - The seeded run's inputs
+
+    @Test("The seeded run's inputs carry its page count: the seeded Secure pages, else the report's own")
+    func seededInputsCarryThePageCount() throws {
+        let own = try #require(VerificationDebugFixtures.runInputs(for: "secureAllPass"))
+        #expect(!own.modes.isEmpty)
+        #expect(DebugSeedOptions().lastRunInputs(over: own).pageCount == own.modes.count)
+        let seeded = Self.options { $0.securePages = 81 }
+        #expect(seeded.lastRunInputs(over: own).pageCount == 81)
+    }
+
     // MARK: - Debug builds only
 
     /// The seeds' own names: the options type and its sixteen arguments.

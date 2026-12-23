@@ -5,8 +5,8 @@ import PDFKit
 
 // The ink fit's page reads (`InkFitPendingRead.run`): a stalled read at the
 // Vision lane's head is retired at its limit and the next one runs; searches
-// of one page share its read; pages of other content never do; and a search
-// cancelled while its read is queued returns at once.
+// of one page share its read; pages of other content never do; and a cancelled
+// wait for a queued read ends at once.
 
 @Suite("Ink fit: page reads")
 struct InkFitReadJoinTests {
@@ -191,30 +191,41 @@ struct InkFitReadJoinTests {
     @Test("Searches of one page at once take one read of it, and each fits from it")
     func concurrentSearchesOfOnePageShareOneRead() async throws {
         let data = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.024, y: 0.012, width: 0.011, height: 0.008), dpi: 305)
-        // The page's document stays alive: the content key names the page's
-        // place in its document, so a page whose document is gone keys apart.
-        let firstDocument = try #require(PDFDocument(data: data))
-        let first = try #require(firstDocument.page(at: 0))
-        let key = InkTokenCache.key(page: first, cgPage: try #require(first.pageRef), visual: first.bounds(for: .cropBox).size)
-        try #require(InkTokenCache.shared.value(for: key) == nil, "the page is this test's own")
         let count = 6
-        let found = OCRLegConcurrencyTests.ResultBox()
-        await withTaskGroup(of: Int.self) { group in
+        let sessionBefore = InkFitSession.shared.salt
+        var searched: [(key: Int, fitted: Int)] = []
+        try await withThrowingTaskGroup(of: (key: Int, fitted: Int).self) { group in
             for _ in 0..<count {
                 group.addTask {
-                    // A document of each search's own (one page content).
-                    guard let doc = PDFDocument(data: data) else { return -1 }
+                    // A document of each search's own (one page content). The
+                    // key is taken from the page the search reads, before it:
+                    // a page object keeps its key, and the key holds the
+                    // ink-fit session, one number for the whole process,
+                    // which other suites move on at any moment.
+                    let doc = try #require(PDFDocument(data: data))
+                    let page = try #require(doc.page(at: 0))
+                    let key = InkTokenCache.key(page: page, cgPage: try #require(page.pageRef), visual: page.bounds(for: .cropBox).size)
                     let results = await InkFitBusyPoolTests.search(doc, .text("delia", options: InkFitBusyPoolTests.layerOnly))
-                    return results.filter { $0.pageIndex == 0 && !$0.inkFitDegraded }.count
+                    return (key, results.filter { $0.pageIndex == 0 && !$0.inkFitDegraded }.count)
                 }
             }
-            for await fitted in group { found.add(fitted) }
+            for try await one in group { searched.append(one) }
         }
-        #expect(InkFitReadJoin.shared.startedCount(key) == 1, "\(count) searches of the page started \(InkFitReadJoin.shared.startedCount(key)) reads")
-        #expect(InkTokenCache.shared.value(for: key)?.isEmpty == false, "the shared read was cached")
+        // One key, or one more for each time the session moved on meanwhile:
+        // the searches of one key took one read.
+        let keys = Set(searched.map(\.key))
+        let sessionsMoved = InkFitSession.shared.salt - sessionBefore
+        #expect(keys.count <= sessionsMoved + 1, "copies of one page got \(keys.count) keys; the session moved on \(sessionsMoved) times")
+        try #require(keys.count < count, "at least two searches had one key: \(keys.count) keys for \(count) searches")
+        for key in keys {
+            let started = InkFitReadJoin.shared.startedCount(key)
+            #expect(started == 1, "\(searched.filter { $0.key == key }.count) searches of the page started \(started) reads")
+            #expect(InkTokenCache.shared.value(for: key)?.isEmpty == false, "the shared read was cached")
+        }
         let single = await InkFitBusyPoolTests.search(try #require(PDFDocument(data: data)), .text("delia", options: InkFitBusyPoolTests.layerOnly))
             .filter { $0.pageIndex == 0 && !$0.inkFitDegraded }.count
-        #expect(found.hits == single * count, "every search fits the page from the shared read: \(found.hits) of \(single * count)")
+        #expect(single > 0, "a search alone fits the page")
+        #expect(searched.allSatisfy { $0.fitted == single }, "every search fits the page from the shared read: \(searched.map(\.fitted)), one alone \(single)")
     }
 
     @Test("Pages of other content read at once never share a read: each page's tokens are its own")
@@ -240,35 +251,40 @@ struct InkFitReadJoinTests {
                 "the interleaved page's tokens are its own: \(interleavedText)")
     }
 
-    @Test("A search cancelled while its page read is queued behind another returns at once")
-    func cancelWhileQueuedReturnsPromptly() async throws {
-        // Page A's read holds the Vision lane's head for 2.5 s (within its
-        // 3 s limit: a head that moves, never retired, so it leaves no hung
-        // lane behind for other tests' reads); page B's search queues its read
-        // behind it and is cancelled.
-        let dataA = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.025, y: 0.013, width: 0.010, height: 0.007), dpi: 306)
-        let dataB = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.026, y: 0.011, width: 0.009, height: 0.008), dpi: 307)
-        let docA = try #require(PDFDocument(data: dataA)), pageA = try #require(docA.page(at: 0))
-        let keyA = InkTokenCache.key(page: pageA, cgPage: try #require(pageA.pageRef), visual: pageA.bounds(for: .cropBox).size)
-        DocumentSearcher.inkFitInjectedLaneStalls.set((2.5, 3.0), for: keyA)
-        defer { DocumentSearcher.inkFitInjectedLaneStalls.set(nil, for: keyA) }
-        let holder = SendablePDFPage(pageA)
-        let hold = Task { await DocumentSearcher.prepareInkFit(holder.page) }
-        try await Task.sleep(for: .milliseconds(300))
-        let docB = SendablePDFDocument(try #require(PDFDocument(data: dataB)))
-        let search = Task {
-            var n = 0
-            for await _ in DocumentSearcher().search(docB, mode: .text("delia", options: InkFitBusyPoolTests.layerOnly), progress: { _, _ in }) { n += 1 }
-            return n
-        }
-        try await Task.sleep(for: .milliseconds(500))
-        let cancelled = ContinuousClock.now
-        search.cancel()
-        _ = await search.value
-        let waited = ContinuousClock.now - cancelled
-        #expect(waited < .seconds(2), "the search cancelled while its read was queued took \(waited) to return")
-        await hold.value
-        #expect(InkFitReadJoin.shared.startedCount(keyA) == 1, "page A's read held the lane (it was started)")
-        withExtendedLifetime(docA) {}
+    @Test("A wait for a page's read, cancelled while the read is queued behind another, ends at once")
+    func cancelledWaitForAQueuedReadEndsAtOnce() async throws {
+        let data = try await InkFitBusyPoolTests.export(mark: CGRect(x: 0.026, y: 0.011, width: 0.009, height: 0.008), dpi: 306)
+        let document = try #require(PDFDocument(data: data)), page = try #require(document.page(at: 0))
+        let key = InkTokenCache.key(page: page, cgPage: try #require(page.pageRef), visual: page.bounds(for: .cropBox).size)
+        // The page's facts and its private copy are made here, so that the
+        // lane is held for little more than the wait itself.
+        try #require(!DocumentSearcher.pendingInkReads(page).isEmpty, "the page is read for its fits, and not read yet")
+        // The Vision lane's head is held until the cancelled wait has
+        // ended, so the check is an order of events, not a time: the
+        // page's read cannot end before the hold does. The hold ends by
+        // itself after 40 s, within its 60 s limit (a head that moves, never
+        // retired, so it leaves no hung lane behind for other tests' reads).
+        let began = OCRLegConcurrencyTests.ResultBox(), ended = OCRLegConcurrencyTests.ResultBox()
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        Thread {
+            _ = DocumentSearcher.onInkFitQueue(timeout: 60) { () -> Int in
+                began.add(1); _ = release.wait(timeout: .now() + 40); ended.add(1); return 1
+            }
+        }.start()
+        let head = Date().addingTimeInterval(120)
+        while began.count == 0, Date() < head { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(began.count == 1, "the hold reached the lane's head")
+        // The read is awaited here as a search awaits it (`InkFitPendingRead.run`),
+        // not through a search: a cancelled search's results end for their
+        // reader at once, even while the search itself still waits.
+        let reading = SendablePDFPage(page)
+        let wait = Task { await DocumentSearcher.prepareInkFit(reading.page) }
+        while InkFitReadJoin.shared.startedCount(key) == 0, ended.count == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(InkFitReadJoin.shared.startedCount(key) == 1 && ended.count == 0, "the page's read was started while the lane was held")
+        wait.cancel()
+        await wait.value
+        #expect(ended.count == 0, "the wait, cancelled while its read was queued, ended only once the lane was free")
+        withExtendedLifetime(document) {}  // a page holds its document weakly
     }
 }
