@@ -1,3 +1,4 @@
+# A trial of stored-faults.yml, started by a push to this branch alone. Not meant to be merged.
 # Judges stored faults (Mutants/<name>.patch) on one hosted Mac: one checkout,
 # one build folder, one started simulator, and Scripts/stored-faults.sh, which
 # plants the named faults one after the other. Each must turn a test red that
@@ -20,17 +21,8 @@
 name: stored-faults
 
 on:
-  workflow_dispatch:
-    inputs:
-      scheme:
-        description: Test scheme whose suites judge the faults
-        type: choice
-        options: [RedactionEngine, ResectaApp]
-        default: RedactionEngine
-      faults:
-        description: Names in Mutants/ without .patch, separated by spaces (at most 30)
-        type: string
-        required: true
+  push:
+    branches: [ci/stored-faults-trial]
 
 permissions:
   contents: read
@@ -43,20 +35,38 @@ env:
   XCODEGEN_VERSION: 2.45.3
   XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-  SCHEME: ${{ inputs.scheme }}
-  FAULTS: ${{ inputs.faults }}
 
 jobs:
   stored-faults:
-    name: stored faults (${{ inputs.scheme }}, iOS 26.4.1)
+    name: stored faults (${{ matrix.scheme }}, iOS 26.4.1)
     runs-on: macos-26
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: RedactionEngine
+            faults: >-
+              rasterize-bitmap-not-returned-to-the-pool
+              plan-limited-side-grows-from-the-held-edge
+              form-export-draws-the-marks
+              box-drawing-catalog-unread
+              verification-in-region-text-on-a-picture-page-not-a-failure
+              search-rule-right-to-left-and-vertical-pages-read-by-recognition
+              ocr-term-asked-only-with-spaces-closed
+              search-unboxed-hit-dropped-scan-text
+          - scheme: ResectaApp
+            faults: >-
+              scan-box-paint-short-of-the-word
+              text-layer-built-for-a-picture-page
     env:
+      SCHEME: ${{ matrix.scheme }}
+      FAULTS: ${{ matrix.faults }}
       TEST_BATCHED_STALL_SECS: '900'
       # The suites sim-suite.yml leaves out on a hosted Mac, for the reasons
       # it gives; the lists are kept the same. A fault that only such a suite
       # catches is listed as not judged here.
-      TEST_BATCHED_EXCLUDE: ${{ inputs.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
+      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
       # The rest of the job's time is for the first build, the last round of
       # the commit itself and one round that hangs.
       STORED_FAULTS_MINS: '100'
@@ -138,7 +148,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: stored-faults-logs-${{ inputs.scheme }}
+          name: stored-faults-logs-${{ matrix.scheme }}
           path: ${{ runner.temp }}/faults
           retention-days: 14
           if-no-files-found: warn
