@@ -948,6 +948,31 @@ A number, an email address or another value of a kind Scan knows can still be li
 
 ---
 
+### KI-100: When a Name Is Joined to Other Letters, as in "Smith's" or "J.Smith", the Checks Can Pass with Another Copy of It Left Printed (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for a box you draw by hand on a page with its own text, where the name is joined to other letters by an apostrophe, a period or, on iOS 26, a colon with no space, as in "Smith's", "J.Smith" or "Name:Smith". Earlier versions have not been tested.
+
+When you draw a box by hand, Resecta works out which words are under it, and the checks look for those words on the exported pages, so that they can report another copy that has no box. What counts as one word is decided by iOS. By that rule "Smith's" and "J.Smith" are one word each, and on iOS 26 so is "Name:Smith". The checks then look for the whole of it and not for "Smith" by itself, even if your box covers "Smith" alone. If "Smith" is printed in another place with no box, they do not report it, and the results can read "Checks Passed". The box you drew still covers what is under it.
+
+In a test with the 1.4.0 code on the iOS 26.4.1 simulator, the first page of a typed document had one box, and the second page printed "The bill was sent to Smith on Monday." with no box. The results read:
+
+| Printed on the first page | Box over "Smith" alone | Box over the whole joined word |
+|---|---|---|
+| Smith's signature | Needs Review | Checks Passed |
+| J.Smith | Checks Passed | Checks Passed |
+| Name:Smith | Needs Review | Checks Passed |
+
+None of these six exports named the copy on the second page. The two that read "Needs Review" said only that part of the boxed text is readable beside the box on the first page. With a space after the period or the colon ("J. Smith", "Name: Smith"), or with no 's ("Smith signed it"), all six exports read "Needs Review" and named the copy on the second page.
+
+On the iOS 27.2 simulator the same test gave the same results, except for "Name:Smith". There it counts as two words, so both exports with it read "Needs Review" and named the copy on the second page. The boxes were placed by the test, not drawn with a finger, and no iPhone was used. Other signs between letters have not been tested; for a curly apostrophe, see also KI-80.
+
+By the app's code, the checks do look for a name of three letters or more by itself if you also drew a box over it, and over no other word, in a place where it stands alone, or if you ran a Text search for it and a box from that search is still there. On a page with no text of its own, such as a photo or a scan, the checks do not look for the words under a box you drew (KI-17).
+
+**Workaround:** Search before you draw. Run a Text search for the name by itself, such as "Smith", and apply every match. Then draw a box by hand only over a copy Search did not list. The order matters: as a rule, if boxes you drew already cover every match, Apply stays gray, and that search does not make the checks look for the name. If you have already drawn boxes, run the search all the same and apply what it lists.
+
+After Redact, also when the results read "Checks Passed", open Preview Redacted Document on the results screen and look for the name on every page before you share. If a copy still shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
+
+---
+
 ### KI-96: On a Scan with Hidden Text, a Search Box Can Cover the Wrong Copy of a Name (Medium)
 **Affects:** Resecta 1.4.0, Search, on a scan that carries its own hidden text (in another PDF app, its words can be searched), where a page holds the same name more than once. Tested with a Text search, on pages made for the test. Boxes from Scan, real scans and earlier versions have not been tested. For a box that sits beside its word, see KI-33.
 
