@@ -66,6 +66,10 @@ struct MendSeamTests {
                 "the loop holds the closure's only write")
         let redo = try slice(commit, from: "target.registerUndo(undoManager, actionName) { target2 in", to: "\n    }\n}")
         #expect(redo.components(separatedBy: "\n").filter(Self.writesSelection).isEmpty, "the redo writes no selection")
+        #expect(redo.contains("target2.commitApply("), "the redo is the same commit again")
+        let commitWrites = try slice(commit, from: "func commitApply(", to: "registerUndo(undoManager, actionName) { target in")
+        #expect(commitWrites.components(separatedBy: "\n").filter(Self.writesSelection).isEmpty,
+                "nor does the commit it repeats")
     }
 
     @Test("S5: the document's reset and the sheet's dismissal clear the hold")

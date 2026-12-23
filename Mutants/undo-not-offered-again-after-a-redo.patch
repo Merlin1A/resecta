@@ -1,0 +1,18 @@
+Property: A step that was redone can be undone again: Redo registers its Undo, for every step that changes the boxes.
+Area: editor undo (the one undo helper)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/ApplyRedoUndoTests
+Must go red: ResectaAppTests/ApplyRedoUndoTests everyStepTwiceOver ("Undo and Redo twice over: the second pair does what the first did, and each step drops the finished file"; every argument: 11)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/RedactionState+RegionMutations.swift b/Sources/ResectaApp/State/RedactionState+RegionMutations.swift
+--- a/Sources/ResectaApp/State/RedactionState+RegionMutations.swift
++++ b/Sources/ResectaApp/State/RedactionState+RegionMutations.swift
+@@ -346,7 +346,7 @@
+         _ undoManager: UndoManager?, _ actionName: String,
+         handler: @escaping @MainActor (RedactionState) -> Void
+     ) {
+-        guard let undoManager else { return }
++        guard let undoManager, !undoManager.isRedoing else { return }
+         nonisolated(unsafe) let target = self
+         MainActor.assumeIsolated {
+             undoManager.registerUndo(withTarget: target) { target in
