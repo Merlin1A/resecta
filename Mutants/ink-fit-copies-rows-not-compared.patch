@@ -1,0 +1,18 @@
+Property: A repeated line's hidden and read copies are matched only where they stand in the same rows, not merely where there are as many of each.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests|InkFitRepeatedLineTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests otherRows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -178,7 +178,7 @@ extension DocumentSearcher {
+         }
+         let layerOrder = readingOrder(inLayer.map { known[$0] }, rowHeight: own.height)
+         let readOrder = readingOrder(onPage.map { prints[$0] }, rowHeight: own.height)
+-        let agree = layerOrder.rows == readOrder.rows
++        let agree = layerOrder.places.count == readOrder.places.count
+         let near = agree && layerOrder.places.indices.allSatisfy { k in
+             // As the fit refuses a copy: by its middle, and by its edges,
+             // which come first where the hidden text is much flatter.
