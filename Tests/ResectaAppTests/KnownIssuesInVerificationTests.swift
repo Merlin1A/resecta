@@ -57,17 +57,20 @@ struct KnownIssuesInVerificationTests {
     @Test("KI-60: a typed search run again matches the number in each spaced reading", arguments: spacedReadings)
     func spacedNumberIsSearched(_ reading: String) async throws {
         #expect(try await Self.typedHits("SSN \(Self.printed) on file") == 1, "the number read unbroken is found")
-        let hits = try await Self.typedHits("SSN \(reading) on file")
-        Self.stillWrong("KI-60", hits == 1, reported: "found \(hits) matches", today: "found 0 matches")
+        #expect(try await Self.typedHits("SSN \(reading) on file") == 1)
     }
 
-    /// The matches of the printed number in one recognised line.
+    /// The matches a typed search for the printed number lists on a page read as one line.
     nonisolated private static func typedHits(_ line: String) async throws -> Int {
         let blank = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { $0.beginPage() }
-        let page = try #require(PDFDocument(data: blank)?.page(at: 0))
+        let document = try #require(PDFDocument(data: blank))
         let read = OCREngine.TextLine(text: line, normalizedRect: CGRect(x: 0.1, y: 0.8, width: 0.5, height: 0.03), confidence: 1)
-        return await DocumentSearcher().ocrLiteralMatches(
-            lines: [read], query: printed, options: SearchOptions(includeOCR: true), page: page, pageIndex: 0, term: printed).count
+        let searcher = DocumentSearcher()
+        await searcher._testSeedOCRLines([read], forPageIndex: 0)
+        var hits = 0
+        for await _ in searcher.search(SendablePDFDocument(document), mode: .text(printed, options: SearchOptions(includeOCR: true)),
+                                       progress: { _, _ in }) { hits += 1 }
+        return hits
     }
 
     // MARK: - KI-61 and KI-62: a second Scan
