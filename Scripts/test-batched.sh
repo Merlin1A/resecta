@@ -390,6 +390,9 @@ test_offenders() { # udid
 # --self-test: the lane-safety rules against this file and one dry
 # invocation. Exit 0 = every rule holds; 1 = a rule drifted (named).
 self_test() {
+    # A text is given to `grep -q` with <<<, never through a pipe: grep stops at
+    # its first match, and a writer cut off by that reads, under pipefail, as
+    # "not there".
     local fails=0 me="$0" body pat n
     # 1. The script refuses to run without the simulator pin (exit 2).
     n=0; env -u TEST_BATCHED_SIM_UDID bash "$me" ResectaApp >/dev/null 2>&1 || n=$?
@@ -400,7 +403,7 @@ self_test() {
     body="$(sed -n '/^recover_sim()/,/^}/p' "$me")"
     n=0
     for pat in "shutdown ""all" "pkill -9 ""-x" "killall"; do
-        if printf '%s\n' "$body" | $GREP -q -- "$pat"; then
+        if $GREP -q -- "$pat" <<< "$body"; then
             echo "self-test: recover_sim contains '$pat'" >&2; n=1
         fi
     done
@@ -437,11 +440,12 @@ self_test() {
     $GREP -qE '^RECOVERY="\$\{TEST_BATCHED_RECOVERY:-reboot\}"' "$me" \
         || { echo "self-test: RECOVERY is not read from TEST_BATCHED_RECOVERY with the default reboot" >&2; n=1; }
     body="$(sed -n '/^recover_sim()/,/^}/p' "$me")"
-    printf '%s\n' "$body" | $GREP -q 'xcrun simctl boot "\$SIM_UDID"' \
+    $GREP -q 'xcrun simctl boot "\$SIM_UDID"' <<< "$body" \
         || { echo "self-test: recover_sim does not boot the simulator again" >&2; n=1; }
-    printf '%s\n' "$body" | $GREP -q 'simctl bootstatus "\$SIM_UDID" -b' \
+    $GREP -q 'simctl bootstatus "\$SIM_UDID" -b' <<< "$body" \
         || { echo "self-test: recover_sim does not wait for the simulator to boot" >&2; n=1; }
-    printf '%s\n' "$body" | $GREP -B1 'simctl erase "\$SIM_UDID"' | $GREP -q '"\$RECOVERY" = "erase"' \
+    got="$($GREP -B1 'simctl erase "\$SIM_UDID"' <<< "$body" || true)"
+    $GREP -q '"\$RECOVERY" = "erase"' <<< "$got" \
         || { echo "self-test: the erase in recover_sim is not behind TEST_BATCHED_RECOVERY=erase" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: stall allowance + recovery shape from the environment; recovery boots and waits; erase opt-in OK"; else fails=1; fi
     # 7. The runtime exclusion list is read from the environment, applied
@@ -546,7 +550,8 @@ STUB
         case " $PERF_ALONE_ResectaApp " in *" $pat "*) ;; *) echo "self-test: $pat is alone-gating but not perf-alone" >&2; n=1 ;; esac
         case " $NON_GATING " in *" $pat "*) echo "self-test: $pat is alone-gating and in NON_GATING" >&2; n=1 ;; esac
     done
-    $GREP -A2 'if in_list "\$s" "\$ALONE_GATING"; then' "$me" | $GREP -q 'run_invocation "alone-\$s" "gating" "\$q"' \
+    got="$($GREP -A2 'if in_list "\$s" "\$ALONE_GATING"; then' "$me" || true)"
+    $GREP -q 'run_invocation "alone-\$s" "gating" "\$q"' <<< "$got" \
         || { echo "self-test: the alone loop does not run an alone-gating suite gating" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: alone-gating suites are perf-alone, off the exclusion list, and run gating OK"; else fails=1; fi
     # 11. The page-parallel rasterization correctness tests gate: the
@@ -557,7 +562,7 @@ STUB
     local app_suites
     app_suites="$(enumerate_suites "$(cd "$(dirname "$me")/.." && pwd)/Tests/ResectaAppTests")"
     for pat in PageParallelRasterizationTests PageParallelRasterizationScheduleTests PageParallelRasterizationTimingTests; do
-        printf '%s\n' "$app_suites" | $GREP -qx -- "$pat" || { echo "self-test: $pat is not an enumerated app suite" >&2; n=1; }
+        $GREP -qx -- "$pat" <<< "$app_suites" || { echo "self-test: $pat is not an enumerated app suite" >&2; n=1; }
     done
     for pat in PageParallelRasterizationTests PageParallelRasterizationScheduleTests; do
         case " $ALONE_GATING_ResectaApp " in *" $pat "*) ;; *) echo "self-test: $pat is not alone-gating" >&2; n=1 ;; esac
@@ -582,13 +587,14 @@ STUB
         || { echo "self-test: an absent core folder expected 'EngT/EngineSide', got '$got'" >&2; n=1; }
     unlink "$tdir/eng/E.swift"; unlink "$tdir/core/C.swift"; rmdir "$tdir/eng" "$tdir/core" "$tdir"
     body="$(sed -n '/^run_invocation()/,/^}/p' "$me")"
-    printf '%s\n' "$body" | $GREP -q 'args+=("-only-testing:\$s")' \
+    $GREP -q 'args+=("-only-testing:\$s")' <<< "$body" \
         || { echo "self-test: run_invocation does not pass a Target/Suite through as it is" >&2; n=1; }
     $GREP -q '^        TEST_TARGETS="\$TEST_TARGET=\$TEST_SRC RedactionCoreTests=Packages/RedactionEngine/Tests/RedactionCoreTests"$' "$me" \
         || { echo "self-test: the engine scheme does not list the core's test target" >&2; n=1; }
     $GREP -q '^TEST_TARGETS="\${TEST_TARGETS:-\$TEST_TARGET=\$TEST_SRC}"$' "$me" \
         || { echo "self-test: a scheme with no pair of its own does not default to its one target" >&2; n=1; }
-    $GREP -A1 '^TEST_TARGETS=""   # set by the scheme below, never read from the environment$' "$me" | $GREP -qx 'case "\$SCHEME" in' \
+    got="$($GREP -A1 '^TEST_TARGETS=""   # set by the scheme below, never read from the environment$' "$me" || true)"
+    $GREP -qx 'case "\$SCHEME" in' <<< "$got" \
         || { echo "self-test: the scheme's targets are not cleared right before the scheme case (read from the environment)" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: each target's suites are listed under that target, an absent core folder is left out, and Target/Suite is addressed as it is OK"; else fails=1; fi
     # 13. The UI-test mode: refuses without the simulator pin like the
@@ -602,7 +608,7 @@ STUB
     [ "$rc" -eq 2 ] || { echo "self-test: ResectaAppUI expected exit 2 without TEST_BATCHED_SIM_UDID, got $rc" >&2; n=1; }
     body="$(sed -n '/^    ResectaAppUI)$/,/;;/p' "$me")"
     for pat in 'XCB_SCHEME="ResectaApp"' 'TEST_TARGET="ResectaAppUITests"' 'TEST_SRC="Tests/ResectaAppUITests"'; do
-        printf '%s\n' "$body" | $GREP -qF -- "$pat" || { echo "self-test: the ResectaAppUI mode does not set $pat" >&2; n=1; }
+        $GREP -qF -- "$pat" <<< "$body" || { echo "self-test: the ResectaAppUI mode does not set $pat" >&2; n=1; }
     done
     $GREP -qx '\[ "\$SCHEME" = "ResectaAppUI" \] && BATCH_SIZE=1' "$me" \
         || { echo "self-test: the ResectaAppUI mode does not fix the batch size at 1 after the options" >&2; n=1; }
@@ -611,7 +617,7 @@ STUB
         || { echo "self-test: an xcodebuild call does not take -scheme \"\$XCB_SCHEME\"" >&2; n=1; }
     local ui_suites
     ui_suites="$(enumerate_suites "$(cd "$(dirname "$me")/.." && pwd)/Tests/ResectaAppUITests")"
-    printf '%s\n' "$ui_suites" | $GREP -qx DocumentLinkUITests \
+    $GREP -qx DocumentLinkUITests <<< "$ui_suites" \
         || { echo "self-test: the enumerator does not find DocumentLinkUITests in the UI-test tree" >&2; n=1; }
     # Counted: the enumerator's UI suites are exactly the XCTestCase classes
     # the tree declares, counted here by a pattern of their own.
