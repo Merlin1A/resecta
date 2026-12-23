@@ -1,0 +1,18 @@
+Property: Where a repeated line's copy cannot be told, its words placed one by one are not taken from two prints: that box covers a part of each, and is not marked as wide.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests wordsOfTwoPrints
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -229,7 +229,7 @@ extension DocumentSearcher {
+             anchor = tokenBox(for: text, near: box, tokens: tokens, layer: job.lettersAlone ? nil : layer, layerBox: job.layerBox)
+             // Word by word, a line whose copy cannot be told can take its words
+             // from two prints: only the print its letters name together.
+-            if let word = anchor, let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer), !onePlace(word.rect, line) {
++            if let word = anchor, let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer), false, !onePlace(word.rect, line) {
+                 setAside = word.rect
+                 anchor = nil
+             }

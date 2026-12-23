@@ -1,0 +1,27 @@
+Property: A repeated line whose hidden text lies far to one side is placed on its own print: held to the drift bound along the line, it gets a wide box that leaves part of the print bare, and recognition's own result there is dropped as a repeat.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests farLayerWithRecognition
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -241,7 +241,7 @@ extension DocumentSearcher {
+             inkFitLogger.log("ink fit: no read word matched a text-layer box; the box is the drift envelope")
+             return job.lettersAlone ? job.envelope() : wideBox(of: job, box: box, tokens: tokens, layer: layer, holding: setAside)
+         }
+-        if aligned, let model, model.repeats, !job.countAlone { return countedBox(of: job, box: box, tokens: tokens, copies: model.copies) }
++        if aligned, let model, model.repeats, false, !job.countAlone { return countedBox(of: job, box: box, tokens: tokens, copies: model.copies) }
+         // A read word where its line's drift does not put it is a wrong one
+         // (another word, another row): the envelope, never a fit there. An
+         // aligned word is held to its line's own drift, read from the line's
+@@ -372,7 +372,7 @@ extension DocumentSearcher {
+         // its letters say which print it is.
+         if aligned, model?.repeats == true {
+             let bound = driftBound(around: box).insetBy(dx: 0, dy: -inkFitMargin)
+-            guard placed.rect.minY >= bound.minY, placed.rect.maxY <= bound.maxY else {
++            guard bound.contains(placed.rect) else {
+                 inkFitLogger.log("ink fit: a repeated line's copy lies above or below the drift bound; the box is the drift envelope")
+                 return job.envelope()
+             }

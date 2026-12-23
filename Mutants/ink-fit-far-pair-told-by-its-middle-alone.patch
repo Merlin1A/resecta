@@ -1,0 +1,17 @@
+Property: A copy the fit refuses because the print reaches past the drift bound at its edge, as with hidden text much flatter than the print, shows that the count agrees by chance as well: else the row that was read right is left bare and not marked.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitUnevenRowsCoverTests'
+Must go red: RedactionEngineTests/InkFitUnevenRowsCoverTests thirdRowAboutTheBoundOfFlatText
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -185,7 +185,6 @@ extension DocumentSearcher {
+             let layerRow = known[inLayer[layerOrder.places[k]]], printed = prints[onPage[readOrder.places[k]]]
+             let bound = driftBound(around: layerRow).insetBy(dx: 0, dy: -inkFitMargin)
+             return abs(printed.midY - layerRow.midY) <= max(1.5 * layerRow.height, inkFitDriftAcross)
+-                && printed.minY >= bound.minY && printed.maxY <= bound.maxY
+         }
+         var copies: [Int: InkLineCopies] = [:]
+         for (k, member) in layerOrder.places.enumerated() {
