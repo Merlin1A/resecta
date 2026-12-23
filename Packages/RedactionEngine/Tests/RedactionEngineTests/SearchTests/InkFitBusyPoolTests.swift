@@ -13,7 +13,7 @@ struct InkFitBusyPoolTests {
     /// The statement as pictures under a hidden text layer
     /// (`TestFixtures.pictureUnderHiddenLayer`) with a mark in a blank corner
     /// of each page. Every caller gives a `dpi` no other caller has (301 to
-    /// 307; 300 is other fixtures' own): the picture's width and height are in
+    /// 306; 300 is other fixtures' own): the picture's width and height are in
     /// a page's content key, so its keys (and any stall set on them) are no
     /// other test's, whichever test runs first or beside it. The mark alone
     /// does not do that: of the picture's bytes the key holds the length only.
