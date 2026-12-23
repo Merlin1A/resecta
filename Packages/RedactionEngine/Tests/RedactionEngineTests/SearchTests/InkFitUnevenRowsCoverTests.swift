@@ -96,13 +96,17 @@ struct InkFitUnevenRowsCoverTests {
             let result = try await Self.bare(page, lines, points: 8)
             Swift.print("ROWS 9 and \(below) apart, \(flat): bare by row \(result.shares); wide \(result.wide)")
             #expect(result.shares[1] == 0, "\(below) points below: bare by row \(result.shares); wide \(result.wide)")
-            #expect(result.wide[0] || wide.isEmpty, "\(below) points below: a tight box, after a wide one at \(wide)")
             if result.wide[0] { wide.append(below) } else { tight.append(below) }
         }
         Swift.print("SPLIT \(flat): tight at \(tight), wide at \(wide)")
         #expect(!tight.isEmpty && !wide.isEmpty, "the pages reach both sides of the bound: tight at \(tight), wide at \(wide)")
         #if os(macOS)
-        // Recorded as a Mac reads these pages; elsewhere the bound may lie a step off.
+        // Recorded as a Mac reads these pages. The bound is held against the
+        // row as it was read, and its read edge can move from page to page. On
+        // iOS 26.4.1 the second row's top is read a point higher at some of
+        // the distances: its box is wide at 9.5 and 9.75 points, tight from 10
+        // to 10.5 and wide from 10.75, and the row is covered at every one.
+        // So no order of tight and wide is asked on every system.
         #expect(tight.last == 10.5 && wide.first == 10.75,
                 "a record of 2026-12-21, not a goal, the row is covered either way: its box is tight from 9 to 10.5 points and wide from 10.75 to 13; now tight at \(tight), wide at \(wide)")
         #endif
