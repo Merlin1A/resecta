@@ -259,32 +259,61 @@ struct InkFitReadJoinTests {
         // The page's facts and its private copy are made here, so that the
         // lane is held for little more than the wait itself.
         try #require(!DocumentSearcher.pendingInkReads(page).isEmpty, "the page is read for its fits, and not read yet")
-        // The Vision lane's head is held until the cancelled wait has
-        // ended, so the check is an order of events, not a time: the
-        // page's read cannot end before the hold does. The hold ends by
-        // itself after 40 s, within its 60 s limit (a head that moves, never
-        // retired, so it leaves no hung lane behind for other tests' reads).
-        let began = OCRLegConcurrencyTests.ResultBox(), ended = OCRLegConcurrencyTests.ResultBox()
-        let release = DispatchSemaphore(value: 0)
-        defer { release.signal() }
-        Thread {
-            _ = DocumentSearcher.onInkFitQueue(timeout: 60) { () -> Int in
-                began.add(1); _ = release.wait(timeout: .now() + 40); ended.add(1); return 1
-            }
-        }.start()
-        let head = Date().addingTimeInterval(120)
-        while began.count == 0, Date() < head { try await Task.sleep(for: .milliseconds(20)) }
-        try #require(began.count == 1, "the hold reached the lane's head")
+        // Staged on threads of its own, the awaited read's task included
+        // (`OwnThreads`): a busy run's task pool can resume a task most of a
+        // minute late, and a verdict taken there would say when a pool
+        // thread came free, not when the wait ended. The test only hears
+        // the verdict, however late.
+        //
         // The read is awaited here as a search awaits it (`InkFitPendingRead.run`),
         // not through a search: a cancelled search's results end for their
         // reader at once, even while the search itself still waits.
         let reading = SendablePDFPage(page)
-        let wait = Task { await DocumentSearcher.prepareInkFit(reading.page) }
-        while InkFitReadJoin.shared.startedCount(key) == 0, ended.count == 0 { try await Task.sleep(for: .milliseconds(20)) }
-        try #require(InkFitReadJoin.shared.startedCount(key) == 1 && ended.count == 0, "the page's read was started while the lane was held")
-        wait.cancel()
-        await wait.value
-        #expect(ended.count == 0, "the wait, cancelled while its read was queued, ended only once the lane was free")
+        let seen = await withCheckedContinuation { (told: CheckedContinuation<CancelledWait, Never>) in
+            Thread {
+                // The Vision lane's head is held until the cancelled wait has
+                // ended, so the check is an order of events, not a time: the
+                // page's read cannot end before the hold does. The hold ends by
+                // itself after 40 s, within its 60 s limit (a head that moves, never
+                // retired, so it leaves no hung lane behind for other tests' reads);
+                // only a wait that lasts until its read ends gets that far.
+                let began = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0), over = DispatchSemaphore(value: 0)
+                defer { release.signal() }
+                let ended = OCRLegConcurrencyTests.ResultBox()
+                Thread {
+                    _ = DocumentSearcher.onInkFitQueue(timeout: 60) { () -> Int in
+                        began.signal(); _ = release.wait(timeout: .now() + 40); ended.add(1); return 1
+                    }
+                }.start()
+                guard began.wait(timeout: .now() + 120) == .success else { return told.resume(returning: .init()) }
+                let wait = Task(executorPreference: OwnThreads()) {
+                    await DocumentSearcher.prepareInkFit(reading.page)
+                    over.signal()
+                }
+                while InkFitReadJoin.shared.startedCount(key) == 0, ended.count == 0 { Thread.sleep(forTimeInterval: 0.01) }
+                let queued = InkFitReadJoin.shared.startedCount(key) == 1 && ended.count == 0
+                wait.cancel()
+                let returned = over.wait(timeout: .now() + 120) == .success
+                told.resume(returning: .init(laneHeld: true, readQueued: queued, waitEnded: returned, laneStillHeld: ended.count == 0))
+            }.start()
+        }
+        try #require(seen.laneHeld, "the hold reached the lane's head")
+        try #require(seen.readQueued, "the page's read was started while the lane was held")
+        #expect(seen.waitEnded, "the cancelled wait never ended")
+        #expect(seen.laneStillHeld, "the wait, cancelled while its read was queued, ended only once the lane was free")
         withExtendedLifetime(document) {}  // a page holds its document weakly
+    }
+}
+
+/// What `cancelledWaitForAQueuedReadEndsAtOnce` saw on its own threads.
+private struct CancelledWait: Sendable {
+    var laneHeld = false, readQueued = false, waitEnded = false, laneStillHeld = false
+}
+
+/// Runs each step of a task on a new thread, never on the task pool.
+private final class OwnThreads: TaskExecutor {
+    func enqueue(_ job: consuming ExecutorJob) {
+        let step = UnownedJob(job)
+        Thread { step.runSynchronously(on: self.asUnownedTaskExecutor()) }.start()
     }
 }
