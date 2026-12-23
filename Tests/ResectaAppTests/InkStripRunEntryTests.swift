@@ -151,7 +151,7 @@ struct InkStripRunEntryTests {
         let entry = try await PipelineRunner.captureRunEntry(
             coordinator: coord, effectiveMode: .searchableRedaction,
             runSettings: .snapshot(from: coord.settingsState)
-        ) { await coord.collectSensitiveTermSet() }
+        ) { await coord.collectSensitiveTermSet(planInk: true) }
         let page = try #require(entry.pages.first)
         let source = try #require(coord.documentState.sourceDocument?.page(at: 0))
         let box = try #require(hiddenBox(source, covered))
