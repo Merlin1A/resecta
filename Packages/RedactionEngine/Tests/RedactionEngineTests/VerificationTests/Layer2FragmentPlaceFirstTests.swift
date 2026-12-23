@@ -109,14 +109,20 @@ struct Layer2FragmentPlaceFirstTests {
         }
     }
 
+    /// The last three begin and end alike, so a line that holds one whole also ends
+    /// or begins with a part of it. The rule for the next line compares word by word,
+    /// commas and all, so only the one without a comma does that there.
     private static let terms = [
         "Marisol Vance-Oduya", "Anna Marek", "Marek", "O\u{2019}Dell", "Marisol O\u{2019}Dell", "Müller", "Jo Li", "12 Elm Street", "AB", "X", " ", "",
+        "555-555-5555", "New York, New York", "Walla Walla",
     ].map { SensitiveTerm(text: $0) }
 
     private static let lines = [
         "The claimant is Marisol", "Vance-Oduya and her counsel.", "Marisol Vance-", "Oduya", "Anna", "Anna Mar", "ek", "k", "k was here", "in a", "Marek",
         "Marek and Anna", "O'Dell signed", "for Marisol O'", "Dell", "Mül", "ler", "Muller", "Li", "Jo", "so Jo", "12", "12 Elm", "Street 12 Elm",
         "Elm Street, 12", "B", "A", "nothing of the kind", "  Anna  ", " ", "", "ANNA", "Marisol\u{00A0}Vance", "x",
+        "on file 555-555-5555", "555-555-5555 on file", "555-555-5555", "555-", "of New York, New York", "New York, New York on file", "New York", "York, New York",
+        "of Walla Walla", "Walla Walla on file", "Walla",
     ]
 
     /// Numbers from a fixed seed, so a line that differs is the same one at every run.
@@ -166,6 +172,9 @@ struct Layer2FragmentPlaceFirstTests {
                 let across = Engine.fragmentLettersAcrossLineBreak(hit: hit, text: text, hits: [hit] + others, term: term, pageRegions: regions)
                 counts["beside \(!beside.isEmpty)", default: 0] += 1
                 counts["across \(!across.isEmpty)", default: 0] += 1
+                let whole = Engine.fragmentFold(term.text)
+                if beside.contains(whole) { counts["beside, whole", default: 0] += 1 }
+                if across.contains(whole) { counts["across, whole", default: 0] += 1 }
                 if beside != TextFirst.besideRegion(text: text, box: line, term: term, pageRegions: regions) {
                     differing.append("beside: \(text.debugDescription), \(term.text.debugDescription), \(line), \(regions.map(\.normalizedRect))")
                 }
@@ -177,5 +186,6 @@ struct Layer2FragmentPlaceFirstTests {
         #expect(differing.isEmpty, "\(differing.count), first \(differing.first ?? "")")
         print("PLACE FIRST \(counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" })")
         for answer in ["beside true", "across true"] { #expect(counts[answer, default: 0] >= 200, "\(answer): \(counts)") }
+        for answer in ["beside, whole", "across, whole"] { #expect(counts[answer, default: 0] >= 10, "\(answer): \(counts)") }
     }
 }
