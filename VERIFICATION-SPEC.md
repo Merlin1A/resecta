@@ -8,7 +8,7 @@ It describes **Resecta 1.4.0**, and not 1.3.1: among other differences, 1.3.1 ha
 
 The exported file holds each page as one picture. The checks run after each Redact while the setting Verify Before Export is on; with it off, only when you tap Run Verification. Each check that finishes ends with one result, and the results screen gives them one title.
 
-**Checks Passed** is that title when every check reads Passed, Note or Nothing to check. Beside it the app says: "Checks Passed means only that no check that ran reported an issue." "In this version the checks do not show that they read every part of the file." "What remains can still identify someone."
+**Checks Passed** is that title when every check reads Passed, Note or Nothing to check. Beside it the app says: "Checks Passed means only that no check that ran reported an issue." "In this version the checks do not show that they read every part of the file." "What remains can still identify someone." On `main`, which has not been released, it also says: "The checks that read the pages by text recognition are set for English only."
 
 | Question | When its checks read Passed | A pass does not mean |
 |---|---|---|
