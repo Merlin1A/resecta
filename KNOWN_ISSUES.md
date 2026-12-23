@@ -832,7 +832,7 @@ These steps have not been tested.
 ---
 
 ### KI-90: For a Name with an Accent, Such as Müller or Núñez, the Checks Can Pass with a Copy Left Printed (High)
-**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for words that hold a letter such as é, ü, ñ, ç, ß or Ł, when you boxed them by hand. By the app's rules the same goes for a name or street address boxed by Scan; this has not been tested. Earlier versions have not been tested.
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for words that hold a letter such as é, ü, ñ, ç, ß or Ł, when you boxed them by hand. By the app's rules the same goes for a name or street address boxed by Scan; this has not been tested. For such a name on your Always Flag list, also the Detection Sweep, and on a scan or photo Scan as well. Earlier versions have not been tested.
 
 This check reads the exported pages with text recognition and looks for the words you boxed. In 1.4.0 it asks for English only (KI-89), and it can drop an accent or misread such a letter: "Muller" for "Müller", "Wei" for "Weiß". It takes the two for different words, so it does not report another copy of the name that has no box. Where a Search result was applied instead, another check, the Search Re-check, reported the other copy. The box you drew still covers what is under it.
 
@@ -841,6 +841,10 @@ The tests ran on the iOS 26.4.1 simulator with the 1.4.0 code, on pages made for
 A typed English page gave the same two results. It printed "José Núñez" in two sentences. One copy was boxed by hand, with the box tight around the name and clear of the words beside it, and the export read "Checks Passed" with the other copy printed. A name without accents, tested in the same way, read "Needs Review". With one of two Search rows applied instead, "José Núñez" read "Needs Review" too, from the Search Re-check alone.
 
 On pages that were pictures, Search listed eight of the nine names, and missed "Łukasz". No iPhone was used, and iOS 27 was not tested.
+
+A name with an accent on your Always Flag list can be missed as well. Scan and the Detection Sweep compare it with its accents. On a scan or photo, where text recognition reads "Forli" for "Forlì", Scan does not list the name as one of yours. The Detection Sweep reads the exported pages with text recognition whatever the file was, so it can miss a copy left printed in the same way; for a typed file this has not been tested. A Text search compares without accents on a scan or photo, so run the search below for these names too.
+
+This was tested on the same simulator with the 1.4.0 code, on nine pages that were pictures: three saved names, "Sánchez", "Forlì" and "GARCÍA", each at 8, 11 and 16 points and printed twice. These names were picked because text recognition had lost their accents on other test pages. On four of the nine pages Scan listed neither copy: "Forlì" at all three sizes and "Sánchez" at 16 points. It listed both copies of "Sánchez" at 8 and 11 points and of "GARCÍA" at all three sizes. In nine exports with one copy covered and the other left printed, the Detection Sweep passed for "Forlì" at all three sizes and reported the copy in the other six. In the three exports with "Forlì" left printed, the Search Re-check failed, but only for boxes the test had drawn by hand; no check spoke of the copy left printed. So the test does not show whether the results would otherwise have read "Checks Passed". In an earlier test with "García", at the same sizes, Scan listed both copies and the Detection Sweep reported the one left printed. An iPhone's Scan may still list such a name through its name detection, which this simulator does not have.
 
 **Workaround:** For a name with an accent, search before you draw. Run a Text search for the name, typed with its accents, and apply every match. In the tests, where one of two matches was applied, the Search Re-check reported the other. Then draw a box by hand only over a copy Search did not list: on some typed pages it lists none of a name with an accent (KI-83), and on a scan or photo it can miss one.
 
@@ -945,6 +949,31 @@ In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a box from a search for
 A number, an email address or another value of a kind Scan knows can still be listed by the Detection Sweep, but it does not look for names or street addresses. If you also searched for the other word and a box from that search is still there, the checks look for that word too.
 
 **Workaround:** To cover another word, leave the box from Search or Scan as it is. Search for the other word as well and apply every match. Only if Search does not list it, draw a box of its own over it with Rectangle. An edge you let go close to another box can jump to the edge of that box, so check that the whole word is covered. If the results then say to adjust a box that covers everything, see KI-92. After Redact, open Preview Redacted Document and look for other copies of the word on every page. If one shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
+
+---
+
+### KI-100: When a Name Is Joined to Other Letters, as in "Smith's" or "J.Smith", the Checks Can Pass with Another Copy of It Left Printed (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for a box you draw by hand on a page with its own text, where the name is joined to other letters by an apostrophe, a period or, on iOS 26, a colon with no space, as in "Smith's", "J.Smith" or "Name:Smith". Earlier versions have not been tested.
+
+When you draw a box by hand, Resecta works out which words are under it, and the checks look for those words on the exported pages, so that they can report another copy that has no box. What counts as one word is decided by iOS. By that rule "Smith's" and "J.Smith" are one word each, and on iOS 26 so is "Name:Smith". The checks then look for the whole of it and not for "Smith" by itself, even if your box covers "Smith" alone. If "Smith" is printed in another place with no box, they do not report it, and the results can read "Checks Passed". The box you drew still covers what is under it.
+
+In a test with the 1.4.0 code on the iOS 26.4.1 simulator, the first page of a typed document had one box, and the second page printed "The bill was sent to Smith on Monday." with no box. The results read:
+
+| Printed on the first page | Box over "Smith" alone | Box over the whole joined word |
+|---|---|---|
+| Smith's signature | Needs Review | Checks Passed |
+| J.Smith | Checks Passed | Checks Passed |
+| Name:Smith | Needs Review | Checks Passed |
+
+None of these six exports named the copy on the second page. The two that read "Needs Review" said only that part of the boxed text is readable beside the box on the first page. With a space after the period or the colon ("J. Smith", "Name: Smith"), or with no 's ("Smith signed it"), all six exports read "Needs Review" and named the copy on the second page.
+
+On the iOS 27.2 simulator the same test gave the same results, except for "Name:Smith". There it counts as two words, so both exports with it read "Needs Review" and named the copy on the second page. The boxes were placed by the test, not drawn with a finger, and no iPhone was used. Other signs between letters have not been tested; for a curly apostrophe, see also KI-80.
+
+By the app's code, the checks do look for a name of three letters or more by itself if you also drew a box over it, and over no other word, in a place where it stands alone, or if you ran a Text search for it and a box from that search is still there. On a page with no text of its own, such as a photo or a scan, the checks do not look for the words under a box you drew (KI-17).
+
+**Workaround:** Search before you draw. Run a Text search for the name by itself, such as "Smith", and apply every match. Then draw a box by hand only over a copy Search did not list. The order matters: as a rule, if boxes you drew already cover every match, Apply stays gray, and that search does not make the checks look for the name. If you have already drawn boxes, run the search all the same and apply what it lists.
+
+After Redact, also when the results read "Checks Passed", open Preview Redacted Document on the results screen and look for the name on every page before you share. If a copy still shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
 
 ---
 
