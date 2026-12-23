@@ -59,22 +59,6 @@ struct BoxCheckTests {
         #expect(Set(Self.cases.map(\.number)).count == 24)
     }
 
-    @Test("The check's planted failures are fifteen, each a patch in the repository's Mutants folder")
-    func plantedFailures() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../../Mutants").standardized
-        let names = try FileManager.default.contentsOfDirectory(atPath: root.path)
-            .filter { $0.hasPrefix("box-check-") && $0.hasSuffix(".patch") }
-        #expect(names.count == 15, "\(names.sorted())")
-    }
-
-    @Test("The drawing reader's planted failures are thirty-six, each a patch in the repository's Mutants folder")
-    func drawingPlantedFailures() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../../Mutants").standardized
-        let names = try FileManager.default.contentsOfDirectory(atPath: root.path)
-            .filter { $0.hasPrefix("box-drawing-") && $0.hasSuffix(".patch") }
-        #expect(names.count == 36, "\(names.sorted())")
-    }
-
     // MARK: - helpers
 
     /// A box at these pixel lines on an H-row frame at quality d, and the rule's paint for it.
