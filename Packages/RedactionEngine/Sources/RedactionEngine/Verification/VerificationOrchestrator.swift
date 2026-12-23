@@ -92,7 +92,8 @@ public struct VerificationOrchestrator: Sendable {
             overallStatus: .fail("Output page count does not match the source document."),
             durationSeconds: 0,
             perPageModes: perPageModes,
-            perPageFallbackReasons: perPageFallbackReasons
+            perPageFallbackReasons: perPageFallbackReasons,
+            pageCount: perPageModes.count
         )
     }
 
@@ -330,7 +331,8 @@ public struct VerificationOrchestrator: Sendable {
             overallStatus: verifier.aggregateStatus(orderedResults),
             durationSeconds: durationSeconds,
             perPageModes: perPageModes,
-            perPageFallbackReasons: perPageFallbackReasons
+            perPageFallbackReasons: perPageFallbackReasons,
+            pageCount: perPageModes.count
         )
     }
 
