@@ -1,0 +1,20 @@
+Property: On a page read by recognition a person's own Scan term is also looked for with the accents off both sides, by the Scan and by the Detection Sweep. Planted: only as it is written.
+Area: Search, a person's own Scan terms on a recognised page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'UserTermMatcherRecognisedPageTests|ScanTermsOnRecognisedPagesTests|CustomTermsInTheSweepTests'
+Must go red: RedactionEngineTests/UserTermMatcherRecognisedPageTests recognised; RedactionEngineTests/ScanTermsOnRecognisedPagesTests rows; RedactionEngineTests/CustomTermsInTheSweepTests readOffAPicture
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift
+index fc3da98..d681811 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/UserTermMatcher.swift
+@@ -283,9 +283,6 @@ public struct UserTermMatcher: Sendable {
+                     .map { AlwaysFlagPageResult.Hit(range: $0, pattern: term.pattern) }
+             }
+         }
+-        if recognised {
+-            addHitsWithoutAccents(in: pageText, plainASCII: plainASCIIPage, outOfTime: timedOutByTerm, to: &hitsByTerm)
+-        }
+         let hits = hitsByTerm.flatMap { $0 }
+         let timedOutPatterns = alwaysFlag.indices.filter { timedOutByTerm[$0] }.map { alwaysFlag[$0].pattern }
+         return AlwaysFlagPageResult(hits: hits, timedOutPatterns: timedOutPatterns)

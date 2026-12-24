@@ -4,13 +4,15 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter O
 Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests markOutlivesANewBox
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRFastUnion.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRFastUnion.swift
+index 568067a..42bf5ca 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRFastUnion.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRFastUnion.swift
-@@ -280,7 +280,6 @@
+@@ -280,7 +280,6 @@ extension SearchResult {
              hasBox: hasBox, liesOffVisiblePage: liesOffVisiblePage)
          result.identityRect = rect == identity ? nil : identity
          result.isUncorrectedReadingAddition = isUncorrectedReadingAddition
 -        result.isAddedBeside = isAddedBeside
+         result.isFoundWithoutAccents = isFoundWithoutAccents
          return result
      }
- }

@@ -141,6 +141,7 @@ public struct VerificationOrchestrator: Sendable {
         perPageFallbackReasons: [TextLayerDetector.FallbackReason?],
         appliedSearches: [SearchRecheckRequest],
         manualRegionsWithoutText: Int = 0,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
         sourceDocument: SendablePDFDocument? = nil,
         record: RunRecord? = nil,
         provisionLayerDocuments: ([VerificationLayer]) async -> [VerificationLayer: SendablePDFDocument]?,
@@ -178,6 +179,15 @@ public struct VerificationOrchestrator: Sendable {
         let catalogLayers = layers.filter { $0.phase == .catalogSequential }
         let sandwichLayers = layers.filter { $0.phase == .sandwichSequential }
         let postLayers = layers.filter { $0.phase == .postSequential }
+
+        // The redacted terms that the shared output pass alone can read:
+        // asked there, behind the run's own requests, and answered on Text
+        // Recognition's row. Only when a check of this run has the pass made.
+        let accented = AccentedTerms(among: sensitiveTerms)
+        let accentedRequests = postLayers.contains { Self.readsTheOutputPass($0, appliedSearches) }
+            ? accented.requests : []
+        let passRequests = appliedSearches + accentedRequests
+        let notLookedFor = accentedRequests.isEmpty ? notLookedFor : accented.leftOut(of: notLookedFor)
         // 1-based ordinal in the mode's order (the progress and row label).
         func ordinal(_ layer: VerificationLayer) -> Int {
             (layers.firstIndex(of: layer) ?? 0) + 1
@@ -204,7 +214,8 @@ public struct VerificationOrchestrator: Sendable {
                 pipelineMode: pipelineMode,
                 filterDigests: filterDigests,
                 perPageModes: perPageModes,
-                manualRegionsWithoutText: manualRegionsWithoutText
+                manualRegionsWithoutText: manualRegionsWithoutText,
+                notLookedFor: notLookedFor
             )
 
             // Canonical order within the batch so the announcements and the
@@ -250,8 +261,8 @@ public struct VerificationOrchestrator: Sendable {
         // pass's wall-clock rides its row. A later check that reads the pass
         // folds the same observations at no time of its own. A check that
         // reads no pass is handed none, and returns before it would run one.
+        var observed: PostSequentialBatch?
         if !postLayers.isEmpty {
-            var observed: PostSequentialBatch?
             var passRan = false
             for layer in postLayers {
                 try Task.checkCancellation()
@@ -267,9 +278,9 @@ public struct VerificationOrchestrator: Sendable {
                     // The product calls the pass directly: `observeOutput`
                     // is `@concurrent`, so it runs off the caller's actor.
                     if let outputPassStandIn {
-                        observed = try await outputPassStandIn(outputDocument, appliedSearches)
+                        observed = try await outputPassStandIn(outputDocument, passRequests)
                     } else {
-                        observed = try await Self.observeOutput(outputDocument, requests: appliedSearches)
+                        observed = try await Self.observeOutput(outputDocument, requests: passRequests)
                     }
                     batch = observed
                 }
@@ -285,6 +296,7 @@ public struct VerificationOrchestrator: Sendable {
                     perPageModes: perPageModes,
                     appliedSearches: appliedSearches,
                     manualRegionsWithoutText: manualRegionsWithoutText,
+                    notLookedFor: notLookedFor,
                     batch: batch,
                     sourceDocument: sourceDocument
                 )
@@ -292,6 +304,16 @@ public struct VerificationOrchestrator: Sendable {
                 completedLayers.append(result)
                 events(.layerFinished(layer: layer, ordinal: ordinal(layer), result: result))
             }
+        }
+
+        // The pass's answer for the accented terms joins Text Recognition's
+        // result. The check has finished by then, so its event is not sent
+        // again; the report has the joined result.
+        if !accentedRequests.isEmpty, let result = resultsByLayer[.ocrCheck] {
+            let answer = observed.map {
+                AccentedTerms.answer(from: $0.observations, at: appliedSearches.count..<passRequests.count)
+            } ?? AccentedTerms.Answer(unanswered: true)
+            resultsByLayer[.ocrCheck] = AccentedTerms.result(result, adding: answer)
         }
 
         // Final cancellation checkpoint before the report is constructed.
@@ -386,7 +408,8 @@ public struct VerificationOrchestrator: Sendable {
         pipelineMode: PipelineMode,
         filterDigests: [PageFilterDigest?],
         perPageModes: [PipelineMode],
-        manualRegionsWithoutText: Int = 0
+        manualRegionsWithoutText: Int = 0,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) async throws -> [(VerificationLayer, LayerResult)] {
         guard let perLayerDocuments else {
             // Debug-only diagnostic; no Phase change, no PipelineError, no
@@ -407,7 +430,8 @@ public struct VerificationOrchestrator: Sendable {
                     pipelineMode: pipelineMode,
                     filterDigests: filterDigests,
                     perPageModes: perPageModes,
-                    manualRegionsWithoutText: manualRegionsWithoutText
+                    manualRegionsWithoutText: manualRegionsWithoutText,
+                    notLookedFor: notLookedFor
                 )
                 collected.append((layer, result))
             }
@@ -428,7 +452,8 @@ public struct VerificationOrchestrator: Sendable {
                         pipelineMode: pipelineMode,
                         filterDigests: filterDigests,
                         perPageModes: perPageModes,
-                        manualRegionsWithoutText: manualRegionsWithoutText
+                        manualRegionsWithoutText: manualRegionsWithoutText,
+                        notLookedFor: notLookedFor
                     )
                     return (layer, result)
                 }

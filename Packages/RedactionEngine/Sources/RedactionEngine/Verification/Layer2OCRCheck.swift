@@ -306,9 +306,13 @@ extension VerificationEngine {
     ]).union(TextNormalizer.breakMarks.map(Character.init))
 
     /// `text` in the search path's normalized form, lowercased, minus the
-    /// separators.
+    /// separators and the accents. The fast reading returns no accents, so
+    /// the "unez" it reads beside a box is a piece of "Núñez"; the whole
+    /// term is `containsTerm`'s case and keeps them.
     static func fragmentFold(_ text: String) -> [Character] {
-        TextNormalizer.normalize(text).lowercased().filter { !fragmentSeparators.contains($0) }
+        let lowered = TextNormalizer.normalize(text).lowercased()
+        let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
+        return plain.filter { !fragmentSeparators.contains($0) }
     }
 
     /// A fragment of `term` at the edge of a box: `text` (the OCR line, in

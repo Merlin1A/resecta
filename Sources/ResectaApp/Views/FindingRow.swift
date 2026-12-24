@@ -251,7 +251,8 @@ enum FindingRowModel {
                     reviewTermTexts: layer.reviewTermTexts, layer: layer.layer, queryLines: layer.queryLines,
                     couldNotVerify: layer.couldNotVerify, reviewIsFragment: layer.reviewIsFragment,
                     couldNotVerifyPart: layer.couldNotVerifyPart,
-                    couldNotVerifyPartPages: layer.couldNotVerifyPartPages, stopped: layer.stopped)
+                    couldNotVerifyPartPages: layer.couldNotVerifyPartPages, stopped: layer.stopped,
+                    possibleItemPages: layer.possibleItemPages)
     }
 }
 

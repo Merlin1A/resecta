@@ -1,0 +1,21 @@
+Property: A person's own Scan term found only without its accents counts toward a limit of its own. Planted: it counts toward the limit of the other rows beside the list, and takes their place.
+Area: Search, a person's own Scan terms on a recognised page
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ScanRowsBesideTests
+Must go red: RedactionEngineTests/ScanRowsBesideTests limitOfTheirOwn
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+index f0b83a6..d9248c9 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -229,8 +229,8 @@ extension DocumentSearcher {
+                     if added >= Self.resultCap { continue }
+                     added += 1
+                 case .withoutAccents:
+-                    if withoutAccents >= Self.resultCap { continue }
+-                    withoutAccents += 1
++                    if added >= Self.resultCap { continue }
++                    added += 1
+                 }
+                 begun.insert(key)
+             }
