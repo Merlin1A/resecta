@@ -151,7 +151,7 @@ extension DocumentSearcher {
     /// covers the box, but for a quarter of the box's height, as a listed row
     /// holds one in `withWordsNotHeld`: a recognised line's box and a typed
     /// block's are not drawn from one edge, and differ by a hair.
-    private static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
+    static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
         var apart: [CGRect] = [], sum = 0, most = 0
         let slack = -0.25 * box.height
         for typed in textLayer.sorted(by: { $0.rect.width < $1.rect.width }) where repeatsBox(typed.rect, box) {
@@ -168,7 +168,7 @@ extension DocumentSearcher {
     }
 
     /// Words as their letters and digits, look-alikes as one.
-    nonisolated private static func foldedWords(_ words: String) -> String {
+    nonisolated static func foldedWords(_ words: String) -> String {
         String(words.lowercased().compactMap { $0.isLetter || $0.isNumber ? OCRMatchSkeleton.symbols[$0] ?? $0 : nil })
     }
 
@@ -223,12 +223,13 @@ extension DocumentSearcher {
     /// that an occurrence the uncorrected reading added counts toward a limit
     /// of its own (`additions`), never toward `total`, so an addition never
     /// takes the place of a result the corrected reading gives on this page
-    /// or a later one. So does a result listed beside the rest (`added`).
+    /// or a later one. So does a result listed beside the rest (`added`), and
+    /// one found only without its accents (`withoutAccents`).
     /// A new one past its own limit is dropped and the page goes on; a
     /// piece of an occurrence this call has begun is always yielded.
     func emitCappedScan(
         _ results: [SearchResult], into continuation: AsyncStream<SearchResult>.Continuation,
-        total: inout Int, additions: inout Int, added: inout Int
+        total: inout Int, additions: inout Int, added: inout Int, withoutAccents: inout Int
     ) {
         var begun = Set<UUID>()
         for result in results {
@@ -244,6 +245,9 @@ extension DocumentSearcher {
                 case .addedBeside:
                     if added >= Self.resultCap { continue }
                     added += 1
+                case .withoutAccents:
+                    if withoutAccents >= Self.resultCap { continue }
+                    withoutAccents += 1
                 }
                 begun.insert(key)
             }

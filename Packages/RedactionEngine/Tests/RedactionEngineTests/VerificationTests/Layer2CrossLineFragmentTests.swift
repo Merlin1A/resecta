@@ -49,6 +49,15 @@ struct Layer2CrossLineFragmentTests {
         #expect(VerificationEngine.fragmentTermTexts(hits: hits, pageRegions: regions, sensitiveTerms: [term]) == ["Marisol Vance-Oduya"])
     }
 
+    @Test("The same for a last word with accents, read without them")
+    func accentedWordBelowABox() {
+        let hits = [hit("The claimant is", x: 0.10, width: 0.20, y: Self.upperY),
+                    hit("Nunez and her counsel.", x: 0.10, width: 0.30, y: Self.lowerY)]
+        let regions = [box(x: 0.31, width: 0.12, y: Self.upperY)]
+        #expect(classify(hits, regions, [SensitiveTerm(text: "Marisol N\u{FA}\u{F1}ez")]) == .sensitiveTermFragmentBesideRegion)
+        #expect(classify(hits, regions, [SensitiveTerm(text: "Marisol Mu\u{F1}oz")]) != .sensitiveTermFragmentBesideRegion)
+    }
+
     @Test("The mirror: the term's first word ending the line above a box that opens the line below reads as a fragment")
     func leadingWordsAboveABox() {
         let hits = [hit("The claimant is Marisol", x: 0.10, width: 0.30, y: Self.upperY),

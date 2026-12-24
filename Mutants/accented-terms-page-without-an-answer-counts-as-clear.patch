@@ -1,0 +1,19 @@
+Property: A page that was read and gave no answer for the accented terms does not count as clear.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter AccentedTermsTests
+Must go red: RedactionEngineTests/AccentedTermsTests answers; RedactionEngineTests/AccentedTermsTests schedule
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
+index 5c3ed317c..3f3f773d2 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
+@@ -68,7 +68,7 @@ struct AccentedTerms: Sendable {
+             }
+             let wasRead = observation.route == .textLayer || observation.route == .ocr
+             if wasRead, counts.contains(where: { $0 == nil || $0?.rejected == true || $0?.timedOut == true }) {
+-                answer.unanswered = true
++                continue
+             }
+         }
+         return answer

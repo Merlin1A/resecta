@@ -212,6 +212,12 @@ public struct LayerResult: Sendable {
     /// in-app display composition and is never logged or persisted. Nil on
     /// every row that read everything.
     public let stopped: CheckStop?
+    /// Display-only: the 0-based pages of the Detection Sweep's possible
+    /// items on a row that also says it could not look for a custom term.
+    /// Apart from `pageReferences`, which on such a row would read as pages
+    /// not checked. Nil on every other row; a note's items are on its
+    /// `pageReferences`.
+    public let possibleItemPages: [Int]?
 
     /// Whether the expanded row has a detail line to show — false when
     /// the check's short line already says everything it has to say.
@@ -227,7 +233,8 @@ public struct LayerResult: Sendable {
                 reviewIsFragment: Bool = false,
                 couldNotVerifyPart: String? = nil,
                 couldNotVerifyPartPages: [Int]? = nil,
-                stopped: CheckStop? = nil) {
+                stopped: CheckStop? = nil,
+                possibleItemPages: [Int]? = nil) {
         self.name = name
         self.symbolName = symbolName
         self.status = status
@@ -243,6 +250,7 @@ public struct LayerResult: Sendable {
         self.couldNotVerifyPart = couldNotVerifyPart
         self.couldNotVerifyPartPages = couldNotVerifyPart == nil ? nil : (couldNotVerifyPartPages ?? [])
         self.stopped = stopped
+        self.possibleItemPages = possibleItemPages
     }
 }
 

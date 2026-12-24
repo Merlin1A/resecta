@@ -1,0 +1,20 @@
+Property: Text Recognition of Each Page does not pass when a covered word holds letters its reading does not return.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests textRecognitionRows; ResectaAppTests/RecognitionByLanguageTests coveredName; ResectaAppTests/RecognitionByLanguageTests patternOverANameInOtherLetters; ResectaAppTests/RecognitionByLanguageTests ownScanTerm; ResectaAppTests/RecognitionByLanguageTests checkedAgain
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+index 624bef0fb..f4bf9e699 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+@@ -546,9 +546,6 @@ extension VerificationEngine {
+                 sentence: "OCR could not be run on \(pageCountPhrase(uncheckedPages.count))",
+                 pages: uncheckedPages.map { $0 - 1 }))
+         }
+-        if !notLookedFor.covered.isEmpty {
+-            conditions.append(UnverifiedCondition(sentence: WordsNotLookedForCopy.covered, pages: []))
+-        }
+         // The in-region text warning on a Searchable page: joined after the
+         // conditions, beside an issue or alone.
+         var inRegion: [CheckWarning] = []

@@ -118,4 +118,22 @@ struct SearchStateAdditionsCapTests {
         state.clearResults()
         #expect(state.heldApart.isEmpty, "a cleared list starts again")
     }
+
+    @Test("A person's own terms found only without accents have a limit of their own: a name on every page takes no other result's place")
+    func withoutAccentsApart() {
+        let state = SearchState(), run = state.beginRun(), cap = DocumentSearcher.maxResults
+        for n in 0..<cap {
+            #expect(!state.resultsAtCap)
+            state.appendResult(result(n).foundWithoutAccents(), run: run)
+        }
+        #expect(state.resultsAtCap, "the notice shows once the limit is reached")
+        state.appendResult(result(cap).foundWithoutAccents(), run: run)
+        state.appendResult(result(cap + 1).addedBeside(true), run: run)
+        state.appendResult(result(cap + 2, addition: true), run: run)
+        state.appendResult(result(cap + 3), run: run)
+        state.flushPendingResults()
+        #expect(Dictionary(grouping: state.results, by: \.scanLimit).mapValues(\.count)
+                == [.withoutAccents: cap, .addedBeside: 1, .uncorrectedReading: 1, .listed: 1])
+        #expect(!state.results.contains { $0.matchedText == "(208) 555-\(1000 + cap)" }, "past the limit: dropped")
+    }
 }
