@@ -284,7 +284,7 @@ nonisolated final class SelectionBarClearanceUITests: XCTestCase {
         XCTAssertTrue(counter.label.hasPrefix("Page 1 of 2,"), "page 1 is in view (counter \(counter.label))")
         let open = app.descendants(matching: .any).matching(identifier: "fitNotice").firstMatch
         let folded = app.descendants(matching: .any).matching(identifier: "noticeFoldedMark")
-            .matching(NSPredicate(format: "label CONTAINS 'than their words'")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS 'could not be fitted to the printed words'")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10) || folded.exists, "the fit notice holds the band")
 
         let c = canvas

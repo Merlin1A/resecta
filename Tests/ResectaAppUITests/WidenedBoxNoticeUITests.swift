@@ -34,7 +34,7 @@ nonisolated final class WidenedBoxNoticeUITests: XCTestCase {
     private var fitNotice: XCUIElement { element("fitNotice") }
     private var foldedFitNotice: XCUIElement {
         app.descendants(matching: .any).matching(identifier: "noticeFoldedMark")
-            .matching(NSPredicate(format: "label CONTAINS 'than their words'")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS 'could not be fitted to the printed words'")).firstMatch
     }
 
     /// Waits for the open notice or its folded mark; returns the one found.

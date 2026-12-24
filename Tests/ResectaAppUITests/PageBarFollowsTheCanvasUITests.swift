@@ -118,7 +118,7 @@ nonisolated final class PageBarFollowsTheCanvasUITests: XCTestCase {
     /// open, folded to its mark, or the capsule over the page.
     private func waitForNotice(timeout: TimeInterval) -> Bool {
         let folded = app.descendants(matching: .any).matching(identifier: "noticeFoldedMark")
-            .matching(NSPredicate(format: "label CONTAINS 'than their words'")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS 'could not be fitted to the printed words'")).firstMatch
         return wait(timeout: timeout) {
             self.element("fitNotice").exists || folded.exists || self.element("widenedBoxCapsule").exists
         }
