@@ -228,6 +228,16 @@ public actor DocumentSearcher {
     /// one's, however long its awaits take.
     @TaskLocal static var walkCoverageSink: (@Sendable (PageSearchCoverage) -> Void)? = nil
 
+    /// The pages of this walk's document that no reader is given
+    /// (`SendablePDFDocument.pagesNotRead`).
+    @TaskLocal static var walkPagesNotRead: Set<Int> = []
+
+    /// A page of the walk's document: nil, as for a page that does not open,
+    /// for one of `walkPagesNotRead`. Every walk opens its pages here.
+    static func walkPage(_ doc: PDFDocument, _ index: Int) -> PDFPage? {
+        walkPagesNotRead.contains(index) ? nil : doc.page(at: index)
+    }
+
     // MARK: - Per-Session Caches
 
     /// The OCR page caches — the verbatim Vision lines, the LRU access

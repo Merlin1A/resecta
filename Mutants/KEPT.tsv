@@ -227,6 +227,7 @@ ink-fit-copy-apart-told-by-a-print-it-leaves.patch	leak
 ink-fit-counted-copy-without-its-letters.patch	leak
 ink-fit-cover-from-resources.patch	leak
 ink-fit-crop-not-limited.patch	loss
+ink-fit-drawn-without-the-pages-corner.patch	leak
 ink-fit-far-pair-count-believed.patch	leak
 ink-fit-far-pair-told-by-its-middle-alone.patch	leak
 ink-fit-form-count-unbounded.patch	loss
@@ -601,6 +602,15 @@ search-cap-end-leaves-last-line-unlisted.patch	miss
 search-card-match-read-at-its-lead-line.patch	false-clear
 search-card-reads-the-one-result.patch	false-clear
 search-closed-spelling-walk-counts-joined-letter-short.patch	miss
+search-copy-other-page-count-accepted.patch	leak
+search-copy-page-not-read-handed-out.patch	leak
+search-copy-page-not-read-said-only-under-a-box.patch	false-clear
+search-copy-page-not-read-searched.patch	leak
+search-copy-page-still-other-is-read.patch	leak
+search-copy-pages-not-compared.patch	leak
+search-copy-size-asked-in-pdfkit-alone.patch	leak
+search-copy-size-not-compared.patch	leak
+search-copy-turned-as-the-file-writes.patch	leak
 search-for-text-keeps-every-timeout.patch	miss
 search-glyph-anchor-removed.patch	leak
 search-glyph-boxed-whole-not-grown.patch	leak

@@ -1,0 +1,18 @@
+Property: A page no reader was given is reported by the Search Re-check as one it could not read, with a box on it or none, and with nothing applied.
+Area: search (the copy of the document)
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'ShownPageCopyTests'
+Must go red: RedactionEngineTests/ShownPageCopyTests pageNotReadIsNotAPass
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+@@ -109,7 +109,7 @@ struct SearchRecheck: Sendable {
+             // A page no reader was given (`ShownPageCopy`) is unread whether or
+             // not a box lies on it, and with nothing applied too: Search and
+             // Scan could list nothing there, so nothing there says it was missed.
+-            unreadPages = Set(coverage.unreadPages).union(coverageSource.pagesNotRead).sorted()
++            unreadPages = coverage.unreadPages   // mutant: said only of a page with a box
+             comparedMatches = coverage.comparedMatches
+             untouchedMatches = coverage.untouchedMatches
+             excusedMatches = coverage.excusedMatches
