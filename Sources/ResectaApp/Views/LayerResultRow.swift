@@ -157,10 +157,11 @@ struct LayerResultRow: View {
     /// row the sweep reports when an item is in a category the person's own
     /// Scan applied. Either row's page links open a Preview with nothing
     /// marked (the sweep keeps pages, not locations). The row that could not
-    /// read a page does not offer it.
+    /// read a page does not offer it; the one that could not look for a
+    /// custom term does, when it names possible items.
     static func offersReviewInScan(layer: LayerResult) -> Bool {
         layer.layer == .detectionSweep
-            && (layer.status.isInfo || layer.status.isAttention)
+            && (layer.status.isInfo || layer.status.isAttention || layer.possibleItemPages != nil)
             && layer.queryLines != nil
     }
 

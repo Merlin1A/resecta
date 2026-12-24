@@ -1,0 +1,19 @@
+Property: A piece of an accented word left beside a box is reported, though the fast reading returns it without its accents.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FragmentBesideRegionTests --filter Layer2CrossLineFragmentTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/Layer2FragmentBesideRegionTests pieceOfAnAccentedWord; RedactionEngineTests/Layer2CrossLineFragmentTests accentedWordBelowABox; ResectaAppTests/RecognitionByLanguageTests boxTooShort
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 00543958b..ffd213dc3 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -311,7 +311,7 @@ extension VerificationEngine {
+     /// term is `containsTerm`'s case and keeps them.
+     static func fragmentFold(_ text: String) -> [Character] {
+         let lowered = TextNormalizer.normalize(text).lowercased()
+-        let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
++        let plain = lowered
+         return plain.filter { !fragmentSeparators.contains($0) }
+     }
+ 

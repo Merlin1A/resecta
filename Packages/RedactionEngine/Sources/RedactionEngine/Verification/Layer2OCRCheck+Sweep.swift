@@ -319,7 +319,8 @@ extension VerificationEngine {
         pipelineMode: PipelineMode,
         regions: [Int: [RedactionRegion]],
         sensitiveTerms: [SensitiveTerm],
-        perPageModes: [PipelineMode]
+        perPageModes: [PipelineMode],
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) async throws -> (VerificationStatus, [Int]?, [String]?, Bool, LayerCopy?, Bool, String?, [Int]?) {
         // Entry-level cooperative cancellation, plus a
         // per-page check inside the OCR loop. A 50-page OCR pass that does
@@ -477,7 +478,8 @@ extension VerificationEngine {
             pageOutcomes,
             pipelineMode: pipelineMode,
             documentHasRegions: documentHasRegions,
-            reviewTermsByPage: reviewTermsByPage)
+            reviewTermsByPage: reviewTermsByPage,
+            notLookedFor: notLookedFor)
     }
 
     /// The outside-text PASS detail: pages carrying only their own content
@@ -504,7 +506,8 @@ extension VerificationEngine {
         _ pageOutcomes: [PageOutcome],
         pipelineMode: PipelineMode,
         documentHasRegions: Bool,
-        reviewTermsByPage: [Int: [String]] = [:]
+        reviewTermsByPage: [Int: [String]] = [:],
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) -> (VerificationStatus, [Int]?, [String]?, Bool, LayerCopy?, Bool, String?, [Int]?) {
         // Fold the per-page buckets into the per-bucket page lists, SORTED
         // ascending so the message text is byte-identical regardless of OCR
@@ -528,8 +531,9 @@ extension VerificationEngine {
 
         // The could-not-verify conditions, in order: pages whose OCR
         // coordinates could not be mapped (multi-image or padded thumbnail),
-        // then pages whose OCR could not run. The fold has every page, so
-        // every issue carries them.
+        // then pages whose OCR could not run, then covered words this check's
+        // reading does not return, which names no page. The fold has every
+        // page, so every issue carries them.
         var conditions: [UnverifiedCondition] = []
         if !pagesWithUnmappableImages.isEmpty {
             let list = pagesWithUnmappableImages.map(String.init).joined(separator: ", ")
@@ -541,6 +545,9 @@ extension VerificationEngine {
             conditions.append(UnverifiedCondition(
                 sentence: "OCR could not be run on \(pageCountPhrase(uncheckedPages.count))",
                 pages: uncheckedPages.map { $0 - 1 }))
+        }
+        if !notLookedFor.covered.isEmpty {
+            conditions.append(UnverifiedCondition(sentence: WordsNotLookedForCopy.covered, pages: []))
         }
         // The in-region text warning on a Searchable page: joined after the
         // conditions, beside an issue or alone.
@@ -570,9 +577,10 @@ extension VerificationEngine {
         // whole WARN tier because the report aggregate ranks attention above
         // warn (`aggregateStatus`): a document carrying both a term-outside
         // page and any warning page reports the attention, exactly as a FAIL
-        // page masks every lower arm. The two could-not-verify conditions
-        // (unmappable, unchecked) ride beside every issue, the in-region
-        // text warning joined after them, and below the issues lead the row
+        // page masks every lower arm. The could-not-verify conditions
+        // (unmappable, unchecked, words not looked for) ride beside every
+        // issue, the in-region text warning joined after them, and below the
+        // issues lead the row
         // — a note beside a page whose check did not run would read as a
         // pass in the aggregate and drop the could-not-verify flag. The fill
         // note stays ahead of the outside-text PASS (it says something).
@@ -607,7 +615,6 @@ extension VerificationEngine {
         // pages. The remedy is the user's — a text search — so the tier is
         // attention, never a FAIL: the redacted output itself is intact.
         if !pagesWithSensitiveTermOutsideRegions.isEmpty {
-            let list = pagesWithSensitiveTermOutsideRegions.map(String.init).joined(separator: ", ")
             var seen = Set<String>()
             var reviewTerms: [String] = []
             for page in pagesWithSensitiveTermOutsideRegions {
@@ -615,7 +622,7 @@ extension VerificationEngine {
                     reviewTerms.append(text)
                 }
             }
-            return found(.attention("Text matching your redactions is still readable on \(pagePhrase(pagesWithSensitiveTermOutsideRegions, list: list)) — read by OCR outside every redacted region"),
+            return found(.attention(Self.termReadableOutsideSentence(onPages: pagesWithSensitiveTermOutsideRegions)),
                          pagesWithSensitiveTermOutsideRegions,
                          terms: reviewTerms.isEmpty ? nil : reviewTerms)
         }
@@ -686,5 +693,13 @@ extension VerificationEngine {
             }
         }
         return (.pass, nil, nil, false, nil, false, nil, nil)
+    }
+
+    /// The sentence for a whole redacted term still readable outside every
+    /// box, for this fold and for the terms the accurate reading is asked for
+    /// (`AccentedTerms`). `pages` are 1-based.
+    static func termReadableOutsideSentence(onPages pages: [Int]) -> String {
+        let list = pages.map(String.init).joined(separator: ", ")
+        return "Text matching your redactions is still readable on \(pagePhrase(pages, list: list)) — read by OCR outside every redacted region"
     }
 }

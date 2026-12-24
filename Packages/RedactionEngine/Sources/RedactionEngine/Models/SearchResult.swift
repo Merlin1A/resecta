@@ -107,20 +107,36 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
     /// the run. false on every other result.
     public internal(set) var isAddedBeside: Bool = false
 
+    /// A person's own Scan term, found on a recognised page only with the
+    /// accents off both sides: recognition reads "García" as "Garcia". Such a
+    /// result is always one listed beside the rest (`isAddedBeside`), and it
+    /// counts toward a limit of its own, so a name on every page takes no
+    /// place of another result listed so. Held in memory for the run. false on
+    /// every other result.
+    public internal(set) var isFoundWithoutAccents: Bool = false
+
     /// The limits a run counts its results toward, each apart.
     public enum ScanLimit: CaseIterable, Sendable {
-        case listed, uncorrectedReading, addedBeside
+        case listed, uncorrectedReading, addedBeside, withoutAccents
     }
 
     /// The limit this result counts toward.
     public var scanLimit: ScanLimit {
-        isAddedBeside ? .addedBeside : isUncorrectedReadingAddition ? .uncorrectedReading : .listed
+        isFoundWithoutAccents ? .withoutAccents : isAddedBeside ? .addedBeside
+            : isUncorrectedReadingAddition ? .uncorrectedReading : .listed
     }
 
     /// This result marked as one listed beside the rest, or not.
     func addedBeside(_ added: Bool) -> SearchResult {
         var result = self
         result.isAddedBeside = added
+        return result
+    }
+
+    /// This result marked as one found only without accents, beside the rest.
+    func foundWithoutAccents() -> SearchResult {
+        var result = addedBeside(true)
+        result.isFoundWithoutAccents = true
         return result
     }
 

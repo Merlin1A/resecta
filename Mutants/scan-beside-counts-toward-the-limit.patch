@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanRowsBesideTests limitOfTheirOwn; Redaction
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift
-index 395f80255..06ba37970 100644
+index b9b9cb8..a4582c0 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/SearchResult.swift
-@@ -112,7 +112,7 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
+@@ -122,7 +122,7 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
  
      /// The limit this result counts toward.
      public var scanLimit: ScanLimit {
--        isAddedBeside ? .addedBeside : isUncorrectedReadingAddition ? .uncorrectedReading : .listed
-+        isUncorrectedReadingAddition ? .uncorrectedReading : .listed
+-        isFoundWithoutAccents ? .withoutAccents : isAddedBeside ? .addedBeside
++        isFoundWithoutAccents ? .withoutAccents
+             : isUncorrectedReadingAddition ? .uncorrectedReading : .listed
      }
  
-     /// This result marked as one listed beside the rest, or not.
