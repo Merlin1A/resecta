@@ -101,4 +101,34 @@ struct ManyTermsOnOnePageTests {
         let alone = await Self.rows(fresh, "Hartwell", page: 0, wholeWord: false, size: turned)
         #expect(after == alone && after != now, "\(after)")
     }
+
+    @Test("A page is made ready once for all its words, one page at a time, and anew when its lines change")
+    func madeOnce() throws {
+        var cache = OCRPageCache()
+        var made = 0
+        func ask(_ page: Int, wholeWord: Bool = false, isFast: Bool = false, spacing: DocumentSearcher.OCRSpacing = .asListed, nothing: Bool = false) -> Bool {
+            cache.matchingPage(for: OCRPageCache.MatchingKey(
+                pageIndex: page, isFast: isFast, spacing: spacing, options: SearchOptions(wholeWord: wholeWord), pageSize: PrintLayout.letter)) {
+                made += 1
+                return nothing ? nil : DocumentSearcher.OCRMatchingPage.stub
+            } != nil
+        }
+        #expect(ask(0) && ask(0) && made == 1)
+        // A page where no word can match is remembered as that.
+        #expect(!ask(0, spacing: .hyphensClosed, nothing: true) && !ask(0, spacing: .hyphensClosed) && made == 2)
+        #expect(ask(0, wholeWord: true) && ask(0, isFast: true) && ask(0) && made == 4)
+        #expect(ask(1) && made == 5)
+        #expect(ask(0) && made == 6, "one page is kept at a time")
+        cache.insert(Self.lines(Self.other), fast: nil, for: 0, picture: nil)
+        #expect(ask(0) && made == 7, "the page was read anew")
+        cache.insert(Self.lines(Self.other), fast: nil, for: 3, picture: nil)
+        #expect(ask(0) && ask(0) && made == 8)
+    }
+}
+
+private extension DocumentSearcher.OCRMatchingPage {
+    static var stub: Self {
+        let reading = Reading(text: "", offsetMap: nil, prepared: SearchCore.preparePage("", options: SearchOptions()), isSkeleton: false)
+        return Self(lines: [], spans: [], raw: reading, corrected: reading, options: SearchOptions(), spacing: .asListed, shown: "")
+    }
 }

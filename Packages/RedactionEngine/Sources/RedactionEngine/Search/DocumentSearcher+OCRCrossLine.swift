@@ -169,24 +169,59 @@ extension DocumentSearcher {
         case hyphensClosed
     }
 
-    func ocrLiteralMatches(
-        lines: [OCREngine.TextLine], query: String, options: SearchOptions,
-        page: PDFPage, pageIndex: Int, term: String
-    ) -> [SearchResult] {
-        ocrLiteralMatches(lines: lines, query: query, options: options, page: page, pageIndex: pageIndex, term: term,
-                          spacing: .asListed).map(\.result)
+    /// A page's recognised lines made ready for the literal matcher: all
+    /// that does not depend on the word searched for. It holds the lines it
+    /// was made from, so a match is boxed on the lines it was read on.
+    struct OCRMatchingPage {
+        /// One of the two readings (`ocrReadings`), joined, folded for its
+        /// spacing and prepared as the literal tier prepares a page.
+        struct Reading {
+            let text: String
+            let offsetMap: [Int]?
+            let prepared: SearchCore.PreparedPage
+            /// The raw reading matches on the skeleton (the typed digits
+            /// against the digits Vision read); the corrected reading matches
+            /// as typed (letters Vision read as digits, "1D" for "ID").
+            let isSkeleton: Bool
+        }
+        let lines: [OCREngine.TextLine]
+        /// Each line's span in the joined text, in UTF-16 units.
+        let spans: [Range<Int>]
+        let raw: Reading
+        let corrected: Reading
+        let options: SearchOptions
+        let spacing: OCRSpacing
+        /// The raw reading as the context shows it: the separator of two
+        /// unjoined lines reads as a space.
+        let shown: String
     }
 
-    func ocrLiteralMatches(
-        lines: [OCREngine.TextLine], query: String, options: SearchOptions,
-        page: PDFPage, pageIndex: Int, term: String, spacing: OCRSpacing
-    ) -> [OCRLiteralMatch] {
-        guard !lines.isEmpty else { return [] }
+    /// `text` as `spacing` reads it, with the map back to its own offsets.
+    /// iOS 27 can read a space beside a separator inside a digit run
+    /// ("555- 0147"). There both readings and the query fold it
+    /// (`TextNormalizer.foldOCRSeparatorSpacesMapped`), and every range
+    /// comes back to the read text's offsets through the fold's map, so a
+    /// line's part of a match and its word boxes stay where Vision read
+    /// them. iOS 26 reads keep their text.
+    nonisolated static func ocrReading(_ text: String, spacing: OCRSpacing) -> (text: String, offsetMap: [Int]?) {
+        switch spacing {
+        case .asListed:
+            if #available(iOS 27, *) { return TextNormalizer.foldOCRSeparatorSpacesMapped(text) }
+            return (text, nil)
+        case .hyphensClosed: return TextNormalizer.foldOCRHyphenSpacesMapped(text)
+        }
+    }
+
+    /// `lines` ready for the matcher; nil when no word can match on them:
+    /// no line was read, or none has a space to close beside a hyphen.
+    func ocrMatchingPage(
+        lines: [OCREngine.TextLine], options: SearchOptions, pageSize: CGSize, spacing: OCRSpacing
+    ) -> OCRMatchingPage? {
+        guard !lines.isEmpty else { return nil }
         let (rawTexts, correctedTexts) = ocrReadings(lines)
-        // Each line's span in the joined text, in UTF-16 units; a line that
-        // does not join the next is followed by U+FFFC, which no query holds.
-        // The print direction is the page's, from every recognised line.
-        let pageSize = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
+        // A line that does not join the next is followed by U+FFFC, which no
+        // query holds. The print direction is the page's, from every
+        // recognised line.
         let ownDirections = lines.map { Self.lineDirection($0, pageSize: pageSize) }
         let printDirection = Self.printDirection(of: ownDirections)
         var separators: [String] = []
@@ -208,34 +243,58 @@ extension DocumentSearcher {
             zip(texts, separators + [""]).map { $0 + $1 }.joined()
         }
         let joined = joinedText(rawTexts)
-        // iOS 27 can read a space beside a separator inside a digit run
-        // ("555- 0147"). There both readings and the query fold it
-        // (`TextNormalizer.foldOCRSeparatorSpacesMapped`), and every range
-        // comes back to the read text's offsets through the fold's map, so a
-        // line's part of a match and its word boxes stay where Vision read
-        // them. iOS 26 reads keep their text.
-        let foldsSeparatorSpaces: Bool = { if #available(iOS 27, *) { return true }; return false }()
-        func reading(_ text: String) -> (text: String, offsetMap: [Int]?) {
-            switch spacing {
-            case .asListed: foldsSeparatorSpaces ? TextNormalizer.foldOCRSeparatorSpacesMapped(text) : (text, nil)
-            case .hyphensClosed: TextNormalizer.foldOCRHyphenSpacesMapped(text)
-            }
-        }
-        let rawReading = reading(joined), correctedReading = reading(joinedText(correctedTexts))
+        let rawReading = Self.ocrReading(joined, spacing: spacing)
+        let correctedReading = Self.ocrReading(joinedText(correctedTexts), spacing: spacing)
         // Nothing to close on this page: every match is one the list has.
-        if spacing == .hyphensClosed, rawReading.offsetMap == nil, correctedReading.offsetMap == nil { return [] }
+        if spacing == .hyphensClosed, rawReading.offsetMap == nil, correctedReading.offsetMap == nil { return nil }
         let effective = SearchCore.effectiveOptions(OCRMatchSkeleton.options(options), pageText: joined, detectCJK: true)
-        let typedQuery = OCRMatchSkeleton.trimmedQuery(query)
-        let normalizedQuery = SearchCore.normalizedText(reading(typedQuery).text, options: effective)
-        guard !normalizedQuery.isEmpty else { return [] }
-        // The raw reading matches on the skeleton (the typed digits against
-        // the digits Vision read); the corrected reading matches as typed
-        // (letters Vision read as digits, "1D" for "ID"). A range both
-        // readings hold is kept once.
-        func ranges(in reading: (text: String, offsetMap: [Int]?), skeleton: Bool) -> [NSRange] {
+        func prepared(_ reading: (text: String, offsetMap: [Int]?), skeleton: Bool) -> OCRMatchingPage.Reading {
             let page = SearchCore.preparePage(reading.text, options: effective)
-            let prepared = skeleton ? OCRMatchSkeleton.skeleton(page) : page
-            let typed = skeleton ? OCRMatchSkeleton.skeleton(normalizedQuery) : normalizedQuery
+            return OCRMatchingPage.Reading(
+                text: reading.text, offsetMap: reading.offsetMap,
+                prepared: skeleton ? OCRMatchSkeleton.skeleton(page) : page, isSkeleton: skeleton)
+        }
+        return OCRMatchingPage(
+            lines: lines, spans: spans, raw: prepared(rawReading, skeleton: true),
+            corrected: prepared(correctedReading, skeleton: false), options: effective, spacing: spacing,
+            shown: rawReading.text.replacingOccurrences(of: "\u{FFFC}", with: " "))
+    }
+
+    /// The page's lines ready for the matcher, made once for all the words
+    /// asked of the page (`OCRPageCache.matchingPage`).
+    func ocrMatchingPage(
+        lines: [OCREngine.TextLine], isFast: Bool, options: SearchOptions, page: PDFPage, pageIndex: Int, spacing: OCRSpacing
+    ) -> OCRMatchingPage? {
+        let pageSize = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
+        let key = OCRPageCache.MatchingKey(
+            pageIndex: pageIndex, isFast: isFast, spacing: spacing, options: options, pageSize: pageSize)
+        return ocrPageCache.matchingPage(for: key) {
+            ocrMatchingPage(lines: lines, options: options, pageSize: pageSize, spacing: spacing)
+        }
+    }
+
+    func ocrLiteralMatches(
+        lines: [OCREngine.TextLine], query: String, options: SearchOptions,
+        page: PDFPage, pageIndex: Int, term: String
+    ) -> [SearchResult] {
+        let pageSize = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
+        return ocrLiteralMatches(
+            in: ocrMatchingPage(lines: lines, options: options, pageSize: pageSize, spacing: .asListed),
+            query: query, page: page, pageIndex: pageIndex, term: term).map(\.result)
+    }
+
+    func ocrLiteralMatches(
+        in ready: OCRMatchingPage?, query: String, page: PDFPage, pageIndex: Int, term: String
+    ) -> [OCRLiteralMatch] {
+        guard let ready else { return [] }
+        let (lines, spans, effective, spacing) = (ready.lines, ready.spans, ready.options, ready.spacing)
+        let typedQuery = OCRMatchSkeleton.trimmedQuery(query)
+        let normalizedQuery = SearchCore.normalizedText(Self.ocrReading(typedQuery, spacing: spacing).text, options: effective)
+        guard !normalizedQuery.isEmpty else { return [] }
+        // A range both readings hold is kept once.
+        func ranges(in reading: OCRMatchingPage.Reading) -> [NSRange] {
+            let prepared = reading.prepared
+            let typed = reading.isSkeleton ? OCRMatchSkeleton.skeleton(normalizedQuery) : normalizedQuery
             let searchQuery = SearchCore.preparedQuery(normalized: typed, options: effective)
             guard !searchQuery.isEmpty else { return [] }
             return SearchCore.literalSpans(
@@ -248,20 +307,18 @@ extension DocumentSearcher {
                 }
         }
         var seen = Set<NSRange>()
-        let matches = (ranges(in: rawReading, skeleton: true) + ranges(in: correctedReading, skeleton: false))
+        let matches = (ranges(in: ready.raw) + ranges(in: ready.corrected))
             .filter { seen.insert($0).inserted }
             .sorted { $0.location < $1.location }
         // The shown text is the raw reading as matched, folded where it was.
-        let text = rawReading.text as NSString
-        // The context reads the separator of two unjoined lines as a space.
-        let shown = rawReading.text.replacingOccurrences(of: "\u{FFFC}", with: " ")
+        let text = ready.raw.text as NSString
         var results: [OCRLiteralMatch] = []
         var lineFallbacks = 0
         for raw in matches {
             let touched = spans.indices.filter { spans[$0].lowerBound < NSMaxRange(raw) && spans[$0].upperBound > raw.location }
-            let display = TextNormalizer.foldedRange(raw, offsetMap: rawReading.offsetMap)
+            let display = TextNormalizer.foldedRange(raw, offsetMap: ready.raw.offsetMap)
             let matchedText = TextNormalizer.foldWhitespaceRuns(text.substring(with: display))
-            let window = contextSnippet(text: shown, matchNSRange: display)
+            let window = contextSnippet(text: ready.shown, matchNSRange: display)
             let occurrence = touched.count > 1 ? UUID() : nil
             for index in touched {
                 let lower = max(raw.location, spans[index].lowerBound), upper = min(NSMaxRange(raw), spans[index].upperBound)
