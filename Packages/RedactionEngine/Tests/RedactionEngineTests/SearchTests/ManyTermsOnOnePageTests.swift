@@ -138,6 +138,25 @@ struct ManyTermsOnOnePageTests {
         }
     }
 
+    /// Both kinds of searcher list the same rows, so a run cannot tell which
+    /// one the pass makes for a page: its source is read. Another searcher
+    /// there would cost the time this one saves and nothing else.
+    @Test("The checks' pass makes that searcher for each page, and asks no other")
+    func thePassAsksTheOneThatKeeps() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/RedactionEngine/Verification/OutputRecheck.swift")
+        let code = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.hasPrefix("//") }
+        try #require(code.count > 100, "the pass's source is read")
+        let made = code.filter { $0.contains("DocumentSearcher(") || $0.contains("DocumentSearcher.init") }
+        #expect(made.count == 1 && made.allSatisfy { $0.contains("keepsMatchingPages: true") }, "\(made)")
+        #expect(code.filter { $0.contains("pageSearcher(") && !$0.contains("func ") }
+                == ["let searcher = Self.pageSearcher(status, regexTimeoutOverride: regexTimeoutOverride)"])
+        let asked = code.filter { $0.contains(".search(") }
+        #expect(asked.count == 1 && asked.allSatisfy { $0.hasPrefix("let stream = searcher.search(") }, "\(asked)")
+    }
+
     @Test("A page is made ready once for all its words, one page at a time, and anew when its lines change")
     func madeOnce() throws {
         var cache = OCRPageCache()
