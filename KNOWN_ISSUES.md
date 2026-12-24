@@ -1051,6 +1051,8 @@ After Redact, open Preview Redacted Document and read every page before you shar
 
 Of these steps, two were tested. After a Text search for one word, the results named the word that stayed printed, on a Mac, on the iOS 27.2 simulator and on the iPhone; a search for a full name or a whole address was not tried. And in a test on a Mac and on the iOS 27.2 simulator, a box put over a street address covered all of it in the exported file, on 4 of 4 such pages in each. The test placed that box, with no other box on the page; it was not drawn in the app. By the app's code, Rectangle places a box on the page as it is shown.
 
+**Fix:** Planned for 1.4.1. Search and Scan will read such a page turned as it is shown, so a box from either will lie on its word. Where their copy still shows a page with another turn or size, they will not read that page, and Resecta will say that it could not be opened, although you can see it. Where print runs sideways or upside down, the checks can still pass with a copy of a name left printed (KI-94).
+
 ---
 
 ### KI-99: A Scan You Close Right After It Starts Can Count as Finished (Medium)
