@@ -102,6 +102,27 @@ struct ManyTermsOnOnePageTests {
         #expect(after == alone && after != now, "\(after)")
     }
 
+    /// Two searches can read one page at the same time. When the second has
+    /// kept its lines and the first one's read then fails, the first comes
+    /// back with no line, for a page whose lines are held.
+    static func readThatFailed(on searcher: isolated DocumentSearcher, wholeWord: Bool) -> Bool {
+        searcher.ocrMatchingPage(
+            lines: [], isFast: false, options: SearchOptions(wholeWord: wholeWord),
+            page: OCRLineJoinDirectionTests.blankPage(PrintLayout.letter), pageIndex: 0, spacing: .asListed) == nil
+    }
+
+    @Test("A read that failed leaves nothing behind: the next search has the page's matches", arguments: [false, true])
+    func afterAReadThatFailed(wholeWord: Bool) async {
+        let searcher = await Self.searcher()
+        #expect(await Self.readThatFailed(on: searcher, wholeWord: wholeWord))
+        for word in ["Hartwell", "Maria Jensen", "100"] {
+            let after = await Self.rows(searcher, word, page: 0, wholeWord: wholeWord)
+            let alone = await Self.rows(await Self.searcher(), word, page: 0, wholeWord: wholeWord)
+            #expect(after == alone, "\(word), whole word \(wholeWord)")
+            #expect(!alone.isEmpty, "\(word), whole word \(wholeWord): the page prints it")
+        }
+    }
+
     @Test("A page is made ready once for all its words, one page at a time, and anew when its lines change")
     func madeOnce() throws {
         var cache = OCRPageCache()
