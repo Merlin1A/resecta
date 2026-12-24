@@ -86,11 +86,13 @@ struct PlantedLeakTableTests {
             write("Phone 207-555-0161", at: CGPoint(x: 40, y: 90), size: 18, on: context)
         }, seenBy: [.detectionSweep]),
 
-        // The file.
+        // The file. Text Recognition's fast reading is given the picture the
+        // page stores. Its second, accurate reading opens the page as it is
+        // shown, and so has what is drawn over the picture as well.
         Leak(name: "the name is drawn as text over the picture", place: .file {
             try $0.setContents(FinishedFile.drawsThePicture($0) + "\nBT /F1 18 Tf 40 60 Td (\(word)) Tj ET")
             try $0.addToResources("/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>")
-        }, adds: word, seenBy: [.textExtraction, .binaryStringSearch, .searchRecheck, .boxFill]),
+        }, adds: word, seenBy: [.textExtraction, .ocrCheck, .binaryStringSearch, .searchRecheck, .boxFill]),
         Leak(name: "the name is the document's title", place: .file {
             try $0.addToInformation("/Title (\(word))")
         }, adds: word, seenBy: [.metadataCheck, .binaryStringSearch]),
