@@ -4,11 +4,12 @@ import PDFKit
 import Testing
 @testable import RedactionEngine
 
-// Redacted terms with accents, which the fast reading of Text Recognition of
-// Each Page does not return: asked of the accurate reading the run makes for
-// the Detection Sweep, and answered on Text Recognition's row.
+// Redacted terms, asked of both readings: the fast one of Text Recognition of
+// Each Page, which returns no accents and can lose a line that stands close to
+// a box, and the accurate one the run makes for the Detection Sweep. The
+// second answer joins the first on Text Recognition's row.
 
-@Suite("Accented terms are looked for by the accurate reading")
+@Suite("Redacted terms are looked for by the accurate reading too")
 struct AccentedTermsTests {
 
     static let terms = [
@@ -17,14 +18,18 @@ struct AccentedTermsTests {
         SensitiveTerm(text: "Müller", requiresTokenBoundary: true),
     ]
 
-    @Test("One request for whole words and one for the rest; plain terms and those no reading returns are not asked for")
+    @Test("One request for whole words and one for the rest; only a term the accurate reading does not return is not asked for")
     func requests() {
         let kinds = AccentedTerms(among: Self.terms).requests.map(\.record.query)
         #expect(kinds == [
-            AppliedSearchQuery(kind: .multiTerm(["José", "Müller"]), options: SearchOptions(wholeWord: true)),
+            AppliedSearchQuery(kind: .multiTerm(["José", "Maria", "Müller"]), options: SearchOptions(wholeWord: true)),
             AppliedSearchQuery(kind: .multiTerm(["Signed by José Núñez"]), options: SearchOptions(wholeWord: false)),
         ])
-        #expect(AccentedTerms(among: [Self.terms[2], Self.terms[3]]).requests.isEmpty)
+        #expect(AccentedTerms(among: [Self.terms[3]]).requests.isEmpty)
+        // A plain term is asked for where Text Recognition's own reading
+        // looks for it: from three characters on.
+        let plain = ["1,250.00", "Jo", "SSN", "4", "Maria Jensen", "ab c"].map { SensitiveTerm(text: $0) }
+        #expect(AccentedTerms(among: plain).terms.map(\.text) == ["1,250.00", "SSN", "Maria Jensen", "ab c"])
         // One accented letter alone would be asked for as "a" or "E".
         let short = ["à", "É.", "10é", "Zé", "É. Dupont"].map { SensitiveTerm(text: $0) }
         #expect(AccentedTerms(among: short).terms.map(\.text) == ["Zé", "É. Dupont"], "a row's text is asked for whole")
@@ -159,7 +164,8 @@ struct AccentedTermsTests {
                 query: AppliedSearchQuery(kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions()), foundCount: 0),
             appliedCount: 0, appliedPages: [], origin: .sweep)
         let words = WordsNotLookedFor(covered: ["José"])
-        func report(_ own: [SearchRecheckRequest], found: [String: Int], counted: Bool = true) async throws -> (VerificationReport, [Int], [String]) {
+        func report(_ own: [SearchRecheckRequest], found: [String: Int], counted: Bool = true,
+                    term: String = "José", notLookedFor: WordsNotLookedFor? = nil) async throws -> (VerificationReport, [Int], [String]) {
             let document = try #require(PDFDocument(data: TestFixtures.textPagesPDF(["A page of plain words."])))
             let asked = Asked()
             var events: [String] = []
@@ -171,9 +177,9 @@ struct AccentedTermsTests {
             })
             let report = try await orchestrator.run(
                 outputDocument: SendablePDFDocument(document), sourcePageCount: 1, regions: [:],
-                sensitiveTerms: [SensitiveTerm(text: "José", requiresTokenBoundary: true)], pipelineMode: .secureRasterization,
+                sensitiveTerms: [SensitiveTerm(text: term, requiresTokenBoundary: true)], pipelineMode: .secureRasterization,
                 filterDigests: [nil], perPageModes: [.secureRasterization], perPageFallbackReasons: [nil], appliedSearches: own,
-                notLookedFor: words, provisionLayerDocuments: { _ in nil },
+                notLookedFor: notLookedFor ?? words, provisionLayerDocuments: { _ in nil },
                 events: { if case .layerFinished(let layer, _, _) = $0 { events.append(layer.rawValue) } })
             return (report, asked.counts, events)
         }
@@ -195,6 +201,11 @@ struct AccentedTermsTests {
         let (none, noneAsked, _) = try await report([], found: ["José": 1])
         #expect(noneAsked.isEmpty)
         #expect(try text(none).couldNotVerify)
+
+        // A plain term the check's own reading did not see on the page.
+        let (plain, plainAsked, _) = try await report([sweep], found: ["Maria": 1], term: "Maria", notLookedFor: WordsNotLookedFor())
+        #expect(plainAsked == [2])
+        #expect(try Shape(text(plain)) == Shape(review: [0], ["Maria"]))
     }
 
     /// How many requests each call of the pass was given.

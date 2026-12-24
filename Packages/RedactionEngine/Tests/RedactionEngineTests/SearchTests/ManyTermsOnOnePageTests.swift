@@ -1,0 +1,104 @@
+import CoreGraphics
+import Foundation
+import PDFKit
+import Testing
+@testable import RedactionEngine
+
+// One searcher asked for many words on one recognised page, as the checks
+// after an export do. What does not depend on the word is made once for the
+// page and used again, so each answer has to be the one a searcher of its own
+// gives, whatever was asked before it.
+
+@Suite("Many words on one recognised page")
+struct ManyTermsOnOnePageTests {
+
+    static let words = [
+        "Account number", "Hartwell", "555-0147", "100", "Núñez", "jensen", "a line", "the", "12", "Lee Lee", "x",
+        "Brightwater", "Bright-water", "123-45-6789", "ID 4471", "$1,000", "Maria Jensen",
+    ]
+
+    /// A page of print with a word broken at a line end, a number read with
+    /// spaces beside its hyphens, and letters read for digits.
+    static let accurate = [
+        "Account number 123- 45- 6789 for Hartwell", "Signed by Maria Jensen on the 12th, Bright-",
+        "water Supply, tel. 555- 0147", "Nunez and Núñez owe $1,OOO and $1,000", "The 1D 4471 is on a line of its own",
+        "Lee Lee Lee paid IOO of 100", "THE END OF THE PAGE",
+    ]
+    /// The same page as another reading has it: no accents, one line lost.
+    static let fast = [
+        "Account number 123-45-6789 for Hartwell", "Signed by Maria Jensen on the 12th, Bright-",
+        "water Supply, tel. 555-0147", "Nunez and Nunez owe $1,000 and $1,000", "Lee Lee Lee paid 100 of 100",
+    ]
+    static let other = ["Another page for Hartwell", "with 100 of the same words, Jensen", "and Brightwater whole"]
+
+    static func lines(_ texts: [String]) -> [OCREngine.TextLine] {
+        PrintLayout.recognised(texts.enumerated().map { PrintLayout.line($1, x: 72, top: 80 + CGFloat($0) * 20) }, page: PrintLayout.letter)
+    }
+
+    /// What a person sees of a result. A match's own ids are new each time.
+    struct Row: Equatable {
+        let page: Int, rect: CGRect, text: String, snippet: String, range: String, term: String, source: String, overLines: Bool, beside: Bool
+
+        init(_ r: SearchResult) {
+            (page, rect, text, snippet, term) = (r.pageIndex, r.normalizedRect, r.matchedText, r.contextSnippet, r.term)
+            (range, source) = (String(describing: r.matchRangeInSnippet), "\(r.source)")
+            (overLines, beside) = (r.occurrenceID != nil, r.isAddedBeside)
+        }
+    }
+
+    static func searcher() async -> DocumentSearcher {
+        let searcher = DocumentSearcher()
+        await searcher._testSeedOCRLines(lines(accurate), forPageIndex: 0)
+        await searcher._testSeedOCRFastLines(lines(fast), forPageIndex: 0)
+        await searcher._testSeedOCRLines(lines(other), forPageIndex: 1)
+        await searcher._testSeedOCRFastLines(lines(other), forPageIndex: 1)
+        return searcher
+    }
+
+    static func rows(_ searcher: DocumentSearcher, _ word: String, page: Int, wholeWord: Bool, size: CGSize = PrintLayout.letter) async -> [Row] {
+        await searcher.searchPageViaOCR(
+            page: OCRLineJoinDirectionTests.blankPage(size), pageIndex: page, query: word,
+            options: SearchOptions(wholeWord: wholeWord), term: word).map(Row.init)
+    }
+
+    @Test("Each word's matches are those of a searcher that was asked for nothing else", arguments: [false, true])
+    func asAlone(wholeWordFirst: Bool) async {
+        let shared = await Self.searcher()
+        var found = 0
+        // Page, options and word change in turn; nothing one question left
+        // behind may answer another.
+        for round in 0..<2 {
+            for (index, word) in Self.words.enumerated() {
+                for (page, wholeWord) in [(0, wholeWordFirst), (0, !wholeWordFirst), ((index + round) % 2, wholeWordFirst)] {
+                    let together = await Self.rows(shared, word, page: page, wholeWord: wholeWord)
+                    let alone = await Self.rows(await Self.searcher(), word, page: page, wholeWord: wholeWord)
+                    #expect(together == alone, "\(word), page \(page), whole word \(wholeWord), round \(round)")
+                    found += together.count
+                }
+            }
+        }
+        #expect(found > 60, "\(found) rows compared")
+        print("MANY TERMS \(found) rows compared")
+    }
+
+    @Test("A page read anew is searched in its new lines, and a page turned since is boxed as it stands")
+    func readAnew() async {
+        let searcher = await Self.searcher()
+        let before = await Self.rows(searcher, "Hartwell", page: 0, wholeWord: false)
+        #expect(before.count == 1 && before.allSatisfy { $0.snippet.contains("Account") }, "\(before)")
+        await searcher._testSeedOCRLines(Self.lines(Self.other), forPageIndex: 0)
+        await searcher._testSeedOCRFastLines(Self.lines(Self.other), forPageIndex: 0)
+        let now = await Self.rows(searcher, "Hartwell", page: 0, wholeWord: false)
+        #expect(now.count == 1 && now.allSatisfy { $0.snippet.contains("Another page") }, "\(now)")
+        #expect(await Self.rows(searcher, "Account number", page: 0, wholeWord: false).isEmpty)
+        let turned = CGSize(width: 792, height: 612)
+        // Three lines of a few words set no print direction; the padding of a
+        // box is in page points, so the turned page's box is another one.
+        let after = await Self.rows(searcher, "Hartwell", page: 0, wholeWord: false, size: turned)
+        let fresh = await Self.searcher()
+        await fresh._testSeedOCRLines(Self.lines(Self.other), forPageIndex: 0)
+        await fresh._testSeedOCRFastLines(Self.lines(Self.other), forPageIndex: 0)
+        let alone = await Self.rows(fresh, "Hartwell", page: 0, wholeWord: false, size: turned)
+        #expect(after == alone && after != now, "\(after)")
+    }
+}
