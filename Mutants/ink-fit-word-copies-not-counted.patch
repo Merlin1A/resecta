@@ -1,0 +1,17 @@
+Property: A word placed without its line is not placed where the hidden text holds it more often than it was read there: the read one can be another copy's.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests|InkFitRepeatedLineTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests wordMisreadOnItsRow; RedactionEngineTests/InkFitCopiesOnAScanTests misprintedSurname
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitAlignment.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitAlignment.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitAlignment.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitAlignment.swift
+@@ -64,7 +64,6 @@ extension DocumentSearcher {
+             guard let best, rivals == 0, best.exact || word.count > 3 else { return nil }
+             // Or a word the hidden text holds more often here than it was
+             // read: the one read may be another copy's.
+-            if let layer, heldMoreThanRead(word, near: box, tokens: tokens, layer: layer, layerBox: layerBox) { return nil }
+             placed.append((best.rect, best.token, best.lo, best.hi, best.exact))
+         }
+         let ordered = placed.sorted { $0.rect.minX < $1.rect.minX }

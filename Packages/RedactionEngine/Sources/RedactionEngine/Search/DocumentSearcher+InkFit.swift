@@ -221,16 +221,30 @@ extension DocumentSearcher {
         // token it was cut from.
         var anchor: (rect: CGRect, growLeft: Bool, growRight: Bool, whole: CGRect?, cuts: [InkCut])?
         var model: InkLineModel?
-        if let range = job.range { anchor = alignedBox(range: range, pageText: job.pageText as NSString, near: box, tokens: tokens, model: &model) }
+        let layer = InkLayerTextCache.shared.text(for: lineRead.key, pageText: job.pageText)
+        if let range = job.range {
+            anchor = alignedBox(range: range, pageText: job.pageText as NSString, near: box, tokens: tokens,
+                                layer: layer, layerBox: job.layerBox, lettersAlone: job.lettersAlone, model: &model)
+        }
         let aligned = anchor != nil
-        if anchor == nil, let text = job.text { anchor = tokenBox(for: text, near: box, tokens: tokens) }
+        var setAside: CGRect?
+        if anchor == nil, let text = job.text {
+            anchor = tokenBox(for: text, near: box, tokens: tokens, layer: job.lettersAlone ? nil : layer, layerBox: job.layerBox)
+            // Word by word, a line whose copy cannot be told can take its words
+            // from two prints: only the print its letters name together.
+            if let word = anchor, let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer), !onePlace(word.rect, line) {
+                setAside = word.rect
+                anchor = nil
+            }
+        }
         // No read word placed: where the word's ink lies is not known, so the
         // box is the envelope (a fit from the drifted box alone can land on
         // the next word's ink).
         guard let placed = anchor else {
             inkFitLogger.log("ink fit: no read word matched a text-layer box; the box is the drift envelope")
-            return job.envelope()
+            return job.lettersAlone ? job.envelope() : wideBox(of: job, box: box, tokens: tokens, layer: layer, holding: setAside)
         }
+        if aligned, let model, model.repeats, !job.countAlone { return countedBox(of: job, box: box, tokens: tokens, copies: model.copies) }
         // A read word where its line's drift does not put it is a wrong one
         // (another word, another row): the envelope, never a fit there. An
         // aligned word is held to its line's own drift, read from the line's
@@ -347,6 +361,22 @@ extension DocumentSearcher {
             let fixed = driftBound(around: box, wideBefore: job.wideBefore).insetBy(dx: -inkFitMargin, dy: -inkFitMargin)
             guard fixed.contains(placed.rect) else {
                 inkFitLogger.log("ink fit: the read word placed lies outside the drift bound; the box is the drift envelope")
+                // The words of a copy that cannot be told, placed one by one:
+                // its line's letters may still name that print (`wideBox`).
+                return aligned || job.lettersAlone || job.countAlone ? job.envelope() : wideBox(of: job, box: box, tokens: tokens, layer: layer)
+            }
+        }
+        // One copy of a repeated line was told by its place among the others,
+        // and the line's drift was read from that same copy: it says nothing
+        // of whether it is the right one. Above or below the drift bound it
+        // is another row's. Along the line it is not asked: a layer can lie
+        // farther to one side than the wide box reaches, and that box would
+        // leave the print bare. A line that stands once is not asked at all:
+        // its letters say which print it is.
+        if aligned, model?.repeats == true {
+            let bound = driftBound(around: box).insetBy(dx: 0, dy: -inkFitMargin)
+            guard placed.rect.minY >= bound.minY, placed.rect.maxY <= bound.maxY else {
+                inkFitLogger.log("ink fit: a repeated line's copy lies above or below the drift bound; the box is the drift envelope")
                 return job.envelope()
             }
         }

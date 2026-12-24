@@ -1,0 +1,18 @@
+Property: A copy that stands apart from the others, its hidden text too far to one side to be counted with its print, still covers the print its letters name.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests loneCopiesFarToTheLeft
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -268,7 +268,7 @@ extension DocumentSearcher {
+         let held = holding.map { job.normalized($0.insetBy(dx: -inkFitMargin, dy: -inkFitMargin)) }
+         let wide = held.map(job.envelope().union) ?? job.envelope()
+         let pageText = job.pageText as NSString
+-        let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer, orApart: true)
++        let line = untoldPrint(of: job, box: box, tokens: tokens, layer: layer)
+         if line == nil {
+             // A word placed without its line reaches four line heights at
+             // most: each copy may hold the print it would have had.
