@@ -31,10 +31,11 @@ import PDFKitGuard
 /// must not be given the open page's box: that would cut it in another place.
 ///
 /// A known page that is not read though its copy is right: PDFKit's write keeps
-/// about seven digits of a number, so on macOS 27.2 the copy of a page that
-/// begins 100,000 points or more from 0,0, with decimals in its box, can differ
-/// in size by 0.1 point, and from 1,000,000 points by 1 point, past
-/// `sideTolerance`. Of 18,184 made pages within 3,000 points none differed.
+/// about seven digits of a number, so on macOS 27.2 and iOS 27.2 the copy of a
+/// page that begins 100,000 points or more from 0,0, with decimals in its box,
+/// can differ in size by 0.1 point, and from 1,000,000 points by 1 point (seen
+/// on macOS), past `sideTolerance`. On macOS none of 18,184 made pages within
+/// 3,000 points differed.
 public enum ShownPageCopy {
     /// How far a side of the page may differ in length, in points: the
     /// tolerance of the run's own check of where its boxes lie.
