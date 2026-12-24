@@ -57,7 +57,7 @@ struct OCRPageCache {
     /// The pages made ready, nil where no word can match. Kept for one page
     /// at a time (a search takes its words page by page) and dropped as soon
     /// as any page's lines change.
-    private var matchingPages: [MatchingKey: DocumentSearcher.OCRMatchingPage?] = [:]
+    private(set) var matchingPages: [MatchingKey: DocumentSearcher.OCRMatchingPage?] = [:]
 
     /// The page made ready under `key`, from `make` when it is not kept.
     mutating func matchingPage(

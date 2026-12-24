@@ -41,6 +41,14 @@ public actor DocumentSearcher {
     /// static override would expose.
     nonisolated let regexTimeoutOverride: Duration?
 
+    /// Whether a recognised page is made ready for the literal matcher once
+    /// and kept for the next word. Only the checks after an export ask for
+    /// it (`OutputRecheck.pageSearcher`): their searcher reads one page and
+    /// takes one request after another. The searcher of Search and Scan
+    /// keeps none, since one of its searches can still read a page while
+    /// the next one starts.
+    nonisolated let keepsMatchingPages: Bool
+
     /// Maximum results to accumulate.
     public static let maxResults = 1000
 
@@ -241,11 +249,13 @@ public actor DocumentSearcher {
     public init(
         ocrEngine: OCREngine = OCREngine(),
         regexTimeoutOverride: Duration? = nil,
-        textLayerStatusByPage: [Int: TextLayerStatus] = [:]
+        textLayerStatusByPage: [Int: TextLayerStatus] = [:],
+        keepsMatchingPages: Bool = false
     ) {
         self.ocrEngine = ocrEngine
         self.regexTimeoutOverride = regexTimeoutOverride
         self.textLayerStatusByPage = textLayerStatusByPage
+        self.keepsMatchingPages = keepsMatchingPages
     }
 
     /// The instance-bound Site-B gate: the actor's vector and scorers

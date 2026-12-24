@@ -5,9 +5,9 @@ import Testing
 @testable import RedactionEngine
 
 // One searcher asked for many words on one recognised page, as the checks
-// after an export do. What does not depend on the word is made once for the
-// page and used again, so each answer has to be the one a searcher of its own
-// gives, whatever was asked before it.
+// after an export do. Their searcher makes what does not depend on the word
+// once for the page and uses it again, so each answer has to be the one a new
+// searcher gives that keeps nothing, whatever was asked before it.
 
 @Suite("Many words on one recognised page")
 struct ManyTermsOnOnePageTests {
@@ -46,8 +46,9 @@ struct ManyTermsOnOnePageTests {
         }
     }
 
-    static func searcher() async -> DocumentSearcher {
-        let searcher = DocumentSearcher()
+    /// `keeping`: as the checks make theirs. Else as Search and Scan do.
+    static func searcher(keeping: Bool = false) async -> DocumentSearcher {
+        let searcher = keeping ? OutputRecheck.pageSearcher([:], regexTimeoutOverride: nil) : DocumentSearcher()
         await searcher._testSeedOCRLines(lines(accurate), forPageIndex: 0)
         await searcher._testSeedOCRFastLines(lines(fast), forPageIndex: 0)
         await searcher._testSeedOCRLines(lines(other), forPageIndex: 1)
@@ -63,7 +64,7 @@ struct ManyTermsOnOnePageTests {
 
     @Test("Each word's matches are those of a searcher that was asked for nothing else", arguments: [false, true])
     func asAlone(wholeWordFirst: Bool) async {
-        let shared = await Self.searcher()
+        let shared = await Self.searcher(keeping: true)
         var found = 0
         // Page, options and word change in turn; nothing one question left
         // behind may answer another.
@@ -83,7 +84,7 @@ struct ManyTermsOnOnePageTests {
 
     @Test("A page read anew is searched in its new lines, and a page turned since is boxed as it stands")
     func readAnew() async {
-        let searcher = await Self.searcher()
+        let searcher = await Self.searcher(keeping: true)
         let before = await Self.rows(searcher, "Hartwell", page: 0, wholeWord: false)
         #expect(before.count == 1 && before.allSatisfy { $0.snippet.contains("Account") }, "\(before)")
         await searcher._testSeedOCRLines(Self.lines(Self.other), forPageIndex: 0)
@@ -102,9 +103,8 @@ struct ManyTermsOnOnePageTests {
         #expect(after == alone && after != now, "\(after)")
     }
 
-    /// Two searches can read one page at the same time. When the second has
-    /// kept its lines and the first one's read then fails, the first comes
-    /// back with no line, for a page whose lines are held.
+    /// A read of the page that fails comes back with no line, while the
+    /// page's lines are held or come with the next read.
     static func readThatFailed(on searcher: isolated DocumentSearcher, wholeWord: Bool) -> Bool {
         searcher.ocrMatchingPage(
             lines: [], isFast: false, options: SearchOptions(wholeWord: wholeWord),
@@ -113,13 +113,28 @@ struct ManyTermsOnOnePageTests {
 
     @Test("A read that failed leaves nothing behind: the next search has the page's matches", arguments: [false, true])
     func afterAReadThatFailed(wholeWord: Bool) async {
-        let searcher = await Self.searcher()
+        let searcher = await Self.searcher(keeping: true)
         #expect(await Self.readThatFailed(on: searcher, wholeWord: wholeWord))
         for word in ["Hartwell", "Maria Jensen", "100"] {
             let after = await Self.rows(searcher, word, page: 0, wholeWord: wholeWord)
             let alone = await Self.rows(await Self.searcher(), word, page: 0, wholeWord: wholeWord)
             #expect(after == alone, "\(word), whole word \(wholeWord)")
             #expect(!alone.isEmpty, "\(word), whole word \(wholeWord): the page prints it")
+        }
+    }
+
+    static func keptPages(_ searcher: isolated DocumentSearcher) -> Int { searcher.ocrPageCache.matchingPages.count }
+
+    @Test("Only the checks' own searcher keeps a page made ready; the one of Search and Scan never does")
+    func whoKeepsAPage() async {
+        let checks = await Self.searcher(keeping: true), search = await Self.searcher()
+        for (index, word) in Self.words.enumerated() {
+            for wholeWord in [false, true] {
+                _ = await Self.rows(checks, word, page: index % 2, wholeWord: wholeWord)
+                _ = await Self.rows(search, word, page: index % 2, wholeWord: wholeWord)
+                #expect(await Self.keptPages(checks) > 0, "\(word)")
+                #expect(await Self.keptPages(search) == 0, "\(word)")
+            }
         }
     }
 

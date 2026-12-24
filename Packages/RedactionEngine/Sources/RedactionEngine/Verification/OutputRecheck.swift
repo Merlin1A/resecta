@@ -220,6 +220,12 @@ struct OutputRecheck: Sendable {
         var value: Bool { lock.lock(); defer { lock.unlock() }; return fired }
     }
 
+    /// One exported page's own searcher. It is asked for every redacted term
+    /// on that page, so it keeps the page made ready for the matcher.
+    static func pageSearcher(_ status: [Int: TextLayerStatus], regexTimeoutOverride: Duration?) -> DocumentSearcher {
+        DocumentSearcher(regexTimeoutOverride: regexTimeoutOverride, textLayerStatusByPage: status, keepsMatchingPages: true)
+    }
+
     /// Run every request on one page through its own searcher. A
     /// cancellation throws: a page whose requests were not all run is never
     /// returned as an observation.
@@ -239,7 +245,7 @@ struct OutputRecheck: Sendable {
         // whose rebuilt layer is only a header is re-run through OCR, not
         // trusted for its body (the one-page document's page is index 0).
         let status: [Int: TextLayerStatus] = pageDocument.page(at: 0).map { [0: TextLayerDetector.detectTextLayer($0)] } ?? [:]
-        let searcher = DocumentSearcher(regexTimeoutOverride: regexTimeoutOverride, textLayerStatusByPage: status)
+        let searcher = Self.pageSearcher(status, regexTimeoutOverride: regexTimeoutOverride)
         let box = CoverageBox()
         await searcher.setPageCoverageSink { coverage in box.record(coverage.route) }
         let wrapped = SendablePDFDocument(pageDocument)
