@@ -261,10 +261,13 @@ extension DocumentSearcher {
     }
 
     /// The page's lines ready for the matcher, made once for all the words
-    /// asked of the page (`OCRPageCache.matchingPage`).
+    /// asked of the page (`OCRPageCache.matchingPage`). No line is no page to
+    /// keep: a read that failed comes back empty while another search's lines
+    /// can be held for the same page.
     func ocrMatchingPage(
         lines: [OCREngine.TextLine], isFast: Bool, options: SearchOptions, page: PDFPage, pageIndex: Int, spacing: OCRSpacing
     ) -> OCRMatchingPage? {
+        guard !lines.isEmpty else { return nil }
         let pageSize = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
         let key = OCRPageCache.MatchingKey(
             pageIndex: pageIndex, isFast: isFast, spacing: spacing, options: options, pageSize: pageSize)
