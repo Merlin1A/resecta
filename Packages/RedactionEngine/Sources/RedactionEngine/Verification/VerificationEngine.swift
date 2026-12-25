@@ -173,6 +173,7 @@ public struct VerificationEngine: Sendable {
         // a term read beside a box) rather than a whole occurrence readable
         // elsewhere — threaded into LayerResult.reviewIsFragment.
         var layerReviewIsFragment = false
+        var layerFragments: [TermFragment] = []
         // A layer that supplies its own copy (the two post-sequential
         // checks; Layers 2 and 5 for a PASS that read something and reports
         // nothing).
@@ -220,16 +221,18 @@ public struct VerificationEngine: Sendable {
                 // substring-match inside an unrelated word read off a raster.
                 // The third element carries the display-only term texts
                 // behind an `.attention` verdict (Layer 3's shape).
-                let (s1, pages1, terms1, cnv1, copy1, fragment1, part1, partPages1) = try await runLayer2OCR(
+                let (row1, fragments1) = try await runLayer2OCR(
                     doc, pipelineMode: pipelineMode,
                     regions: regions, sensitiveTerms: sensitiveTerms,
                     perPageModes: perPageModes, notLookedFor: notLookedFor)
+                let (s1, pages1, terms1, cnv1, copy1, fragment1, part1, partPages1) = row1
                 status = s1
                 layerPageReferences = pages1
                 layerReviewTerms = terms1
                 couldNotVerify = cnv1
                 copyOverride = copy1
                 layerReviewIsFragment = fragment1
+                layerFragments = fragments1
                 partSentence = part1
                 partPages = partPages1
             case .binaryStringSearch:
@@ -398,7 +401,8 @@ public struct VerificationEngine: Sendable {
             couldNotVerifyPart: partSentence,
             couldNotVerifyPartPages: partPages,
             stopped: stopped,
-            possibleItemPages: possibleItemPages
+            possibleItemPages: possibleItemPages,
+            fragments: layerFragments
         )
     }
 

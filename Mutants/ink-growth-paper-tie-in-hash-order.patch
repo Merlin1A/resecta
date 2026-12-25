@@ -1,0 +1,19 @@
+Property: When colours tie for the paper around a box, every tied colour is read, whatever order a hash table lists them in, never only the one it yields first.
+Area: the paper colour ink growth reads around a box
+Test command: cd Packages/RedactionEngine && swift test --skip-build --no-parallel --filter BoxedTextAndInkGrowthTests (after swift build --build-tests)
+Must go red: RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieIsOrderFree; RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieOnAPage; RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieWithAWiderLimit; RedactionEngineTests/BoxedTextAndInkGrowthTests paperTieThreeWays
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PixelOperations.swift
+@@ -413,8 +413,7 @@ func inkGrowthRect(context: CGContext, fillRect: CGRect) throws -> CGRect? {
+ /// a pixel: bytes 0, 1, 2, 3 from the low byte up. Empty when there are no
+ /// counts.
+ func inkGrowthPapers(_ counts: [UInt32: Int]) -> [UInt32] {
+-    guard let most = counts.values.max() else { return [] }
+-    return counts.filter { $0.value == most }.map(\.key).sorted()
++    counts.max(by: { $0.value < $1.value }).map { [$0.key] } ?? []
+ }
+ 
+ /// The ink-growth rects for a page's text-derived regions (search matches and

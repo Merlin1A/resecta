@@ -13,7 +13,7 @@ import RedactionEngine
         let options = searchState.options
         switch searchState.searchModeType {
         case .text:
-            return .text(searchState.queryText, options: options)
+            return .text(searchState.textSearchWords, options: options)
         case .regex:
             return .regex(searchState.queryText, options: options)
         case .multiTerm:

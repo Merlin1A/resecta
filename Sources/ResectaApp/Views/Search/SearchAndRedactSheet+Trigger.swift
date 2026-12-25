@@ -69,10 +69,9 @@ extension SearchAndRedactSheet {
             searcher: searcher, messageLayerID: messageLayerID)
     }
 
-    /// Debounce auto-run floor on the trimmed length. The
-    /// query still runs VERBATIM (trailing spaces are meaningful to a
-    /// literal search); trimming here only gates whether typing alone
-    /// starts a run.
+    /// Debounce auto-run floor on the trimmed length. The trimming here only
+    /// gates whether typing alone starts a run; what a run searches for is the
+    /// session's (`SearchState.textSearchWords`; a pattern runs as typed).
     static func queryQualifiesForAutoRun(_ query: String) -> Bool {
         query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3
     }

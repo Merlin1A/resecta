@@ -67,14 +67,17 @@ extension VerificationEngine {
 
     /// One page's Layer-2 result as it leaves the OCR task group: the folded
     /// outcome plus, for a `.sensitiveTermOutsideRegions` page, the matched
-    /// term texts the results row names (empty for every other bucket).
+    /// term texts the results row names (empty for every other bucket), and
+    /// the fragments read beside its boxes, on such a page as well.
     struct PageOCRResult: Sendable {
         let outcome: PageOutcome
         let reviewTermTexts: [String]
+        let fragments: [TermFragment]
 
-        init(_ page: Int, _ bucket: PageOCRBucket, reviewTermTexts: [String] = []) {
+        init(_ page: Int, _ bucket: PageOCRBucket, reviewTermTexts: [String] = [], fragments: [TermFragment] = []) {
             self.outcome = (page, bucket)
             self.reviewTermTexts = reviewTermTexts
+            self.fragments = fragments
         }
     }
 
@@ -274,23 +277,9 @@ extension VerificationEngine {
             let enriched = work.images.first.map {
                 Self.enrichWithFillSamples(hits, image: $0, regions: work.pageRegions)
             } ?? hits
-            let classification = Self.classifyPageOCR(
-                hits: enriched, pageRegions: work.pageRegions, sensitiveTerms: sensitiveTerms)
-            // Only a term-outside page carries term texts, read from the
-            // SAME hits, regions and terms the classifier saw, so the names
-            // the results row shows are exactly the matches behind the
-            // verdict.
-            let bucket = Self.pageBucket(for: classification, effectiveMode: work.effectiveMode)
-            let reviewTermTexts: [String] = switch bucket {
-            case .sensitiveTermOutsideRegions:
-                Self.outsideRegionTermTexts(
-                    hits: enriched, pageRegions: work.pageRegions, sensitiveTerms: sensitiveTerms)
-            case .sensitiveTermFragmentBesideRegion:
-                Self.fragmentTermTexts(
-                    hits: enriched, pageRegions: work.pageRegions, sensitiveTerms: sensitiveTerms)
-            default: []
-            }
-            return PageOCRResult(work.page, bucket, reviewTermTexts: reviewTermTexts)
+            return Self.pageResult(
+                page: work.page, hits: enriched, pageRegions: work.pageRegions,
+                sensitiveTerms: sensitiveTerms, effectiveMode: work.effectiveMode)
         } else if !work.pageRegions.isEmpty,
                   hits.contains(where: { !($0.text ?? "").isEmpty }) {
             // Unmappable coordinates with a redaction region present: text might
@@ -313,7 +302,8 @@ extension VerificationEngine {
     /// texts behind an `.attention` verdict (nil for every other status —
     /// Layer 3's shape), the could-not-verify flag, and the layer's own copy
     /// for a PASS that read something and reports nothing (the outside-text
-    /// detail). A clean PASS carries nil for all three.
+    /// detail). A clean PASS carries nil for all three. Beside the row, the
+    /// fragments read beside boxes on every page (`fragments(of:beside:)`).
     func runLayer2OCR(
         _ doc: PDFDocument,
         pipelineMode: PipelineMode,
@@ -321,7 +311,9 @@ extension VerificationEngine {
         sensitiveTerms: [SensitiveTerm],
         perPageModes: [PipelineMode],
         notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
-    ) async throws -> (VerificationStatus, [Int]?, [String]?, Bool, LayerCopy?, Bool, String?, [Int]?) {
+    ) async throws -> (
+        row: (VerificationStatus, [Int]?, [String]?, Bool, LayerCopy?, Bool, String?, [Int]?), fragments: [TermFragment]
+    ) {
         // Entry-level cooperative cancellation, plus a
         // per-page check inside the OCR loop. A 50-page OCR pass that does
         // not check until layer return would exceed the 50 ms p95
@@ -351,6 +343,7 @@ extension VerificationEngine {
         // Term texts behind each `.sensitiveTermOutsideRegions` page, keyed
         // by 1-based page; read only by the fold's ATTENTION arm.
         var reviewTermsByPage: [Int: [String]] = [:]
+        var pageResults: [PageOCRResult] = []
 
         var pageIndex = 0
         while pageIndex < pageCount {
@@ -463,6 +456,7 @@ extension VerificationEngine {
                     for try await result in group { acc.append(result) }
                     return acc
                 }
+                pageResults += chunkResults
                 for result in chunkResults {
                     pageOutcomes.append(result.outcome)
                     if !result.reviewTermTexts.isEmpty {
@@ -474,12 +468,13 @@ extension VerificationEngine {
             pageIndex = chunkEnd
         }
 
-        return Self.foldLayer2PageOutcomes(
+        let row = Self.foldLayer2PageOutcomes(
             pageOutcomes,
             pipelineMode: pipelineMode,
             documentHasRegions: documentHasRegions,
             reviewTermsByPage: reviewTermsByPage,
             notLookedFor: notLookedFor)
+        return (row, Self.fragments(of: pageResults, beside: row.0))
     }
 
     /// The outside-text PASS detail: pages carrying only their own content

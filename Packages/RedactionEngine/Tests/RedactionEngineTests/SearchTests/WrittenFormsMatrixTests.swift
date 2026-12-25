@@ -13,7 +13,6 @@ import Testing
 // To add a form, add a line. A cell is
 //   yes   the form is matched from its first character to its last,
 //   a…h   it is not, for the reason under that letter in `reasons`,
-//   27    matched where the phone rule of iOS 27 runs (and on the Mac), not before,
 //   -     not asked: the matcher never meets the form.
 //
 // The columns, each by the call the app makes:
@@ -107,9 +106,9 @@ struct WrittenFormsMatrixTests {
         Form("minus signs, U+2212",           "h      h       h     h       c      c     d       e   e    e   e     e", printed: Form.every("\u{2212}")),
         Form("no-break spaces",               "yes    yes     yes   yes     yes    yes   yes     e   yes  e   yes   e",
              typed: Form.every(" "), printed: Form.every("\u{00A0}")),
-        Form("a line break after a hyphen",   "yes    yes     b     -       c      c     -       f   f    f   27    f", printed: Form.last("-\n")),
-        Form("a space after a hyphen",        "a      a       b     yes     c      c     yes     f   f    f   27    f", printed: Form.last("- ")),
-        Form("spaces beside every hyphen",    "a      a       b     yes     c      c     d       f   f    f   27    f", printed: Form.every(" - ")),
+        Form("a line break after a hyphen",   "yes    yes     b     -       c      c     -       f   f    f   yes   f", printed: Form.last("-\n")),
+        Form("a space after a hyphen",        "a      a       b     yes     c      c     yes     f   f    f   yes   f", printed: Form.last("- ")),
+        Form("spaces beside every hyphen",    "a      a       b     yes     c      c     d       f   f    f   yes   f", printed: Form.every(" - ")),
         Form("full-width digits",             "yes    yes     yes   yes     yes    yes   yes     yes j    yes yes   j", printed: Form.wideDigits),
     ]
 
@@ -131,18 +130,6 @@ struct WrittenFormsMatrixTests {
             today.append(Self.word(Self.hold(matches.map(\.range), printed, in: page)))
         }
         Self.expect(today, form.cells, columns: Self.numberColumns, form.name)
-    }
-
-    /// The Mac runs the phone rule of iOS 27, so the rule before it is asked
-    /// by itself here.
-    @Test("Before iOS 27 the phone rule does not go on after a hyphen that ends a line or has a space after it")
-    func phoneBeforeSystem27() {
-        for form in Self.numbers {
-            let printed = form.printed("208-555-0147"), page = "Phone: \(printed)"
-            let ranges = PhoneDetector.shippedPhonePattern.matches(in: page, range: NSRange(location: 0, length: page.utf16.count)).map(\.range)
-            let cell = form.cells[Self.numberColumns.firstIndex(of: "Phone")!]
-            #expect(Self.hold(ranges, printed, in: page) == (cell == "yes"), "\(form.name)")
-        }
     }
 
     // MARK: - Words
@@ -247,7 +234,7 @@ struct WrittenFormsMatrixTests {
         let lines = Self.numbers.map(\.cells) + Self.words.map(\.cells) + Self.scanAlone.map { [$0.cell] }
         #expect(Self.numbers.allSatisfy { $0.cells.count == Self.numberColumns.count })
         #expect(Self.words.allSatisfy { $0.cells.count == Matcher.allCases.count })
-        let cells = lines.joined(), letters = Set(cells).subtracting(["yes", "27", "-"])
+        let cells = lines.joined(), letters = Set(cells).subtracting(["yes", "-"])
         #expect(letters == Set(Self.reasons.keys.map { String($0) }), "a miss without a reason, or a reason no cell uses")
         #expect(cells.count == 11 * 12 + 13 * 7 + 4)
     }
@@ -316,7 +303,6 @@ struct WrittenFormsMatrixTests {
         let pinned = cells.map { cell in
             switch cell {
             case "yes", "-": cell
-            case "27": word(PhoneDetector.toleratesSeparatorSpaces)
             default: "no"
             }
         }

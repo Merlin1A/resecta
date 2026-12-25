@@ -143,6 +143,7 @@ default-band-keeps-the-closer-limit.patch	leak
 default-band-left-unpainted-at-its-start.patch	leak
 default-band-paint-not-held-to-the-line-margin.patch	leak
 detection-sweep-row-left-out-takes-another-terms-copy.patch	false-clear
+digit-separators-dropped-between-letters-that-join.patch	leak
 downgrade-walk-applies-nothing.patch	privacy
 downgrade-walk-hands-folders-and-links.patch	privacy
 drag-plan-cancel-keeps-the-working-copy.patch	leak
@@ -177,6 +178,9 @@ form-attachments-not-named.patch	false-clear
 form-export-draws-the-marks.patch	leak
 form-redaction-mark-not-a-cover.patch	false-clear
 form-script-on-a-parent-admitted.patch	false-clear
+fragment-beside-whole-term-not-gathered.patch	false-clear
+fragment-dropped-by-the-accurate-reading.patch	false-clear
+fragment-of-another-page-dropped.patch	false-clear
 growth-limit-from-the-clipped-margin-only.patch	leak
 growth-limit-rectangle-ignored.patch	leak
 held-list-file-not-written.patch	loss
@@ -261,6 +265,11 @@ ink-fit-untold-copy-yields-on-a-rounding.patch	leak
 ink-fit-word-copies-not-counted.patch	leak
 ink-fit-word-copies-without-the-hidden-text.patch	leak
 ink-fit-word-off-its-bound-leaves-the-print-its-letters-name.patch	leak
+ink-growth-paper-tie-cap-removed.patch	loss
+ink-growth-paper-tie-highest-colour-only.patch	leak
+ink-growth-paper-tie-in-hash-order.patch	leak
+ink-growth-paper-tie-lowest-colour-only.patch	leak
+ink-growth-paper-tie-two-colours-only.patch	leak
 ink-key-copies-every-image.patch	loss
 kept-plan-draws-the-taken-band.patch	leak
 kept-plan-fills-the-band.patch	leak
@@ -268,6 +277,7 @@ keyboard-nudge-new-box-continues-the-run.patch	loss
 keyboard-nudge-one-base-for-the-selection.patch	leak
 keyboard-nudge-run-outlives-a-write.patch	loss
 letter-middle-follows-rotation.patch	searchable
+lift-takes-no-stored-boxes.patch	leak
 markers-applied-without-the-cover-check.patch	false-clear
 markers-beside-box-covers-every-row.patch	false-clear
 masthead-hand-drawn-sentence-outranks-the-findings.patch	false-clear
@@ -355,6 +365,7 @@ pattern-walk-form-depth-unbounded.patch	leak
 pattern-walk-forms-looked-unbounded.patch	loss
 pattern-walk-pattern-depth-unbounded.patch	loss
 pattern-walk-patterns-read-unbounded.patch	loss
+phone-number-broken-after-its-hyphen-left-out.patch	miss
 pixel-plan-block-edge-not-cut-at-limit.patch	leak
 plan-boxes-from-the-clamped-regions.patch	leak
 plan-floor-not-joined-with-todays-paint.patch	leak
@@ -435,6 +446,7 @@ results-fold-riding-note-arrives-open.patch	false-clear
 results-masthead-not-told-the-boxes-changed.patch	false-clear
 results-masthead-ring-not-told-the-boxes-changed.patch	false-clear
 results-not-searched-drops-answered-pages.patch	false-clear
+results-part-beside-a-whole-word-has-no-row.patch	false-clear
 results-problems-form-values-kept.patch	false-clear
 results-problems-skipped-verdict-not-empty.patch	false-clear
 results-seed-outside-debug.patch	instrument
@@ -663,6 +675,8 @@ search-optional-space-second-walk.patch	miss
 search-optional-space-union.patch	miss
 search-optional-space-walk-counts-joined-letter-short.patch	miss
 search-optional-space-whole-word.patch	miss
+search-pattern-whole-word-any-sign-goes-on.patch	miss
+search-pattern-whole-word-not-rounded-out.patch	loss
 search-pieces-cover-dropped.patch	miss
 search-pieces-inline-not-walked.patch	miss
 search-pieces-invisible-not-walked.patch	miss
