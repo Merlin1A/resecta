@@ -1,0 +1,19 @@
+Property: an address row listed beside 1.4.0's keeps a numbered street, a unit line or Broadway above its city line. Planted: those lines are not read, so the row starts at the city and the street stays printed beside its box.
+Area: Scan, the address put together from lines
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter AddressBesideOwnLinesTests --filter ScanScoreTests
+Must go red: RedactionEngineTests/AddressBesideOwnLinesTests ownLines (the eight rows with a numbered street, a unit line, an apostrophe or Broadway); RedactionEngineTests/ScanScoreTests recordedScore (the two forms with "123 5th Ave")
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+index e9f617f43..ad50b8015 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Address/AddressSpatialAssembler.swift
+@@ -209,7 +209,7 @@ struct AddressSpatialAssembler: Sendable {
+                 let isStreetLine = Self.streetLinePattern.firstMatch(in: candidate.text, range: whole) != nil
+                     && Self.streetTypeValid(in: candidate.text, gazetteer: addressComponents)
+                 if isStreetLine { streetLineFound = true }
+-                if isStreetLine || [AddressDetector.poBoxPattern, AddressDetector.ruralRoutePattern, Self.ownLinePattern].contains(where: {
++                if isStreetLine || [AddressDetector.poBoxPattern, AddressDetector.ruralRoutePattern].contains(where: {
+                     $0.firstMatch(in: candidate.text, range: whole) != nil
+                 }) {
+                     linesAboveAddress = 0
