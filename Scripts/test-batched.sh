@@ -76,6 +76,16 @@
 #                          reports booted, before the first batch (default
 #                          15). A test host launched into a simulator still
 #                          coming up hangs before its first test.
+#   TEST_BATCHED_DIAGNOSTICS  `never` or `on-failure`: whether xcodebuild
+#                          collects the simulator's own diagnostics (its log
+#                          archive, crash reports and service state) after an
+#                          invocation with a red test. Empty (default) leaves
+#                          the products' setting, on-failure. The collection
+#                          starts when the tests have ended and takes from
+#                          half a minute to several minutes on a hosted Mac;
+#                          Scripts/stored-faults.sh turns it off, since every
+#                          round there is meant to be red. The tests' results,
+#                          messages and output are kept either way.
 #
 # Exit codes:
 #   0  all reds (if any) are on the exclusion list, no incomplete batches
@@ -168,6 +178,7 @@ RECOVERY="${TEST_BATCHED_RECOVERY:-reboot}"    # reboot | erase (see the header)
 EXCLUDE="${TEST_BATCHED_EXCLUDE:-}"            # suites not run on this runtime (see the header)
 ONLY="${TEST_BATCHED_ONLY:-}"                  # the only suites to run; empty = all of the scheme (see the header)
 PRODUCTS="${TEST_BATCHED_PRODUCTS:-}"          # a finished .xctestrun; empty = build here (see the header)
+DIAGNOSTICS="${TEST_BATCHED_DIAGNOSTICS:-}"    # never | on-failure; empty = as built (see the header)
 BOOT_WAIT_SECS=300     # how long the recovery waits for the simulator to report booted
 BOOT_SETTLE_SECS="${TEST_BATCHED_BOOT_SETTLE_SECS:-15}"   # idle after boot, before the first batch
 POLL_SECS=10           # the watchdog's poll interval
@@ -732,6 +743,20 @@ PS
         && $GREP -q '^    TBV_SCHEME="\${VERDICT_SCHEME:-\${SCHEME:-}}" ' "$me" \
         || { echo "self-test: the verdict does not carry the scheme name verdict_scheme gives" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: named suites run alone, an unknown name is refused, and the verdict does not stand for the scheme OK"; else fails=1; fi
+    # 19. The diagnostics setting: read from the environment, empty by
+    #     default, and then no option reaches xcodebuild; any word but the two
+    #     is refused.
+    n=0
+    $GREP -qE '^DIAGNOSTICS="\$\{TEST_BATCHED_DIAGNOSTICS:-\}"' "$me" \
+        && [ "$($GREP -cE '^ +-resultBundlePath "\$xc" \$\{DIAGNOSTICS:\+-collect-test-diagnostics "\$DIAGNOSTICS"\} ' "$me")" -eq 1 ] \
+        || { echo "self-test: the test invocation does not carry the diagnostics setting" >&2; n=1; }
+    for x in "|" "never|[-collect-test-diagnostics][never]"; do
+        got="$(DIAGNOSTICS="${x%%|*}" bash -c 'set -eu; for a in ${DIAGNOSTICS:+-collect-test-diagnostics "$DIAGNOSTICS"}; do printf "[%s]" "$a"; done')"
+        [ "$got" = "${x#*|}" ] || { echo "self-test: diagnostics '${x%%|*}' expected '${x#*|}', got '$got'" >&2; n=1; }
+    done
+    got=0; TEST_BATCHED_DIAGNOSTICS=always bash "$me" ResectaApp >/dev/null 2>&1 || got=$?
+    [ "$got" -eq 64 ] || { echo "self-test: an unknown diagnostics word expected exit 64, got $got" >&2; n=1; }
+    if [ "$n" -eq 0 ]; then echo "self-test: diagnostics after a red are as built unless set, and only never or on-failure is taken OK"; else fails=1; fi
     [ "$fails" -eq 0 ] && { echo "self-test: PASS"; exit 0; }
     echo "self-test: FAIL" >&2; exit 1
 }
@@ -739,6 +764,7 @@ PS
 [ $# -ge 1 ] || usage
 [ "$1" = "--self-test" ] && self_test
 case "$RECOVERY" in reboot|erase) ;; *) echo "TEST_BATCHED_RECOVERY must be reboot or erase (got $RECOVERY)" >&2; exit 64 ;; esac
+case "$DIAGNOSTICS" in ''|never|on-failure) ;; *) echo "TEST_BATCHED_DIAGNOSTICS must be never or on-failure (got $DIAGNOSTICS)" >&2; exit 64 ;; esac
 case "$STALL_SECS" in ''|*[!0-9]*) echo "TEST_BATCHED_STALL_SECS must be a whole number of seconds (got $STALL_SECS)" >&2; exit 64 ;; esac
 SCHEME="$1"; shift
 TEST_TARGETS=""   # set by the scheme below, never read from the environment
@@ -1011,7 +1037,7 @@ run_invocation() { # label mode suite...
         local lastsize size lastprogress
         start="$(date +%s)"
         xcodebuild test-without-building "${RUN_FROM[@]}" -destination "$DEST" -derivedDataPath "$DD" \
-            -resultBundlePath "$xc" "${args[@]}" > "$raw" 2>&1 &
+            -resultBundlePath "$xc" ${DIAGNOSTICS:+-collect-test-diagnostics "$DIAGNOSTICS"} "${args[@]}" > "$raw" 2>&1 &
         local pid=$!
         lastsize=0; lastprogress="$start"
         while kill -0 "$pid" 2>/dev/null; do
