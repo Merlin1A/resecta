@@ -109,11 +109,11 @@ struct SearchReturnRuleSourcePinTests {
         let readFrom = try receivers(in: builderBody)
         #expect(readFrom == ["searchState"], "buildSearchMode() reads members of \(readFrom.sorted())")
         let builder = members(readFrom: "searchState", in: builderBody)
-        #expect(builder == ["options", "searchModeType", "queryText", "searchTerms", "effectiveScanCategories"],
+        #expect(builder == ["options", "searchModeType", "queryText", "textSearchWords", "searchTerms", "effectiveScanCategories"],
                 "buildSearchMode() reads \(builder.sorted())")
 
         let shape = code(try body(of: "var currentRunShape: SearchRunShape {", in: try source(Self.shapeFile)))
-        let names = ["searchModeType", "queryText", "searchTerms", "options"]
+        let names = ["searchModeType", "queryText", "textSearchWords", "searchTerms", "options"]
         let read = Set(names.filter { name in shape.contains { $0.contains(name) } })
         #expect(read == Set(names), "currentRunShape reads \(read.sorted())")
 
