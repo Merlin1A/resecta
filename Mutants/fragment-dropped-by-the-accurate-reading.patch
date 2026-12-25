@@ -1,0 +1,18 @@
+Property: A part of a redacted term read beside a box stays named when the accurate reading reports a whole one elsewhere. Planted: the answer takes its place.
+Area: a whole boxed word and part of one in one export, both named (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter FragmentsBesideWholeTermsTests
+Must go red: RedactionEngineTests/FragmentsBesideWholeTermsTests thePartStaysBesideTheAnswer, theSamePlaceOnce
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
+@@ -136,7 +136,7 @@
+             let earlier = own ? before.reviewTermTexts ?? [] : []
+             texts = earlier + answer.texts.filter { !earlier.contains($0) }
+             isFragment = false
+-            fragments = VerificationEngine.fragments(fragments, withoutWholeTerms: wholeTerms)
++            fragments = []
+             issue = (.attention(VerificationEngine.termReadableOutsideSentence(onPages: pages.map { $0 + 1 })), pages)
+         }
+         guard let row = CheckRowComposition.compose(issue: issue, conditions: conditions, warnings: []) else { return before }
