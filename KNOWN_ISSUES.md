@@ -696,9 +696,11 @@ If you tap Undo with one finger while another finger rests on the page, the page
 
 For a box you drew by hand, no check says that it was not covered, because the checks work from the boxes Resecta holds. For a box from Search or Scan, the Search Re-check can report the match if Resecta still holds another box from the same search. The results page gives the number of boxes it covered in the whole document, for example "2 boxes can still show how long their text is." If it is lower than the number of boxes you saw on the pages before you tapped Redact, a box is missing. An undone move or resize does not change it. The Detection Sweep reads the exported file on its own, so it may list the text if it is a kind Scan knows, but it leaves out names and street addresses.
 
-In a test on an iPhone with iOS 27.2.1 and Resecta 1.4.0 from the App Store, Rectangle was on and two boxes were on the page. One finger rested on the page while a second tapped Undo. Both boxes stayed drawn, and the page bar said "1 box". Redact ran at the first tap and asked nothing. In the exported file only one of the two was covered: the account number under the other was readable. The results page read "Needs Review" for other words in the document, and no line on it said that a drawn box had not been covered. Its list of possible items was not opened. On the iOS 26.4.1 simulator, with the code on `main`, the same happened. There, when the Undo took back a move, the box stayed drawn in its new place, and the page bar's number did not change. In all these tests the touches were made by a test tool, not by hand. On the screen, a resize, Command-Z, Add to Selection and a finger holding a selected box have not been tested.
+In a test on an iPhone with iOS 27.2.1 and Resecta 1.4.0 from the App Store, Rectangle was on and two boxes were on the page. One finger rested on the page while a second tapped Undo. Both boxes stayed drawn, and the page bar said "1 box". Redact ran at the first tap and asked nothing. In the exported file only one of the two was covered: the account number under the other was readable. The results page read "Needs Review" for other words in the document, and no line on it said that a drawn box had not been covered. Its list of possible items was not opened. On the iOS 26.4.1 simulator, with the code on `main` as it was before the fix, the same happened. There, when the Undo took back a move, the box stayed drawn in its new place, and the page bar's number did not change. In all these tests the touches were made by a test tool, not by hand. On the screen, a resize, Command-Z, Add to Selection and a finger holding a selected box have not been tested.
 
 **Workaround:** Lift every finger from the page before you tap Undo. If you may have had a finger on the page, check that Rectangle is on, then tap an empty part of the page once, without dragging: the page then shows the boxes Resecta holds. On a document with more than one page you can also go to another page and back. The tap was tested on the simulator only; going to another page was not tested. Draw again any box that is missing. Before you share, open Preview Redacted Document on the results page and look at each place you meant to cover.
+
+**Fix:** Planned for 1.4.1: when you lift a finger, the page will show the boxes Resecta holds. While a finger rests on the page, the old box can still show.
 
 ---
 
@@ -747,6 +749,8 @@ On a typed page, a space before the word can hide places too. On another typed t
 
 **Workaround:** Before you apply, delete any space before or after the word in the search field, then press Return. You cannot see a space at the end: if you are not sure, clear the field and type the word again. Check this also when you open a saved search. On a scan, search for a name with a comma twice, with and without a space after it. Apply the matches of the first search before you type the second: a new search clears any tick that is not applied. Of these steps, only what each search lists has been tested.
 
+**Fix:** Planned for 1.4.1 for a space typed after the word in a Text search. A space after it in a Regex search, a space before it, and a space that text recognition adds on a scan can still hide places.
+
 ---
 
 ### KI-85: On Some Scans With Hidden Text, the Checks Can Look for the Wrong Words Under a Box You Drew (Medium)
@@ -770,6 +774,8 @@ In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a page made for the tes
 **Workaround:** Before you search, open Options in the Search sheet and check that "Digit separators" is off; a saved search can turn it on. Search for the word or number as it is printed, with its hyphens or spaces, once for each way it is printed. Apply the matches each time: a new search clears any you have only ticked. On the Hindi test pages that search listed the whole number.
 
 If you have used the option on such a document, do not start by deleting its boxes: a box does not say which search placed it. Search again as above and apply; Resecta adds a box wherever no single box covers the whole match. Then look at each page. Where a word or number is not covered from end to end, look first at what else the short box on it covers, then delete that box: next to an old box, the edge you draw can jump to that box's edge. Then draw a box with Rectangle over the whole word or number, and another over anything else the old box covered that must stay hidden. Delete any other box only if everything under it may be read. After Redact, look at every page in Preview Redacted Document before you share. Apart from that search, these steps have not been tested.
+
+**Fix:** Planned for 1.4.1. With the option on, Search will then list two words whose letters join in this way only when you type them as they are printed: with a space between them, or as one word. If a page may print them either way, search for both.
 
 ---
 
@@ -872,6 +878,8 @@ By the same rule, Scan on iOS 26 also leaves out a phone number printed with a s
 **Workaround:** On iOS 26, first apply the matches Scan listed: a new search clears any you have only ticked. Then look on each page for a phone number with no box, at the ends of the lines and where a space stands beside a hyphen. Draw a box with Rectangle over it; where it runs onto a second line, draw one over its part on each line.
 
 On a typed page, where the first line ends with the hyphen, a search can place both boxes instead: type the whole number as it is printed, with its hyphen and no space where the line ends, apply the match, and check that both lines have a box. After Redact, open Preview Redacted Document and look at each place before you share. These steps have not been tested.
+
+**Fix:** Planned for 1.4.1. A phone number with two or more spaces, or a space and a line end, together beside its hyphen or dot can still be left out.
 
 ---
 
