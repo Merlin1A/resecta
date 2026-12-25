@@ -1,0 +1,17 @@
+Property: When a gesture ends, lifted or cancelled, the canvas takes the page's stored boxes, so a box undone under the finger is no longer drawn. Planted: the end takes none, so the undone box stays drawn and is not in the file.
+Area: canvas
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UndoWhileTheCanvasHoldsATouchTests
+Must go red: ResectaAppTests/UndoWhileTheCanvasHoldsATouchTests undoneDuringATouchThatDrawsNothing; ResectaAppTests/UndoWhileTheCanvasHoldsATouchTests undoneWhileDragged; ResectaAppTests/UndoWhileTheCanvasHoldsATouchTests undoneThenTheTouchIsCancelled
+Apply in a scratch worktree with `git apply`; discard after.
+diff --git a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+index 1bfc23c..9be9686 100644
+--- a/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
++++ b/Sources/ResectaApp/Overlay/RedactionOverlayView+Touches.swift
+@@ -375,7 +375,6 @@ extension RedactionOverlayView {
+         // The page's boxes as stored, now that `configure` takes them again:
+         // a change made under the finger (an Undo) was turned away by it, and
+         // no later update would bring it. Every end of a gesture passes here.
+-        coordinator?.refreshOverlay(for: pageIndex)
+         // Repaint on gesture end. The commit paths
+         // run under `isActivelyDragging`, which makes the coordinator's
+         // `configure` a no-op, and the later state sync sees `regions`

@@ -106,8 +106,8 @@ extension RedactionOverlayView {
 
     /// Puts the copies of the boxes in `before` back to those rects, the
     /// boxes the slop gave a start back to anchored, and every copy's mark
-    /// back to its mark before the slop, as the stored regions still are: no
-    /// configure follows a drag that wrote nothing.
+    /// back to its mark before the slop, as the stored regions still are. The
+    /// configure at the lift reaches only a canvas the coordinator holds.
     func restoreFirstEditCopies(_ before: [UUID: CGRect]) {
         for i in regions.indices {
             let id = regions[i].id
