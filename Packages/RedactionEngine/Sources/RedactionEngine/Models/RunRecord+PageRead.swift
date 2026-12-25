@@ -71,7 +71,7 @@ extension RunRecord {
                                              hasHiddenOCG: Bool) async -> [Int: PageRead] {
             var out: [Int: PageRead] = [:]
             for index in pages {
-                guard let page = document.document.page(at: index),
+                guard let page = document.page(at: index),
                       let read = await read(page, hasHiddenOCG: hasHiddenOCG) else { continue }
                 out[index] = read
             }

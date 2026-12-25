@@ -1,0 +1,21 @@
+Property: A page of the copy Search, Scan and the check of the boxes read is turned as the open document shows it, not as the file writes it: a turn written "90.0" is no turn. Planted: each page of the copy is given the turn the file writes, on every system, as PDFKit's own write does on macOS and iOS 27.2.
+Area: search (the copy of the document)
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'DecimalPageTurn' (and on the simulator: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/DecimalPageTurnTests)
+Must go red: RedactionEngineTests/DecimalPageTurnCopyTests copyKeepsTheTurn; RedactionEngineTests/DecimalPageTurnPictureTests scannedAddressIsUnderTheFill; RedactionEngineTests/DecimalPageTurnPictureTests fittedAddressIsUnderTheFill [90.0]; RedactionEngineTests/DecimalPageTurnPictureTests fittedAddressIsUnderTheFill [180.0]; RedactionEngineTests/DecimalPageTurnPictureTests fittedAddressIsUnderTheFill [270.0]; ResectaAppTests/DecimalPageTurnTests nameIsCovered [90.0]; ResectaAppTests/DecimalPageTurnTests nameIsCovered [180.0]; ResectaAppTests/DecimalPageTurnTests nameIsCovered [270.0]; ResectaAppTests/DecimalPageTurnTests scannedAddressIsCovered [90.0]; ResectaAppTests/DecimalPageTurnTests scannedAddressIsCovered [180.0]; ResectaAppTests/DecimalPageTurnTests scannedAddressIsCovered [270.0]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+@@ -67,6 +67,11 @@ public enum ShownPageCopy {
+                 pagesNotRead.insert(index)
+                 continue
+             }
++            var written: CGFloat = 0   // mutant: the copy's page is turned as the file writes it
++            if let entries = own.pageRef?.dictionary, CGPDFDictionaryGetNumber(entries, "Rotate", &written) {
++                page.rotation = Int(written)
++                continue
++            }
+             if isShownAlike(page, own) { continue }
+             set(page, own)
+             if !isShownAlike(page, own) { pagesNotRead.insert(index) }

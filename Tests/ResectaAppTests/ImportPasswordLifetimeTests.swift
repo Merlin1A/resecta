@@ -100,19 +100,28 @@ struct ImportPasswordLifetimeTests {
         #expect(tearDown.contains("documentPassword.wipe()"))
     }
 
-    @Test("The source is serialized in one place: the search copy")
-    func dataRepresentationHasOneSite() throws {
-        let root = repoRoot().appendingPathComponent("Sources/ResectaApp")
-        var sites: [String] = []
-        for file in try swiftFiles(under: root) {
+    /// The files under `folder` that write a document out: PDFKit's own call,
+    /// or the engine's exception-guarded form of it.
+    private func writers(under folder: String) throws -> [String] {
+        let files = try swiftFiles(under: repoRoot().appendingPathComponent(folder))
+        #expect(files.count > 100, "\(folder) was read: \(files.count) files")
+        return try files.filter { file in
             let text = try String(contentsOf: file, encoding: .utf8)
-            // The write itself, or the engine's exception-guarded form of
-            // it (`RSGuardedDataRepresentation`, the search copy's call).
-            if text.contains("dataRepresentation(") || text.contains("RSGuardedDataRepresentation(") {
-                sites.append(file.lastPathComponent)
-            }
-        }
-        #expect(sites.sorted() == ["DocumentState.swift"], "\(sites)")
+            return text.contains("dataRepresentation(") || text.contains("RSGuardedDataRepresentation(")
+        }.map(\.lastPathComponent).sorted()
+    }
+
+    @Test("The source is serialized in one place: the search copy, which the engine makes")
+    func dataRepresentationHasOneSite() throws {
+        let app = try writers(under: "Sources/ResectaApp")
+        #expect(app.isEmpty, "\(app)")
+        // The engine's three: the ink fit's copy of the searched document, the
+        // search copy, and an exported document read by its bytes with no file.
+        let engine = try writers(under: "Packages/RedactionEngine/Sources/RedactionEngine")
+        #expect(engine == ["InkFitCaches.swift", "ShownPageCopy.swift", "VerificationEngine.swift"], "\(engine)")
+        let state = try loadRepoFile("Sources/ResectaApp/State/DocumentState.swift")
+        #expect(state.components(separatedBy: "ShownPageCopy.copy(of: source, unlock: unlock)").count == 2,
+                "the app's one maker asks the engine for the copy")
     }
 
     // MARK: - Helpers
