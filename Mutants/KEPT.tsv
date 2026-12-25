@@ -494,6 +494,7 @@ scan-address-identity-is-the-grown-box.patch	miss
 scan-address-join-reads-the-grown-box.patch	miss
 scan-address-line-read-again-for-each-number.patch	loss
 scan-address-lines-not-grown.patch	leak
+scan-address-numbered-street-cut-off.patch	miss
 scan-address-one-place-takes-one-box.patch	leak
 scan-address-picture-leg-placed-at-the-sentinel.patch	leak
 scan-address-picture-leg-tail-not-taken.patch	leak
@@ -756,6 +757,7 @@ typed-hyphen-mark-lost-with-a-new-box.patch	miss
 typed-hyphen-two-line-match-split.patch	miss
 typed-limit-cuts-a-begun-match.patch	miss
 typed-limit-off-by-one.patch	miss
+undo-not-offered-again-after-a-redo.patch	leak
 undo-restores-the-share-only.patch	leak
 union-guard-fallback-inner-smaller.patch	leak
 union-keeps-the-switch-on-limits.patch	leak

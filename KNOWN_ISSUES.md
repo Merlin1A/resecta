@@ -801,6 +801,8 @@ In tests of the 1.4.0 code on the iOS 26.4.1 simulator, Undo, Redo, Undo, Undo a
 
 If you have tapped Undo since that Redo, look at every page before you tap Redact, and draw a box with Rectangle over anything that has lost its box. If you have changed nothing since, Redo can put a lost box back (touch and hold Undo, then tap Redo): in a test of the 1.4.0 code it did so for a box drawn by hand. Look at every page after that too, because Redo repeats any step you had undone, also a delete. After Redact, open Preview Redacted Document and look at every page before you share. The other steps have not been tested.
 
+**Fix:** Planned for 1.4.1.
+
 ---
 
 ### KI-89: In Japanese, Arabic, Greek and Other Scripts, the Checks Can Pass with a Name Left Printed, and Search Can Miss a Name in a Picture (High)
@@ -978,6 +980,32 @@ By the app's code, the checks do look for a name of three letters or more by its
 **Workaround:** Search before you draw. Run a Text search for the name by itself, such as "Smith", and apply every match. Then draw a box by hand only over a copy Search did not list. The order matters: as a rule, if boxes you drew already cover every match, Apply stays gray, and that search does not make the checks look for the name. If you have already drawn boxes, run the search all the same and apply what it lists.
 
 After Redact, also when the results read "Checks Passed", open Preview Redacted Document on the results screen and look for the name on every page before you share. If a copy still shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
+
+---
+
+### KI-102: When a Name Is Printed Again on the Line Right Above or Below a Box You Drew, the Checks Can Pass with That Copy Left Printed (High)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for a box you draw by hand on a page with its own text, where the same name or number is printed again on the line directly above or below the box. Earlier versions have not been tested.
+
+When you draw a box by hand, the checks look for the words under it on the exported pages, so that they can report another copy that has no box. They read those pages with text recognition. Where a box ends very close to the next line of print, text recognition can return that line without the part beside the box, although you can read all of it. If another copy of the name stands there, as in a list that prints the same name on one row after another, the checks can miss it, and the results can read "Checks Passed". The box you drew still covers what is under it.
+
+In a test with the 1.4.0 code on the iOS 26.4.1 simulator, "Maria Jensen" was printed twice on a typed page, in 11-point Helvetica. One copy had a box and the other had none, and each page was exported as a file of its own. In half of the files an amount stood far to the right on both lines; it made no difference. The results:
+
+| Where the copy without a box stood | Files | "Checks Passed" |
+|---|---|---|
+| On the next line, the box ending 2.2 to 2.5 points from its letters | 28 | 0 |
+| On the next line, the box ending 0.2 to 1.5 points from its letters (about half a millimeter or less) | 56 | 50 |
+| On the next line, the box cutting less than 1 point into its letters | 28 | 28 |
+| Far down the page | 14 | 0 |
+
+All the other files read "Needs Review", and the results named the copy. Where another word stands right behind the name on the next line, as in "Maria Jensen signed", the checks can count that word as covered too, much as KI-92 describes for a word beside a box on the same line. The results can then read "Needs Review" and name that word. They did so in another test.
+
+The boxes were placed by the test, not drawn with a finger, and no iPhone was used. The same test on the iOS 27.2 simulator gave the same results for every file. A number under a box you draw, other typefaces and other sizes have not been tested.
+
+In a test like this one with Scan, Scan listed a number and its copy on the next line, and only the first was given a box. There another check, the Search Re-check, reported the copy on all 112 pages. For a copy that Scan does not list, see KI-97.
+
+**Workaround:** Search before you draw. Run a Text search for the name by itself and apply every match. Then draw a box by hand only over a copy Search did not list. If you have already drawn boxes, run the search all the same and apply what it lists.
+
+After Redact, also when the results read "Checks Passed", open Preview Redacted Document on the results screen and read the lines directly above and below each box. If a copy still shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
 
 ---
 
