@@ -631,9 +631,9 @@ pages	p05-medical-bill	missed	none	XGH448172901	C
 pages	p10-insurance-card-letter	missed	none	XGH448172901	C
 pages	p10-insurance-card-letter	missed	none	XGH448172977	C
 pages	p10-insurance-card-letter	missed	none	XGH448172977 (2)	C
-forms	Sensitive	All	values 124: whole 77, part 9, missed 38	rows 95: on values 90, on an organisation or office 0, on other words 5	other letters under a box 906
+forms	Sensitive	All	values 124: whole 79, part 7, missed 38	rows 95: on values 90, on an organisation or office 0, on other words 5	other letters under a box 906
 forms	Sensitive	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
-forms	Sensitive	Address	values 11: whole 7, part 2, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Sensitive	Address	values 11: whole 9, part 0, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Sensitive	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Sensitive	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
 forms	Sensitive	Date of Birth	values 11: whole 6, part 0, missed 5	rows 10: on values 6, on an organisation or office 0, on other words 4
@@ -648,9 +648,9 @@ forms	Sensitive	Passport	values 10: whole 6, part 1, missed 3	rows 6: on values 
 forms	Sensitive	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Sensitive	Routing Number	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Sensitive	SSN	values 11: whole 9, part 0, missed 2	rows 10: on values 10, on an organisation or office 0, on other words 0
-forms	Balanced	All	values 124: whole 68, part 9, missed 47	rows 81: on values 81, on an organisation or office 0, on other words 0	other letters under a box 824
+forms	Balanced	All	values 124: whole 70, part 7, missed 47	rows 81: on values 81, on an organisation or office 0, on other words 0	other letters under a box 824
 forms	Balanced	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
-forms	Balanced	Address	values 11: whole 7, part 2, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Balanced	Address	values 11: whole 9, part 0, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Balanced	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Balanced	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
 forms	Balanced	Date of Birth	values 11: whole 6, part 0, missed 5	rows 6: on values 6, on an organisation or office 0, on other words 0
@@ -665,9 +665,9 @@ forms	Balanced	Passport	values 10: whole 6, part 1, missed 3	rows 6: on values 6
 forms	Balanced	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Balanced	Routing Number	values 4: whole 3, part 0, missed 1	rows 3: on values 3, on an organisation or office 0, on other words 0
 forms	Balanced	SSN	values 11: whole 9, part 0, missed 2	rows 10: on values 10, on an organisation or office 0, on other words 0
-forms	Conservative	All	values 124: whole 65, part 9, missed 50	rows 78: on values 78, on an organisation or office 0, on other words 0	other letters under a box 824
+forms	Conservative	All	values 124: whole 67, part 7, missed 50	rows 78: on values 78, on an organisation or office 0, on other words 0	other letters under a box 824
 forms	Conservative	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
-forms	Conservative	Address	values 11: whole 7, part 2, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
+forms	Conservative	Address	values 11: whole 9, part 0, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Conservative	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Conservative	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
 forms	Conservative	Date of Birth	values 11: whole 6, part 0, missed 5	rows 6: on values 6, on an organisation or office 0, on other words 0
@@ -727,8 +727,6 @@ forms	License Plate Number: ABC1234	missed	License Plate	ABC1234	SBC
 forms	Plate: 7ABC123 State: CA	missed	License Plate	7ABC123	SBC
 forms	Account: 4471-880-213	missed	Account	4471-880-213	SBC
 forms	IBAN: GB82 WEST 1234 5698 7654 32	missed	Account	GB82 WEST 1234 5698 7654 32	SBC
-forms	123 5TH AVE // LA MESA CA 91942	part	Address	123 5TH AVE // LA MESA CA 91942, left: 1235THAVE	SBC
-forms	123 5th Ave // Kansas City, MO 64108	part	Address	123 5th Ave // Kansas City, MO 64108, left: 1235thAve	SBC
 forms	She lives at 1508 Larkspur Ln with her son.	missed	Address	1508 Larkspur Ln	SBC
 forms	2213 Hawthorne Blvd, San Diego, CA	missed	Address	2213 Hawthorne Blvd, San Diego, CA	SBC
 forms	Invoice Date: 11/18/2026	row on other	Date of Birth	11/18/2026	S
