@@ -1,0 +1,19 @@
+Property: A pattern's match is still a whole word where an accent, an invisible joiner or a variation selector follows it, so Search with Whole word on does not leave it out. Planted: whatever follows inside the last character reads as more of the word.
+Area: Search, a pattern with Whole word on
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.WholeWordRegexFirstLetterTests/'
+Must go red: RedactionEngineTests/WholeWordRegexFirstLetterTests signAfterTheMatch
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+index 95ff69996..c21a9ee2b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/SearchCore.swift
+@@ -615,7 +615,7 @@ enum SearchCore {
+     static func isWholeWord(asMatched found: Range<String.Index>, in text: String) -> Bool {
+         let whole = wholeCharacters(found, in: text)
+         let goesOn = text.unicodeScalars[found.upperBound ..< whole.upperBound]
+-            .contains { $0.properties.isAlphabetic || $0.properties.numericType != nil }
++            .contains { _ in true }
+         let end = goesOn ? text.index(before: whole.upperBound) : whole.upperBound
+         return isWholeWord(whole.lowerBound ..< end, in: text)
+     }
