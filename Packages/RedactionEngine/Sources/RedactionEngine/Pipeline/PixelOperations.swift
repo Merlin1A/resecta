@@ -299,16 +299,29 @@ func inkGrowthLimit(for fillRect: CGRect) -> Int {
 /// compression ringing; ordinary text, accents and rules clear it.
 let inkGrowthContrast: Int = 64
 
+/// The most colours tied for the paper that the growth is read against one by
+/// one. Each tied colour costs one full pass of the growth, so a frame tied
+/// hundreds of ways would cost hundreds of passes. A frame tied more ways than
+/// this is covered to its whole search window instead: more than the passes
+/// would cover, and the same in every process. The scans measured tied at
+/// most 40 ways.
+let inkGrowthMostTiedPapers = 40
+
 /// The fill rect grown to cover the rendered ink that crosses its edge — an
 /// accent above a selection rectangle, an italic overhang past it, a stroke
 /// the box cuts through — read on the page as rendered, BEFORE any fill.
 /// Ink is a pixel more than `inkGrowthContrast` from the paper colour (the
-/// most common colour on the frame of the search window). The growth follows
-/// only ink 8-connected to ink inside the fill's edge, and stops at
-/// `inkGrowthLimit` past the fill on every side, so a rule or a neighbouring
-/// word that touches the box costs at most that margin. Nil when no ink
-/// crosses the edge (the fill is unchanged). `fillRect` is in bitmap pixels
-/// with a bottom-left origin, as `normalizedToFillPixels` returns it.
+/// most common colour on the frame of the search window). When colours tie
+/// for most common, the growth is read against each of them in turn and the
+/// rects are joined (`inkGrowthPapers`); when more than
+/// `inkGrowthMostTiedPapers` tie, the fill grows to the whole search window
+/// instead, with no pass per colour. The growth follows only ink
+/// 8-connected to ink inside the fill's edge, and stops at `inkGrowthLimit`
+/// past the fill on every side, so a rule or a neighbouring word that touches
+/// the box costs at most that margin. Nil when no ink crosses the edge (the
+/// fill is unchanged) and the frame is not tied past the cap.
+/// `fillRect` is in bitmap pixels with a bottom-left origin, as
+/// `normalizedToFillPixels` returns it.
 /// `limitRect`, in the same pixels, can widen the limit: the growth starts
 /// at `fillRect`'s edge and reaches up to the larger of
 /// `inkGrowthLimit(for: fillRect)` and `inkGrowthLimit(for: limitRect)` past
@@ -334,7 +347,7 @@ func inkGrowthRect(context: CGContext, fillRect: CGRect, limitRect: CGRect? = ni
     func pixel(_ x: Int, _ y: Int) -> UnsafeMutablePointer<UInt8> {
         buffer + (height - 1 - y) * bytesPerRow + x * 4
     }
-    // The paper: the most common colour on the window's outer frame.
+    // The paper: the colours most common on the window's outer frame.
     var counts: [UInt32: Int] = [:]
     func tally(_ x: Int, _ y: Int) {
         let p = pixel(x, y)
@@ -342,41 +355,75 @@ func inkGrowthRect(context: CGContext, fillRect: CGRect, limitRect: CGRect? = ni
     }
     for x in wx0..<wx1 { tally(x, wy0); tally(x, wy1 - 1) }
     for y in wy0..<wy1 { tally(wx0, y); tally(wx1 - 1, y) }
-    guard let paperKey = counts.max(by: { $0.value < $1.value })?.key else { return nil }
-    let paper = [Int(paperKey & 0xFF), Int(paperKey >> 8 & 0xFF), Int(paperKey >> 16 & 0xFF), Int(paperKey >> 24 & 0xFF)]
-    func isInk(_ x: Int, _ y: Int) -> Bool {
-        let p = pixel(x, y)
-        return abs(Int(p[0]) - paper[0]) > inkGrowthContrast || abs(Int(p[1]) - paper[1]) > inkGrowthContrast
-            || abs(Int(p[2]) - paper[2]) > inkGrowthContrast || abs(Int(p[3]) - paper[3]) > inkGrowthContrast
-    }
-    func insideFill(_ x: Int, _ y: Int) -> Bool { x >= fx0 && x < fx1 && y >= fy0 && y < fy1 }
+    func isInsideFill(_ x: Int, _ y: Int) -> Bool { x >= fx0 && x < fx1 && y >= fy0 && y < fy1 }
 
-    // Seeds: ink just outside the fill whose neighbour across the edge is ink.
-    let windowWidth = wx1 - wx0
-    var visited = [Bool](repeating: false, count: windowWidth * (wy1 - wy0))
-    var stack: [(Int, Int)] = []
-    func push(_ x: Int, _ y: Int) {
-        guard x >= wx0, x < wx1, y >= wy0, y < wy1, !insideFill(x, y) else { return }
-        let i = (y - wy0) * windowWidth + (x - wx0)
-        guard !visited[i], isInk(x, y) else { return }
-        visited[i] = true
-        stack.append((x, y))
+    // The growth read against one paper colour.
+    func grown(against paperKey: UInt32) -> CGRect? {
+        let paper = [Int(paperKey & 0xFF), Int(paperKey >> 8 & 0xFF), Int(paperKey >> 16 & 0xFF), Int(paperKey >> 24 & 0xFF)]
+        func isInk(_ x: Int, _ y: Int) -> Bool {
+            let p = pixel(x, y)
+            return abs(Int(p[0]) - paper[0]) > inkGrowthContrast || abs(Int(p[1]) - paper[1]) > inkGrowthContrast
+                || abs(Int(p[2]) - paper[2]) > inkGrowthContrast || abs(Int(p[3]) - paper[3]) > inkGrowthContrast
+        }
+
+        // Seeds: ink just outside the fill whose neighbour across the edge is ink.
+        let windowWidth = wx1 - wx0
+        var visited = [Bool](repeating: false, count: windowWidth * (wy1 - wy0))
+        var stack: [(Int, Int)] = []
+        func push(_ x: Int, _ y: Int) {
+            guard x >= wx0, x < wx1, y >= wy0, y < wy1, !isInsideFill(x, y) else { return }
+            let i = (y - wy0) * windowWidth + (x - wx0)
+            guard !visited[i], isInk(x, y) else { return }
+            visited[i] = true
+            stack.append((x, y))
+        }
+        for x in fx0..<fx1 {
+            if isInk(x, fy0) { for dx in -1...1 { push(x + dx, fy0 - 1) } }
+            if isInk(x, fy1 - 1) { for dx in -1...1 { push(x + dx, fy1) } }
+        }
+        for y in fy0..<fy1 {
+            if isInk(fx0, y) { for dy in -1...1 { push(fx0 - 1, y + dy) } }
+            if isInk(fx1 - 1, y) { for dy in -1...1 { push(fx1, y + dy) } }
+        }
+        guard !stack.isEmpty else { return nil }
+        var gx0 = fx0, gy0 = fy0, gx1 = fx1, gy1 = fy1
+        while let (x, y) = stack.popLast() {
+            gx0 = min(gx0, x); gx1 = max(gx1, x + 1); gy0 = min(gy0, y); gy1 = max(gy1, y + 1)
+            for dy in -1...1 { for dx in -1...1 where dx != 0 || dy != 0 { push(x + dx, y + dy) } }
+        }
+        return CGRect(x: gx0, y: gy0, width: gx1 - gx0, height: gy1 - gy0)
     }
-    for x in fx0..<fx1 {
-        if isInk(x, fy0) { for dx in -1...1 { push(x + dx, fy0 - 1) } }
-        if isInk(x, fy1 - 1) { for dx in -1...1 { push(x + dx, fy1) } }
+
+    let papers = inkGrowthPapers(counts)
+    // Tied more ways than the cap: the whole window, with no pass per colour.
+    if papers.count > inkGrowthMostTiedPapers {
+        return CGRect(x: wx0, y: wy0, width: wx1 - wx0, height: wy1 - wy0)
     }
-    for y in fy0..<fy1 {
-        if isInk(fx0, y) { for dy in -1...1 { push(fx0 - 1, y + dy) } }
-        if isInk(fx1 - 1, y) { for dy in -1...1 { push(fx1, y + dy) } }
+    var joined: CGRect?
+    for paperKey in papers {
+        try Task.checkCancellation()
+        if let rect = grown(against: paperKey) { joined = joined.map { $0.union(rect) } ?? rect }
     }
-    guard !stack.isEmpty else { return nil }
-    var gx0 = fx0, gy0 = fy0, gx1 = fx1, gy1 = fy1
-    while let (x, y) = stack.popLast() {
-        gx0 = min(gx0, x); gx1 = max(gx1, x + 1); gy0 = min(gy0, y); gy1 = max(gy1, y + 1)
-        for dy in -1...1 { for dx in -1...1 where dx != 0 || dy != 0 { push(x + dx, y + dy) } }
-    }
-    return CGRect(x: gx0, y: gy0, width: gx1 - gx0, height: gy1 - gy0)
+    return joined
+}
+
+/// The paper around a fill: every colour counted most often on the search
+/// window's frame, in ascending packed value; one colour on most frames.
+/// When two or more tie, `inkGrowthRect` reads the growth against each and
+/// joins the rects, so the box covers at least what any one of them would,
+/// and the result follows the counts alone. Taking one tied colour in the
+/// order the dictionary lists its keys would follow a hash seed that differs
+/// from one process to the next, so the same page could grow a different box,
+/// and export different bytes, in two runs; and no fixed rule for which tied
+/// colour is the paper covers the ink on every page (light text on a dark band
+/// framed by a mid-grey strip and black needs the darker, its mirror the
+/// lighter). More than `inkGrowthMostTiedPapers` tied and `inkGrowthRect`
+/// covers the whole window instead. Keys are packed as `inkGrowthRect` tallies
+/// a pixel: bytes 0, 1, 2, 3 from the low byte up. Empty when there are no
+/// counts.
+func inkGrowthPapers(_ counts: [UInt32: Int]) -> [UInt32] {
+    guard let most = counts.values.max() else { return [] }
+    return counts.filter { $0.value == most }.map(\.key).sorted()
 }
 
 /// The ink-growth rects for a page's text-derived regions (search matches and
