@@ -4,17 +4,14 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter L
 Must go red: RedactionEngineTests/Layer2FragmentBesideRegionTests pieceOfAWordWithAnApostrophe; RedactionEngineTests/Layer2CrossLineFragmentTests apostropheAcrossALineBreak
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-index 368a2f306..e6f76abb9 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-@@ -310,8 +310,7 @@ extension VerificationEngine {
-     /// a name read with a straight apostrophe is a piece of the name stored
-     /// with a curly one.
+@@ -312,7 +312,7 @@
+     /// straight apostrophe is a piece of the name stored with a curly one. The
+     /// whole term is `containsTerm`'s case.
      static func fragmentFold(_ text: String) -> [Character] {
--        TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
--            .filter { !fragmentSeparators.contains($0) }
-+        TextNormalizer.normalize(text).lowercased().filter { !fragmentSeparators.contains($0) }
+-        let lowered = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
++        let lowered = TextNormalizer.normalize(text).lowercased()
+         let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
+         return plain.filter { !fragmentSeparators.contains($0) }
      }
- 
-     /// A fragment of `term` at the edge of a box: `text` (the OCR line, in
