@@ -274,8 +274,10 @@ struct AccentedTermsTests {
     func addedWordWithAccents() async throws {
         let source = TestFixtures.textPagesPDF(["4471 Hélène Müller\n\n\n\nThe letter was sent to Hélène Müller on Monday."], fontSize: 18)
         // Over the first line whole; the second copy stands four lines below.
-        let regions = [0: [RedactionRegion(
-            id: UUID(), normalizedRect: CGRect(x: 70 / 612, y: 1 - 96 / 792, width: 300 / 612, height: 26 / 792), source: .manual)]]
+        // "4471" is under the box alone: named, the box missed its line.
+        let paper = CGSize(width: 612, height: 792)
+        let box = CGRect(x: 70 / paper.width, y: 1 - 96 / paper.height, width: 300 / paper.width, height: 26 / paper.height)
+        let regions = [0: [RedactionRegion(id: UUID(), normalizedRect: box, source: .manual)]]
         let (url, made) = try await TestPipeline.productionRun(source, mode: .secureRasterization, regions: regions, dpi: 300)
         defer { try? FileManager.default.removeItem(at: url) }
         let output = try #require(PDFDocument(url: url))
