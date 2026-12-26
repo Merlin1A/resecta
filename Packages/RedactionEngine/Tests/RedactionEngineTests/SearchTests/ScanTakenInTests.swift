@@ -77,6 +77,27 @@ struct ScanTakenInTests {
         #expect(!both.contains { $0.takenIn.contains { $0.text == number } }, "\(Self.said(both))")
     }
 
+    /// A second copy of the number can be printed another way ("V5527 7304
+    /// 4172 06"): the whole value does not match it, its first part does.
+    @Test("A row widened to the end of the printed value carries the part its pattern reads too", arguments: [
+        ("Driver's License: V5527-7304-4172-06", "V5527-7304-4172-06", "V5527"),
+        ("DL: 8205059A", "8205059A", "8205059"),
+        ("Passport No: P1234567A", "P1234567A", "P1234567"),
+        ("Email: o'brien@example.com", "o'brien@example.com", "brien@example.com"),
+    ])
+    func aWidenedValueCarriesItsShortText(line: String, whole: String, short: String) async throws {
+        let rows = try await CourierPageScan(typed: [line]).rows(at: .balanced), names = rows.map(CourierPageScan.name)
+        let row = try #require(rows.first { $0.matchedText == whole }, "\(names)")
+        #expect(row.takenIn.map(\.text) == [short], "\(names) carries \(row.takenIn)")
+    }
+
+    @Test("A value its pattern reads whole carries nothing more")
+    func aValueReadWholeCarriesNothing() async throws {
+        let rows = try await CourierPageScan(typed: ["Email: jane@example.com"]).rows(at: .balanced)
+        let row = try #require(rows.first { $0.matchedText == "jane@example.com" }, "\(rows.map(CourierPageScan.name))")
+        #expect(row.takenIn.isEmpty, "\(row.takenIn)")
+    }
+
     // MARK: - Which matches
 
     /// The characters of a typed line are those of its words: the space

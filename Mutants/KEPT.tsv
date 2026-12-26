@@ -599,6 +599,7 @@ scan-uncorrected-reading-replaces-corrected.patch	miss
 scan-uncorrected-result-added-over-corrected.patch	miss
 scan-value-email-over-the-limit-dropped.patch	miss
 scan-value-end-not-grown.patch	leak
+scan-widened-value-asked-only-whole.patch	false-clear
 screen-fill-projected-at-300.patch	leak
 screen-link-check-after-the-cull.patch	false-clear
 screen-link-failure-not-kept.patch	leak

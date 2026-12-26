@@ -1,0 +1,17 @@
+Property: A value widened to its printed end is looked for whole and by the part its pattern reads. Planted: only whole, so another copy printed with other signs is reported by no check.
+Area: Scan, a listed match's words
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanTakenInTests'
+Must go red: RedactionEngineTests/ScanTakenInTests aWidenedValueCarriesItsShortText
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
+@@ -22,7 +22,7 @@
+         let taken = inside.isEmpty ? [] : gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
+         // Of a value that was widened to its printed end, the row's own or one
+         // taken in, the part its pattern reads goes along (`patternText`).
+-        return taken + ([row] + taken).compactMap { match -> PIIDetector.PIIMatch? in
++        return taken + [PIIDetector.PIIMatch]().compactMap { match -> PIIDetector.PIIMatch? in
+             guard let words = match.patternText, AhoCorasick.isSearchableTerm(words) else { return nil }
+             return PIIDetector.PIIMatch(text: words, range: match.range, kind: match.kind, confidence: match.confidence)
+         }

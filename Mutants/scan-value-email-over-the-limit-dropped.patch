@@ -9,12 +9,12 @@ diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/Em
 index 9d4f974a5..8e99884ee 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
-@@ -37,7 +37,7 @@ struct EmailDetector: FamilyDetector {
+@@ -37,7 +37,7 @@
              for found in [match, Self.plainEmailPattern.firstMatch(in: text as String, range: match.range)] {
                  guard let found else { return nil }
                  let matchedText = text.substring(with: found.range)
 -                guard matchedText.count <= 254 else { continue }
 +                guard matchedText.count <= 254 else { return nil }
-                 return PIIMatch(text: matchedText, range: found.range,
-                                kind: .email, confidence: 0.90)
-             }
+                 var hit = PIIMatch(text: matchedText, range: found.range,
+                                    kind: .email, confidence: 0.90)
+                 let plain = Self.plainEmailPattern.firstMatch(in: text as String, range: found.range)?.range
