@@ -3,7 +3,9 @@ import RedactionEngine
 
 /// The words one run's checks look for beside those under hand-drawn boxes,
 /// by who gave them. The checks' value (`WordsNotLookedFor`) keeps the ones a
-/// check's reading does not return.
+/// check's reading does not return. A row's words here are its own, and those
+/// that lie under its box or a drawn one without a box of their own
+/// (`WordsUnderBox`): the checks look for both.
 nonisolated struct RunWords: Sendable, Equatable {
     /// The words of the applied rows that a typed search placed: the Search
     /// Re-check looks for them too.
@@ -27,35 +29,36 @@ extension PipelineCoordinator {
     /// Reads them from the applied regions and the run's own requests, so a
     /// search is counted when it is asked again, whether or not a box cites
     /// it. A pattern says little about the words it matches, so the words of
-    /// the rows it placed count with it; where an earlier box already held
-    /// every match, no row holds them and the pattern stands alone.
+    /// its rows count with it, by the pattern alone: asked with two sets of
+    /// options, it counts the words of both.
     nonisolated static func runWords(
         fromAppliedRegions regions: [Int: [RedactionRegion]],
         metadata: [UUID: RegionMetadata],
         audit: [UUID: MatchAuditSnapshot],
+        underBoxes: [UUID: [WordsUnderBox]] = [:],
         requests: [SearchRecheckRequest]
     ) -> RunWords {
         var words = RunWords()
-        var placed: [AppliedSearchQuery: [String]] = [:]
-        for region in regions.sorted(by: { $0.key < $1.key }).flatMap(\.value) {
-            guard let text = metadata[region.id]?.matchedText, !text.isEmpty else { continue }
-            guard let query = audit[region.id]?.searchRecord?.query, !query.isAScan else {
+        var matched: [String: [String]] = [:]
+        func add(_ text: String, listedBy kind: AppliedSearchQuery.Kind?) {
+            guard !text.isEmpty else { return }
+            switch kind {
+            case .text, .multiTerm: words.ofSearchRows.append(text)
+            case .regex(let pattern):
                 words.ofOtherRows.append(text)
-                continue
+                matched[pattern, default: []].append(text)
+            case .piiScan, nil: words.ofOtherRows.append(text)
             }
-            guard case .regex = query.kind else {
-                words.ofSearchRows.append(text)
-                continue
-            }
-            words.ofOtherRows.append(text)
-            placed[query, default: []].append(text)
+        }
+        for region in regions.sorted(by: { $0.key < $1.key }).flatMap(\.value) {
+            add(metadata[region.id]?.matchedText ?? "", listedBy: audit[region.id]?.searchRecord?.query.kind)
+            for under in underBoxes[region.id] ?? [] { add(under.text, listedBy: under.query) }
         }
         for request in requests {
-            let query = request.record.query
-            switch query.kind {
+            switch request.record.query.kind {
             case .text(let text): words.searches.append([text])
             case .multiTerm(let terms): words.searches.append(terms)
-            case .regex(let pattern): words.patterns.append([pattern] + placed[query, default: []])
+            case .regex(let pattern): words.patterns.append([pattern] + matched[pattern, default: []])
             case .piiScan:
                 let own = request.record.scanConfiguration?.alwaysFlag ?? []
                 words.scanTerms += own.filter { !$0.isRegex }.map(\.pattern)
@@ -69,10 +72,6 @@ extension PipelineCoordinator {
     func collectRunWords(requests: [SearchRecheckRequest]) -> RunWords {
         Self.runWords(
             fromAppliedRegions: redactionState.regions, metadata: redactionState.regionMetadata,
-            audit: redactionState.appliedMatchAudit, requests: requests)
+            audit: redactionState.appliedMatchAudit, underBoxes: redactionState.wordsUnderBoxes, requests: requests)
     }
-}
-
-private nonisolated extension AppliedSearchQuery {
-    var isAScan: Bool { if case .piiScan = kind { true } else { false } }
 }

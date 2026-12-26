@@ -66,6 +66,24 @@ struct RunWordsTests {
         #expect(kept.searches.count == 3 && kept.scanTerms == ["Пётр"] && kept.scanPatterns == ["Garc[ií]a"])
     }
 
+    @Test("Words that lie under a box placed for others count as the rows' own do, by the search that listed them")
+    func wordsUnderAnotherBox() {
+        let run = makeLoadedCoordinator(), state = run.redactionState
+        let drawn = RedactionRegion(id: UUID(), normalizedRect: CGRect(x: 0.1, y: 0.5, width: 0.5, height: 0.1), source: .manual)
+        state.addRegion(drawn, page: 0, undoManager: nil)
+        let scan = AppliedSearchQuery.Kind.piiScan(categories: [.name])
+        // By who listed it; the last is what a listed row took in.
+        let under: [(String, AppliedSearchQuery.Kind?)] = [
+            ("Иван", .text("Иван")), ("García", .regex("G.*")), ("Müller", scan), ("Łukasz Wójcik", nil), ("", nil)]
+        let words = under.map { WordsUnderBox(apply: UUID(), resultID: UUID(), text: $0.0, category: nil, query: $0.1) }
+        // Those of a box that is gone are looked for no more.
+        state.putWords([drawn.id: words, UUID(): [WordsUnderBox(apply: UUID(), resultID: UUID(), text: "Пётр", category: .name)]])
+        let found = run.collectRunWords(requests: [Self.request(.regex("G.*"), applied: 0)])
+        #expect(found == RunWords(ofSearchRows: ["Иван"], ofOtherRows: ["García", "Müller", "Łukasz Wójcik"],
+                                  patterns: [["G.*", "García"]]))
+        #expect(SensitiveTermSet.empty.naming(found).notLookedFor.covered == ["García", "Müller", "Łukasz Wójcik", "Иван"])
+    }
+
     @Test("A search with no box of its own counts when the run asks it again")
     func aSearchWithNoBox() {
         let words = PipelineCoordinator.runWords(
