@@ -592,6 +592,21 @@ These tests ran the 1.4.0 code on a Mac. On the iOS 26.4.1 simulator, Scan liste
 
 ---
 
+### KI-101: On a Typed Page, a Regex Search Can Miss a Match That Runs into a Picture Beside Typed Text (Medium)
+**Affects:** Resecta 1.4.0, Search (Regex), on typed pages where a picture on the same line as typed text shows part of the match, or another match, such as a pasted strip of a scan. A small picture, such as a stamp, may not be read at all (KI-13). Earlier versions have not been tested. For Scan on such a page, see KI-75.
+
+On a typed page, Search reads the typed text. Where the page holds a large enough picture, it also reads the page with text recognition. Where one line holds both, a Regex search can take the longer match, which runs into the picture, for a repeat of the shorter one in the typed text, and leave it off the list. The words in the picture then have no box.
+
+In a test, a page printed the typed words "Patient Name:" with a picture beside them on the same line that reads "Anna Smith". A Regex search for `Name:.*` listed only "Name:". After that match was redacted, "Anna Smith" stayed printed in the export. The Search Re-check and the six other checks that ran all passed; Box Fill did not run in the test.
+
+Two separate matches on one line can go the same way if text recognition misreads the typed one. On a page with "Room 101" typed and "Room 202" in the picture, text recognition read both correctly, and a Regex search for `Room \d+` listed and covered both. The test then replaced what text recognition had read with a made-up version that had one letter wrong in the typed room ("Rcom 101"). Now "Room 202" was not listed, and it stayed printed. The checks were not run on that export. This shows what Search does after such a mistake, not how often text recognition makes one.
+
+These tests ran the 1.4.0 code on a Mac and on the iOS 26.4.1 simulator, with the same results. No iPhone was used, and iOS 27 was not tested.
+
+**Workaround:** Look at each line that holds a picture before you tap Redact, and draw a box with Rectangle over anything that has none. Or search with Text for the words as they are printed, such as "Anna Smith", and redact the match. If that search does not list the words in the picture, the picture may be too small to be read (KI-13): draw a box over them. After Redact, also when the results read "Checks Passed", open Preview Redacted Document on the results screen and look at that line before you share. These steps have not been tested.
+
+---
+
 ### KI-76: On iOS 26, Search May Miss a Word Written with Joined Letters, or Under a Redaction Mark That Has Not Been Applied (High)
 **Affects:** May affect Resecta 1.4.0 on iOS 26 (seen on the iOS 26.4.1 simulator): Search (Text) on typed pages, and Scan (seen on one test page). On the iOS 27.2 simulator, the copy kept the text of every test page; Search and the export were not tested there. Earlier versions of Resecta read pages the same way and may be affected; they have not been tested.
 
@@ -609,7 +624,7 @@ Before it searches, Resecta makes its own copy of the open document. On iOS 26 t
 
 **Workaround:** On iOS 26, before you tap Redact, look over each page for the words you searched for and the items you expect Scan to find. Draw a box with Rectangle over any that has no box, and over each black mark that came with the file. These steps have not been tested. <!-- LegalPhrases:safe -->
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: the Search Re-check will also run a typed search that listed nothing, unless its words are very short, and can then name the page. The fix in Search and Scan themselves is planned for 1.4.2.
 
 ---
 
@@ -687,6 +702,8 @@ After export, Text Recognition of Each Page passed on every test file. The Detec
 
 **Workaround:** Before you tap Redact, draw a box with Rectangle over each mark you cannot see through, and over any other mark with something under it that must stay hidden. Make each box cover the whole of every word the mark touches, not only the line of a strike-out or pen stroke. A white mark may not show on the page. So after Redact, open Preview Redacted Document and look at every page before you share: it shows the copy without the marks. If anything shows that should be covered, tap Keep Editing, draw a box over it and redact again. These steps have not been tested.
 
+**Fix:** Planned in part for 1.4.1: the Search Re-check will also run a typed search that listed nothing, unless its words are very short, and can then name the page. Search and Scan themselves can still miss a word under a mark.
+
 ---
 
 ### KI-82: Undo While a Finger Rests on the Page Can Leave a Box Drawn That Resecta No Longer Holds (High)
@@ -733,6 +750,8 @@ Apply the matches of one search before you type the next: a new search clears an
 For a word drawn as shapes these searches do not help, because none of it is stored (see also KI-13). When you draw a box yourself, the checks, by their rules, look for what the file stores under it: "Grifth" where the page prints "Griffith", and nothing at all for a word drawn as shapes; this has not been tested. So only the exported page shows whether every copy is covered.
 
 After Redact, open Preview Redacted Document and look at each page before you share. If a word still shows, tap Keep Editing, draw a box over it with Rectangle, redact again and look again. Of these steps, only what the searches list and where their boxes lie has been tested, on one page made for each of three kinds: letters set apart, a joined "fi", and accents.
+
+**Fix:** Planned in part for 1.4.1: the Search Re-check will also run a typed search that listed nothing, unless its words are very short, and can then name the page where text recognition reads the word as you typed it. It can still miss a name whose letters are set apart. Search itself can still miss every kind of word listed above.
 
 ---
 

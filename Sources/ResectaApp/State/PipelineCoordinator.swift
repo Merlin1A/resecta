@@ -674,9 +674,10 @@ final class PipelineCoordinator: @unchecked Sendable {
 
     // MARK: - Applied-Search Collection
 
-    /// Collect the applied re-check requests for this run — one per
-    /// distinct query (a typed search or a Scan) the user applied whose
-    /// regions are still present; `deselected` rides the Scan requests.
+    /// Collect the re-check requests for this run — one per distinct query
+    /// (a typed search or a Scan) the user applied whose regions are still
+    /// present, then one per typed search that listed no match; `deselected`
+    /// rides the Scan requests.
     /// Read at run entry beside `collectSensitiveTerms()`; the verify-only
     /// path re-feeds the retained copy or calls this again.
     func collectAppliedSearches(deselected: [SearchResult] = []) -> [SearchRecheckRequest] {
@@ -685,7 +686,7 @@ final class PipelineCoordinator: @unchecked Sendable {
             audit: redactionState.appliedMatchAudit,
             deselected: deselected,
             covered: redactionState.coveredSearchRecords, accounts: redactionState.searchAccounts
-        )
+        ) + redactionState.searchesThatListedNothing.compactMap(SearchRecheckRequest.forSearchThatListedNothing)
     }
 
     // MARK: - Build PDFPageData

@@ -45,6 +45,12 @@ enum FindingRowModel {
         count == 1 ? "1 search still has matches." : "\(count) searches still have matches."
     }
 
+    /// The same count when a search behind the row listed no match: "still"
+    /// is not true of that one.
+    static func searchesHaveMatches(_ count: Int) -> String {
+        count == 1 ? "1 search has a match in the PDF." : "\(count) searches have matches in the PDF."
+    }
+
     /// "1 check could not run in full on page 3." · "2 checks could not run
     /// in full on pages 3 and 7.", every page listed.
     static func couldNotRunInFull(checks: Int, pages: [Int]) -> String {
@@ -93,7 +99,9 @@ enum FindingRowModel {
         case .partOfBoxedText:
             return partOfBoxedText
         case .searchesStillMatch:
-            return searchesStillMatch(problem.count ?? problem.checks.count)
+            let count = problem.count ?? problem.checks.count
+            return listedNothingSentence(problem, report: report) == nil
+                ? searchesStillMatch(count) : searchesHaveMatches(count)
         case .otherNeedsReview:
             if let first, first.layer == .detectionSweep {
                 return VerificationRowModel.sweepRemainingCaption(first, pagesOnChips: chips)
@@ -170,6 +178,17 @@ enum FindingRowModel {
     }
 
     // MARK: - The opened row
+
+    /// The Search Re-check's own caption, when a search behind the row listed
+    /// no match: the word, its pages and the box to draw. It quotes what the
+    /// person searched for, so it is drawn private. Nil when every search
+    /// behind the row listed a match.
+    static func listedNothingSentence(_ problem: VerificationProblem, report: VerificationReport) -> String? {
+        guard problem.kind == .searchesStillMatch else { return nil }
+        return problem.checks.map { report.layers[$0.layerIndex] }
+            .first { VerificationRowModel.matchingQueryLines($0).contains(where: VerificationRowModel.listedNothing) }
+            .map { VerificationRowModel.recheckReviewCaption($0) }
+    }
 
     /// The step, by kind; nil where the kind has none.
     static func step(_ problem: VerificationProblem, report: VerificationReport,
@@ -363,6 +382,13 @@ struct FindingRow: View {
 
     private var openedBlock: some View {
         VStack(alignment: .leading, spacing: ResectaTokens.Results.leadToReference) {
+            if let sentence = FindingRowModel.listedNothingSentence(problem, report: report) {
+                Text(LayerResultRow.gluedPageTail(sentence))
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .privacySensitive()
+            }
             switch FindingRowModel.step(problem, report: report, previewAvailable: previewAvailable) {
             case .sentence(let line):
                 Text(line)
