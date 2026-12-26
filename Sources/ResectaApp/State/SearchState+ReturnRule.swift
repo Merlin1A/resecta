@@ -14,7 +14,8 @@ import RedactionEngine
 /// (`SearchAndRedactSheet.buildSearchMode()`), and no others.
 struct SearchRunShape: Equatable, Sendable {
     let mode: SearchModeType
-    /// The typed query, verbatim (Text and Regex); empty otherwise.
+    /// The typed query: a Text search's words (`SearchState.textSearchWords`)
+    /// or a pattern as typed; empty otherwise.
     let query: String
     /// The staged terms (Multi-term); empty otherwise.
     let terms: [String]
@@ -22,12 +23,21 @@ struct SearchRunShape: Equatable, Sendable {
 }
 
 extension SearchState {
+    /// What a Text search looks for: the field's text without the space typed
+    /// after it. With that space a word would be listed only where a space
+    /// follows it on the page, not before a comma or at a line's end. A space
+    /// before or between the words is kept. The run, its record, the live
+    /// count and the Return rule all read this.
+    var textSearchWords: String {
+        String(queryText.reversed().drop(while: \.isWhitespace).reversed())
+    }
+
     /// What a run started now would search for. In Multi-term the field
     /// holds a term still being typed, which no run reads, so it is left out.
     var currentRunShape: SearchRunShape {
         SearchRunShape(
             mode: searchModeType,
-            query: searchModeType == .text || searchModeType == .regex ? queryText : "",
+            query: searchModeType == .text ? textSearchWords : searchModeType == .regex ? queryText : "",
             terms: searchModeType == .multiTerm ? searchTerms : [],
             options: options
         )
@@ -53,8 +63,8 @@ extension SearchState {
         hasCompletedRun: Bool,
         stoppedAtCap: Bool
     ) -> Bool {
-        // Nothing to search for: no run. A typed query runs verbatim, but a
-        // whitespace-only one is an invisible query and does not run.
+        // Nothing to search for: no run. A whitespace-only query is an
+        // invisible one and does not run.
         switch current.mode {
         case .text, .regex:
             if current.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }

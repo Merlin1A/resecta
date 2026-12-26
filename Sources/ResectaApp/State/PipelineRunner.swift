@@ -679,11 +679,11 @@ struct PipelineRunner {
         lastAnnounced.map { now.timeIntervalSince($0) >= LayerResult.runningAnnouncementGap } ?? true
     }
 
-    /// Whether the run applied a typed search: a request the user applied
-    /// whose query is not a Scan.
+    /// Whether the run has a typed search to ask again: one the user applied,
+    /// or one that listed no match; not a Scan.
     static func appliedTypedSearch(_ requests: [SearchRecheckRequest]) -> Bool {
         requests.contains { request in
-            guard request.origin == .applied else { return false }
+            guard request.origin != .sweep else { return false }
             if case .piiScan = request.record.query.kind { return false }
             return true
         }

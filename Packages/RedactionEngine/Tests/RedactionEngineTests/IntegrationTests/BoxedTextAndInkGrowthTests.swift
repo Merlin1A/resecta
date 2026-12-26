@@ -285,4 +285,205 @@ struct BoxedTextAndInkGrowthTests {
         let grown = try #require(try inkGrowthRect(context: ctx, fillRect: fill))
         #expect(grown == CGRect(x: 90, y: 80, width: 140, height: 40))
     }
+
+    // The paper colour is the one counted most often on the window's frame. When colours
+    // tie, the growth is read against each of them and the rects joined: what is read
+    // must follow the counts, not the order a dictionary lists them in, which follows a
+    // hash seed that differs from process to process.
+
+    @Test("Every colour tied for the paper is read, whatever order the counts are listed in",
+          arguments: [[UInt32(0xFF80_8080), 0xFFFF_FFFF],  // grey and white
+                      [UInt32(0xFFFF_0000), 0xFF00_00FF]]) // red and blue, as light as each other
+    func paperTieIsOrderFree(tied: [UInt32]) throws {
+        // Swift seeds each hash table on its own, so tables holding the same counts can
+        // list them in different orders, as two fresh processes can. Each table also
+        // holds the odd colours a real frame has (anti-aliased edges), once each.
+        var tables: [[UInt32: Int]] = []
+        for i in 0..<128 {
+            var t = [UInt32: Int](minimumCapacity: 2 + i % 96)
+            for k in (i % 2 == 0 ? tied : tied.reversed()) { t[k] = 200 }
+            for n in 0..<UInt32(i % 40) { t[0xFF10_2030 &+ n &* 0x0103_0507] = 1 }
+            tables.append(t)
+        }
+        let orders = Set(tables.map { t in t.keys.filter { tied.contains($0) } })
+        try #require(orders.count == 2, "two of the tables list the tied colours in opposite orders")
+        for t in tables { #expect(inkGrowthPapers(t) == tied.sorted()) }
+    }
+
+    @Test("With no tie the paper is the one colour counted most; with no counts there is none")
+    func paperWithNoTie() {
+        #expect(inkGrowthPapers([0xFFFF_FFFF: 3, 0xFF80_8080: 2, 0xFF00_0000: 1]) == [0xFFFF_FFFF])
+        #expect(inkGrowthPapers([:]).isEmpty)
+    }
+
+    @Test("A frame half white and half grey is read against both, and the box grows over each")
+    func paperTieOnAPage() throws {
+        let ctx = try #require(createBitmapContext(width: 400, height: 200))
+        let buffer = try #require(ctx.data).assumingMemoryBound(to: UInt8.self)
+        func paint(_ r: CGRect, _ level: UInt8) { // bytes written directly, so the levels are exact
+            for y in Int(r.minY)..<Int(r.maxY) {
+                for x in Int(r.minX)..<Int(r.maxX) {
+                    let p = buffer + (ctx.height - 1 - y) * ctx.bytesPerRow + x * 4
+                    p[0] = level; p[1] = level; p[2] = level; p[3] = 255
+                }
+            }
+        }
+        paint(CGRect(x: 0, y: 0, width: 160, height: 200), 255)
+        paint(CGRect(x: 160, y: 0, width: 240, height: 200), 128)
+        let fill = CGRect(x: 100, y: 80, width: 120, height: 40)
+        #expect(inkGrowthLimit(for: fill) == 10)
+        // The window runs from x 90 to 230 and y 70 to 130: its frame counts 200 white
+        // pixels and 200 grey. Against white the grey crosses the fill's edge and the fill
+        // grows over it to the limit, to (100, 70, 130, 60); against grey it grows over the
+        // white instead, to (90, 70, 130, 60). The box is both joined, whichever colour a
+        // dictionary lists first.
+        #expect(try inkGrowthRect(context: ctx, fillRect: fill) == CGRect(x: 90, y: 70, width: 140, height: 60))
+    }
+
+    @Test("A tie on a window that the limit rectangle widens: the box grows over each colour, as far as the wider limit")
+    func paperTieWithAWiderLimit() throws {
+        let ctx = try #require(createBitmapContext(width: 400, height: 200))
+        let buffer = try #require(ctx.data).assumingMemoryBound(to: UInt8.self)
+        for y in 0..<200 {
+            for x in 0..<400 {
+                let p = buffer + (ctx.height - 1 - y) * ctx.bytesPerRow + x * 4
+                let level: UInt8 = x < 160 ? 255 : 128
+                p[0] = level; p[1] = level; p[2] = level; p[3] = 255
+            }
+        }
+        let fill = CGRect(x: 100, y: 80, width: 120, height: 40)
+        let limit = CGRect(x: 100, y: 60, width: 120, height: 80)
+        #expect(inkGrowthLimit(for: fill) == 10 && inkGrowthLimit(for: limit) == 20)
+        // The window runs from x 80 to 240 and y 60 to 140: its frame counts 240 pixels of
+        // each colour. Each grows over the other to the wider limit; joined, the window.
+        #expect(try inkGrowthRect(context: ctx, fillRect: fill, limitRect: limit)
+                == CGRect(x: 80, y: 60, width: 160, height: 80))
+    }
+
+    @Test("A frame three ways tied is read against all three, and the box grows as far as the third colour reads")
+    func paperTieThreeWays() throws {
+        let ctx = try #require(createBitmapContext(width: 400, height: 200))
+        let buffer = try #require(ctx.data).assumingMemoryBound(to: UInt8.self)
+        func paint(_ r: CGRect, _ level: UInt8) {
+            for y in Int(r.minY)..<Int(r.maxY) {
+                for x in Int(r.minX)..<Int(r.maxX) {
+                    let p = buffer + (ctx.height - 1 - y) * ctx.bytesPerRow + x * 4
+                    p[0] = level; p[1] = level; p[2] = level; p[3] = 255
+                }
+            }
+        }
+        paint(CGRect(x: 0, y: 0, width: 127, height: 200), 100)
+        paint(CGRect(x: 127, y: 0, width: 67, height: 200), 140)
+        paint(CGRect(x: 194, y: 0, width: 206, height: 200), 255)
+        let fill = CGRect(x: 100, y: 80, width: 121, height: 40)
+        #expect(inkGrowthLimit(for: fill) == 10)
+        // The window runs from x 90 to 231 and y 70 to 130: its frame counts 134 pixels of
+        // each grey. 100 and 140 are 40 apart, so against either only the white is ink and
+        // the fill grows over it, to (100, 70, 131, 60). Against white both greys are ink
+        // and the fill grows over them, to (90, 70, 131, 60). Joined: all three.
+        #expect(try inkGrowthRect(context: ctx, fillRect: fill) == CGRect(x: 90, y: 70, width: 141, height: 60))
+    }
+
+    /// A frame tied `tied` ways for the paper, around the fill (100, 80, 121, 40), whose
+    /// window runs from x 90 to 231 and y 70 to 130. Each tied grey (215 upward, a level
+    /// apart) is written to three frame pixels; every other frame pixel, the corners among
+    /// them, has a light colour of its own, counted once (a corner, which the tally counts
+    /// twice, twice). Inside the window the page is white, with a black bar (x 214 to 226,
+    /// y 95 to 105) across the fill's right edge. Every light colour is within the contrast
+    /// of every tied grey, so against each the bar alone is ink.
+    static func tiedFrame(_ tied: Int) throws -> CGContext {
+        let ctx = try #require(createBitmapContext(width: 400, height: 200))
+        let buffer = try #require(ctx.data).assumingMemoryBound(to: UInt8.self)
+        func set(_ x: Int, _ y: Int, _ r: UInt8, _ g: UInt8, _ b: UInt8) {
+            let p = buffer + (ctx.height - 1 - y) * ctx.bytesPerRow + x * 4
+            p[0] = r; p[1] = g; p[2] = b; p[3] = 255
+        }
+        for y in 0..<200 { for x in 0..<400 { set(x, y, 255, 255, 255) } }
+        for y in 95..<105 { for x in 214..<226 { set(x, y, 0, 0, 0) } }
+        var frame: [(Int, Int)] = []
+        for x in 91..<230 { frame.append((x, 70)); frame.append((x, 129)) }
+        for y in 71..<129 { frame.append((90, y)); frame.append((230, y)) }
+        var own = 0
+        func ownColour(_ x: Int, _ y: Int) {
+            set(x, y, UInt8(200 + own % 50), 250, UInt8(200 + own / 50))
+            own += 1
+        }
+        for (i, (x, y)) in frame.enumerated() {
+            if i < 3 * tied {
+                let level = UInt8(215 + i / 3)
+                set(x, y, level, level, level)
+            } else {
+                ownColour(x, y)
+            }
+        }
+        for (x, y) in [(90, 70), (230, 70), (90, 129), (230, 129)] { ownColour(x, y) }
+        return ctx
+    }
+
+    @Test("A frame tied 40 ways is read against all 40, and the box grows over the ink alone")
+    func paperTieAtTheCap() throws {
+        #expect(inkGrowthMostTiedPapers == 40)
+        let fill = CGRect(x: 100, y: 80, width: 121, height: 40)
+        #expect(inkGrowthLimit(for: fill) == 10)
+        // Against each grey only the bar is ink: the fill grows over it to x 226.
+        #expect(try inkGrowthRect(context: Self.tiedFrame(40), fillRect: fill)
+                == CGRect(x: 100, y: 80, width: 126, height: 40))
+    }
+
+    @Test("A frame tied 41 ways is covered to its whole window, with no pass per colour")
+    func paperTiePastTheCap() throws {
+        let fill = CGRect(x: 100, y: 80, width: 121, height: 40)
+        #expect(try inkGrowthRect(context: Self.tiedFrame(41), fillRect: fill)
+                == CGRect(x: 90, y: 70, width: 141, height: 60))
+    }
+
+    /// Exact levels on a 400 by 200 bitmap: a band (y 92 to 148) behind the fill, a strip
+    /// above it, another ground below it, and a glyph stroke (x 150 to 154, y 130 to 146)
+    /// that crosses the fill's top edge. With the fill (100, 100, 200, 40) the limit is 10
+    /// and the window runs from x 90 to 310 and y 90 to 150: its frame counts the strip
+    /// and the ground below 224 times each, and the band 112.
+    static func bandPage(band: UInt8, glyph: UInt8, above: UInt8, below: UInt8) throws -> CGContext {
+        let ctx = try #require(createBitmapContext(width: 400, height: 200))
+        let buffer = try #require(ctx.data).assumingMemoryBound(to: UInt8.self)
+        func paint(_ r: CGRect, _ level: UInt8) {
+            for y in Int(r.minY)..<Int(r.maxY) {
+                for x in Int(r.minX)..<Int(r.maxX) {
+                    let p = buffer + (ctx.height - 1 - y) * ctx.bytesPerRow + x * 4
+                    p[0] = level; p[1] = level; p[2] = level; p[3] = 255
+                }
+            }
+        }
+        paint(CGRect(x: 0, y: 0, width: 400, height: 92), below)
+        paint(CGRect(x: 0, y: 92, width: 400, height: 56), band)
+        paint(CGRect(x: 0, y: 148, width: 400, height: 52), above)
+        paint(CGRect(x: 150, y: 130, width: 4, height: 16), glyph)
+        return ctx
+    }
+
+    static let bandFill = CGRect(x: 100, y: 100, width: 200, height: 40)
+    static let bandGlyph = CGRect(x: 150, y: 130, width: 4, height: 16)
+
+    @Test("On a frame tie, light text on a dark band framed by a mid-grey strip and black is covered past the box's edge")
+    func tieOnADarkBandCoversTheGlyph() throws {
+        // Grey 160 text on a band of 40; the frame ties a strip of 100 with black. Against
+        // 100 neither the text (60 away) nor the band (60 away) is ink, so nothing would
+        // grow. Against black the text is ink and the band is not: the fill grows up the
+        // stroke to its end at y 146.
+        let ctx = try Self.bandPage(band: 40, glyph: 160, above: 100, below: 0)
+        #expect(inkGrowthLimit(for: Self.bandFill) == 10)
+        let grown = try #require(try inkGrowthRect(context: ctx, fillRect: Self.bandFill))
+        #expect(grown == CGRect(x: 100, y: 100, width: 200, height: 46))
+        #expect(grown.contains(Self.bandGlyph))
+    }
+
+    @Test("On a frame tie, the mirror page (dark text on a darker band, framed by 50 and 200) is covered past the box's edge")
+    func tieMirroredCoversTheGlyph() throws {
+        // Grey 110 text on a band of 20; the frame ties a strip of 50 with 200. Against 50
+        // neither the text nor the band is ink. Against 200 both are, and so is the strip
+        // above: the fill grows over the band and the strip to the window's edge.
+        let ctx = try Self.bandPage(band: 20, glyph: 110, above: 50, below: 200)
+        let grown = try #require(try inkGrowthRect(context: ctx, fillRect: Self.bandFill))
+        #expect(grown == CGRect(x: 90, y: 92, width: 220, height: 58))
+        #expect(grown.contains(Self.bandGlyph))
+    }
 }

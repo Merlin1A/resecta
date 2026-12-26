@@ -366,6 +366,7 @@ struct VerificationRowModelTests {
         // The Findings rows' sentences and steps.
         strings += [FindingRowModel.boxedTextReadable, FindingRowModel.partOfBoxedText,
                     FindingRowModel.searchesStillMatch(1), FindingRowModel.searchesStillMatch(2),
+                    FindingRowModel.searchesHaveMatches(1), FindingRowModel.searchesHaveMatches(2),
                     FindingRowModel.couldNotRunInFull(checks: 1, pages: [2]),
                     FindingRowModel.couldNotRunInFull(checks: 2, pages: [2, 6]),
                     FindingRowModel.skippedChecks(1), FindingRowModel.skippedChecks(2),

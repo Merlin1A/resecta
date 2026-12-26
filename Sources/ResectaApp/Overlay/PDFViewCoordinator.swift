@@ -66,14 +66,13 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
     /// (`DocumentState.planRedrawRequest`).
     var lastHandledPlanRedrawRequest = 0
 
-    /// Keeps every kept page's plan under the settings now, on screen or
-    /// not, and redraws the pages on screen: on a change of the cap, the
-    /// chosen quality, the switch or the fill, and when a run is refused for a plan
-    /// the preview had not drawn. A kept plan of an older version of its
-    /// page, or of a working copy, is not made again from the stored
-    /// regions: that would keep a plan of regions the page was not drawn
-    /// with. The plans are made again without moving the quality each page
-    /// was shown at (`drawn: false`); the pages on screen redraw, and keep a
+    /// Keeps every kept page's plan under the settings now, on screen or not, and
+    /// redraws the pages on screen: on a change of the cap, the chosen quality, the
+    /// switch or the fill, and when a run is refused for a plan the preview had not
+    /// drawn. A kept plan of an older version of its page, or of a working copy, is
+    /// not made again from the stored regions: that would keep a plan of regions the
+    /// page was not drawn with. The quality each page was shown at stays (`drawn:
+    /// false`); the pages on screen take their stored regions, redraw, and keep a
     /// plan of what they draw.
     func drawThePlanAgain() {
         guard let state = redactionState else { return }
@@ -85,6 +84,7 @@ class PDFViewCoordinator: NSObject, PDFPageOverlayViewProvider, PDFViewDelegate,
             noteDrawn(pageIndex: pageIndex, regions: state.regions[pageIndex] ?? [], drawn: false)
             overlay.setNeedsDisplay()
         }
+        refreshAllOverlays()
     }
 
     /// Toast surface for the too-small-draw notice, the selection delete's

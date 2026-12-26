@@ -51,8 +51,8 @@ struct SearchRecheck: Sendable {
 
     // MARK: - Run
 
-    /// The requests this check folds: the typed searches (a Scan is the
-    /// Detection Sweep's).
+    /// The requests this check folds: the typed searches, applied or ended
+    /// with no match listed (a Scan is the Detection Sweep's).
     static func isOwnRequest(_ request: SearchRecheckRequest) -> Bool {
         !request.record.query.isScan
     }
@@ -123,9 +123,16 @@ struct SearchRecheck: Sendable {
         let typedRequests = typed.map(\.element)
         // A coverage check that ran and compared no match knows nothing:
         // said for each kind that was applied, the scan's first. The count
-        // is one total for the run.
-        let comparedNothing = coverageRan && comparedMatches == 0
+        // is one total for the run. Where scans alone were applied, a match
+        // must also be covered: one left unticked, or one only neighbours'
+        // boxes graze, is compared but never covered. A search that listed
+        // nothing beside them has no box and changes nothing in that. A match
+        // with no box, or whose box stands elsewhere, has its own sentence.
         let applied = requests.filter { $0.origin == .applied }
+        let covered = comparedMatches - untouchedMatches - excusedMatches
+        let scansCoverNothing = !applied.contains(where: Self.isOwnRequest) && covered <= 0
+            && unboxed == nil && shortfalls.isEmpty
+        let comparedNothing = coverageRan && (comparedMatches == 0 || scansCoverNothing)
         let comparedNothingClauses: [String] = comparedNothing ? [
             applied.contains { $0.record.query.isScan } ? Self.coverageNoMatchClause : nil,
             applied.contains { !$0.record.query.isScan } ? Self.coverageNoSearchMatchClause : nil,
@@ -153,10 +160,8 @@ struct SearchRecheck: Sendable {
             // what was compared — never the idle note, which would say the
             // re-check did not run. A scan whose matches the re-run cannot
             // read on the original compared nothing: could not verify. The
-            // count is of the matches a box covers: a match left unticked, or
-            // one only neighbours' boxes graze, is compared but never covered.
+            // count is of the matches a box covers.
             if appliedAny {
-                let covered = comparedMatches - untouchedMatches - excusedMatches
                 return covered > 0
                     ? Self.scanCoveredOutcome(comparedMatches: covered)
                     : Self.coverageNotRunOutcome(noMatchFound: true)
@@ -177,10 +182,27 @@ struct SearchRecheck: Sendable {
         try Task.checkCancellation()
         // Every page of the output, and every request on each page read: a
         // page or a count the pass did not give is a page not checked.
-        let whole = RecheckObservation.completed(
+        var whole = RecheckObservation.completed(
             observed, pageCount: pageCount, requestCount: typedRequests.count)
+        // A search that listed no match is answered by the pages alone, so a
+        // page recognition read nothing on answers it only when nothing is
+        // printed there but the run's boxes; else the page was not read.
+        if typedRequests.contains(where: { $0.origin == .listedNothing }) {
+            for i in whole.indices where whole[i].readAsEmpty {
+                let page = whole[i].pageIndex
+                if OutputRecheck.showsPrint(on: outputDocument.document.page(at: page),
+                                            outside: (regions[page] ?? []).map(\.normalizedRect)) {
+                    whole[i].route = nil
+                }
+            }
+        }
+        // The coverage check is owed only where something was applied: a run
+        // whose one search listed nothing has no box to compare, so an
+        // original that cannot be read leaves nothing of it unchecked. A single
+        // page no reader was given is still named: the search listed nothing
+        // there because it did not read it.
         return Self.fold(requests: typedRequests, observations: whole, pageCount: pageCount,
-                         shortfalls: shortfalls, coverageRan: coverageRan, coverageUnreadPages: unreadPages,
+                         shortfalls: shortfalls, coverageRan: coverageRan || !appliedAny, coverageUnreadPages: unreadPages,
                          coverageComparedNothingClauses: comparedNothingClauses, unboxed: unboxed,
                          notLookedFor: notLookedFor)
     }
@@ -483,7 +505,8 @@ struct SearchRecheck: Sendable {
                                   ocrPages: ocrPagesByRequest[index]),
                 optionBadges: query.optionBadges,
                 perTerm: perTerm,
-                unchecked: uncheckedByRequest[index])
+                unchecked: uncheckedByRequest[index],
+                remainingPages: remainingPagesByRequest[index].sorted())
         }
 
         // The re-check's could-not-verify clauses, in today's order: the

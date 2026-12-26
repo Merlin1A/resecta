@@ -15,8 +15,8 @@ extension SearchState {
         let kind: AppliedSearchQuery.Kind
         switch searchModeType {
         case .text:
-            guard !queryText.isEmpty else { return nil }
-            kind = .text(queryText)
+            guard !textSearchWords.isEmpty else { return nil }
+            kind = .text(textSearchWords)
         case .regex:
             guard !queryText.isEmpty else { return nil }
             kind = .regex(queryText)

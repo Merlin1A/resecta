@@ -372,6 +372,10 @@ extension RedactionOverlayView {
         pendingToggleID = nil
         // Snap state cleanup
         snapEngine.reset()
+        // The page's boxes as stored, now that `configure` takes them again:
+        // a change made under the finger (an Undo) was turned away by it, and
+        // no later update would bring it. Every end of a gesture passes here.
+        coordinator?.refreshOverlay(for: pageIndex)
         // Repaint on gesture end. The commit paths
         // run under `isActivelyDragging`, which makes the coordinator's
         // `configure` a no-op, and the later state sync sees `regions`

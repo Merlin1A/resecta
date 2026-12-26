@@ -263,14 +263,30 @@ public struct TextNormalizer: Sendable {
     /// `text` of `normalized[i]`. Length-changing — callers MUST route
     /// match ranges through the map before computing rects (the
     /// offset-mapping strategy; leak-class if skipped).
+    /// Where two letters would join into one Character with nothing between
+    /// them ("\u{0928}\u{094D} \u{0930}", a word that ends in a virama and the
+    /// next word's first letter), the gap stays, as one space: joined, the
+    /// text would hold fewer Characters than the map, and every match after
+    /// them would be boxed that many places too early.
     static func stripSeparators(_ text: String) -> (normalized: String, offsetMap: [Int]) {
         var result = ""
         var map: [Int] = []
         map.reserveCapacity(text.count)
+        var last: Character?
+        var gap: Int?
         for (originalIdx, char) in text.enumerated() {
-            if separatorCharacters.contains(char) { continue }
+            if separatorCharacters.contains(char) {
+                gap = gap ?? originalIdx
+                continue
+            }
+            if let gap, let last, !char.isASCII, (String(last) + String(char)).first != last {
+                result.append(" ")
+                map.append(gap)
+            }
             result.append(char)
             map.append(originalIdx)
+            last = char
+            gap = nil
         }
         return (result, map)
     }

@@ -174,6 +174,7 @@ struct VerificationShareHonestyTests {
                      "Findings", "Could not verify", "Notes", "Nothing to check",
                      FindingRowModel.boxedTextReadable, FindingRowModel.partOfBoxedText,
                      FindingRowModel.searchesStillMatch(1), FindingRowModel.searchesStillMatch(2),
+                     FindingRowModel.searchesHaveMatches(1), FindingRowModel.searchesHaveMatches(2),
                      FindingRowModel.couldNotRunInFull(checks: 2, pages: [0, 2]), FindingRowModel.skippedChecks(1),
                      FindingRowModel.skippedChecks(2), FindingRowModel.lookAtThatPage,
                      FindingRowModel.lookAtThosePages]

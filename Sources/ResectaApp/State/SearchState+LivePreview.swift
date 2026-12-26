@@ -25,8 +25,8 @@ extension SearchState {
         let mode: SearchMode
         switch searchModeType {
         case .text:
-            guard !queryText.isEmpty else { clearLivePreview(); return }
-            mode = .text(queryText, options: options)
+            guard !textSearchWords.isEmpty else { clearLivePreview(); return }
+            mode = .text(textSearchWords, options: options)
         case .regex:
             guard !queryText.isEmpty else { clearLivePreview(); return }
             mode = .regex(queryText, options: options)

@@ -1,20 +1,3 @@
 # What the iOS 26.4.1 simulator's score has otherwise than the Mac's in scan-score-recorded.txt:
 # "- " is a line of the Mac's that it lacks, "+ " a line it has instead. Its record is the two together.
-#
-# One value: a phone number broken over two lines after its hyphen, "(608) 555-" and "0192".
-# Before iOS 27 the phone pattern takes one separator only, a hyphen or a line break and not both
-# (PhoneDetector.toleratesSeparatorSpaces); a Mac has the pattern of iOS 27. The totals follow from it.
-- pages	Sensitive	All	values 196: whole 176, part 2, missed 18	rows 674: on values 199, on an organisation or office 249, on other words 226	other letters under a box 13563
-- pages	Sensitive	Phone	values 34: whole 33, part 0, missed 1	rows 141: on values 34, on an organisation or office 102, on other words 5
-- pages	Balanced	All	values 196: whole 174, part 2, missed 20	rows 452: on values 184, on an organisation or office 247, on other words 21	other letters under a box 11894
-- pages	Balanced	Phone	values 34: whole 33, part 0, missed 1	rows 141: on values 34, on an organisation or office 102, on other words 5
-- pages	Conservative	All	values 196: whole 172, part 2, missed 22	rows 434: on values 173, on an organisation or office 246, on other words 15	other letters under a box 11831
-- pages	Conservative	Phone	values 34: whole 33, part 0, missed 1	rows 141: on values 34, on an organisation or office 102, on other words 5
-+ pages	Sensitive	All	values 196: whole 174, part 2, missed 20	rows 673: on values 198, on an organisation or office 249, on other words 226	other letters under a box 13559
-+ pages	Sensitive	Phone	values 34: whole 31, part 0, missed 3	rows 140: on values 33, on an organisation or office 102, on other words 5
-+ pages	Balanced	All	values 196: whole 172, part 2, missed 22	rows 451: on values 183, on an organisation or office 247, on other words 21	other letters under a box 11890
-+ pages	Balanced	Phone	values 34: whole 31, part 0, missed 3	rows 140: on values 33, on an organisation or office 102, on other words 5
-+ pages	Conservative	All	values 196: whole 170, part 2, missed 24	rows 433: on values 172, on an organisation or office 246, on other words 15	other letters under a box 11827
-+ pages	Conservative	Phone	values 34: whole 31, part 0, missed 3	rows 140: on values 33, on an organisation or office 102, on other words 5
-+ pages	p03-lease	missed	Phone	(608) 555-	SBC
-+ pages	p03-lease	missed	Phone	0192	SBC
+# None now: the two give the same lines.
