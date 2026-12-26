@@ -48,19 +48,19 @@ struct WidenedBoxNoticeTests {
     @Test("The sheet's banner names the pages, one-based, singular and plural")
     func bannerHeadline() {
         #expect(SearchResultsSection.widenedBoxBannerHeadline(pages: [2])
-                == "Some boxes on page 3 were drawn larger than their words, because the text could not be fitted to the printed words. Keep them that size: shrinking one can leave part of a word readable.")
+                == "Some boxes on page 3 could not be fitted to the printed words, so they were drawn larger. A box like this can still miss its word, or part of it. Check each box on the page, and do not shrink it. Where print shows beside a box, draw another box over the print.")
         #expect(SearchResultsSection.widenedBoxBannerHeadline(pages: [0, 4])
-                == "Some boxes on pages 1 and 5 were drawn larger than their words, because the text could not be fitted to the printed words. Keep them that size: shrinking one can leave part of a word readable.")
+                == "Some boxes on pages 1 and 5 could not be fitted to the printed words, so they were drawn larger. A box like this can still miss its word, or part of it. Check each box on the page, and do not shrink it. Where print shows beside a box, draw another box over the print.")
     }
 
     @Test("The fit notice's words, shorter at accessibility sizes, and its one spoken sentence")
     func captionWords() {
-        #expect(DocumentEditorView.fitNoticeText == "Some boxes here are larger than their words. Keep them that size.")
-        #expect(DocumentEditorView.fitNoticeShortText == "Larger boxes: keep their size")
+        #expect(DocumentEditorView.fitNoticeText == "Some boxes here may miss part of a word. Check each box; do not shrink it.")
+        #expect(DocumentEditorView.fitNoticeShortText == "Check each box; do not shrink it")
         #expect(MessageCatalog.row(for: .fitNotice).text == DocumentEditorView.fitNoticeText)
         #expect(MessageCatalog.row(for: .fitNoticeShort).text == DocumentEditorView.fitNoticeShortText)
         #expect(DocumentEditorView.fitNoticeSpokenText
-                == "Some boxes on this page were drawn larger than their words, because the text could not be fitted to the printed words. Keep them that size: shrinking one can leave part of a word readable.")
+                == "Some boxes on this page could not be fitted to the printed words, so they were drawn larger. A box like this can still miss its word, or part of it. Check each box on the page, and do not shrink it. Where print shows beside a box, draw another box over the print.")
     }
 
     // MARK: - Before the apply

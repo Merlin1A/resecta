@@ -164,6 +164,16 @@ struct NoticeViewTests {
         #expect(abs(one - 44) <= 1, "one line is \(one)")
     }
 
+    static let fit = NoticeContent(id: .fitNotice, closes: true, identifier: "fitNotice")
+
+    @Test("The notice about larger boxes takes two lines on a wide phone and three on a narrow one", arguments: [
+        (width: CGFloat(375), height: CGFloat(84)), (width: 390, height: 84), (width: 402, height: 64), (width: 440, height: 64),
+    ])
+    func larger(width: CGFloat, height: CGFloat) {
+        let measured = NoticeView.height(of: Self.fit, size: .large, width: width)
+        #expect(abs(measured - height) <= 1, "\(width) points wide: \(measured)")
+    }
+
     @Test("The spoken line is the spoken text when one is given")
     func spokenLine() {
         let given = NoticeContent(id: .runInProgressSettings, detail: "Second line.", spokenText: "Spoken words.",
