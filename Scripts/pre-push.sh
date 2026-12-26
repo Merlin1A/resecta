@@ -608,10 +608,10 @@ run_app_build() { # a compile of the app scheme and its test bundles; no simulat
     fi
 }
 
-run_scheme() { # scheme
+run_scheme() { # scheme — the whole of it, built here: the runner's settings for less are not passed on
     echo "→ pre-push: running $1 tests via the batched runner…" >&2
     local rc=0
-    Scripts/test-batched.sh "$1" || rc=$?
+    env -u TEST_BATCHED_ONLY -u TEST_BATCHED_PRODUCTS Scripts/test-batched.sh "$1" || rc=$?
     if [ "$rc" -ne 0 ]; then
         echo "✗ pre-push: $1 batched run exited $rc (1 = gating red, 2 = incomplete) — push blocked." >&2
         exit "$rc"
@@ -671,7 +671,7 @@ exit "${STUB_BUILD_RC:-0}"
 EOF
     cat > "$repo/Scripts/test-batched.sh" <<'EOF'
 #!/bin/sh
-echo "test-batched.sh $*" >> "$PREPUSH_SELFTEST_LOG"
+echo "test-batched.sh $*${TEST_BATCHED_ONLY:+ only=$TEST_BATCHED_ONLY}${TEST_BATCHED_PRODUCTS:+ products=$TEST_BATCHED_PRODUCTS}" >> "$PREPUSH_SELFTEST_LOG"
 [ "$1" = "--self-test" ] && exit 0
 exit "${STUB_RUN_RC:-0}"
 EOF
@@ -812,6 +812,8 @@ PYEOF
     hook "$(line "$h")" PREPUSH_SCHEME_BY_DIFF=0
     check "PREPUSH_SCHEME_BY_DIFF=0 needs both schemes" 0 "test-batched.sh RedactionEngine;test-batched.sh ResectaApp;" \
         "PREPUSH_SCHEME_BY_DIFF=0" "→ needed RedactionEngine,ResectaApp · accepted none · ran RedactionEngine,ResectaApp"
+    hook "$(line "$h")" PREPUSH_SCHEME_BY_DIFF=0 TEST_BATCHED_ONLY=OneSuite TEST_BATCHED_PRODUCTS=/finished.xctestrun
+    check "named suites or finished products left set in the shell do not reach the runner" 0 "test-batched.sh RedactionEngine;test-batched.sh ResectaApp;"
     h="$(commit Sources/A.swift 'let b = 2' app)"
     hook "$(line "$h")"
     check "an app-only change compiles the app scheme only, no simulator" 0 "xcodebuild build-for-testing;" \

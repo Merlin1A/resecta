@@ -1,0 +1,20 @@
+Property: A page that prints a term in capitals which hold none of its unread letters is named: "Yılmaz" prints as YILMAZ. Planted: such a page is left out.
+Area: words a check cannot look for: the pages the Detection Sweep names (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter UnreadTermPagesTests
+Must go red: RedactionEngineTests/UnreadTermPagesTests everyLetter; RedactionEngineTests/UnreadTermPagesTests text
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+index c65ca9e..26597b9 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+@@ -44,8 +44,7 @@ struct UnreadTermPages {
+ 
+     init(_ words: WordsNotLookedFor) {
+         letters = words.scanTerms.reduce(into: []) { $0.formUnion(ReadableLetters.unreadLetters(of: $1, by: .accurate)) }
+-        wordsInCapitals = words.scanTerms.flatMap { $0.split(whereSeparator: \.isWhitespace).map(String.init) }
+-            .filter { ReadableLetters.hidesInAnotherCase($0, by: .accurate) }.map(Self.plainCapitals)
++        wordsInCapitals = []
+         hasPattern = !words.scanPatterns.isEmpty
+         let ofPatterns = words.scanPatterns.reduce(into: Set<Unicode.Scalar>()) {
+             $0.formUnion(ReadableLetters.unreadLetters(of: $1, by: .accurateWithAccents))

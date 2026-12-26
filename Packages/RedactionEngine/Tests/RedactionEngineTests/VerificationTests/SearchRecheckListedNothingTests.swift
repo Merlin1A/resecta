@@ -21,7 +21,7 @@ struct SearchRecheckListedNothingTests {
     }
 
     private func recheck(_ output: SendablePDFDocument, _ requests: [SearchRecheckRequest],
-                         regions: [Int: [RedactionRegion]] = [:],
+                         regions: [Int: [RedactionRegion]] = [:], notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
                          source: SendablePDFDocument?) async -> LayerResult {
         let n = output.document.pageCount
         return await VerificationEngine().runLayer(
@@ -29,7 +29,7 @@ struct SearchRecheckListedNothingTests {
             sensitiveTerms: [], pipelineMode: .secureRasterization,
             filterDigests: Array(repeating: nil, count: n),
             perPageModes: Array(repeating: .secureRasterization, count: n),
-            appliedSearches: requests, sourceDocument: source)
+            appliedSearches: requests, notLookedFor: notLookedFor, sourceDocument: source)
     }
 
     @Test("The word is on the output: needs review, its page, and no word of a comparison")
@@ -76,6 +76,24 @@ struct SearchRecheckListedNothingTests {
         let beside = await recheck(output, [TestFixtures.textRequest("Delia"), try request("Dunmore")], source: nil)
         #expect(beside.status.isWarn && beside.couldNotVerify, "\(beside.status)")
         #expect(TestFixtures.message(of: beside.status) == "Re-ran 2 searches; \(SearchRecheck.coverageNotRunClause)")
+    }
+
+    /// A pattern keeps its accents, so on a page recognition reads as
+    /// "Garcia" the pattern "García" counts nothing: the name may stand there.
+    @Test("A pattern with an accented letter that found nothing is not passed on a page read without the accent; one without is")
+    func patternWithAnAccent() async throws {
+        let page = try document(["signed by Garcia"])
+        func row(_ pattern: String) async throws -> LayerResult {
+            let request = try #require(SearchRecheckRequest.forSearchThatListedNothing(
+                AppliedSearchQuery(kind: .regex(pattern), options: SearchOptions())))
+            return await recheck(page, [request], notLookedFor: WordsNotLookedFor(patterns: [[pattern]]), source: page)
+        }
+        let accented = try await row("García")
+        #expect(accented.queryLines?.first?.remainingCount == 0, "the page does not hold the word as the pattern spells it")
+        #expect(accented.status.isWarn && accented.couldNotVerify, "\(accented.status)")
+        #expect(TestFixtures.message(of: accented.status) == "Re-ran 1 search; could not check it: this check cannot read some of its letters")
+        let plain = try await row("Dunmore")
+        #expect(plain.status == .pass && !plain.couldNotVerify, "\(plain.status)")
     }
 
     private static let kinds: [(AppliedSearchQuery.Kind, Bool)] = [

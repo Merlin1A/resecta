@@ -123,7 +123,7 @@ struct ResultsFindingsTests {
 
         let redactionState = RedactionState()
         redactionState.recordLastRunInputs(.init(
-            perPageModes: [], perPageFallbackReasons: [], sensitiveTerms: set, appliedSearches: [],
+            pageCount: 0, perPageModes: [], perPageFallbackReasons: [], sensitiveTerms: set, appliedSearches: [],
             deselection: nil, ocrSkippedPages: [], degradeFailures: nil))
         let listed = ResultsFindings.derive(documentState: DocumentState(), redactionState: redactionState)
         #expect(listed == [.handRegionsOnPagesWithoutText(regionPages: [0, 0])])

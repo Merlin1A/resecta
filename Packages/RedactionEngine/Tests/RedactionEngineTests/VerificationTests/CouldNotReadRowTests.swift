@@ -56,6 +56,8 @@ struct CouldNotReadRowTests {
         Case(name: "Text & Annotations: selectable text and an annotation are both in the row", body: { try await S.findTextAndAnnotations() }),
         Case(name: "OCR of Page Images: a term inside a region, and a page not run", body: { try S.findOCRUnrun() }),
         Case(name: "OCR of Page Images: a term inside a region, a page not run, and the in-region text", body: { try S.findOCRUnrunAndInRegion() }),
+        Case(name: "OCR of Page Images: readable text inside a region, and a page not run", body: { try S.findReadableInRegionUnrun() }),
+        Case(name: "OCR of Page Images: readable text inside a region, and coordinates not mapped", body: { try S.findReadableInRegionUnmapped() }),
         Case(name: "Terms in Text & Bytes: a readable term, and a page that does not open", body: { try await S.findTermUnopened() }),
         Case(name: "Terms in Text & Bytes: a readable term, and a term too short", body: { try await S.findTermShort() }),
         Case(name: "Active Content & Structure: a page action, and a page whose dictionary cannot be read", body: { try await S.findPageActionUnreadable() }),
@@ -63,14 +65,15 @@ struct CouldNotReadRowTests {
         Case(name: "Search Re-check: a match only partly covered, and a page that does not open", body: { try S.findRecheckShortfallUnopened() }),
         Case(name: "Detection Sweep: an item in the scan's categories remains, and a page that does not open", body: { try S.findSweepRemainsUnopened() }),
         // More than one could-not-verify condition, and the page lists.
+        Case(name: "OCR of Page Images: coordinates not mapped, then a page not run", body: { try S.ocrUnmappedThenUnrun() }),
         Case(name: "OCR of Page Images: coordinates not mapped, a page not run, then the in-region text", body: { try S.ocrBothConditions() }),
         Case(name: "Text & Annotations: no file to read form fields from, and a page that does not open", body: { try await S.annotationsNoURLUnopened() }),
         Case(name: "Detection Sweep: possible items only, and a page that does not open", body: { try S.sweepPossibleOnlyUnopened() }),
     ]
 
-    @Test("The table holds exactly thirty-seven cases")
+    @Test("The table holds exactly forty cases")
     func tableLength() {
-        #expect(Self.cases.count == 37)
+        #expect(Self.cases.count == 40)
     }
 
     @Test("Each case", arguments: cases)
@@ -154,8 +157,8 @@ struct CouldNotReadRowTests {
 
     typealias Bucket = VerificationEngine.PageOCRBucket
 
-    static func fold(_ outcomes: [(page: Int, bucket: Bucket)]) -> LayerResult {
-        let f = VerificationEngine.foldLayer2PageOutcomes(outcomes, pipelineMode: .searchableRedaction, documentHasRegions: true)
+    static func fold(_ outcomes: [(page: Int, bucket: Bucket)], mode: PipelineMode = .secureRasterization) -> LayerResult {
+        let f = VerificationEngine.foldLayer2PageOutcomes(outcomes, pipelineMode: mode, documentHasRegions: true)
         return row(f.0, pages: f.1, couldNotVerify: f.3, part: f.6, partPages: f.7, terms: f.2)
     }
 
@@ -164,11 +167,11 @@ struct CouldNotReadRowTests {
     static let unrun1 = "OCR could not be run on 1 page"
 
     static func ocrUnmappedThenInRegion() throws {
-        expectWarn(fold([(3, .textInRegionSearchable), (4, .unmappable)]), "\(unmapped4); \(inRegion3)", mark: true, pages: [3])
+        expectWarn(fold([(3, .textInRegionSearchable), (4, .unmappable)], mode: .searchableRedaction), "\(unmapped4); \(inRegion3)", mark: true, pages: [3])
     }
 
     static func ocrUnrunThenInRegion() throws {
-        expectWarn(fold([(3, .textInRegionSearchable), (5, .unchecked)]), "\(unrun1); \(inRegion3)", mark: true, pages: [4])
+        expectWarn(fold([(3, .textInRegionSearchable), (5, .unchecked)], mode: .searchableRedaction), "\(unrun1); \(inRegion3)", mark: true, pages: [4])
     }
 
     static func fragmentDoc(pages: Int = 1, unopenable: Set<Int> = []) throws -> UnopenablePagesDocument {
@@ -286,7 +289,7 @@ struct CouldNotReadRowTests {
     // MARK: - Pins
 
     static func pinInRegionAlone() throws {
-        let r = fold([(3, .textInRegionSearchable)])
+        let r = fold([(3, .textInRegionSearchable)], mode: .searchableRedaction)
         expectWarn(r, inRegion3, mark: false, pages: [2])
     }
 
@@ -341,9 +344,28 @@ struct CouldNotReadRowTests {
     }
 
     static func findOCRUnrunAndInRegion() throws {
-        expectFindKept(fold([(1, .sensitiveTermInRegion), (3, .textInRegionSearchable), (5, .unchecked)]),
-                       as: fold([(1, .sensitiveTermInRegion), (3, .textInRegionSearchable)]),
+        expectFindKept(fold([(1, .sensitiveTermInRegion), (3, .textInRegionSearchable), (5, .unchecked)], mode: .searchableRedaction),
+                       as: fold([(1, .sensitiveTermInRegion), (3, .textInRegionSearchable)], mode: .searchableRedaction),
                        part: "\(unrun1); \(inRegion3)", partPages: [4])
+    }
+
+    static let readableInRegion3 = "Readable text detected within a redacted region on page 3"
+
+    /// The failure of a picture page with readable text inside a box, and
+    /// `unread` beside it as the row's part.
+    static func expectReadableInRegionKept(beside unread: (page: Int, bucket: Bucket), part: String) {
+        let r = fold([(3, .textInRegionSecureRaster), unread])
+        expectFindKept(r, as: fold([(3, .textInRegionSecureRaster)]), part: part, partPages: [unread.page - 1])
+        #expect(r.status.isFail && message(r.status) == readableInRegion3, "got \(r.status)")
+        #expect(r.pageReferences == [2])
+    }
+
+    static func findReadableInRegionUnrun() throws {
+        expectReadableInRegionKept(beside: (5, .unchecked), part: unrun1)
+    }
+
+    static func findReadableInRegionUnmapped() throws {
+        expectReadableInRegionKept(beside: (4, .unmappable), part: unmapped4)
     }
 
     static func findTermUnopened() async throws {
@@ -447,8 +469,12 @@ struct CouldNotReadRowTests {
 
     // MARK: - More than one condition, and the page lists
 
+    static func ocrUnmappedThenUnrun() throws {
+        expectWarn(fold([(4, .unmappable), (5, .unchecked)]), "\(unmapped4); \(unrun1)", mark: true, pages: [3, 4])
+    }
+
     static func ocrBothConditions() throws {
-        let r = fold([(3, .textInRegionSearchable), (4, .unmappable), (5, .unchecked)])
+        let r = fold([(3, .textInRegionSearchable), (4, .unmappable), (5, .unchecked)], mode: .searchableRedaction)
         expectWarn(r, "\(unmapped4); \(unrun1); \(inRegion3)", mark: true, pages: [3, 4])
         #expect(message(r.status).count == 211)
     }

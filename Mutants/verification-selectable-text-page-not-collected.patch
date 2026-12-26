@@ -1,0 +1,18 @@
+Property: A picture page that holds selectable text fails the text check, and the row names every such page.
+Area: the text check (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter CheckStopTests --filter CouldNotReadRowTests --filter VerificationEngineTests
+Must go red: RedactionEngineTests/CheckStopTests row [S-6]; RedactionEngineTests/CouldNotReadRowTests eachCase [Text & Annotations: selectable text and an annotation are both in the row]; RedactionEngineTests/VerificationEngineTests layer1SelectableTextPagesAccumulatedWithReferences; RedactionEngineTests/VerificationEngineTests layer1ReportsEveryTextPageOfAPictureFile; RedactionEngineTests/VerificationEngineTests layer1KeysOnPerPageMode
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine.swift
+index 87fb3c829..c9ccd2549 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine.swift
+@@ -473,7 +473,6 @@ public struct VerificationEngine: Sendable {
+             if let text = page.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                 let pageMode = i < perPageModes.count ? perPageModes[i] : pipelineMode
+                 if pageMode == .secureRasterization {
+-                    selectableTextPages.append(i)
+                 }
+                 // Searchable Redaction: text is expected on the page.
+             }

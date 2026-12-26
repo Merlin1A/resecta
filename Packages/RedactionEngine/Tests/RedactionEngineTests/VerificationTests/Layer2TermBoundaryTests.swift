@@ -105,6 +105,28 @@ struct Layer2TermBoundaryTests {
             hits: [Self.hit("123- 45- 6789", box: Self.outsideBox)], pageRegions: [Self.pageRegion], sensitiveTerms: terms) == ["123-45-6789"])
     }
 
+    // MARK: - One word, as the page stores it and as recognition reads it
+
+    /// Lines that hold another word or number than the stored one, and must
+    /// stay quiet however the forms above come to be matched.
+    static let otherWord: [(line: String, stored: String)] = [
+        // Accents tell names apart.
+        ("Jose attended", "Jos\u{00E9}"),
+        // A space before a hyphen parts two numbers.
+        ("Balance 100 -25 due", "100-25"),
+        ("O'Briens attended", "O\u{2019}Brien"),
+        ("Deposits", "POS"),
+        ("ref 512-345", "12\u{2013}34"),
+        // A box over a lone dash: a term with no letter or digit in it.
+        ("a - b", "\u{2013}"),
+    ]
+
+    @Test("Another name, another number, a part of a word and a lone dash are not matched", arguments: otherWord)
+    func otherWordIsNotMatched(line: String, stored: String) {
+        #expect(!VerificationEngine.containsTerm(line, SensitiveTerm(text: stored, requiresTokenBoundary: true)),
+                "\(stored.debugDescription) on \(line.debugDescription)")
+    }
+
     @Test("out-of-region embedded match stays quiet; standalone still signals")
     func outOfRegion_boundaryGate() {
         let terms = [SensitiveTerm(text: "POS", requiresTokenBoundary: true)]

@@ -33,6 +33,9 @@ struct RecheckObservation: Sendable, Equatable {
         let category: PIICategory?
         let normalizedRect: CGRect
         let matchedText: String
+        /// Read by text recognition, which can lose an accent, not from a
+        /// text layer.
+        var isRecognised = false
     }
 
     struct Count: Sendable, Equatable {
@@ -310,7 +313,8 @@ struct OutputRecheck: Sendable {
                         pageIndex: work.index,
                         category: result.piiCategory,
                         normalizedRect: result.normalizedRect,
-                        matchedText: result.matchedText))
+                        matchedText: result.matchedText,
+                        isRecognised: result.source != .textLayer))
                 }
             }
             observation.counts[requestIndex] = RecheckObservation.Count(
