@@ -1,0 +1,19 @@
+Property: A piece of a covered term is told when the box beside it reaches a little into its line, as well as when it stands clear of it. Planted: only a box clear of the line's end counts.
+Area: Text Recognition of Each Page, the pieces it looks for beside a box
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FragmentPlaceFirstTests
+Must go red: RedactionEngineTests/Layer2FragmentPlaceFirstTests sameAnswers
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index f37c07560..119d67f4a 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -366,7 +366,7 @@ extension VerificationEngine {
+             let rect = region.normalizedRect
+             let verticalOverlap = min(box.maxY, rect.maxY) - max(box.minY, rect.minY)
+             guard verticalOverlap >= box.height * 0.5 else { continue }
+-            if rect.minX - box.maxX <= reach && rect.minX - box.maxX >= -reach { found.after = true }
++            if rect.minX - box.maxX <= reach && rect.minX - box.maxX >= 0 { found.after = true }
+             if box.minX - rect.maxX <= reach && box.minX - rect.maxX >= -reach { found.before = true }
+         }
+         return found

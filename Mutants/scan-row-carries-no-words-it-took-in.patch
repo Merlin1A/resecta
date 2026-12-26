@@ -1,0 +1,17 @@
+Property: A listed match carries the words of the matches it took in. Planted: it carries none, so a phone number inside an address's row is looked for by no check.
+Area: Scan, a listed match's words
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanTakenInTests'
+Must go red: RedactionEngineTests/ScanTakenInTests theAddressCarriesTheNumber; RedactionEngineTests/ScanTakenInTests whatIsTakenIn
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
+@@ -19,7 +19,7 @@
+                 && AhoCorasick.isSearchableTerm(match.text)
+                 && !(match.kind == .name && Self.isOneWord(match.text) && row.text.contains(match.text))
+         }
+-        let taken = inside.isEmpty ? [] : gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
++        let taken: [PIIDetector.PIIMatch] = []
+         // Of a value that was widened to its printed end, the row's own or one
+         // taken in, the part its pattern reads goes along (`patternText`).
+         return taken + ([row] + taken).compactMap { match -> PIIDetector.PIIMatch? in

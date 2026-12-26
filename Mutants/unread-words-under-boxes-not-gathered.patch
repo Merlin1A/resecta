@@ -1,0 +1,18 @@
+Property: Words that lie under a box placed for others, and hold letters a check cannot read, are named as not looked for. Planted: the run gathers the words of the boxes' own rows alone.
+Area: verification
+Test command: Scripts/test-batched.sh --only ResectaAppTests/RunWordsTests
+Must go red: ResectaAppTests/RunWordsTests wordsUnderAnotherBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift b/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
+index ac4597d30..35dd1ca8b 100644
+--- a/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
++++ b/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
+@@ -53,7 +53,6 @@ extension PipelineCoordinator {
+         }
+         for region in regions.sorted(by: { $0.key < $1.key }).flatMap(\.value) {
+             add(metadata[region.id]?.matchedText ?? "", listedBy: audit[region.id]?.searchRecord?.query.kind)
+-            for under in underBoxes[region.id] ?? [] { add(under.text, listedBy: under.query) }
+         }
+         for request in requests {
+             switch request.record.query.kind {

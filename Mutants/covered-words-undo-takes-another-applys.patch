@@ -1,0 +1,17 @@
+Property: Undo of an Apply takes off the words that Apply put, and no other's. Planted: it empties each box it had put words under.
+Area: Undo of an Apply (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WordsUnderBoxesTests
+Must go red: ResectaAppTests/WordsUnderBoxesTests twoAppliesSkipTheSameResult
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+WordsUnderBoxes.swift
++++ b/Sources/ResectaApp/State/RedactionState+WordsUnderBoxes.swift
+@@ -80,7 +80,7 @@
+     func takeWords(ofApply apply: UUID) {
+         wordsUnderBoxes = wordsUnderBoxes.compactMapValues { entries in
+             let kept = entries.filter { $0.apply != apply }
+-            return kept.isEmpty ? nil : kept
++            return kept.count == entries.count ? kept : nil
+         }
+     }
+ 

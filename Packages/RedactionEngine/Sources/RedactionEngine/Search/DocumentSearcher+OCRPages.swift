@@ -35,17 +35,19 @@ extension DocumentSearcher {
         layerRects: [CGRect] = []
     ) async -> [SearchResult] {
         let textLines = await ocrLines(for: page, pageIndex: pageIndex)
-        var listed = ocrLiteralMatches(lines: textLines, query: query, options: options, page: page, pageIndex: pageIndex, term: term)
+        func matches(_ lines: [OCREngine.TextLine], isFast: Bool = false, spacing: OCRSpacing = .asListed) -> [OCRLiteralMatch] {
+            ocrLiteralMatches(
+                in: ocrMatchingPage(lines: lines, isFast: isFast, options: options, page: page, pageIndex: pageIndex, spacing: spacing),
+                query: query, page: page, pageIndex: pageIndex, term: term)
+        }
+        var listed = matches(textLines).map(\.result)
         // iOS 27: the same matcher over the page's fast read, merged.
         if Self.readsFastOCRBeside, let fast = ocrPageCache.fastLines(for: pageIndex), !fast.isEmpty {
-            listed = Self.unionFastOCRResults(
-                accurate: listed,
-                fast: ocrLiteralMatches(lines: fast, query: query, options: options, page: page, pageIndex: pageIndex, term: term))
+            listed = Self.unionFastOCRResults(accurate: listed, fast: matches(fast, isFast: true).map(\.result))
         }
         return Self.addingHyphenClosed(
-            ocrLiteralMatches(lines: textLines, query: query, options: options, page: page, pageIndex: pageIndex,
-                              term: term, spacing: .hyphensClosed),
-            to: listed, layerRects: layerRects, pageSize: effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size)
+            matches(textLines, spacing: .hyphensClosed), to: listed, layerRects: layerRects,
+            pageSize: effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size)
     }
 
     // MARK: - OCR page lines (the one render→cache→evict body for every OCR path)

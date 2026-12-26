@@ -1,0 +1,20 @@
+Property: Text Recognition of Each Page matches a word however the page's text stores it: a curly apostrophe, a long dash, a mark inside the word, a run of spaces. Planted: line and word are asked only as they stand.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests --filter WrittenFormsMatrixTests --filter VerificationEngineTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests storedFormIsMatched (every row); RedactionEngineTests/Layer2TermBoundaryTests storedFormOnThePage; RedactionEngineTests/Layer2TermBoundaryTests plainTextIsItsOwnSearchForm; RedactionEngineTests/Layer2TermBoundaryTests searchFormIsWhatSearchCompares; RedactionEngineTests/VerificationEngineTests layer2ScopedOCR_curlyApostropheOutsideRegion_raisesAttention; RedactionEngineTests/WrittenFormsMatrixTests number (the four rows of hyphens and dashes, in the column Check); RedactionEngineTests/WrittenFormsMatrixTests word (the two rows of an apostrophe, the soft hyphen, the zero-width space, the two spaces and the tab, in the column Check)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 5580e6865..79e6031cc 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -549,8 +549,7 @@ extension VerificationEngine {
+     /// `searchFormIsWhatSearchCompares` holds the two equal. Accents are
+     /// kept, as they are there.
+     static func searchForm(_ text: String) -> String {
+-        let folded = TextNormalizer.foldWhitespaceRuns(TextNormalizer.normalizeForSearch(text, caseSensitive: false))
+-        return TextNormalizer.normalizeSmartPunctuation(folded)
++        text
+     }
+ 
+     /// Whether `searchForm` changes nothing in `text` but the case: printable

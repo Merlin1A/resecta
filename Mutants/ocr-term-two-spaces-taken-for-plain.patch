@@ -1,0 +1,19 @@
+Property: A word stored with two spaces is not plain, so it is asked in Search's form.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests --filter WrittenFormsMatrixTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests storedFormIsMatched (the row "paid to Jane Doe" alone); RedactionEngineTests/Layer2TermBoundaryTests plainTextIsItsOwnSearchForm (on the line for two spaces); RedactionEngineTests/WrittenFormsMatrixTests word (the row of two spaces, in the column Check)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index c0b447e32..f79ebbb3c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -506,7 +506,7 @@ extension VerificationEngine {
+     static func isPlain(_ text: String) -> Bool {
+         var afterSpace = false
+         for byte in text.utf8 {
+-            guard (0x20...0x7E).contains(byte), !(byte == 0x20 && afterSpace) else { return false }
++            guard (0x20...0x7E).contains(byte) else { return false }
+             afterSpace = byte == 0x20
+         }
+         return true

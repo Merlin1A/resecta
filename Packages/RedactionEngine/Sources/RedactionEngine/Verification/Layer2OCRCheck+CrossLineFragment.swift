@@ -17,7 +17,8 @@ extension VerificationEngine {
     /// the page's other OCR lines: a box with recognised text after it on
     /// its own line does not end that line (and one with text before it
     /// does not open its line). Boxes, hits and regions share the
-    /// normalized bottom-left space.
+    /// normalized bottom-left space. Where such a box stands is asked first,
+    /// as in `fragmentBesideRegion`.
     static func fragmentAcrossLineBreak(
         hit: OCRHit, text: String, hits: [OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> Bool {
@@ -31,35 +32,44 @@ extension VerificationEngine {
     static func fragmentLettersAcrossLineBreak(
         hit: OCRHit, text: String, hits: [OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> [[Character]] {
+        let box = searchBoxOnTheNextLine(to: hit.box, hits: hits, among: pageRegions)
+        guard box.above || box.below else { return [] }
         let termWords = foldedWords(term.text)
         let lineWords = foldedWords(text)
-        guard termWords.count >= 2, !lineWords.isEmpty, hit.box.height > 0 else { return [] }
+        guard termWords.count >= 2, !lineWords.isEmpty else { return [] }
         let pieces = 1..<termWords.count
-        let tail = pieces.last { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
-        let head = pieces.last { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
-        guard tail != nil || head != nil else { return [] }
-        let lineHeight = hit.box.height
-        let searchBoxes = pageRegions.compactMap { region -> CGRect? in
-            guard case .searchMatch = region.source else { return nil }
-            return region.normalizedRect
-        }
-        func isNextLine(_ gap: CGFloat) -> Bool { gap >= -lineHeight * 0.5 && gap <= lineHeight }
         var letters: [[Character]] = []
-        // The box on the line directly above, ending it.
-        if let tail, searchBoxes.contains(where: { rect in
-            isNextLine(rect.minY - hit.box.maxY)
-                && !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX })
-        }) {
+        if box.above, let tail = pieces.last(where: { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }) {
             letters.append(Array((lineWords.starts(with: termWords) ? termWords[...] : termWords.suffix(tail)).joined()))
         }
-        // The box on the line directly below, opening it.
-        if let head, searchBoxes.contains(where: { rect in
-            isNextLine(hit.box.minY - rect.maxY)
-                && !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX })
-        }) {
+        if box.below, let head = pieces.last(where: { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }) {
             letters.append(Array((lineWords.suffix(termWords.count).elementsEqual(termWords) ? termWords[...] : termWords.prefix(head)).joined()))
         }
         return letters
+    }
+
+    /// Whether a box a search placed ends the line directly above a line's
+    /// box, and whether one opens the line directly below it.
+    static func searchBoxOnTheNextLine(
+        to box: CGRect, hits: [OCRHit], among pageRegions: [RedactionRegion]
+    ) -> (above: Bool, below: Bool) {
+        let lineHeight = box.height
+        guard lineHeight > 0 else { return (false, false) }
+        func isNextLine(_ gap: CGFloat) -> Bool { gap >= -lineHeight * 0.5 && gap <= lineHeight }
+        var found = (above: false, below: false)
+        for region in pageRegions {
+            guard case .searchMatch = region.source else { continue }
+            let rect = region.normalizedRect
+            if !found.above, isNextLine(rect.minY - box.maxY),
+               !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX }) {
+                found.above = true
+            }
+            if !found.below, isNextLine(box.minY - rect.maxY),
+               !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX }) {
+                found.below = true
+            }
+        }
+        return found
     }
 
     /// The whitespace-separated words of `text`, each in the fragment

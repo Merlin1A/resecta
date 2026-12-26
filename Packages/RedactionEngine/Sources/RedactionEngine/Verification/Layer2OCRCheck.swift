@@ -172,6 +172,7 @@ extension VerificationEngine {
         // `AhoCorasick.isSearchableTerm`). The memo's "filtered upstream ≥4"
         // cited spec text, not code — this helper receives raw terms.
         let validTerms = sensitiveTerms.filter { AhoCorasick.isSearchableTerm($0.text) }
+        let words = validTerms.map(ComparedTerm.init)
 
         var sawTextInRegion = false
         var sawFillArtifactInRegion = false
@@ -186,6 +187,7 @@ extension VerificationEngine {
             // Part A: `boxFill` is index-parallel to these boxes (empty ⇒ unknown).
             let boxes = inRegionCandidateBoxes(of: hit)
             let samples = hit.boxFill
+            let line = hit.text.map(ComparedLine.init)
 
             var hitHasReadableInRegionBox = false
             var hitHasFillArtifactInRegionBox = false
@@ -236,8 +238,7 @@ extension VerificationEngine {
             // the term texts the results row names.
             if hitHasOutOfRegionBox || hitHasStraddleOutside,
                hit.confidence >= sensitiveTermFailConfidenceThreshold,
-               let text = hit.text,
-               validTerms.contains(where: { containsTerm(text, $0) }) {
+               let line, words.contains(where: { containsTerm(line, $0) }) {
                 sawSensitiveTermOutsideRegions = true
             }
             // The same hit read at a box's edge with a fragment of a term:
@@ -262,8 +263,7 @@ extension VerificationEngine {
                 // hallucinated off the bar that happens to match a term cannot FAIL
                 // — there is no readable ink to leak.
                 if hit.confidence >= sensitiveTermFailConfidenceThreshold,
-                   let text = hit.text,
-                   validTerms.contains(where: { containsTerm(text, $0) }) {
+                   let line, words.contains(where: { containsTerm(line, $0) }) {
                     return .sensitiveTermInRegion   // fail outranks every other case
                 }
             } else if hitHasFillArtifactInRegionBox {
@@ -305,12 +305,14 @@ extension VerificationEngine {
         " ", "\u{00A0}", "-", "\u{2010}", "\u{2011}", "\u{2012}", "\u{2013}", "\u{2014}", "\u{2212}",
     ]).union(TextNormalizer.breakMarks.map(Character.init))
 
-    /// `text` in the search path's normalized form, lowercased, minus the
-    /// separators and the accents. The fast reading returns no accents, so
-    /// the "unez" it reads beside a box is a piece of "Núñez"; the whole
-    /// term is `containsTerm`'s case and keeps them.
+    /// `text` in the search path's normalized form, with quotes and dashes made
+    /// plain as Search makes them, lowercased, minus the separators and the
+    /// accents. The fast reading returns no accents, so the "unez" it reads
+    /// beside a box is a piece of "Núñez", and a piece of a name read with a
+    /// straight apostrophe is a piece of the name stored with a curly one. The
+    /// whole term is `containsTerm`'s case, which keeps the accents.
     static func fragmentFold(_ text: String) -> [Character] {
-        let lowered = TextNormalizer.normalize(text).lowercased()
+        let lowered = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
         let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
         return plain.filter { !fragmentSeparators.contains($0) }
     }
@@ -323,6 +325,9 @@ extension VerificationEngine {
     /// begins within one line height after such a region. A residue shorter
     /// than `fragmentMinimumLength` must be the whole word beside the box.
     /// Boxes and regions share the normalized bottom-left space.
+    ///
+    /// Where a region stands is asked first: it needs no text, and most lines
+    /// of a page have no region at either end.
     static func fragmentBesideRegion(
         text: String, box: CGRect, term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> Bool {
@@ -337,6 +342,8 @@ extension VerificationEngine {
     static func fragmentLettersBesideRegion(
         text: String, box: CGRect, term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> [[Character]] {
+        let region = regionAtTheEnds(of: box, among: pageRegions)
+        guard region.after || region.before else { return [] }
         let normalizedLine = TextNormalizer.normalize(text).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let line = fragmentFold(normalizedLine)
         let whole = fragmentFold(term.text)
@@ -362,24 +369,31 @@ extension VerificationEngine {
             }
             if prefixLength > 0 && suffixLength > 0 { break }
         }
-        guard prefixLength > 0 || suffixLength > 0, box.height > 0 else { return [] }
-        let reach = box.height
-        func aRegionStands(within gap: (CGRect) -> CGFloat) -> Bool {
-            pageRegions.contains { region in
-                let rect = region.normalizedRect
-                let verticalOverlap = min(box.maxY, rect.maxY) - max(box.minY, rect.minY)
-                guard verticalOverlap >= box.height * 0.5 else { return false }
-                return gap(rect) <= reach && gap(rect) >= -reach
-            }
-        }
         var letters: [[Character]] = []
-        if prefixLength > 0, aRegionStands(within: { $0.minX - box.maxX }) {
+        if prefixLength > 0, region.after {
             letters.append(line.suffix(whole.count).elementsEqual(whole) ? whole : Array(whole.prefix(prefixLength)))
         }
-        if suffixLength > 0, aRegionStands(within: { box.minX - $0.maxX }) {
+        if suffixLength > 0, region.before {
             letters.append(line.prefix(whole.count).elementsEqual(whole) ? whole : Array(whole.suffix(suffixLength)))
         }
         return letters
+    }
+
+    /// At which ends of a line's box a region stands: one that overlaps it
+    /// vertically by half its height or more and lies within one line height
+    /// of that end. `after` is the end of the line, `before` its beginning.
+    static func regionAtTheEnds(of box: CGRect, among pageRegions: [RedactionRegion]) -> (after: Bool, before: Bool) {
+        guard box.height > 0 else { return (false, false) }
+        let reach = box.height
+        var found = (after: false, before: false)
+        for region in pageRegions {
+            let rect = region.normalizedRect
+            let verticalOverlap = min(box.maxY, rect.maxY) - max(box.minY, rect.minY)
+            guard verticalOverlap >= box.height * 0.5 else { continue }
+            if rect.minX - box.maxX <= reach && rect.minX - box.maxX >= -reach { found.after = true }
+            if box.minX - rect.maxX <= reach && box.minX - rect.maxX >= -reach { found.before = true }
+        }
+        return found
     }
 
     /// Display-only companion for a page classified
@@ -436,7 +450,7 @@ extension VerificationEngine {
         pageRegions: [RedactionRegion],
         sensitiveTerms: [SensitiveTerm]
     ) -> [String] {
-        let validTerms = sensitiveTerms.filter { AhoCorasick.isSearchableTerm($0.text) }
+        let words = sensitiveTerms.filter { AhoCorasick.isSearchableTerm($0.text) }.map(ComparedTerm.init)
         var seen = Set<String>()
         var texts: [String] = []
         for hit in hits {
@@ -449,8 +463,9 @@ extension VerificationEngine {
                     || (index < samples.count && isFillConsistent(samples[index])
                         && outsideFraction(of: box, regions: pageRegions) >= straddleOutsideFraction)
             }) else { continue }
-            for term in validTerms where containsTerm(text, term) && seen.insert(term.text).inserted {
-                texts.append(term.text)
+            let line = ComparedLine(text)
+            for word in words where containsTerm(line, word) && seen.insert(word.term.text).inserted {
+                texts.append(word.term.text)
             }
         }
         return texts
@@ -486,7 +501,93 @@ extension VerificationEngine {
     /// ("123- 45- 6789"), so a line that does not hold the term as it stands
     /// is asked again with those spaces closed, in the line and in the term
     /// (`closingHyphenSpaces`). It only ever adds a match.
+    ///
+    /// The term is what the page's text stores, the line what recognition
+    /// reads off the picture: a curly apostrophe reads straight, a long or
+    /// unbroken hyphen reads plain, a mark inside a word is not seen and two
+    /// spaces are one. So a line that holds the term in neither way is asked
+    /// both questions again with line and term in the form Search compares
+    /// (`searchForm`); this too only adds a match. The line's spaces are
+    /// closed before it is put in that form: two spaces after a hyphen are a
+    /// gap, and the form would make them one. A term with no letter or digit
+    /// is left as it stands: a lone long dash would match each hyphen on the
+    /// page.
     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
+        containsTerm(ComparedLine(text), ComparedTerm(term))
+    }
+
+    /// The same question for a line and a word whose forms are made already.
+    static func containsTerm(_ line: ComparedLine, _ word: ComparedTerm) -> Bool {
+        if containsTermAsWritten(line.text, word.term) { return true }
+        guard word.hasLetterOrDigit, !(line.isPlain && word.isPlain) else { return false }
+        if containsTermAsRead(line.form, word.form) { return true }
+        guard let number = word.closedForm, let read = line.closedForm else { return false }
+        return containsTermAsRead(read, number)
+    }
+
+    /// A line of a page with its Search form, made once for all the words the
+    /// line is asked for. A plain line stands for its own form: they differ in
+    /// case alone, which the comparison sets aside.
+    struct ComparedLine {
+        let text: String
+        let isPlain: Bool
+        let form: String
+        /// The form with the space after a number's hyphens closed; nil when
+        /// the line holds no such hyphen.
+        let closedForm: String?
+
+        init(_ text: String) {
+            self.text = text
+            isPlain = VerificationEngine.isPlain(text)
+            form = isPlain ? text : VerificationEngine.searchForm(text)
+            closedForm = VerificationEngine.closingHyphenSpaces(text).map(VerificationEngine.searchForm)
+        }
+    }
+
+    /// A word looked for with its Search form, made once for all the lines of
+    /// a page; a plain word stands for its own form, as a plain line does.
+    struct ComparedTerm {
+        let term: SensitiveTerm
+        let hasLetterOrDigit: Bool
+        let isPlain: Bool
+        let form: SensitiveTerm
+        let closedForm: SensitiveTerm?
+
+        init(_ term: SensitiveTerm) {
+            self.term = term
+            hasLetterOrDigit = term.text.contains { $0.isLetter || $0.isNumber }
+            isPlain = VerificationEngine.isPlain(term.text)
+            form = isPlain ? term : SensitiveTerm(
+                text: VerificationEngine.searchForm(term.text), requiresTokenBoundary: term.requiresTokenBoundary)
+            closedForm = VerificationEngine.closingHyphenSpaces(form.text).map {
+                SensitiveTerm(text: $0, requiresTokenBoundary: term.requiresTokenBoundary)
+            }
+        }
+    }
+
+    /// `text` as typed Search compares it: the same steps of the shared
+    /// normalizer, in the same order, that Search takes with its options at
+    /// their defaults, so the check and Search give one answer. The test
+    /// `searchFormIsWhatSearchCompares` holds the two equal. Accents are
+    /// kept, as they are there.
+    static func searchForm(_ text: String) -> String {
+        let folded = TextNormalizer.foldWhitespaceRuns(TextNormalizer.normalizeForSearch(text, caseSensitive: false))
+        return TextNormalizer.normalizeSmartPunctuation(folded)
+    }
+
+    /// Whether `searchForm` changes nothing in `text` but the case: printable
+    /// ASCII with no two spaces together. Most lines and terms are, and a
+    /// plain line is not asked a second time for a plain term.
+    static func isPlain(_ text: String) -> Bool {
+        var afterSpace = false
+        for byte in text.utf8 {
+            guard (0x20...0x7E).contains(byte), !(byte == 0x20 && afterSpace) else { return false }
+            afterSpace = byte == 0x20
+        }
+        return true
+    }
+
+    private static func containsTermAsWritten(_ text: String, _ term: SensitiveTerm) -> Bool {
         if containsTermAsRead(text, term) { return true }
         guard let number = closingHyphenSpaces(term.text), let line = closingHyphenSpaces(text) else { return false }
         return containsTermAsRead(line, SensitiveTerm(text: number, requiresTokenBoundary: term.requiresTokenBoundary))

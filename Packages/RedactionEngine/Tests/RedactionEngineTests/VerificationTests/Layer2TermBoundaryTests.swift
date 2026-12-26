@@ -107,6 +107,41 @@ struct Layer2TermBoundaryTests {
 
     // MARK: - One word, as the page stores it and as recognition reads it
 
+    /// The line as text recognition reads it, and the words under a box as
+    /// the page's text holds them. A reader sees one and the same word.
+    static let sameWord: [(line: String, stored: String)] = [
+        ("Signed by O'Brien today", "O\u{2019}Brien"),
+        ("Signed by O\u{2019}Brien today", "O'Brien"),
+        ("Call 208-555-0147 now", "208\u{2013}555\u{2013}0147"),
+        ("ID 123-45-6789 here", "123\u{2011}45\u{2011}6789"),
+        ("ID 123-45-6789 here", "123\u{2010}45\u{2010}6789"),
+        ("Johanson attended", "Johan\u{00AD}son"),
+        ("Johanson attended", "Johan\u{200B}son"),
+        ("paid to Jane Doe", "Jane  Doe"),
+        // A match over a line break is stored with the break; a second copy can stand on one line.
+        ("paid to Jane Doe", "Jane\nDoe"),
+        ("ID 123-45-6789 here", "123-45-\n6789"),
+        // The dash and the space recognition adds after it, together.
+        ("Call 208- 555- 0147", "208\u{2013}555\u{2013}0147"),
+    ]
+
+    @Test("A word stored with a curly apostrophe, a long dash or a mark no reader sees is matched on the line that shows it", arguments: sameWord)
+    func storedFormIsMatched(line: String, stored: String) {
+        #expect(VerificationEngine.containsTerm(line, SensitiveTerm(text: stored, requiresTokenBoundary: true)),
+                "\(stored.debugDescription) on \(line.debugDescription)")
+    }
+
+    @Test("Such a word is reported outside every box, and Failed inside one")
+    func storedFormOnThePage() {
+        let terms = [SensitiveTerm(text: "O\u{2019}Brien", requiresTokenBoundary: true)]
+        func page(_ box: CGRect) -> VerificationEngine.PageOCRFinding {
+            VerificationEngine.classifyPageOCR(
+                hits: [Self.hit("Signed by O'Brien today", box: box)], pageRegions: [Self.pageRegion], sensitiveTerms: terms)
+        }
+        #expect(page(Self.outsideBox) == .sensitiveTermOutsideRegions)
+        #expect(page(Self.insideBox) == .sensitiveTermInRegion)
+    }
+
     /// Lines that hold another word or number than the stored one, and must
     /// stay quiet however the forms above come to be matched.
     static let otherWord: [(line: String, stored: String)] = [
@@ -117,6 +152,10 @@ struct Layer2TermBoundaryTests {
         ("O'Briens attended", "O\u{2019}Brien"),
         ("Deposits", "POS"),
         ("ref 512-345", "12\u{2013}34"),
+        ("ID 1123-45-6789 here", "123\u{2011}45\u{2011}6789"),
+        ("Balance 100 -25 due", "100\u{2013}25"),
+        // Two spaces after a hyphen are a gap between two numbers.
+        ("ID 123-  45-6789 here", "123\u{2011}45\u{2011}6789"),
         // A box over a lone dash: a term with no letter or digit in it.
         ("a - b", "\u{2013}"),
     ]
@@ -125,6 +164,56 @@ struct Layer2TermBoundaryTests {
     func otherWordIsNotMatched(line: String, stored: String) {
         #expect(!VerificationEngine.containsTerm(line, SensitiveTerm(text: stored, requiresTokenBoundary: true)),
                 "\(stored.debugDescription) on \(line.debugDescription)")
+    }
+
+    /// One row for each step of the form: joined letters, capitals, a soft
+    /// hyphen where a line ends, a tab, a no-break space, a curly quote, a
+    /// long dash, and a hyphen where a line ends.
+    static let forms: [(text: String, form: String)] = [
+        ("Gri\u{FB03}n", "griffin"),
+        ("JANE Doe", "jane doe"),
+        ("Johan\u{00AD}\nson", "johanson"),
+        ("Jane\tDoe", "jane doe"),
+        ("Jane\u{00A0} Doe", "jane doe"),
+        ("O\u{2019}Brien", "o'brien"),
+        ("208\u{2013}555", "208-555"),
+        ("123-45-\n6789", "123-45-6789"),
+        ("Jos\u{00E9}", "jos\u{00E9}"),
+    ]
+
+    /// The check takes the steps by itself. Search's side is asked with its
+    /// options as they come, so a changed default turns this red.
+    @Test("The form the check compares is the one typed Search compares, step by step")
+    func searchFormIsWhatSearchCompares() {
+        let options = SearchOptions()
+        for (text, form) in Self.forms {
+            #expect(VerificationEngine.searchForm(text) == form, "\(text.debugDescription)")
+        }
+        for text in Self.forms.map(\.text) + (Self.sameWord + Self.otherWord).flatMap({ [$0.line, $0.stored] }) {
+            let search = SearchCore.preparedQuery(normalized: SearchCore.normalizedText(text, options: options), options: options)
+            #expect(VerificationEngine.searchForm(text) == search, "\(text.debugDescription)")
+        }
+    }
+
+    /// The rule skips Search's form for a plain line and a plain term. That
+    /// is right only while the form changes nothing in them but the case.
+    @Test("Search's form of a plain text is the text in lower case, for every pair of characters")
+    func plainTextIsItsOwnSearchForm() {
+        let characters = (UInt8(0x20)...0x7E).map { String(UnicodeScalar($0)) }
+        var pairs = 0
+        for first in characters {
+            for second in characters where first + second != "  " {
+                let text = "a" + first + second + "1"
+                if !VerificationEngine.isPlain(text) || VerificationEngine.searchForm(text) != text.lowercased() {
+                    Issue.record("\(text.debugDescription)")
+                }
+                pairs += 1
+            }
+        }
+        #expect(pairs == 95 * 95 - 1)
+        for text in ["Jane  Doe", "Jane\tDoe", "O\u{2019}Brien", "Johan\u{00AD}son", "Jos\u{00E9}"] {
+            #expect(!VerificationEngine.isPlain(text), "\(text.debugDescription)")
+        }
     }
 
     @Test("out-of-region embedded match stays quiet; standalone still signals")

@@ -282,6 +282,7 @@ extension SearchResult {
         result.isUncorrectedReadingAddition = isUncorrectedReadingAddition
         result.isAddedBeside = isAddedBeside
         result.isFoundWithoutAccents = isFoundWithoutAccents
+        result.takenIn = takenIn
         return result
     }
 }

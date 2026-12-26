@@ -4,6 +4,7 @@ accented-terms-not-asked-for.patch	false-clear
 accented-terms-page-without-an-answer-counts-as-clear.patch	false-clear
 accented-terms-reason-goes-without-a-plain-form.patch	false-clear
 account-too-large-read-as-recognised.patch	miss
+added-words-not-asked-of-the-accurate-reading.patch	false-clear
 addition-box-left-out-after-an-edit.patch	false-clear
 applied-record-lost-by-a-mode-switch-undo.patch	false-clear
 applied-record-query-outlives-its-results.patch	false-clear
@@ -137,6 +138,11 @@ covered-read-black-bitmap-filled-white.patch	false-clear
 covered-read-fill-only-when-made.patch	false-clear
 covered-read-pair-shared-across-highlights.patch	false-clear
 covered-read-state-not-restored.patch	false-clear
+covered-words-kept-past-closing.patch	privacy
+covered-words-new-search-keeps-the-finished-file.patch	false-clear
+covered-words-not-back-after-a-redo.patch	false-clear
+covered-words-not-kept-at-the-skip.patch	false-clear
+covered-words-undo-takes-another-applys.patch	false-clear
 custom-terms-read-at-init.patch	loss
 debug-hooks-read-outside-debug.patch	instrument
 default-band-keeps-the-closer-limit.patch	leak
@@ -309,9 +315,15 @@ nudge-addition-box-not-recorded.patch	false-clear
 nudge-beside-box-not-marked.patch	leak
 occurrence-pieces-counted-as-covered.patch	false-clear
 ocr-pad-reads-the-stored-sides.patch	leak
+ocr-piece-next-line-stops-at-another-kind-of-box.patch	false-clear
+ocr-piece-under-the-edge-of-a-box-not-counted.patch	false-clear
 ocr-term-asked-only-with-spaces-closed.patch	false-clear
 ocr-term-hyphen-spaces-kept.patch	false-clear
 ocr-term-piece-keeps-its-accents.patch	false-clear
+ocr-term-piece-keeps-its-quotes.patch	false-clear
+ocr-term-stored-form-not-folded.patch	false-clear
+ocr-term-stored-form-spaces-not-closed.patch	false-clear
+ocr-term-two-spaces-taken-for-plain.patch	false-clear
 overlay-does-not-keep-the-plan-it-draws.patch	false-clear
 overlay-maps-without-the-geometry-guard.patch	loss
 page-count-not-read-by-the-coordinator.patch	loss
@@ -336,6 +348,9 @@ page-image-restart-order-unchecked.patch	false-clear
 page-image-scan-header-read-past-the-end.patch	loss
 page-image-table-defined-twice-accepted.patch	false-clear
 page-index-told-before-stored.patch	leak
+page-kept-by-the-searcher-of-search-and-scan.patch	miss
+page-kept-for-the-checks-from-a-read-that-failed.patch	false-clear
+page-kept-for-the-checks-not-dropped-when-read-anew.patch	false-clear
 page-mode-invisible-text-form-restore-reaches-out.patch	leak
 page-mode-invisible-text-form-saves-leak-out.patch	leak
 page-mode-invisible-text-forms-not-walked.patch	leak
@@ -371,6 +386,7 @@ pattern-walk-pattern-depth-unbounded.patch	loss
 pattern-walk-patterns-read-unbounded.patch	loss
 phone-number-broken-after-its-hyphen-left-out.patch	miss
 pixel-plan-block-edge-not-cut-at-limit.patch	leak
+plain-covered-words-not-asked-of-the-accurate-reading.patch	false-clear
 plan-boxes-from-the-clamped-regions.patch	leak
 plan-floor-not-joined-with-todays-paint.patch	leak
 plan-growth-limit-from-the-regions-own-fill.patch	leak
@@ -510,6 +526,7 @@ scan-address-identity-is-the-grown-box.patch	miss
 scan-address-join-reads-the-grown-box.patch	miss
 scan-address-line-read-again-for-each-number.patch	loss
 scan-address-lines-not-grown.patch	leak
+scan-address-number-carried-as-the-row-writes-it.patch	false-clear
 scan-address-numbered-street-cut-off.patch	miss
 scan-address-one-place-takes-one-box.patch	leak
 scan-address-picture-leg-placed-at-the-sentinel.patch	leak
@@ -523,6 +540,7 @@ scan-address-whole-block-not-kept-where-cut.patch	miss
 scan-address-whole-block-not-listed-where-cut.patch	miss
 scan-address-widened-copy-takes-the-first-box.patch	leak
 scan-address-wider-reading-not-kept.patch	miss
+scan-address-with-no-place-carries-nothing.patch	false-clear
 scan-address-zip-is-the-first-number.patch	miss
 scan-address-zip-is-the-last-number.patch	miss
 scan-beside-a-match-held-is-listed.patch	miss
@@ -567,6 +585,8 @@ scan-never-flag-after-the-overlap-picture-leg.patch	miss
 scan-never-flag-after-the-overlap-text-leg.patch	miss
 scan-rangeless-results-lie-together-across-terms.patch	miss
 scan-rangeless-results-never-lie-together.patch	miss
+scan-row-carries-no-words-it-took-in.patch	false-clear
+scan-row-carries-only-what-its-own-words-hold.patch	false-clear
 scan-run-on-line-tolerance-dropped.patch	miss
 scan-run-on-pieces-not-checked.patch	miss
 scan-run-on-pieces-short-of-the-word.patch	miss
@@ -588,6 +608,9 @@ scan-uncorrected-page-starts-its-own-offsets.patch	miss
 scan-uncorrected-reading-not-read.patch	miss
 scan-uncorrected-reading-replaces-corrected.patch	miss
 scan-uncorrected-result-added-over-corrected.patch	miss
+scan-value-email-over-the-limit-dropped.patch	miss
+scan-value-end-not-grown.patch	leak
+scan-widened-value-asked-only-whole.patch	false-clear
 screen-fill-projected-at-300.patch	leak
 screen-link-check-after-the-cull.patch	false-clear
 screen-link-failure-not-kept.patch	leak
@@ -760,6 +783,7 @@ shown-join-stray-not-joined.patch	leak
 shown-join-strips-not-read-back.patch	false-clear
 shown-quality-moves-on-a-cap-re-key.patch	leak
 stop-sheet-swipe-is-cancel.patch	false-clear
+string-check-hides-the-words-it-left-out.patch	false-clear
 term-field-corrected-on-add-term.patch	miss
 text-layer-built-for-a-picture-page.patch	leak
 text-layer-drop-keeps-the-laid-out-lines.patch	searchable
@@ -799,6 +823,7 @@ unread-words-reason-hides-a-scan-review.patch	false-clear
 unread-words-reason-hides-an-ocr-review.patch	false-clear
 unread-words-search-recheck-passes.patch	false-clear
 unread-words-under-a-box-only-terms-count.patch	false-clear
+unread-words-under-boxes-not-gathered.patch	false-clear
 unseen-message-ended-with-its-layer.patch	false-clear
 unticked-facts-lost-by-a-mode-switch-undo.patch	false-clear
 unticked-facts-of-a-later-scan-kept-by-a-mode-switch-undo.patch	false-clear

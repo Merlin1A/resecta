@@ -84,7 +84,8 @@ extension PipelineCoordinator {
     /// captured — a header over a scanned body has no words under a rect on
     /// the body. Every other origin is untouched. Dedup with the applied
     /// terms keeps the least restrictive discipline any contributor asked
-    /// for; the result is sorted by text like the applied set.
+    /// for, and an added word a manual region captures too is that region's
+    /// own; the result is sorted by text like the applied set.
     nonisolated static func sensitiveTermSet(
         applied: [SensitiveTerm],
         manualRegions regions: [Int: [RedactionRegion]],
@@ -94,12 +95,14 @@ extension PipelineCoordinator {
         pageWords: (PDFPage) -> ManualCapturePageWords? = ManualCapturePageWords.init(page:)
     ) -> SensitiveTermSet {
         var requiresBoundaryByText: [String: Bool] = [:]
-        func insert(_ text: String, requiresTokenBoundary: Bool) {
+        var ownTexts: Set<String> = []
+        func insert(_ text: String, requiresTokenBoundary: Bool, isAdded: Bool = false) {
             requiresBoundaryByText[text] =
                 (requiresBoundaryByText[text] ?? true) && requiresTokenBoundary
+            if !isAdded { ownTexts.insert(text) }
         }
         for term in applied {
-            insert(term.text, requiresTokenBoundary: term.requiresTokenBoundary)
+            insert(term.text, requiresTokenBoundary: term.requiresTokenBoundary, isAdded: term.isAddedWord)
         }
         var underBoxes: [String] = []
         var withoutText = 0
@@ -156,7 +159,7 @@ extension PipelineCoordinator {
             }
         }
         let terms = requiresBoundaryByText.map {
-            SensitiveTerm(text: $0.key, requiresTokenBoundary: $0.value)
+            SensitiveTerm(text: $0.key, requiresTokenBoundary: $0.value, isAddedWord: !ownTexts.contains($0.key))
         }.sorted { $0.text < $1.text }
         return SensitiveTermSet(
             terms: terms, manualRegionsWithoutText: withoutText, manualRegionPagesWithoutText: pagesWithoutText,

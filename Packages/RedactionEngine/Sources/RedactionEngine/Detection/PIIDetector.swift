@@ -338,6 +338,13 @@ public struct PIIDetector: Sendable {
         /// For an address put together from a page's lines, which of them it is
         /// (`DocumentSearcher.AddressAssembly.blocks`); nil for any other match.
         var block: Int? = nil
+        /// For a match that holds more than the detector's plain pattern reads
+        /// (`grown(over:in:inside:)`, and an e-mail address with an apostrophe
+        /// or an accent), the text that pattern reads, a part of `text`. Kept
+        /// as text: `range` can start at the value's label. The checks on the
+        /// exported file ask for it as well: another copy of the value can be
+        /// printed with other signs. Nil otherwise.
+        var patternText: String? = nil
 
         public init(
             text: String,
@@ -362,8 +369,10 @@ public struct PIIDetector: Sendable {
         /// threshold post-filter to annotate survivors without mutating
         /// PIIMatch's `let` fields.
         public func withRationale(_ rationale: MatchRationale) -> PIIMatch {
-            PIIMatch(text: text, range: range, kind: kind,
-                     confidence: confidence, rationale: rationale)
+            var match = PIIMatch(text: text, range: range, kind: kind,
+                                 confidence: confidence, rationale: rationale)
+            match.patternText = patternText
+            return match
         }
 
         /// Return a copy replacing ONLY the `range` (mirrors
@@ -377,6 +386,7 @@ public struct PIIDetector: Sendable {
             var match = PIIMatch(text: text, range: newRange, kind: kind,
                                  confidence: confidence, rationale: rationale)
             match.block = block
+            match.patternText = patternText
             return match
         }
     }

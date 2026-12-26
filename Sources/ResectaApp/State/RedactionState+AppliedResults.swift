@@ -209,10 +209,13 @@ extension RedactionState {
 
     /// Keep the record of a search whose apply created nothing because a box
     /// already held every selected result, so the verifier still re-runs it.
+    /// Noted again, the same search keeps the pages it had: they say which
+    /// pages the coverage check reads.
     func noteCoveredSearch(_ record: AppliedSearchRecord?, selected: [SearchResult],
                            covered: Set<UUID>, at appliedAt: Date) {
         guard let record, !covered.isEmpty else { return }
-        let pages = Set(selected.filter { covered.contains($0.id) }.map(\.pageIndex))
+        var pages = Set(selected.filter { covered.contains($0.id) }.map(\.pageIndex))
+        for earlier in coveredSearchRecords where earlier.record.query == record.query { pages.formUnion(earlier.pages) }
         coveredSearchRecords.removeAll { $0.record.query == record.query }
         coveredSearchRecords.append(CoveredSearchRecord(record: record, appliedAt: appliedAt, pages: pages))
     }

@@ -123,7 +123,7 @@ extension PipelineCoordinator {
     /// sensitive-term set. Split out as a `nonisolated static` seam so it is
     /// unit-testable without a live coordinator.
     ///
-    /// Two contributions per region:
+    /// Three contributions per region:
     /// - The typed QUERY, from the applied-search record the apply seam
     ///   stamped on the region's audit entry — explicit provenance, one rule
     ///   per kind: a text query as the user typed it; a multi-term row's own
@@ -144,34 +144,50 @@ extension PipelineCoordinator {
     ///   same letters ("pos" inside "Deposits") does not flag. Multi-word
     ///   names, non-name kinds, and typed queries keep plain substring
     ///   matching so embedded/partial leaks stay catchable.
+    /// - The words UNDER it that it was not placed for (`WordsUnderBox`): of
+    ///   a result Apply skipped because this box covers it, and of a match a
+    ///   listed one took in. The two rules above hold for them. A text that
+    ///   no region has of its own is marked as an added word
+    ///   (`SensitiveTerm.isAddedWord`).
     nonisolated static func sensitiveTerms(
         fromAppliedRegions regions: [Int: [RedactionRegion]],
         metadata: [UUID: RegionMetadata],
-        audit: [UUID: MatchAuditSnapshot]
+        audit: [UUID: MatchAuditSnapshot],
+        underBoxes: [UUID: [WordsUnderBox]] = [:]
     ) -> [SensitiveTerm] {
         // Dedup by text; a text contributed with AND without the boundary
         // requirement keeps plain substring matching (the least restrictive
         // discipline any contributor asked for).
         var requiresBoundaryByText: [String: Bool] = [:]
-        func insert(_ text: String, requiresTokenBoundary: Bool) {
+        var ownTexts: Set<String> = []
+        func insert(_ text: String, requiresTokenBoundary: Bool, isAdded: Bool = false) {
             requiresBoundaryByText[text] =
                 (requiresBoundaryByText[text] ?? true) && requiresTokenBoundary
+            if !isAdded { ownTexts.insert(text) }
+        }
+        func insertQuery(_ kind: AppliedSearchQuery.Kind, term: String?, isAdded: Bool = false) {
+            switch kind {
+            case .text(let query):
+                insert(query, requiresTokenBoundary: false, isAdded: isAdded)
+            case .multiTerm:
+                if let term, !term.isEmpty {
+                    insert(term, requiresTokenBoundary: false, isAdded: isAdded)
+                }
+            case .regex, .piiScan:
+                break
+            }
         }
         for pageRegions in regions.values {
             for region in pageRegions {
+                for words in underBoxes[region.id] ?? [] {
+                    if let query = words.query { insertQuery(query, term: words.term, isAdded: true) }
+                    guard !words.text.isEmpty else { continue }
+                    insert(words.text, requiresTokenBoundary: words.category == .name && isSingleToken(words.text), isAdded: true)
+                }
                 let meta = metadata[region.id]
                 if let snapshot = audit[region.id],
                    let kind = snapshot.searchRecord?.query.kind {
-                    switch kind {
-                    case .text(let query):
-                        insert(query, requiresTokenBoundary: false)
-                    case .multiTerm:
-                        if let term = snapshot.term, !term.isEmpty {
-                            insert(term, requiresTokenBoundary: false)
-                        }
-                    case .regex, .piiScan:
-                        break
-                    }
+                    insertQuery(kind, term: snapshot.term)
                 }
                 guard let meta,
                       let text = meta.matchedText, !text.isEmpty else { continue }
@@ -184,7 +200,7 @@ extension PipelineCoordinator {
         // would make the verifier's term order (and Layer 3's review-term
         // list) differ run to run; the corpus mirror sorts the same way.
         return requiresBoundaryByText.map {
-            SensitiveTerm(text: $0.key, requiresTokenBoundary: $0.value)
+            SensitiveTerm(text: $0.key, requiresTokenBoundary: $0.value, isAddedWord: !ownTexts.contains($0.key))
         }.sorted { $0.text < $1.text }
     }
 

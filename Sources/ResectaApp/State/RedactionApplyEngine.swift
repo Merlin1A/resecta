@@ -36,8 +36,8 @@ extension RedactionState {
     struct ApplyOutcome: Equatable {
         /// Regions actually created (overlap skips excluded).
         let applied: Int
-        /// Search origin only: selected results skipped for >80%
-        /// overlap with an existing or just-created region. Skipped results earn no
+        /// Search origin only: selected results skipped because an existing
+        /// or just-created region covers them whole. Skipped results earn no
         /// applied badge and no audit entry.
         let skippedOverlaps: Int
         /// Search origin only: the `SearchResult.id`s that produced a
@@ -324,12 +324,19 @@ struct PreparedApply: Sendable {
     /// sheet's `appliedResultIDs` union (the green "applied" badge state)
     /// matches the audit-backed set instead of the full selection.
     let appliedResultIDs: Set<UUID>
-    /// The `SearchResult.id`s dedup-SKIPPED for >80% overlap with an
-    /// existing region or one this pass created. These are kept out of
+    /// The `SearchResult.id`s dedup-SKIPPED: one single box, of an existing
+    /// region or of one this pass created, holds the whole of the result
+    /// (`resultIsCovered`). These are kept out of
     /// `appliedResultIDs` (no badge, no audit entry); the sheet unions
     /// them into `SearchState.coveredResultIDs` so `selectionFullyApplied`
     /// can gray Apply on a fully covered selection.
     let coveredResultIDs: Set<UUID>
+    /// This Apply, as its words name it (`WordsUnderBox.apply`).
+    let id: UUID
+    /// The words this Apply puts under boxes not placed for them, by the
+    /// box's id: a skipped result's, under every box that holds it, and those
+    /// of the matches an applied one took in.
+    let wordsUnderBoxes: [UUID: [WordsUnderBox]]
 }
 
 /// Pure-function detached prepare step for the search origin of
@@ -354,7 +361,8 @@ struct PreparedApply: Sendable {
 /// session. It rides the snapshot through `commitApply`'s two-leg undo
 /// untouched — the snapshot is the undo unit.
 ///
-/// A result an earlier box covers is skipped and its text never recorded. A
+/// A result an earlier box covers is skipped, and its words go with every box
+/// that holds it, those made later in the same pass too (`WordsUnderBox`). A
 /// box placed for a result listed beside the rest
 /// (`SearchResult.isAddedBeside`), in this Apply or an earlier one
 /// (`existingBesideByPage`), covers only results listed beside the rest and
@@ -368,6 +376,7 @@ nonisolated func prepareApply(
     existingRectsByPage: [Int: [CGRect]],
     existingStripRectsByPage: [Int: [CGRect]] = [:],
     existingBesideByPage: [Int: [BesideBox]] = [:],
+    existingBoxesByPage: [Int: [CoveringBox]] = [:],
     appliedAt: Date,
     searchRecord: AppliedSearchRecord?
 ) -> PreparedApply {
@@ -384,6 +393,10 @@ nonisolated func prepareApply(
     var coveringRectsByPage = existingRectsByPage
     var coveringStripRectsByPage = existingStripRectsByPage
     var besideByPage = existingBesideByPage
+    var boxesByPage = existingBoxesByPage
+    var skipped: [SearchResult] = []
+    let id = UUID()
+    var wordsUnderBoxes: [UUID: [WordsUnderBox]] = [:]
 
     // A match with no box never becomes a region (it is listed, not applied).
     let inOrder = selected.filter { !$0.isAddedBeside } + selected.filter(\.isAddedBeside)
@@ -393,6 +406,7 @@ nonisolated func prepareApply(
                            strips: coveringStripRectsByPage[result.pageIndex] ?? [], beside: besideByPage[result.pageIndex] ?? []) {
             skippedOverlaps += 1
             coveredResultIDs.insert(result.id)
+            skipped.append(result)
             continue
         }
 
@@ -406,10 +420,15 @@ nonisolated func prepareApply(
         var region = RedactionRegion(placing: result)
         region.normalizedRect = RedactionRegion.grownToEditFloor(region.normalizedRect)
         createdRegions[result.pageIndex, default: []].append(region)
+        let taken = WordsUnderBox.of(takenInBy: result, by: id)
+        if !taken.isEmpty { wordsUnderBoxes[region.id] = taken }
         if result.isAddedBeside {
-            besideByPage[result.pageIndex, default: []].append(BesideBox(
-                paint: region.normalizedRect, strip: result.textLayerRect, words: result.matchedText, listedRect: result.normalizedRect))
+            let beside = BesideBox(
+                paint: region.normalizedRect, strip: result.textLayerRect, words: result.matchedText, listedRect: result.normalizedRect)
+            besideByPage[result.pageIndex, default: []].append(beside)
+            boxesByPage[result.pageIndex, default: []].append(CoveringBox(id: region.id, paint: region.normalizedRect, beside: beside))
         } else {
+            boxesByPage[result.pageIndex, default: []].append(CoveringBox(id: region.id, paint: region.normalizedRect))
             coveringRectsByPage[result.pageIndex, default: []].append(region.normalizedRect)
             if let strip = result.textLayerRect { coveringStripRectsByPage[result.pageIndex, default: []].append(strip) }
         }
@@ -447,6 +466,14 @@ nonisolated func prepareApply(
         )
     }
 
+    // After the loop: a box made after a result was skipped can hold it too.
+    for result in skipped {
+        let words = WordsUnderBox.of(skipped: result, by: id, query: searchRecord?.query.kind)
+        for box in boxesByPage[result.pageIndex] ?? [] where box.holds(result) {
+            wordsUnderBoxes[box.id, default: []] += words
+        }
+    }
+
     let appliedCount = createdRegions.values.reduce(0) { $0 + $1.count }
     return PreparedApply(
         createdRegions: createdRegions,
@@ -455,6 +482,8 @@ nonisolated func prepareApply(
         appliedCount: appliedCount,
         skippedOverlaps: skippedOverlaps,
         appliedResultIDs: appliedResultIDs,
-        coveredResultIDs: coveredResultIDs
+        coveredResultIDs: coveredResultIDs,
+        id: id,
+        wordsUnderBoxes: wordsUnderBoxes
     )
 }
