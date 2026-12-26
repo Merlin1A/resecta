@@ -87,8 +87,7 @@ struct WhatWasAskedIsBlackTests {
              // Recognition returns the printed apostrophe as a straight one.
              open: "KI-68, the other apostrophe", openOnScans: false),
         Case(name: "A licence number that ends in a letter", lines: ["DL: 8205059A", last],
-             act: .scan([.driversLicense]), asked: "8205059A",
-             open: "Scan lists a licence number without its last letter"),
+             act: .scan([.driversLicense]), asked: "8205059A"),
     ]
 
     nonisolated static let cases = pictures + texts + texts.map { $0.stored(as: .pictureWithHiddenText) }
