@@ -5,15 +5,10 @@ Must go red: ResectaAppTests/RunWordsTests aSearchThatListedNothing
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift b/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
-index 2b3662ef8..8648f7ed7 100644
 --- a/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
 +++ b/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
-@@ -50,7 +50,7 @@ extension PipelineCoordinator {
-             words.ofOtherRows.append(text)
-             placed[query, default: []].append(text)
-         }
--        for request in requests {
-+        for request in requests where request.origin == .applied {
-             let query = request.record.query
-             switch query.kind {
-             case .text(let text): words.searches.append([text])
+@@ -36,3 +36,4 @@ extension PipelineCoordinator {
+         requests: [SearchRecheckRequest]
+     ) -> RunWords {
++        let requests = requests.filter { $0.origin == .applied }
+         var words = RunWords()
