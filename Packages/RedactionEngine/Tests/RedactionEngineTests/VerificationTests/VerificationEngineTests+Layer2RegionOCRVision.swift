@@ -394,4 +394,28 @@ extension VerificationEngineTests {
         #expect(result.pageReferences == [0])
         #expect(result.reviewTermTexts == [term])
     }
+
+    /// A typed page prints the name twice with a curly apostrophe, one is
+    /// boxed, and the other is left in the picture. The check reads the
+    /// apostrophe as a straight one: the first run, asked for the straight
+    /// spelling, shows that it does.
+    @Test("Layer 2: a name with a curly apostrophe, stored as the page prints it and left readable outside every box → ATTENTION")
+    func layer2ScopedOCR_curlyApostropheOutsideRegion_raisesAttention() async throws {
+        let size = CGSize(width: 600, height: 800)
+        let image = try renderTextPageImage([("O\u{2019}Brien", CGPoint(x: 40, y: 680), 40)], size: size)
+        let (doc, url) = try await makeImagePDF(image, size: size)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let region = manualRegion(CGRect(x: 0.6, y: 0.05, width: 0.3, height: 0.2))
+        func check(_ stored: String) async -> LayerResult {
+            await VerificationEngine().runLayer(
+                .ocrCheck, outputDocument: SendablePDFDocument(doc),
+                sourcePageCount: 1, regions: [0: [region]],
+                sensitiveTerms: [SensitiveTerm(text: stored, requiresTokenBoundary: true)],
+                pipelineMode: .secureRasterization, filterDigests: [], perPageModes: [.secureRasterization])
+        }
+        let straight = await check("O'Brien")
+        try #require(straight.status.isAttention, "the check reads the name with a straight apostrophe: \(straight.status)")
+        let asPrinted = await check("O\u{2019}Brien")
+        #expect(asPrinted.status.isAttention, "\(asPrinted.status)")
+    }
 }

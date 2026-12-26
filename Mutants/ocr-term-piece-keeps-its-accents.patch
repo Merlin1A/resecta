@@ -5,13 +5,13 @@ Must go red: RedactionEngineTests/Layer2FragmentBesideRegionTests pieceOfAnAccen
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-index 00543958b..ffd213dc3 100644
+index 2fa8c68f9..1f8c213cf 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-@@ -311,7 +311,7 @@ extension VerificationEngine {
-     /// term is `containsTerm`'s case and keeps them.
+@@ -313,7 +313,7 @@ extension VerificationEngine {
+     /// whole term is `containsTerm`'s case, which keeps the accents.
      static func fragmentFold(_ text: String) -> [Character] {
-         let lowered = TextNormalizer.normalize(text).lowercased()
+         let lowered = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
 -        let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
 +        let plain = lowered
          return plain.filter { !fragmentSeparators.contains($0) }

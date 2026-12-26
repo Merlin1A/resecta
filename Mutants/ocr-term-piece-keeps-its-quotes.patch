@@ -1,0 +1,19 @@
+Property: A piece of a word left printed beside a box is matched whichever apostrophe the page stores and recognition reads, on the box's line and on the line below a search's box. Planted: quotes stay as they are in the comparison.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FragmentBesideRegionTests --filter Layer2CrossLineFragmentTests
+Must go red: RedactionEngineTests/Layer2FragmentBesideRegionTests pieceOfAWordWithAnApostrophe; RedactionEngineTests/Layer2CrossLineFragmentTests apostropheAcrossALineBreak
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 2fa8c68f9..7f1489a88 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -312,7 +312,7 @@ extension VerificationEngine {
+     /// straight apostrophe is a piece of the name stored with a curly one. The
+     /// whole term is `containsTerm`'s case, which keeps the accents.
+     static func fragmentFold(_ text: String) -> [Character] {
+-        let lowered = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
++        let lowered = TextNormalizer.normalize(text).lowercased()
+         let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
+         return plain.filter { !fragmentSeparators.contains($0) }
+     }

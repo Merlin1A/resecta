@@ -1,0 +1,20 @@
+Property: A number stored with long dashes and read with a space after each hyphen is matched: both allowances hold together.
+Area: Text Recognition of Each Page, the words it looks for
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2TermBoundaryTests
+Must go red: RedactionEngineTests/Layer2TermBoundaryTests storedFormIsMatched (the row "Call 208- 555- 0147" alone)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index 53dccd11e..b0fb0b8f1 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+@@ -496,8 +496,7 @@ extension VerificationEngine {
+         if containsTermAsWritten(line.text, word.term) { return true }
+         guard word.hasLetterOrDigit, !(line.isPlain && word.isPlain) else { return false }
+         if containsTermAsRead(line.form, word.form) { return true }
+-        guard let number = word.closedForm, let read = line.closedForm else { return false }
+-        return containsTermAsRead(read, number)
++        return false
+     }
+ 
+     /// A line of a page with its Search form, made once for all the words the
