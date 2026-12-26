@@ -903,7 +903,7 @@ On a typed page, where the first line ends with the hyphen, a search can place b
 ---
 
 ### KI-92: When Other Words Stand Close to a Box You Drew, the Results Can Say to Adjust It Whether It Is Right or Too Short (Medium)
-**Affects:** Resecta 1.4.0, boxes drawn by hand on pages with their own text. Earlier versions have not been tested.
+**Affects:** Resecta 1.4.0 and 1.4.1, boxes drawn by hand on pages with their own text. Earlier versions have not been tested.
 
 Do not skip "Needs Review", and do not draw a box smaller to make it go away. The same message can appear for a box that is right and for one that is too short. Only looking at the page tells them apart, so follow the steps below before you share.
 
@@ -912,6 +912,8 @@ When you draw a box by hand, Resecta works out which words are under it, and the
 The results then say at the top, for example: Keep editing, then use text search to redact "by Maria Jensen in". Lower down they say "Part of boxed text is readable beside its box." That line, when you tap it, says "Adjust the box and redact again.", or "Adjust the boxes and redact again." when it names more than one text. The same words can also appear when a box really is too short, and then they are right. Look at the page first, by the steps below. If the box covers everything, leave it as it is: a box made smaller can leave part of a letter readable.
 
 One message can also hide another. If the word beside the box is a longer word, a name or a number, the results can say instead "Text matching what you boxed is still readable." and name that word. If it names something you meant to cover, take it as true: that word can still be read on the page. The check gives one of these two messages for the whole document, and this one comes first. In a test, a box on page 1 covered a name whole, with the word "Hospital" beside it, and a box on page 2 left the last three letters of another name printed. The results named "Hospital" and page 1, and said nothing about page 2. When page 2 was exported by itself, they did report it. So look at every box, not only at the one the results point to. A box that leaves only one or two letters printed may bring no message at all (KI-93).
+
+In 1.4.1, a word beside the box can also bring a message of its own if it holds letters that text recognition does not read, such as "Łukasz" or a name in Russian: "Could not look for some covered words: this check cannot read some of their letters. Look for them on the exported pages yourself." The same message is right when a box covers such a word, so look at the page first here too. This was tested on the iOS 26.4.1 simulator: a box over "Maria Jensen" ended 2 points before "Łukasz", and the results read "Some Checks Incomplete".
 
 In a test of the 1.4.0 code on the iOS 26.4.1 simulator, the name "Maria Jensen" stood between "by" and "in" in an English sentence, with a box over the whole name, in two typefaces and three sizes. Of 18 exports, 16 read "Needs Review", some with a little room at the sides of the name and some with none. With the name alone on its line, two more exports read "Checks Passed". The sentences quoted here are the ones the app's code gave in the tests; the screen itself was not looked at. What happens when a box covers part of the next word, or when the word beside the box is a name or a number, and what a box made with Duplicate does, are taken from the app's code and have not been tested. No iPhone was used, and iOS 27 was not tested.
 
