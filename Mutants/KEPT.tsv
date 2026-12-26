@@ -4,6 +4,7 @@ accented-terms-not-asked-for.patch	false-clear
 accented-terms-page-without-an-answer-counts-as-clear.patch	false-clear
 accented-terms-reason-goes-without-a-plain-form.patch	false-clear
 account-too-large-read-as-recognised.patch	miss
+added-words-not-asked-of-the-accurate-reading.patch	false-clear
 addition-box-left-out-after-an-edit.patch	false-clear
 applied-record-lost-by-a-mode-switch-undo.patch	false-clear
 applied-record-query-outlives-its-results.patch	false-clear

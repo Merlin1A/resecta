@@ -267,6 +267,30 @@ struct AccentedTermsTests {
                 "\(row.status) on \(row.pageReferences ?? [])")
     }
 
+    /// A result a box already covered hands its words on (`isAddedWord`). They
+    /// are asked of both readings like the box's own: the fast one returns no
+    /// accents, so only the accurate one can name this copy.
+    @Test("A name with accents that a covered result handed on is named where it is printed again", .timeLimit(.minutes(5)))
+    func addedWordWithAccents() async throws {
+        let source = TestFixtures.textPagesPDF(["4471 Hélène Müller\n\n\n\nThe letter was sent to Hélène Müller on Monday."], fontSize: 18)
+        // Over the first line whole; the second copy stands four lines below.
+        let regions = [0: [RedactionRegion(
+            id: UUID(), normalizedRect: CGRect(x: 70 / 612, y: 1 - 96 / 792, width: 300 / 612, height: 26 / 792), source: .manual)]]
+        let (url, made) = try await TestPipeline.productionRun(source, mode: .secureRasterization, regions: regions, dpi: 300)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let output = try #require(PDFDocument(url: url))
+        try #require(output.pageCount == 1 && output.string?.contains("4471") != true, "one page, a picture alone")
+        let report = try await VerificationOrchestrator().run(
+            outputDocument: SendablePDFDocument(output), sourcePageCount: 1, regions: regions,
+            sensitiveTerms: [SensitiveTerm(text: "4471"), SensitiveTerm(text: "Hélène Müller", isAddedWord: true)],
+            pipelineMode: .secureRasterization,
+            filterDigests: made.filterDigests, perPageModes: made.perPageModes, perPageFallbackReasons: made.perPageFallbackReasons,
+            appliedSearches: [Self.sweep], provisionLayerDocuments: { _ in nil }, events: { _ in })
+        let row = try #require(report.layers.first { $0.layer == .ocrCheck })
+        #expect(row.status.isAttention && row.pageReferences == [0] && row.reviewTermTexts == ["Hélène Müller"],
+                "\(row.status) on \(row.pageReferences ?? []): \(row.reviewTermTexts ?? [])")
+    }
+
     /// How many requests each call of the pass was given.
     private final class Asked: @unchecked Sendable {
         private let lock = NSLock()
