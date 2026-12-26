@@ -1,0 +1,19 @@
+Property: A search that listed no match counts among those a check may not be able to look for. Planted: only an applied one counts, so a pattern "García" that found nothing reads as passed on a page recognised as "Garcia".
+Area: words a check cannot look for (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunWordsTests
+Must go red: ResectaAppTests/RunWordsTests aSearchThatListedNothing
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift b/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
+index 2b3662ef8..8648f7ed7 100644
+--- a/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
++++ b/Sources/ResectaApp/State/PipelineRunSupport+RunWords.swift
+@@ -50,7 +50,7 @@ extension PipelineCoordinator {
+             words.ofOtherRows.append(text)
+             placed[query, default: []].append(text)
+         }
+-        for request in requests {
++        for request in requests where request.origin == .applied {
+             let query = request.record.query
+             switch query.kind {
+             case .text(let text): words.searches.append([text])
