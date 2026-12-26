@@ -1038,6 +1038,8 @@ In a test like this one with Scan, Scan listed a number and its copy on the next
 
 After Redact, also when the results read "Checks Passed", open Preview Redacted Document on the results screen and read the lines directly above and below each box. If a copy still shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
 
+**Fix:** Planned in part for 1.4.1: Text Recognition of Each Page will also use the more accurate reading that Search uses, for every covered word it knows. A copy can still be missed, above all a name of one word, or one the box cuts into. In the same test with the changed code, none of the 126 files read "Checks Passed" on the iOS 26.4.1 simulator. On the iOS 27.2 simulator 4 did, all with the box cutting into the letters. Without the change it was 78 on each. With a name of one word, such as "Jensen", on the line next to the box, 24 of 168 files still did on iOS 26.4.1, 17 of them where the box cut into the letters; without the change it was 156. On iOS 27.2 it was 21 of 168, 19 of them where the box cut into the letters; without the change it was 156. For a box you drew on a page that is only a picture, the checks do not know the name and can still pass.
+
 ---
 
 ### KI-96: On a Scan with Hidden Text, a Search Box Can Cover the Wrong Copy of a Name (Medium)
