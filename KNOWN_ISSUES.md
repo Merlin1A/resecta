@@ -436,6 +436,8 @@ No box is placed on an address Scan does not list, so it stays readable in the e
 
 **Workaround:** Do not rely on Scan alone for addresses. Before you tap Redact, check that every address on each page has a box. Where one has none, search for its street or ZIP code, or draw a box with Rectangle over it. Check each such page in the preview before sharing.
 
+**Fix:** Planned in part for 1.4.1: Scan will list the addresses above that it leaves off, lists only in part, or lists on some launches only, because they are written in capitals, have a state's name in their city or street, write "D.C.", or have another five-digit number before the ZIP code. It can still miss an address whose state is written as an older abbreviation such as "Ill.", or does not fit its ZIP code, and it can still leave the unit and box number of a military address without a box. Where 1.4.0 left the whole address off, a street on a line of its own above the city can still be left without a box if Scan does not recognize it, such as "4741 Central".
+
 ---
 
 ### KI-66: In Automated Screen Tests, the App Can Close While a Page's Text Is Read Through Accessibility (Low–Medium)
@@ -588,7 +590,7 @@ These tests ran the 1.4.0 code on a Mac. On the iOS 26.4.1 simulator, Scan liste
 
 **Workaround:** Look at each line that holds a picture before you tap Redact, and draw a box with Rectangle over anything that has none. Or search for the item as it is printed, such as "04/12/1980", and redact the match. In the tests, Search listed the date in the picture and its box covered it, on its own and after Scan. After Scan and that search, every check passed. If the search does not list the one in the picture, the picture may be too small to be read (KI-13): draw a box over the item.
 
-**Fix:** In a test on a Mac with the code on `main`, which has not been released, the date on this line did not stay printed after Scan at any of the three settings, and every check passed. Scan listed the address four times, and two of those rows have a box over the whole line; if those two are left unticked, the date has no box. Scan still did not list the date itself. This has not been tested on the iOS simulator.
+**Fix:** Planned in part for 1.4.1. In tests with the code for 1.4.1, on a Mac and on the iOS 26.4.1 simulator, the date on this line did not stay printed after Scan at any of the three settings, and every check passed. Scan still did not list the date itself: it was covered only by an address row whose box runs over the whole line. The Mac listed two such rows and the simulator one; if they are left unticked, the date has no box. On the line with the Social Security number, Scan listed that number at all three settings. On the simulator, the name in "Patient Virginia Miller" still stayed printed at Conservative, and every check passed.
 
 ---
 
@@ -631,11 +633,11 @@ Before it searches, Resecta makes its own copy of the open document. On iOS 26 t
 ### KI-77: The App Can Freeze When You Go Back to Home from an Open Document (Low–Medium)
 **Affects:** Resecta 1.4.0, going back with Home from a document open in the editor. Resecta 1.3.1 closes a document in the same way; it did not freeze in 6 long runs.
 
-Going back with Home can leave the app frozen: taps do nothing. In tests on the iOS 26.4.1 simulator, a long run opened and closed four documents one after another, most in under three minutes. 1.4.0 froze in 5 of 28 long runs in which the test tool read the screen through accessibility, and in none of 5 with plain touches. It did not freeze in 8 short runs that closed one document just after the app was opened. A long run with VoiceOver on from the start has not been tested.
+Going back with Home can leave the app frozen: taps do nothing. In tests on the iOS 26.4.1 simulator, a long run opened and closed three or four documents one after another, most in under three minutes. 1.4.0 froze in 5 of 28 long runs in which the test tool read the screen through accessibility, and in none of 5 with plain touches. It did not freeze in 8 short runs that closed one document just after the app was opened. A long run with VoiceOver on from the start has not been tested.
 
 **Workaround:** Before you close a document, tap Redact and share or save the copy. Closing a document always clears it and its boxes from Resecta; the original file stays where it was. If the app stops responding, close it from the app switcher and open it again.
 
-**Fix:** A change on `main`, which has not been released, takes the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
+**Fix:** Planned for 1.4.1: the app will take the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
 
 ---
 
