@@ -1,0 +1,18 @@
+Property: A page read anew is matched in its new lines.
+Area: words a check looks for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ManyTermsOnOnePageTests
+Must go red: RedactionEngineTests/ManyTermsOnOnePageTests madeOnce
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/OCRPageCache.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/OCRPageCache.swift
+index e6509b289..a6de0081c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/OCRPageCache.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/OCRPageCache.swift
+@@ -92,7 +92,6 @@ struct OCRPageCache {
+         access[pageIndex] = counter
+         lines[pageIndex] = newLines
+         fastLines[pageIndex] = fast
+-        matchingPages.removeAll()
+         emptyReadShares[pageIndex] = newLines.isEmpty
+             ? PageInk.emptyReadShare(of: picture?.image, pixelsPerInch: picture?.pixelsPerInch ?? 0,
+                                      setting: inkSetting)

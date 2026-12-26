@@ -1,27 +1,30 @@
 import Foundation
 
-// Text Recognition of Each Page reads fast, and the fast reading returns no
-// accents: it looked for "José" and saw "Jose". The run reads every exported
-// page once more, accurately, for the Detection Sweep. So the redacted terms
-// that this second reading alone returns (`ReadableLetters`) are asked of it
-// as well, and the answer is Text Recognition's: found, its row says that a
-// redacted term is still readable; not found, nothing changes. No page is
-// read a third time.
+// Text Recognition of Each Page reads fast. The fast reading returns no
+// accents: it looks for "José" and sees "Jose". And it can lose a whole line
+// of print that stands close under or over a black box. The run reads every
+// exported page once more, accurately, for the Detection Sweep. So every
+// redacted term that this second reading can return (`ReadableLetters`) is
+// asked of it as well, and the answer is Text Recognition's: found, its row
+// says that a redacted term is still readable; not found, nothing changes.
+// No page is read a third time.
 
-/// The redacted terms the accurate reading is asked for in place of the fast
-/// one, as requests that ride on the shared output pass. No check folds them:
-/// they stand behind the run's own requests, and only `answer` reads them.
+/// The redacted terms the accurate reading is asked for beside the fast one,
+/// as requests that ride on the shared output pass. No check folds them: they
+/// stand behind the run's own requests, and only `answer` reads them.
 struct AccentedTerms: Sendable {
 
     let terms: [SensitiveTerm]
 
     /// One Latin letter alone ("à", "É.") is no term to ask for: without its
-    /// accent it stands on nearly every page.
+    /// accent it stands on nearly every page. A term the fast reading returns
+    /// too is asked for from the length at which that reading looks for it.
     init(among sensitiveTerms: [SensitiveTerm]) {
         terms = sensitiveTerms.filter {
             !ReadableLetters.isOneLatinLetter($0.text)
-                && ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .fast)
                 && !ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .accurate)
+                && (AhoCorasick.isSearchableTerm($0.text)
+                    || ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .fast))
         }
     }
 

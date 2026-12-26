@@ -1,0 +1,19 @@
+Property: Only the checks after an export keep a page made ready for the matcher.
+Area: words a check looks for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ManyTermsOnOnePageTests
+Must go red: RedactionEngineTests/ManyTermsOnOnePageTests whoKeepsAPage
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift
+index 23fce8170..72664d11b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift
+@@ -250,7 +250,7 @@ public actor DocumentSearcher {
+         ocrEngine: OCREngine = OCREngine(),
+         regexTimeoutOverride: Duration? = nil,
+         textLayerStatusByPage: [Int: TextLayerStatus] = [:],
+-        keepsMatchingPages: Bool = false
++        keepsMatchingPages: Bool = true
+     ) {
+         self.ocrEngine = ocrEngine
+         self.regexTimeoutOverride = regexTimeoutOverride
