@@ -341,6 +341,9 @@ page-image-restart-order-unchecked.patch	false-clear
 page-image-scan-header-read-past-the-end.patch	loss
 page-image-table-defined-twice-accepted.patch	false-clear
 page-index-told-before-stored.patch	leak
+page-kept-by-the-searcher-of-search-and-scan.patch	miss
+page-kept-for-the-checks-from-a-read-that-failed.patch	false-clear
+page-kept-for-the-checks-not-dropped-when-read-anew.patch	false-clear
 page-mode-invisible-text-form-restore-reaches-out.patch	leak
 page-mode-invisible-text-form-saves-leak-out.patch	leak
 page-mode-invisible-text-forms-not-walked.patch	leak
@@ -376,6 +379,7 @@ pattern-walk-pattern-depth-unbounded.patch	loss
 pattern-walk-patterns-read-unbounded.patch	loss
 phone-number-broken-after-its-hyphen-left-out.patch	miss
 pixel-plan-block-edge-not-cut-at-limit.patch	leak
+plain-covered-words-not-asked-of-the-accurate-reading.patch	false-clear
 plan-boxes-from-the-clamped-regions.patch	leak
 plan-floor-not-joined-with-todays-paint.patch	leak
 plan-growth-limit-from-the-regions-own-fill.patch	leak

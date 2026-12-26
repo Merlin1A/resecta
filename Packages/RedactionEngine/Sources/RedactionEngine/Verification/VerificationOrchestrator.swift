@@ -180,8 +180,8 @@ public struct VerificationOrchestrator: Sendable {
         let sandwichLayers = layers.filter { $0.phase == .sandwichSequential }
         let postLayers = layers.filter { $0.phase == .postSequential }
 
-        // The redacted terms that the shared output pass alone can read:
-        // asked there, behind the run's own requests, and answered on Text
+        // The redacted terms, asked of the shared output pass's accurate
+        // reading too, behind the run's own requests, and answered on Text
         // Recognition's row. Only when a check of this run has the pass made.
         let accented = AccentedTerms(among: sensitiveTerms)
         let accentedRequests = postLayers.contains { Self.readsTheOutputPass($0, appliedSearches) }
@@ -306,7 +306,7 @@ public struct VerificationOrchestrator: Sendable {
             }
         }
 
-        // The pass's answer for the accented terms joins Text Recognition's
+        // The pass's answer for the redacted terms joins Text Recognition's
         // result. The check has finished by then, so its event is not sent
         // again; the report has the joined result.
         if !accentedRequests.isEmpty, let result = resultsByLayer[.ocrCheck] {

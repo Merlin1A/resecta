@@ -1,14 +1,16 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import PDFKit
 import Testing
 @testable import RedactionEngine
 
-// Redacted terms with accents, which the fast reading of Text Recognition of
-// Each Page does not return: asked of the accurate reading the run makes for
-// the Detection Sweep, and answered on Text Recognition's row.
+// Redacted terms, asked of both readings: the fast one of Text Recognition of
+// Each Page, which returns no accents and can lose a line that stands close to
+// a box, and the accurate one the run makes for the Detection Sweep. The
+// second answer joins the first on Text Recognition's row.
 
-@Suite("Accented terms are looked for by the accurate reading")
+@Suite("Redacted terms are looked for by the accurate reading too")
 struct AccentedTermsTests {
 
     static let terms = [
@@ -17,14 +19,18 @@ struct AccentedTermsTests {
         SensitiveTerm(text: "Müller", requiresTokenBoundary: true),
     ]
 
-    @Test("One request for whole words and one for the rest; plain terms and those no reading returns are not asked for")
+    @Test("One request for whole words and one for the rest; only a term the accurate reading does not return is not asked for")
     func requests() {
         let kinds = AccentedTerms(among: Self.terms).requests.map(\.record.query)
         #expect(kinds == [
-            AppliedSearchQuery(kind: .multiTerm(["José", "Müller"]), options: SearchOptions(wholeWord: true)),
+            AppliedSearchQuery(kind: .multiTerm(["José", "Maria", "Müller"]), options: SearchOptions(wholeWord: true)),
             AppliedSearchQuery(kind: .multiTerm(["Signed by José Núñez"]), options: SearchOptions(wholeWord: false)),
         ])
-        #expect(AccentedTerms(among: [Self.terms[2], Self.terms[3]]).requests.isEmpty)
+        #expect(AccentedTerms(among: [Self.terms[3]]).requests.isEmpty)
+        // A plain term is asked for where Text Recognition's own reading
+        // looks for it: from three characters on.
+        let plain = ["1,250.00", "Jo", "SSN", "4", "Maria Jensen", "ab c"].map { SensitiveTerm(text: $0) }
+        #expect(AccentedTerms(among: plain).terms.map(\.text) == ["1,250.00", "SSN", "Maria Jensen", "ab c"])
         // One accented letter alone would be asked for as "a" or "E".
         let short = ["à", "É.", "10é", "Zé", "É. Dupont"].map { SensitiveTerm(text: $0) }
         #expect(AccentedTerms(among: short).terms.map(\.text) == ["Zé", "É. Dupont"], "a row's text is asked for whole")
@@ -152,14 +158,17 @@ struct AccentedTermsTests {
 
     // MARK: - The schedule
 
+    static let sweep = SearchRecheckRequest(
+        record: AppliedSearchRecord(
+            query: AppliedSearchQuery(kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions()), foundCount: 0),
+        appliedCount: 0, appliedPages: [], origin: .sweep)
+
     @Test("The run asks the pass behind its own requests, and the report has the answer on Text Recognition's row")
     func schedule() async throws {
-        let sweep = SearchRecheckRequest(
-            record: AppliedSearchRecord(
-                query: AppliedSearchQuery(kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions()), foundCount: 0),
-            appliedCount: 0, appliedPages: [], origin: .sweep)
+        let sweep = Self.sweep
         let words = WordsNotLookedFor(covered: ["José"])
-        func report(_ own: [SearchRecheckRequest], found: [String: Int], counted: Bool = true) async throws -> (VerificationReport, [Int], [String]) {
+        func report(_ own: [SearchRecheckRequest], found: [String: Int], counted: Bool = true,
+                    term: String = "José", notLookedFor: WordsNotLookedFor? = nil) async throws -> (VerificationReport, [Int], [String]) {
             let document = try #require(PDFDocument(data: TestFixtures.textPagesPDF(["A page of plain words."])))
             let asked = Asked()
             var events: [String] = []
@@ -171,9 +180,9 @@ struct AccentedTermsTests {
             })
             let report = try await orchestrator.run(
                 outputDocument: SendablePDFDocument(document), sourcePageCount: 1, regions: [:],
-                sensitiveTerms: [SensitiveTerm(text: "José", requiresTokenBoundary: true)], pipelineMode: .secureRasterization,
+                sensitiveTerms: [SensitiveTerm(text: term, requiresTokenBoundary: true)], pipelineMode: .secureRasterization,
                 filterDigests: [nil], perPageModes: [.secureRasterization], perPageFallbackReasons: [nil], appliedSearches: own,
-                notLookedFor: words, provisionLayerDocuments: { _ in nil },
+                notLookedFor: notLookedFor ?? words, provisionLayerDocuments: { _ in nil },
                 events: { if case .layerFinished(let layer, _, _) = $0 { events.append(layer.rawValue) } })
             return (report, asked.counts, events)
         }
@@ -195,6 +204,67 @@ struct AccentedTermsTests {
         let (none, noneAsked, _) = try await report([], found: ["José": 1])
         #expect(noneAsked.isEmpty)
         #expect(try text(none).couldNotVerify)
+
+        // A plain term the check's own reading did not see on the page.
+        let (plain, plainAsked, _) = try await report([sweep], found: ["Maria": 1], term: "Maria", notLookedFor: WordsNotLookedFor())
+        #expect(plainAsked == [2])
+        #expect(try Shape(text(plain)) == Shape(review: [0], ["Maria"]))
+    }
+
+    // MARK: - The whole run, over an export
+
+    /// Six pages, each with a name and the same name again on the line right
+    /// above it (the first three) or right below it, and one box a page, over
+    /// the first copy and two points past its line: a hair from the letters of
+    /// the second. In points from the top of a US Letter page, Helvetica 11.
+    static func nameBesideItsBox() throws -> (data: Data, regions: [Int: [RedactionRegion]]) {
+        let height: CGFloat = 792, ascent: CGFloat = 10.12, step: CGFloat = 12.65, over: CGFloat = 2
+        let font = CTFontCreateWithName("Helvetica" as CFString, 11, nil)
+        func line(_ text: String) -> CTLine {
+            CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+        }
+        let data = NSMutableData()
+        var paper = CGRect(x: 0, y: 0, width: 612, height: height)
+        let consumer = try #require(CGDataConsumer(data: data as CFMutableData))
+        let context = try #require(CGContext(consumer: consumer, mediaBox: &paper, nil))
+        let name = line("Maria Jensen"), wide = CTLineGetTypographicBounds(name, nil, nil, nil)
+        var regions: [Int: [RedactionRegion]] = [:]
+        for isAbove in [true, false] {
+            for top: CGFloat in [100, 300, 500] {
+                let lines = [(name, top), (name, isAbove ? top - step : top + step),
+                             (line("Both parties received a copy of it on the same day."), top + 100)]
+                context.beginPDFPage(nil)
+                for (text, top) in lines {
+                    context.textPosition = CGPoint(x: 72, y: height - top - ascent)
+                    CTLineDraw(text, context)
+                }
+                context.endPDFPage()
+                let bottom = top + step + (isAbove ? 0 : over)
+                regions[regions.count] = [RedactionRegion(
+                    id: UUID(), normalizedRect: CGRect(x: 71 / 612, y: 1 - bottom / height, width: (wide + 2) / 612, height: (step + over) / height),
+                    source: .manual)]
+            }
+        }
+        context.closePDF()
+        return (data as Data, regions)
+    }
+
+    @Test("A covered plain name printed again on the line beside its box is named, on every page of the export", .timeLimit(.minutes(5)))
+    func nameAgainBesideItsBox() async throws {
+        let (source, regions) = try Self.nameBesideItsBox()
+        let (url, made) = try await TestPipeline.productionRun(source, mode: .secureRasterization, regions: regions, dpi: 300)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let output = try #require(PDFDocument(url: url))
+        try #require(output.pageCount == 6 && output.string?.contains("Maria") != true, "six pages, pictures alone")
+        let report = try await VerificationOrchestrator().run(
+            outputDocument: SendablePDFDocument(output), sourcePageCount: 6, regions: regions,
+            sensitiveTerms: [SensitiveTerm(text: "Maria Jensen")], pipelineMode: .secureRasterization,
+            filterDigests: made.filterDigests, perPageModes: made.perPageModes, perPageFallbackReasons: made.perPageFallbackReasons,
+            appliedSearches: [Self.sweep], provisionLayerDocuments: { _ in nil }, events: { _ in })
+        let row = try #require(report.layers.first { $0.layer == .ocrCheck })
+        // The sentence's end is the check's own; what counts is the pages.
+        #expect(row.status.isAttention && row.pageReferences == [0, 1, 2, 3, 4, 5] && row.reviewTermTexts == ["Maria Jensen"],
+                "\(row.status) on \(row.pageReferences ?? [])")
     }
 
     /// How many requests each call of the pass was given.

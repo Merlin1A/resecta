@@ -1,0 +1,18 @@
+Property: A page read that failed is not kept as a page where no word can match.
+Area: words a check looks for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter ManyTermsOnOnePageTests
+Must go red: RedactionEngineTests/ManyTermsOnOnePageTests afterAReadThatFailed
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRCrossLine.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRCrossLine.swift
+index 351e529a8..e6a697d68 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRCrossLine.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRCrossLine.swift
+@@ -267,7 +267,6 @@ extension DocumentSearcher {
+     func ocrMatchingPage(
+         lines: [OCREngine.TextLine], isFast: Bool, options: SearchOptions, page: PDFPage, pageIndex: Int, spacing: OCRSpacing
+     ) -> OCRMatchingPage? {
+-        guard !lines.isEmpty else { return nil }
+         let pageSize = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
+         guard keepsMatchingPages else {
+             return ocrMatchingPage(lines: lines, options: options, pageSize: pageSize, spacing: spacing)
