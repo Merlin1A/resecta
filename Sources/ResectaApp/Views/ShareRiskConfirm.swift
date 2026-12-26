@@ -159,8 +159,13 @@ extension DocumentEditorView {
     /// 2" — so the sheet stays content-free: no engine sentence (one of
     /// them names a font) and no matched text.
     static func confirmFactLine(layer: LayerResult, outcome: String) -> String {
+        confirmFactLine(layer: layer, outcome: outcome, pages: VerificationRowModel.namedPages(layer))
+    }
+
+    /// The same line with the pages of one of a check's two rows.
+    static func confirmFactLine(layer: LayerResult, outcome: String, pages: [Int]?) -> String {
         let title = VerificationRowModel.title(for: layer)
-        let location = VerificationRowModel.pageLocation(layer.pageReferences).map { " \($0)" } ?? ""
+        let location = VerificationRowModel.pageLocation(pages).map { " \($0)" } ?? ""
         return "\(title): \(outcome)\(location)"
     }
 

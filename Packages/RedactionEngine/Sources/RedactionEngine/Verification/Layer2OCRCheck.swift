@@ -331,31 +331,52 @@ extension VerificationEngine {
     static func fragmentBesideRegion(
         text: String, box: CGRect, term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> Bool {
+        !fragmentLettersBesideRegion(text: text, box: box, term: term, pageRegions: pageRegions).isEmpty
+    }
+
+    /// The same question answered with the letters read there, folded: one
+    /// entry for each side of a box where a fragment of `term` stands, the
+    /// longest that fits, and none when there is no fragment. A line that
+    /// ends or begins with the whole term has the whole term standing there,
+    /// so that is the entry: "555-555-5555" also ends with a part of itself.
+    static func fragmentLettersBesideRegion(
+        text: String, box: CGRect, term: SensitiveTerm, pageRegions: [RedactionRegion]
+    ) -> [[Character]] {
         let region = regionAtTheEnds(of: box, among: pageRegions)
-        guard region.after || region.before else { return false }
+        guard region.after || region.before else { return [] }
         let normalizedLine = TextNormalizer.normalize(text).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let line = fragmentFold(normalizedLine)
         let whole = fragmentFold(term.text)
-        guard whole.count >= 2, !line.isEmpty else { return false }
+        guard whole.count >= 2, !line.isEmpty else { return [] }
         let longest = min(line.count, whole.count - 1)
-        guard longest >= 1 else { return false }
+        guard longest >= 1 else { return [] }
         let words = normalizedLine.split(whereSeparator: { $0.isWhitespace }).map { fragmentFold(String($0)) }.filter { !$0.isEmpty }
         let lastWord = words.last ?? []
         let firstWord = words.first ?? []
-        var endsWithPrefix = false
-        var beginsWithSuffix = false
+        // The length of the fragment at each end of the line; 0 for none.
+        var prefixLength = 0
+        var suffixLength = 0
         for length in stride(from: longest, through: 1, by: -1) {
             let prefix = whole.prefix(length)
             let suffix = whole.suffix(length)
-            if !endsWithPrefix, line.suffix(length).elementsEqual(prefix) {
-                endsWithPrefix = length >= fragmentMinimumLength || lastWord.elementsEqual(prefix)
+            if prefixLength == 0, line.suffix(length).elementsEqual(prefix),
+               length >= fragmentMinimumLength || lastWord.elementsEqual(prefix) {
+                prefixLength = length
             }
-            if !beginsWithSuffix, line.prefix(length).elementsEqual(suffix) {
-                beginsWithSuffix = length >= fragmentMinimumLength || firstWord.elementsEqual(suffix)
+            if suffixLength == 0, line.prefix(length).elementsEqual(suffix),
+               length >= fragmentMinimumLength || firstWord.elementsEqual(suffix) {
+                suffixLength = length
             }
-            if endsWithPrefix && beginsWithSuffix { break }
+            if prefixLength > 0 && suffixLength > 0 { break }
         }
-        return (endsWithPrefix && region.after) || (beginsWithSuffix && region.before)
+        var letters: [[Character]] = []
+        if prefixLength > 0, region.after {
+            letters.append(line.suffix(whole.count).elementsEqual(whole) ? whole : Array(whole.prefix(prefixLength)))
+        }
+        if suffixLength > 0, region.before {
+            letters.append(line.prefix(whole.count).elementsEqual(whole) ? whole : Array(whole.suffix(suffixLength)))
+        }
+        return letters
     }
 
     /// At which ends of a line's box a region stands: one that overlaps it
@@ -383,22 +404,7 @@ extension VerificationEngine {
         pageRegions: [RedactionRegion],
         sensitiveTerms: [SensitiveTerm]
     ) -> [String] {
-        let validTerms = sensitiveTerms.filter { AhoCorasick.isSearchableTerm($0.text) }
-        var seen = Set<String>()
-        var texts: [String] = []
-        for hit in hits {
-            guard hit.confidence >= sensitiveTermFailConfidenceThreshold,
-                  let text = hit.text else { continue }
-            let boxes = inRegionCandidateBoxes(of: hit)
-            guard boxes.contains(where: { !boxLiesInRegion($0, of: pageRegions) }) else { continue }
-            for term in validTerms
-            where (fragmentBesideRegion(text: text, box: hit.box, term: term, pageRegions: pageRegions)
-                || fragmentAcrossLineBreak(hit: hit, text: text, hits: hits, term: term, pageRegions: pageRegions))
-                && seen.insert(term.text).inserted {
-                texts.append(term.text)
-            }
-        }
-        return texts
+        termTexts(of: fragments(hits: hits, pageRegions: pageRegions, sensitiveTerms: sensitiveTerms, pageIndex: 0))
     }
 
     /// The one in-region predicate for a Layer-2 OCR box: MEANINGFUL

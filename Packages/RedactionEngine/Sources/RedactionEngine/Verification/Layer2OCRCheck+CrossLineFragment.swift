@@ -22,14 +22,30 @@ extension VerificationEngine {
     static func fragmentAcrossLineBreak(
         hit: OCRHit, text: String, hits: [OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
     ) -> Bool {
+        !fragmentLettersAcrossLineBreak(hit: hit, text: text, hits: hits, term: term, pageRegions: pageRegions).isEmpty
+    }
+
+    /// The same question answered with the letters read there, folded: the
+    /// term's trailing words, its leading words, or both, the most words
+    /// that fit; none when there is no fragment. A line that begins or ends
+    /// with the whole term has the whole term standing there.
+    static func fragmentLettersAcrossLineBreak(
+        hit: OCRHit, text: String, hits: [OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
+    ) -> [[Character]] {
         let box = searchBoxOnTheNextLine(to: hit.box, hits: hits, among: pageRegions)
-        guard box.above || box.below else { return false }
+        guard box.above || box.below else { return [] }
         let termWords = foldedWords(term.text)
         let lineWords = foldedWords(text)
-        guard termWords.count >= 2, !lineWords.isEmpty else { return false }
+        guard termWords.count >= 2, !lineWords.isEmpty else { return [] }
         let pieces = 1..<termWords.count
-        return box.above && pieces.contains { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
-            || box.below && pieces.contains { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
+        var letters: [[Character]] = []
+        if box.above, let tail = pieces.last(where: { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }) {
+            letters.append(Array((lineWords.starts(with: termWords) ? termWords[...] : termWords.suffix(tail)).joined()))
+        }
+        if box.below, let head = pieces.last(where: { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }) {
+            letters.append(Array((lineWords.suffix(termWords.count).elementsEqual(termWords) ? termWords[...] : termWords.prefix(head)).joined()))
+        }
+        return letters
     }
 
     /// Whether a box a search placed ends the line directly above a line's

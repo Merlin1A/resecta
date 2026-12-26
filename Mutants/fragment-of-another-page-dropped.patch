@@ -1,0 +1,18 @@
+Property: A part of a redacted term on one page stays named when a whole one is readable on another. Planted: the parts of the first page with an issue alone are kept.
+Area: a whole boxed word and part of one in one export, both named (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter FragmentsBesideWholeTermsTests
+Must go red: RedactionEngineTests/FragmentsBesideWholeTermsTests overThePages
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Fragments.swift
+@@ -67,7 +67,7 @@
+     /// carries none.
+     static func fragments(of pages: [PageOCRResult], beside status: VerificationStatus) -> [TermFragment] {
+         guard status.isAttention else { return [] }
+-        return pages.sorted { $0.outcome.page < $1.outcome.page }.flatMap(\.fragments)
++        return pages.min { $0.outcome.page < $1.outcome.page }?.fragments ?? []
+     }
+ 
+     /// One place on a page is named once: a fragment whose letters are a

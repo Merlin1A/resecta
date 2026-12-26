@@ -1,0 +1,18 @@
+Property: A check that read a whole boxed word and part of one beside a box has a row for each. Planted: the part gets no row.
+Area: a whole boxed word and part of one in one export, both named (results)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WholeWordAndPartRowsTests
+Must go red: ResectaAppTests/WholeWordAndPartRowsTests twoRows, theChecksOwnRow, exported
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/Views/VerificationProblemModel.swift b/Sources/ResectaApp/Views/VerificationProblemModel.swift
+--- a/Sources/ResectaApp/Views/VerificationProblemModel.swift
++++ b/Sources/ResectaApp/Views/VerificationProblemModel.swift
+@@ -130,7 +130,7 @@
+                     // The same check read part of a boxed word beside a box:
+                     // that, with its own words and pages, in its own row.
+                     let parts = layer.fragmentsBesideWholeTerms
+-                    if !parts.isEmpty {
++                    if parts.isEmpty, !parts.isEmpty {
+                         partOfBoxed.append(VerificationProblem.Check(
+                             layerIndex: index, outcome: check.outcome, pages: sortedPages(parts.map(\.page)),
+                             words: VerificationRowModel.normalizedTerms(parts.map(\.termText)), sentence: check.sentence))

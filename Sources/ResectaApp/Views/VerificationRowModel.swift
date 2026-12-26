@@ -347,6 +347,13 @@ nonisolated struct VerificationRowModel: Equatable {
             return layer.shortDescription
         case .needsReview:
             if composesTermCaption(layer) {
+                let parts = layer.fragmentsBesideWholeTerms
+                if !parts.isEmpty {
+                    // Two sentences about different pages: each names its
+                    // own, whether or not chips carry them all.
+                    return reviewSentence(termTexts: layer.reviewTermTexts ?? [], pages: layer.pageReferences) + " "
+                        + fragmentSentence(termTexts: parts.map(\.termText), pages: Set(parts.map(\.page)).sorted())
+                }
                 return layer.reviewIsFragment
                     ? fragmentSentence(termTexts: layer.reviewTermTexts ?? [], pages: layer.pageReferences,
                                        pagesOnChips: pagesOnChips)
@@ -405,6 +412,14 @@ nonisolated struct VerificationRowModel: Equatable {
         case .ocrCheck, .binaryStringSearch: true
         default: false
         }
+    }
+
+    /// Every page a result names, 0-based: its own, and the pages where a
+    /// word check read part of a boxed word beside a box, each once.
+    static func namedPages(_ layer: LayerResult) -> [Int]? {
+        let parts = layer.fragmentsBesideWholeTerms
+        guard !parts.isEmpty else { return layer.pageReferences }
+        return Set((layer.pageReferences ?? []) + parts.map(\.page)).sorted()
     }
 
     /// A term row's caption is composed when the row carries its terms.

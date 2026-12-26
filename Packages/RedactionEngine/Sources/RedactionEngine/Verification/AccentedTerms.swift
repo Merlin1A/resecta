@@ -74,12 +74,26 @@ struct AccentedTerms: Sendable {
         return answer
     }
 
+    /// The terms still readable on each page (0-based) that has one, from the
+    /// same counts as the answer.
+    static func wholeTerms(in observations: [RecheckObservation], at indices: Range<Int>) -> [Int: [String]] {
+        var byPage: [Int: [String]] = [:]
+        for observation in observations {
+            let texts = indices.compactMap { observation.counts[$0] }
+                .flatMap { $0.perTerm.filter { $0.value > 0 }.keys.sorted() }
+            if !texts.isEmpty { byPage[observation.pageIndex, default: []] += texts }
+        }
+        return byPage
+    }
+
     /// Text Recognition's result with the answer in it, in that check's own
     /// order: a failure stays the failure, a whole term readable elsewhere
-    /// leads a part of one beside a box, and what the check could not do
-    /// stays beside the issue. `before` unchanged when nothing was found and
-    /// every page read gave its answer.
-    static func result(_ before: LayerResult, adding answer: Answer) -> LayerResult {
+    /// leads a part of one beside a box, which stays beside it, and what the
+    /// check could not do stays beside the issue. `before` unchanged when
+    /// nothing was found and every page read gave its answer. `wholeTerms`
+    /// are the answer's terms by page: a part whose letters are one of them
+    /// on its page is that term, named already.
+    static func result(_ before: LayerResult, adding answer: Answer, wholeTerms: [Int: [String]] = [:]) -> LayerResult {
         guard !answer.pages.isEmpty || answer.unanswered else { return before }
         var parts: [String] = []
         var partPages: [Int] = []
@@ -98,6 +112,7 @@ struct AccentedTerms: Sendable {
         let issue: (status: VerificationStatus, pages: [Int]?)
         var texts = before.reviewTermTexts
         var isFragment = before.reviewIsFragment
+        var fragments = before.fragments
         switch before.status {
         case .skipped, .notApplicable:
             return before
@@ -113,7 +128,7 @@ struct AccentedTerms: Sendable {
                     warnings = [CheckWarning(sentence: said, pages: before.pageReferences)]
                 }
                 guard let row = CheckRowComposition.compose(issue: nil, conditions: conditions, warnings: warnings) else { return before }
-                return before.with(row: row, reviewTermTexts: nil, isFragment: false)
+                return before.with(row: row, reviewTermTexts: nil, isFragment: false, fragments: [])
             }
             // A whole term this check read itself joins the ones found here.
             let own = before.status.isAttention && !before.reviewIsFragment
@@ -121,17 +136,18 @@ struct AccentedTerms: Sendable {
             let earlier = own ? before.reviewTermTexts ?? [] : []
             texts = earlier + answer.texts.filter { !earlier.contains($0) }
             isFragment = false
+            fragments = VerificationEngine.fragments(fragments, withoutWholeTerms: wholeTerms)
             issue = (.attention(VerificationEngine.termReadableOutsideSentence(onPages: pages.map { $0 + 1 })), pages)
         }
         guard let row = CheckRowComposition.compose(issue: issue, conditions: conditions, warnings: []) else { return before }
-        return before.with(row: row, reviewTermTexts: texts, isFragment: isFragment)
+        return before.with(row: row, reviewTermTexts: texts, isFragment: isFragment, fragments: fragments)
     }
 }
 
 private extension LayerResult {
     /// The same check's result with another row: its sentence is the row's
     /// own message, as the checks' generic lines are.
-    func with(row: CheckRow, reviewTermTexts: [String]?, isFragment: Bool) -> LayerResult {
+    func with(row: CheckRow, reviewTermTexts: [String]?, isFragment: Bool, fragments: [TermFragment]) -> LayerResult {
         let message = switch row.status {
         case .warn(let m), .fail(let m), .info(let m), .attention(let m), .notApplicable(let m): m
         case .pass, .skipped: shortDescription
@@ -142,6 +158,7 @@ private extension LayerResult {
             pageReferences: row.pages, durationSeconds: durationSeconds,
             reviewTermTexts: reviewTermTexts, layer: layer, queryLines: queryLines,
             couldNotVerify: row.couldNotVerify, reviewIsFragment: isFragment,
-            couldNotVerifyPart: row.partSentence, couldNotVerifyPartPages: row.partPages, stopped: stopped)
+            couldNotVerifyPart: row.partSentence, couldNotVerifyPartPages: row.partPages, stopped: stopped,
+            possibleItemPages: possibleItemPages, fragments: fragments)
     }
 }

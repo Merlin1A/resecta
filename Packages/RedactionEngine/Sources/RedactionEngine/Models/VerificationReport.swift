@@ -218,6 +218,19 @@ public struct LayerResult: Sendable {
     /// not checked. Nil on every other row; a note's items are on its
     /// `pageReferences`.
     public let possibleItemPages: [Int]?
+    /// Display-only: the parts of redacted terms the OCR Check read beside
+    /// boxes, on a row that needs review. Like `reviewTermTexts`, they exist
+    /// solely for in-app display composition and are never logged or
+    /// persisted. Empty on every other row. On a row that is itself about
+    /// such a part (`reviewIsFragment`) they are the ones its own words and
+    /// pages name; `fragmentsBesideWholeTerms` is what a row shows of them.
+    public let fragments: [TermFragment]
+
+    /// The parts of redacted terms read beside boxes that this row's words
+    /// and pages do not name, since those are about a whole term.
+    public var fragmentsBesideWholeTerms: [TermFragment] {
+        status.isAttention && !reviewIsFragment ? fragments : []
+    }
 
     /// Whether the expanded row has a detail line to show — false when
     /// the check's short line already says everything it has to say.
@@ -234,7 +247,8 @@ public struct LayerResult: Sendable {
                 couldNotVerifyPart: String? = nil,
                 couldNotVerifyPartPages: [Int]? = nil,
                 stopped: CheckStop? = nil,
-                possibleItemPages: [Int]? = nil) {
+                possibleItemPages: [Int]? = nil,
+                fragments: [TermFragment] = []) {
         self.name = name
         self.symbolName = symbolName
         self.status = status
@@ -251,6 +265,25 @@ public struct LayerResult: Sendable {
         self.couldNotVerifyPartPages = couldNotVerifyPart == nil ? nil : (couldNotVerifyPartPages ?? [])
         self.stopped = stopped
         self.possibleItemPages = possibleItemPages
+        self.fragments = fragments
+    }
+}
+
+/// Part of a redacted term, read right beside a redaction box: the term, the
+/// page, and the letters that were read there.
+public struct TermFragment: Sendable, Equatable {
+    /// The redacted term it is a part of, as captured.
+    public let termText: String
+    /// 0-based.
+    public let page: Int
+    /// The letters read, as the comparison sees them: small letters, no
+    /// accents, no spaces, no hyphens. Never shown.
+    let letters: String
+
+    public init(termText: String, page: Int, letters: String) {
+        self.termText = termText
+        self.page = page
+        self.letters = letters
     }
 }
 

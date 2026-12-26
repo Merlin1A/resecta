@@ -274,7 +274,7 @@ struct LayerResultRow: View {
         if let caption = Self.rowCaptionText(layer: layer) {
             label += " \(caption)"
         }
-        if let pages = VerificationRowModel.spokenPages(layer.pageReferences ?? []) {
+        if let pages = VerificationRowModel.spokenPages(VerificationRowModel.namedPages(layer) ?? []) {
             label += " \(pages)"
         }
         return label
@@ -315,7 +315,7 @@ struct LayerResultRow: View {
             isExpanded: isExpanded, action: onTap))
         .accessibilityActions {
             if !isExpanded, pagesOnChips, let onPageTap {
-                ForEach(layer.pageReferences ?? [], id: \.self) { page in
+                ForEach(VerificationRowModel.namedPages(layer) ?? [], id: \.self) { page in
                     Button("Go to page \(page + 1)") { onPageTap(page) }
                 }
             }
@@ -493,7 +493,7 @@ struct LayerResultRow: View {
         if let rule = model.rule { items.append(.rule(rule)) }
         if model.showsEngineDetail, layer.hasDetail { items.append(.detail(layer.detailDescription)) }
         if !(layer.queryLines ?? []).isEmpty { items.append(.queryLines) }
-        if pagesOnChips, let pages = layer.pageReferences, pages.count > ResectaTokens.Results.chipCap {
+        if pagesOnChips, let pages = VerificationRowModel.namedPages(layer), pages.count > ResectaTokens.Results.chipCap {
             items.append(.pageChips(pages))
         }
         items.append(.timing(expandedTimingText(durationSeconds: layer.durationSeconds, layer: layer.layer,
@@ -504,7 +504,7 @@ struct LayerResultRow: View {
     /// The pages the collapsed row's meta line carries: every page while the
     /// redacted PDF exists; none otherwise, when the caption names them.
     static func metaLinePages(layer: LayerResult, pagesOnChips: Bool) -> [Int] {
-        pagesOnChips ? (layer.pageReferences ?? []) : []
+        pagesOnChips ? (VerificationRowModel.namedPages(layer) ?? []) : []
     }
 
     /// The pages a collapsed row shows as chips: all of up to five, else
