@@ -1,0 +1,20 @@
+Property: Where the signs before an address make the match longer than an address may be, the address without them is still listed.
+Area: Scan, where a printed value starts and ends
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.ValueEndTests/'
+Must go red: RedactionEngineTests/ValueEndTests takesNothingBeside
+Note: the last row, 130 ampersands before the address.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
+index 9d4f974a5..8e99884ee 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Email/EmailDetector.swift
+@@ -37,7 +37,7 @@ struct EmailDetector: FamilyDetector {
+             for found in [match, Self.plainEmailPattern.firstMatch(in: text as String, range: match.range)] {
+                 guard let found else { return nil }
+                 let matchedText = text.substring(with: found.range)
+-                guard matchedText.count <= 254 else { continue }
++                guard matchedText.count <= 254 else { return nil }
+                 return PIIMatch(text: matchedText, range: found.range,
+                                kind: .email, confidence: 0.90)
+             }

@@ -48,7 +48,10 @@ struct CourierPageScan: Sendable, CustomTestStringConvertible {
             .map { OCREngine.TextLine(text: $1, normalizedRect: box($0, 0, $1.utf16.count), confidence: 0.9) }
     }
 
-    func document() -> PDFDocument? {
+    func document() -> PDFDocument? { data().flatMap(PDFDocument.init(data:)) }
+
+    /// The page's file.
+    func data() -> Data? {
         let data = NSMutableData()
         var page = CGRect(x: 0, y: 0, width: Self.width, height: Self.height)
         guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: &page, nil),
@@ -68,7 +71,7 @@ struct CourierPageScan: Sendable, CustomTestStringConvertible {
         }
         context.endPDFPage()
         context.closePDF()
-        return PDFDocument(data: data as Data)
+        return data as Data
     }
 
     // MARK: - The Scan
@@ -108,9 +111,16 @@ struct CourierPageScan: Sendable, CustomTestStringConvertible {
     /// Whether the boxes of `rows` cover the middle of every letter and digit
     /// of `words` where they first stand on a line.
     func covers(_ words: String, onLine line: Int, of lines: [String], by rows: [SearchResult]) -> Bool {
+        leftOpen(words, onLine: line, of: lines, by: rows) == ""
+    }
+
+    /// The letters and digits of `words`, where they first stand on a line,
+    /// whose middle lies in no box of `rows`; nil where the line does not
+    /// hold them.
+    func leftOpen(_ words: String, onLine line: Int, of lines: [String], by rows: [SearchResult]) -> String? {
         let place = (lines[line] as NSString).range(of: words)
-        return place.location != NSNotFound
-            && uncovered(line, Array(place.location..<NSMaxRange(place)), of: lines, by: rows).isEmpty
+        guard place.location != NSNotFound else { return nil }
+        return uncovered(line, Array(place.location..<NSMaxRange(place)), of: lines, by: rows)
     }
 
     private func uncovered(_ line: Int, _ places: [Int], of lines: [String], by rows: [SearchResult]) -> String {

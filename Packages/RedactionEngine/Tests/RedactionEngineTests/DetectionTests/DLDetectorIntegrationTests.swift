@@ -92,6 +92,19 @@ struct DLDetectorIntegrationTests {
                 "Existing recall sample '\(input)' must still be detected")
     }
 
+    // MARK: - The whole of the value
+
+    @Test("The match holds the number to its last character", arguments: [
+        ("DL: 8205059A", "8205059A"),
+        ("Driver's License: V5527-7304-4172-06", "V5527-7304-4172-06"),
+        ("DL: S1234 56789 01234", "S1234 56789 01234"),
+        ("DL: 0312345200141", "0312345200141"),
+    ])
+    func matchHoldsTheWholeNumber(line: String, value: String) async {
+        let matches = await PIIDetector(nameGazetteer: nil).detect(in: line, doctype: nil).filter { $0.kind == .driversLicense }
+        #expect(matches.map(\.text) == [value])
+    }
+
     // MARK: - Case insensitivity at the gate
 
     @Test("Case is normalized before gazetteer lookup")
