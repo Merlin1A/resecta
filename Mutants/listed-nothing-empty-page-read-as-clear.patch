@@ -1,0 +1,17 @@
+Property: A page recognition read nothing on, that shows print, is not an answer to a search that listed no match. Planted: it counts as read, so the row passes.
+Area: the Search Re-check
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter SearchRecheckEmptyReadTests
+Must go red: RedactionEngineTests/SearchRecheckEmptyReadTests printLeft
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+@@ -183,7 +183,7 @@
+                 let page = whole[i].pageIndex
+                 if OutputRecheck.showsPrint(on: outputDocument.document.page(at: page),
+                                             outside: (regions[page] ?? []).map(\.normalizedRect)) {
+-                    whole[i].route = nil
++                    whole[i].route = .ocr
+                 }
+             }
+         }

@@ -609,7 +609,7 @@ Before it searches, Resecta makes its own copy of the open document. On iOS 26 t
 
 **Workaround:** On iOS 26, before you tap Redact, look over each page for the words you searched for and the items you expect Scan to find. Draw a box with Rectangle over any that has no box, and over each black mark that came with the file. These steps have not been tested. <!-- LegalPhrases:safe -->
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: the Search Re-check will also run a typed search that listed nothing, unless its words are very short, and can then name the page. The fix in Search and Scan themselves is planned for 1.4.2.
 
 ---
 
@@ -687,6 +687,8 @@ After export, Text Recognition of Each Page passed on every test file. The Detec
 
 **Workaround:** Before you tap Redact, draw a box with Rectangle over each mark you cannot see through, and over any other mark with something under it that must stay hidden. Make each box cover the whole of every word the mark touches, not only the line of a strike-out or pen stroke. A white mark may not show on the page. So after Redact, open Preview Redacted Document and look at every page before you share: it shows the copy without the marks. If anything shows that should be covered, tap Keep Editing, draw a box over it and redact again. These steps have not been tested.
 
+**Fix:** Planned in part for 1.4.1: the Search Re-check will also run a typed search that listed nothing, unless its words are very short, and can then name the page. Search and Scan themselves can still miss a word under a mark.
+
 ---
 
 ### KI-82: Undo While a Finger Rests on the Page Can Leave a Box Drawn That Resecta No Longer Holds (High)
@@ -733,6 +735,8 @@ Apply the matches of one search before you type the next: a new search clears an
 For a word drawn as shapes these searches do not help, because none of it is stored (see also KI-13). When you draw a box yourself, the checks, by their rules, look for what the file stores under it: "Grifth" where the page prints "Griffith", and nothing at all for a word drawn as shapes; this has not been tested. So only the exported page shows whether every copy is covered.
 
 After Redact, open Preview Redacted Document and look at each page before you share. If a word still shows, tap Keep Editing, draw a box over it with Rectangle, redact again and look again. Of these steps, only what the searches list and where their boxes lie has been tested, on one page made for each of three kinds: letters set apart, a joined "fi", and accents.
+
+**Fix:** Planned in part for 1.4.1: the Search Re-check will also run a typed search that listed nothing, unless its words are very short, and can then name the page where text recognition reads the word as you typed it. It can still miss a name whose letters are set apart. Search itself can still miss every kind of word listed above.
 
 ---
 

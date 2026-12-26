@@ -331,6 +331,9 @@ public struct SearchRecheckQueryLine: Sendable, Equatable {
     /// gate), so `remainingCount` is not a measurement; the display says
     /// so instead of printing a count.
     public let unchecked: Bool
+    /// The 0-based pages this query still matches on, ascending. The row's
+    /// own pages are those of all its queries together.
+    public let remainingPages: [Int]
 
     public init(
         label: String,
@@ -341,7 +344,8 @@ public struct SearchRecheckQueryLine: Sendable, Equatable {
         route: Route,
         optionBadges: [String] = [],
         perTerm: [PerTerm]? = nil,
-        unchecked: Bool = false
+        unchecked: Bool = false,
+        remainingPages: [Int] = []
     ) {
         self.label = label
         self.foundCount = foundCount
@@ -352,5 +356,6 @@ public struct SearchRecheckQueryLine: Sendable, Equatable {
         self.optionBadges = optionBadges
         self.perTerm = perTerm
         self.unchecked = unchecked
+        self.remainingPages = remainingPages
     }
 }

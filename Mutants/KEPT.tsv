@@ -278,6 +278,10 @@ keyboard-nudge-one-base-for-the-selection.patch	leak
 keyboard-nudge-run-outlives-a-write.patch	loss
 letter-middle-follows-rotation.patch	searchable
 lift-takes-no-stored-boxes.patch	leak
+listed-nothing-empty-page-read-as-clear.patch	false-clear
+listed-nothing-opened-row-shows-no-sentence.patch	false-clear
+listed-nothing-search-dropped.patch	false-clear
+listed-nothing-search-hides-an-uncovered-scan.patch	false-clear
 markers-applied-without-the-cover-check.patch	false-clear
 markers-beside-box-covers-every-row.patch	false-clear
 masthead-hand-drawn-sentence-outranks-the-findings.patch	false-clear
@@ -786,6 +790,7 @@ unread-words-custom-term-by-the-list-of-search.patch	false-clear
 unread-words-detection-sweep-passes.patch	false-clear
 unread-words-fast-reading-said-to-return-accents.patch	false-clear
 unread-words-ocr-check-passes.patch	false-clear
+unread-words-of-a-search-that-listed-nothing-not-gathered.patch	false-clear
 unread-words-of-rows-and-searches-not-gathered.patch	false-clear
 unread-words-pattern-by-the-list-of-search.patch	false-clear
 unread-words-reason-drops-the-possible-items.patch	false-clear

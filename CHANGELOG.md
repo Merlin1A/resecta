@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - Search: with "Digit separators" on, a box now covers the whole word or number also where words in Hindi, Bengali, Gujarati, Telugu or Malayalam stand before it on the page. Before, it could start and end too early, and the end of a number could stay printed. (KNOWN_ISSUES KI-86)
 - Search: a Text search now leaves out a space typed after its words. Before, on a page with its own text, "Hartwell" with a space after it listed only the places where a space follows the name, and did not say that it left others out. (KNOWN_ISSUES KI-84)
 - Scan: on iOS 26, a phone number that runs onto a second line right after its hyphen, or that has a space beside a hyphen or a dot, is now listed, by the same rule as on iOS 27. Before, Scan listed nothing for it. (KNOWN_ISSUES KI-91)
+- Verification: the Search Re-check now also runs a typed search that listed no match, unless its words are very short. If it can read the word on an exported page, the results name the page and say to draw a box over it. Before, a word that such a search missed could stay printed and go unreported. On a scan, the check can miss the same word again. (KNOWN_ISSUES KI-76, KI-81, KI-83)
 
 ## [1.4.0] — 2026-12-17
 
