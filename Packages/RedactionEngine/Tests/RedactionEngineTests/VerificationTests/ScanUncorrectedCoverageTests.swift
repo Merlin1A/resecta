@@ -134,10 +134,10 @@ struct ScanUncorrectedCoverageTests {
             piece("b3", addition: true, beside: true), piece("b4", beside: true),
         ]
         let (stream, continuation) = AsyncStream<SearchResult>.makeStream()
-        var total = 0, additions = 0, added = 0
+        var total = 0, additions = 0, added = 0, withoutAccents = 0
         let searcher = DocumentSearcher()
         await DocumentSearcher.$resultCapOverride.withValue(3) {
-            await searcher.emitCappedScan(page, into: continuation, total: &total, additions: &additions, added: &added)
+            await searcher.emitCappedScan(page, into: continuation, total: &total, additions: &additions, added: &added, withoutAccents: &withoutAccents)
         }
         continuation.finish()
         var listed: [String] = []

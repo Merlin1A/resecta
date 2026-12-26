@@ -198,8 +198,13 @@ nonisolated struct VerificationRowModel: Equatable {
     }
 
     static func hasItemsRemaining(_ layer: LayerResult) -> Bool {
-        layer.layer == .detectionSweep && layer.status.isInfo && layer.queryLines != nil
+        layer.layer == .detectionSweep && layer.queryLines != nil
+            && (layer.status.isInfo || layer.possibleItemPages != nil)
     }
+
+    /// The pages of the sweep's items: the note's own, or the ones kept apart
+    /// on a row that also could not verify.
+    static func itemPages(_ layer: LayerResult) -> [Int] { layer.possibleItemPages ?? layer.pageReferences ?? [] }
 
     // MARK: - The copy
 
@@ -579,7 +584,7 @@ nonisolated struct VerificationRowModel: Equatable {
     static func sweepRemainingCaption(_ layer: LayerResult, pagesOnChips: Bool = false) -> String {
         let lines = layer.queryLines ?? []
         let total = lines.reduce(0) { $0 + $1.remainingCount }
-        let pages = layer.pageReferences ?? []
+        let pages = itemPages(layer)
         let location = pageLocation(pages).map { " \($0)" } ?? ""
         if !lines.isEmpty, lines.allSatisfy(isUnappliedSweepLine), total > 0 {
             let items = total == 1 ? "1 possible item remains" : "\(total) possible items remain"

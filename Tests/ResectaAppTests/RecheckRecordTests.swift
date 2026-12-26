@@ -16,9 +16,9 @@ struct RecheckRecordTests {
 
     @Test("A run and its re-check hand the checks the run's record", .timeLimit(.minutes(3)))
     func runAndRecheck() async throws {
-        let coord = try InkStripRunEntryTests.coordinator()
-        let region = InkStripRunEntryTests.hand(
-            InkStripRunEntryTests.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
+        let coord = try DriftedScanPage.coordinator()
+        let region = DriftedScanPage.hand(
+            DriftedScanPage.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
         coord.redactionState.addRegion(region, page: 0, undoManager: nil)
 
         var received: [RunRecord?] = []

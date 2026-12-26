@@ -1,0 +1,19 @@
+Property: A covered term with accents that is still readable on an exported page is reported.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter AccentedTermsTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/AccentedTermsTests schedule; ResectaAppTests/RecognitionByLanguageTests coveredName
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index 47edb0c58..ac091844a 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -312,7 +312,7 @@ public struct VerificationOrchestrator: Sendable {
+             let answer = observed.map {
+                 AccentedTerms.answer(from: $0.observations, at: appliedSearches.count..<passRequests.count)
+             } ?? AccentedTerms.Answer(unanswered: true)
+-            resultsByLayer[.ocrCheck] = AccentedTerms.result(result, adding: answer)
++            _ = (result, answer)
+         }
+ 
+         // Final cancellation checkpoint before the report is constructed.

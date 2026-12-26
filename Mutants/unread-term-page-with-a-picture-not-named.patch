@@ -1,0 +1,18 @@
+Property: A page with a scan or a photo beside its own text is named: the term could stand in the picture. Planted: the page's text alone decides.
+Area: words a check cannot look for: the pages the Detection Sweep names (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter UnreadTermPagesTests
+Must go red: RedactionEngineTests/UnreadTermPagesTests pagesByWhatTheyHold
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/WordsNotLookedFor+TextPages.swift
+@@ -17,7 +17,7 @@
+         for index in 0..<document.pageCount where !Task.isCancelled {
+             autoreleasepool {
+                 guard let page = document.page(at: index), TextLayerDetector.detectTextLayer(page) == .rich,
+-                      !TextLayerDetector.unreadableForSearch(page), !PageImageCensus.carriesImageContent(page) else { return }
++                      !TextLayerDetector.unreadableForSearch(page) else { return }
+                 words.textPages.insert(index)
+             }
+         }

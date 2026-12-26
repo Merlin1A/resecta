@@ -242,11 +242,11 @@ struct ManualTermsCaptureTests {
         let rects = try Self.wordRects(doc)
         let springfield = try #require(rects["Springfield"])
         coord.redactionState.regions[0] = [Self.manual(Self.padded(springfield))]
-        let set = await coord.collectSensitiveTermSet()
+        let set = await coord.collectSensitiveTermSet(planInk: false)
         #expect(set.terms == [SensitiveTerm(text: "Springfield", requiresTokenBoundary: true)])
         #expect(set.manualRegionsWithoutText == 0)
         // Without a document the set is the applied terms alone.
         coord.documentState.sourceDocument = nil
-        #expect(await coord.collectSensitiveTermSet() == .empty)
+        #expect(await coord.collectSensitiveTermSet(planInk: false) == .empty)
     }
 }

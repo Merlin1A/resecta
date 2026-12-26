@@ -25,6 +25,9 @@ public struct VerificationReport: Sendable {
     /// without per-page rasterize artifacts (verify-only resume of an old
     /// session). Empty when per-page data is absent entirely.
     public let perPageFallbackReasons: [TextLayerDetector.FallbackReason?]
+    /// The pages of the run this report is about. 0 when no run is behind it
+    /// (a skipped report).
+    public let pageCount: Int
     public let skipReason: SkipReason
 
     /// Set to true when the user explicitly overrides a FAIL result
@@ -40,6 +43,7 @@ public struct VerificationReport: Sendable {
     public init(layers: [LayerResult], overallStatus: VerificationStatus,
                 durationSeconds: Double, perPageModes: [PipelineMode] = [],
                 perPageFallbackReasons: [TextLayerDetector.FallbackReason?] = [],
+                pageCount: Int = 0,
                 userOverrodeFailure: Bool = false,
                 userAcknowledgedSkippedShare: Bool = false,
                 skipReason: SkipReason = .autoVerifyOff) {
@@ -48,6 +52,7 @@ public struct VerificationReport: Sendable {
         self.durationSeconds = durationSeconds
         self.perPageModes = perPageModes
         self.perPageFallbackReasons = perPageFallbackReasons
+        self.pageCount = pageCount
         self.userOverrodeFailure = userOverrodeFailure
         self.userAcknowledgedSkippedShare = userAcknowledgedSkippedShare
         self.skipReason = skipReason
@@ -207,6 +212,12 @@ public struct LayerResult: Sendable {
     /// in-app display composition and is never logged or persisted. Nil on
     /// every row that read everything.
     public let stopped: CheckStop?
+    /// Display-only: the 0-based pages of the Detection Sweep's possible
+    /// items on a row that also says it could not look for a custom term.
+    /// Apart from `pageReferences`, which on such a row would read as pages
+    /// not checked. Nil on every other row; a note's items are on its
+    /// `pageReferences`.
+    public let possibleItemPages: [Int]?
 
     /// Whether the expanded row has a detail line to show — false when
     /// the check's short line already says everything it has to say.
@@ -222,7 +233,8 @@ public struct LayerResult: Sendable {
                 reviewIsFragment: Bool = false,
                 couldNotVerifyPart: String? = nil,
                 couldNotVerifyPartPages: [Int]? = nil,
-                stopped: CheckStop? = nil) {
+                stopped: CheckStop? = nil,
+                possibleItemPages: [Int]? = nil) {
         self.name = name
         self.symbolName = symbolName
         self.status = status
@@ -238,6 +250,7 @@ public struct LayerResult: Sendable {
         self.couldNotVerifyPart = couldNotVerifyPart
         self.couldNotVerifyPartPages = couldNotVerifyPart == nil ? nil : (couldNotVerifyPartPages ?? [])
         self.stopped = stopped
+        self.possibleItemPages = possibleItemPages
     }
 }
 

@@ -1,0 +1,19 @@
+Property: Readable text inside a box on a picture page is a failure, not a warning. Planted: the two page modes trade sides.
+Area: the OCR check (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FoldOrderTests
+Must go red: RedactionEngineTests/Layer2FoldOrderTests pageBucketMapping (on the lines for .textInRegion); RedactionEngineTests/VerificationEngineTests layer2InRegionFailCarriesPageReferences; RedactionEngineTests/VerificationEngineTests layer2ScopedOCR_textTopRegionTop_intersects; RedactionEngineTests/VerificationEngineTests layer2ScopedOCR_textInRegion_searchable_warns; RedactionEngineTests/VerificationEngineTests layer2ScopedOCR_mixedMode_fallbackPageFails; RedactionEngineTests/VerificationEngineTests layer2ScopedOCR_mixedModeFixture_allSearchable_warns; RedactionEngineTests/Layer2FillGuardBatteryTests chromaBlack_onDevice; RedactionEngineTests/Layer2FillGuardBatteryTests lowContrastSweep_onDevice; RedactionEngineTests/Layer2FillGuardBatteryTests thinHighContrast_onDevice; RedactionEngineTests/Layer2FillGuardBatteryTests weberMargin_onDevice_andBandSweep; RedactionEngineTests/Layer2FillGuardBatteryTests reverseVideo_onDevice; RedactionEngineTests/Layer2FillHallucinationGuardTests recall_realInkInRegion_stillFails; RedactionEngineTests/Layer2FillHallucinationGuardTests searchablePageParity_provenFillDemotes_nonProvenWarns
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+index 716a31ee7..2b6aa5383 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+@@ -194,7 +194,7 @@ extension VerificationEngine {
+             // a leak (folds to FAIL) even when the document mode is
+             // Searchable and only this page fell back.
+             return effectiveMode == .secureRasterization
+-                ? .textInRegionSecureRaster : .textInRegionSearchable
++                ? .textInRegionSearchable : .textInRegionSecureRaster
+         case .textInRegionAndSensitiveTermOutsideRegions:
+             // Both signals on one page: a rasterized page's in-region text
+             // is the leak (FAIL); on a Searchable page the redacted term

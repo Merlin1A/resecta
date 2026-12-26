@@ -31,13 +31,29 @@ nonisolated struct SensitiveTermSet: Sendable, Equatable {
     /// hidden words whose ink each region covers, read with the capture (the
     /// capture names those words; the run's pages strip them).
     let inkPlans: [Int: InkStripPlan]
+    /// The words the checks would look for and cannot read. The capture puts
+    /// in the words under hand-drawn boxes, each one, also those too short
+    /// or too common to be a term; the run's entry adds those of the ticked
+    /// rows, the searches and the person's own Scan terms (`naming(_:)`).
+    var notLookedFor: WordsNotLookedFor
 
     init(terms: [SensitiveTerm], manualRegionsWithoutText: Int = 0, manualRegionPagesWithoutText: [Int] = [],
-         inkPlans: [Int: InkStripPlan] = [:]) {
+         inkPlans: [Int: InkStripPlan] = [:], notLookedFor: WordsNotLookedFor = WordsNotLookedFor()) {
         self.terms = terms
         self.manualRegionsWithoutText = manualRegionsWithoutText
         self.manualRegionPagesWithoutText = manualRegionPagesWithoutText
         self.inkPlans = inkPlans
+        self.notLookedFor = notLookedFor
+    }
+
+    /// The same set with `words`, the run's other words, beside those the
+    /// capture put in.
+    func naming(_ words: RunWords) -> SensitiveTermSet {
+        var set = self
+        set.notLookedFor = WordsNotLookedFor(
+            covered: notLookedFor.covered + words.ofOtherRows, placedBySearch: words.ofSearchRows,
+            searches: words.searches, patterns: words.patterns, scanTerms: words.scanTerms, scanPatterns: words.scanPatterns)
+        return set
     }
 
     static let empty = SensitiveTermSet(terms: [])
@@ -85,6 +101,7 @@ extension PipelineCoordinator {
         for term in applied {
             insert(term.text, requiresTokenBoundary: term.requiresTokenBoundary)
         }
+        var underBoxes: [String] = []
         var withoutText = 0
         var pagesWithoutText: [Int] = []
         for (pageIndex, pageRegions) in regions.sorted(by: { $0.key < $1.key }) {
@@ -123,6 +140,7 @@ extension PipelineCoordinator {
                 let lines = inkPlan.map { words??.lines(ofRanges: $0.words[region.id] ?? []) ?? [] }
                     ?? words??.lines(touching: rect) ?? []
                 let captured = lines.flatMap(\.words)
+                underBoxes += captured
                 if captured.count == 1 {
                     insert(captured[0], requiresTokenBoundary: true)
                 } else if captured.count > 1 {
@@ -142,7 +160,7 @@ extension PipelineCoordinator {
         }.sorted { $0.text < $1.text }
         return SensitiveTermSet(
             terms: terms, manualRegionsWithoutText: withoutText, manualRegionPagesWithoutText: pagesWithoutText,
-            inkPlans: inkPlans)
+            inkPlans: inkPlans, notLookedFor: WordsNotLookedFor(underBoxes: underBoxes))
     }
 
     /// The term set for a run starting now: the applied terms
@@ -156,7 +174,7 @@ extension PipelineCoordinator {
     /// every page whose text is a hidden layer over a picture of the page is
     /// read first (`DocumentSearcher.inkStripPlan`), and the capture and the
     /// run's pages read it.
-    func collectSensitiveTermSet(planInk: Bool = true) async -> SensitiveTermSet {
+    func collectSensitiveTermSet(planInk: Bool) async -> SensitiveTermSet {
         let applied = collectSensitiveTerms()
         guard let document = documentState.sourceDocument else {
             return SensitiveTermSet(terms: applied)

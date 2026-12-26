@@ -31,15 +31,15 @@ extension DocumentSearcher {
     }
 
     /// Typed search's capped emission: Scan's (`emitCappedScan`), where no
-    /// result is an addition of the uncorrected reading. A match listed
-    /// beside the rest counts toward a limit of its own (`added`), so it
-    /// never takes the place of one the search always gave.
+    /// result is an addition of the uncorrected reading or a person's own
+    /// term. A match listed beside the rest counts toward a limit of its own
+    /// (`added`), so it never takes the place of one the search always gave.
     func emitCapped(
         _ results: [SearchResult], into continuation: AsyncStream<SearchResult>.Continuation,
         total: inout Int, added: inout Int
     ) {
-        var additions = 0
-        emitCappedScan(results, into: continuation, total: &total, additions: &additions, added: &added)
+        var additions = 0, withoutAccents = 0
+        emitCappedScan(results, into: continuation, total: &total, additions: &additions, added: &added, withoutAccents: &withoutAccents)
     }
 
     /// Whether `rects` together cover `words`, the box of the words a match

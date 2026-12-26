@@ -1,0 +1,21 @@
+Property: The bitmap a page is painted on goes back to the pool, wiped, on every way out of the page: after its picture is made, and when its fill does not read back.
+Area: the producer, the pooled bitmap
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'RasterizeBitmapReturnTests'
+Must go red: RedactionEngineTests/RasterizeBitmapReturnTests bitmapIsBackAndZeroAfterAPage; RedactionEngineTests/RasterizeBitmapReturnTests bitmapIsBackAndZeroAfterAThrow (each on the pool's count)
+Note: this mutant also stands in for one with no patch, EQUIVALENT: only the wipe in `rasterize`'s own `defer` removed. The pool wipes every bitmap it takes back (`checkIn`), so the bitmap still reads zero. Caught in its place: BitmapContextPoolTests testCheckInZeroizesBuffer holds the pool's wipe.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+@@ -146,10 +146,6 @@ public final class PageRasterizer: @unchecked Sendable {
+             // pixels — zeroize before the context returns to the pool.
+             // `defer` covers every exit path including thrown
+             // errors so the pool invariant holds even on verify failure.
+-            defer {
+-                PixelOperations.zeroizeBitmapBuffer(ctx)
+-                self.bitmapPool.checkIn(ctx)
+-            }
+ 
+             ctx.draw(renderedImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+ 

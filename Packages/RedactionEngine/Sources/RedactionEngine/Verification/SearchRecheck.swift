@@ -82,7 +82,8 @@ struct SearchRecheck: Sendable {
         requests: [SearchRecheckRequest],
         observations: [RecheckObservation]? = nil,
         sourceDocument: SendablePDFDocument? = nil,
-        regions: [Int: [RedactionRegion]] = [:]
+        regions: [Int: [RedactionRegion]] = [:],
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) async throws -> Outcome {
         try Task.checkCancellation()
         // The coverage check needs the ORIGINAL pages readable. No source,
@@ -197,7 +198,8 @@ struct SearchRecheck: Sendable {
         // original that cannot be read leaves nothing of it unchecked.
         return Self.fold(requests: typedRequests, observations: whole, pageCount: pageCount,
                          shortfalls: shortfalls, coverageRan: coverageRan || !appliedAny, coverageUnreadPages: unreadPages,
-                         coverageComparedNothingClauses: comparedNothingClauses, unboxed: unboxed)
+                         coverageComparedNothingClauses: comparedNothingClauses, unboxed: unboxed,
+                         notLookedFor: notLookedFor)
     }
 
     /// One partly covered match, as the fold reports it: its 0-based page
@@ -370,7 +372,8 @@ struct SearchRecheck: Sendable {
         coverageRan: Bool = true,
         coverageUnreadPages: [Int] = [],
         coverageComparedNothingClauses: [String] = [],
-        unboxed: Unboxed? = nil
+        unboxed: Unboxed? = nil,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor()
     ) -> Outcome {
         let requestCount = requests.count
         var remainingByRequest = [Int](repeating: 0, count: requestCount)
@@ -504,13 +507,18 @@ struct SearchRecheck: Sendable {
         // The re-check's could-not-verify clauses, in today's order: the
         // pages it could not check, the coverage check that could not run or
         // could not read a page it had boxes on, the coverage check that
-        // compared nothing. Their pages: the pages not checked and the
-        // original pages not read. Every issue carries them.
+        // compared nothing, the searches whose letters the re-run's reading
+        // does not return. Their pages: the pages not checked and the
+        // original pages not read. Every issue carries them. Such a search's
+        // line is not marked `unchecked`: what the re-run did read and match
+        // still counts, and the results screen names it.
+        let lastClauses = coverageComparedNothingClauses + (notLookedFor.searches.isEmpty ? []
+            : [WordsNotLookedForCopy.searches(notLookedFor.searches.count, of: n)])
         let couldNotClauses = [uncheckedClause, coverageRan ? "" : Self.coverageNotRunClause,
                                coverageUnreadPages.isEmpty ? "" : Self.coverageUnreadClause(coverageUnreadPages)]
-            .filter { !$0.isEmpty } + coverageComparedNothingClauses
+            .filter { !$0.isEmpty } + lastClauses
         let couldNotPages = Array(Set(uncheckedPages + coverageUnreadPages)).sorted()
-        let comparedNothingDetail = coverageComparedNothingClauses
+        let lastDetail = lastClauses
             .map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }
 
         // A partly covered match outranks every other outcome: the box the
@@ -541,12 +549,12 @@ struct SearchRecheck: Sendable {
                 + (unboxed.map { "; \(Self.unboxedClause($0))" } ?? "")
                 + (coverageRan ? "" : "; \(Self.coverageNotRunClause)")
                 + (coverageUnreadPages.isEmpty ? "" : "; \(Self.coverageUnreadClause(coverageUnreadPages))")
-                + coverageComparedNothingClauses.map { "; \($0)" }.joined()
+                + lastClauses.map { "; \($0)" }.joined()
             let detail = joined([Self.detailLead, routeSentence, remainSentence + ".",
                                  k == 0 ? "" : uncheckedClause + ".",
                                  coverageRan ? "" : Self.coverageNotRunDetail,
                                  coverageUnreadPages.isEmpty ? "" : Self.coverageUnreadDetail(coverageUnreadPages)]
-                                + comparedNothingDetail + unboxedDetail)
+                                + lastDetail + unboxedDetail)
             let reviewTerms = requests.enumerated()
                 .filter { remainingByRequest[$0.offset] > 0 }
                 .map { $0.element.record.query.displayText }
@@ -571,7 +579,7 @@ struct SearchRecheck: Sendable {
                                  k == 0 ? "" : uncheckedClause + ".",
                                  coverageRan ? "" : Self.coverageNotRunDetail,
                                  coverageUnreadPages.isEmpty ? "" : Self.coverageUnreadDetail(coverageUnreadPages)]
-                                + comparedNothingDetail)
+                                + lastDetail)
             let pages = couldNotPages
             return Outcome(
                 status: .warn(message),

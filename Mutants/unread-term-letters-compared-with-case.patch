@@ -1,0 +1,20 @@
+Property: A term's unread letters count on a page in every case it can print them in. Planted: only as the term is written.
+Area: words a check cannot look for: the pages the Detection Sweep names (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter UnreadTermPagesTests
+Must go red: RedactionEngineTests/UnreadTermPagesTests letters; RedactionEngineTests/UnreadTermPagesTests everyLetter; RedactionEngineTests/UnreadTermPagesTests text
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/ReadableLetters.swift
+@@ -92,9 +92,7 @@
+     /// one Greek letter or an Å counts here, for it may stand in a word.
+     static func unreadLetters(of text: String, by reading: Reading) -> Set<Unicode.Scalar> {
+         guard holdsUnreadableLetter(in: text, by: reading) else { return [] }
+-        return caseForms(of: TextNormalizer.normalize(text).unicodeScalars.filter {
+-            isLetter($0) && !comesBack($0, by: reading)
+-        }).filter { isMark($0) || isLetter($0) && !comesBack($0, by: reading) }
++        return Set(TextNormalizer.normalize(text).unicodeScalars.filter { isLetter($0) && !comesBack($0, by: reading) })
+     }
+ 
+     /// Whether `text` holds a letter not read that has a case form of read
