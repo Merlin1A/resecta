@@ -365,7 +365,7 @@ A number printed with very wide spaces between its characters can be missed too,
 
 **Workaround:** Before you share an export, open the exported file and look at each number with hyphens that you meant to cover, such as a Social Security number. Where one is still printed, draw a box over it with Rectangle and export again.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: Text Recognition of Each Page will match a number it reads with one space after a hyphen, and the Search Re-check of a Text or Multi-term search will match one read with one space after a hyphen or on each side of it. The Detection Sweep will match a phone number read in one of these ways on iOS 26 too, by the same rule as on iOS 27 (KI-91); for a Social Security number, an ITIN and some EINs, planned for 1.4.2. It can still miss other numbers read this way, such as a card number or a date of birth. A number read with a space only before a hyphen, or printed with very wide spaces between its characters, can still be missed.
 
 ---
 
@@ -534,7 +534,7 @@ The same page can be read differently on another version of iOS. On the iOS 26.4
 
 **Workaround:** On a scanned page, look at each number with hyphens before you tap Redact, and draw a box with Rectangle over any that has none. To help locate one, search for a part of it with no hyphen, such as its last four digits, then draw a box over the whole number. The box from such a search can cover only part of the number: in the tests on the Mac, "502" or "502-19" stayed printed beside it, and no check reported that. Before you share an export, open the exported file and look at each number you meant to cover.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned for 1.4.1 for a Text or Multi-term search, where text recognition reads one space after a hyphen or on each side of it, and for a phone number in Scan (KI-91). For a Social Security number, an ITIN and some EINs in Scan, planned for 1.4.2. Scan can still miss other numbers read this way, such as a card number or a date of birth. A number read with a space only before a hyphen can still be missed.
 
 ---
 
@@ -573,7 +573,7 @@ Verification does not always report it. On some of the exported pages, Text Reco
 
 **Workaround:** After you redact the matches of such a term, look at the words beside each box. If part of the term is still printed, search for that part, such as "John Smith", and redact each match. In the tests this covered all of it.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned for a later version, after 1.4.1.
 
 ---
 
