@@ -198,7 +198,9 @@ struct SearchRecheck: Sendable {
         }
         // The coverage check is owed only where something was applied: a run
         // whose one search listed nothing has no box to compare, so an
-        // original that cannot be read leaves nothing of it unchecked.
+        // original that cannot be read leaves nothing of it unchecked. A single
+        // page no reader was given is still named: the search listed nothing
+        // there because it did not read it.
         return Self.fold(requests: typedRequests, observations: whole, pageCount: pageCount,
                          shortfalls: shortfalls, coverageRan: coverageRan || !appliedAny, coverageUnreadPages: unreadPages,
                          coverageComparedNothingClauses: comparedNothingClauses, unboxed: unboxed,

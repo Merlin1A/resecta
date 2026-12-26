@@ -78,6 +78,18 @@ struct SearchRecheckListedNothingTests {
         #expect(TestFixtures.message(of: beside.status) == "Re-ran 2 searches; \(SearchRecheck.coverageNotRunClause)")
     }
 
+    /// Search was not given this page (`SendablePDFDocument.pagesNotRead`), so
+    /// that it listed nothing there says nothing about the page.
+    @Test("One page of the original was not read: the row names it and is not passed, though the word is nowhere on the output")
+    func onePageNotRead() async throws {
+        let output = try document(["Statement of account", "nothing here"])
+        let source = SendablePDFDocument(output.document, pagesNotRead: [1])
+        let result = await recheck(output, [try request("Dunmore")], source: source)
+        #expect(result.status.isWarn && result.couldNotVerify, "\(result.status)")
+        #expect(TestFixtures.message(of: result.status) == "Re-ran 1 search; \(SearchRecheck.coverageUnreadClause([1]))")
+        #expect(result.pageReferences == [1])
+    }
+
     /// A pattern keeps its accents, so on a page recognition reads as
     /// "Garcia" the pattern "García" counts nothing: the name may stand there.
     @Test("A pattern with an accented letter that found nothing is not passed on a page read without the accent; one without is")
