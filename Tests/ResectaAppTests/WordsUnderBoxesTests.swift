@@ -240,6 +240,16 @@ struct WordsUnderBoxesTests {
         #expect(Self.lookedFor(run).contains(rows[phone].matchedText) == isTicked, "\(Self.lookedFor(run))")
     }
 
+    @Test("A number boxed to its printed end is looked for whole and by its first part, by which it was listed before")
+    func aWidenedNumberIsLookedForBothWays() async throws {
+        let (defaults, suite) = makeScratchDefaults(); defer { defaults.removePersistentDomain(forName: suite) }
+        let document = try Self.typedPage(["Driver's License: V5527-7304-4172-06"]), run = makeLoadedCoordinator(document: document)
+        let rows = try await Self.scan(document)
+        _ = await Self.apply(Self.scanSession(rows, defaults), to: run.redactionState)
+        let terms = Self.lookedFor(run)
+        #expect(terms == ["V5527", "V5527-7304-4172-06"])
+    }
+
     // MARK: - Under a box drawn by hand
 
     @Test("A number under a box drawn by hand is looked for once Scan has listed it and Apply has skipped it")
