@@ -13,8 +13,10 @@ extension PIIDetector.PIIMatch {
         let from = NSMaxRange(self.range)
         let rest = NSRange(location: from, length: NSMaxRange(range) - from)
         guard let more = end.firstMatch(in: text as String, options: .anchored, range: rest)?.range, more.length > 0 else { return self }
-        return Self(text: self.text + text.substring(with: more),
-                    range: NSRange(location: self.range.location, length: self.range.length + more.length),
-                    kind: kind, confidence: confidence, rationale: rationale)
+        var longer = Self(text: self.text + text.substring(with: more),
+                          range: NSRange(location: self.range.location, length: self.range.length + more.length),
+                          kind: kind, confidence: confidence, rationale: rationale)
+        longer.patternText = patternText ?? self.text
+        return longer
     }
 }

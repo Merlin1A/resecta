@@ -19,8 +19,13 @@ extension DocumentSearcher {
                 && AhoCorasick.isSearchableTerm(match.text)
                 && !(match.kind == .name && Self.isOneWord(match.text) && row.text.contains(match.text))
         }
-        guard !inside.isEmpty else { return [] }
-        return gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
+        let taken = inside.isEmpty ? [] : gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
+        // Of a value that was widened to its printed end, the row's own or one
+        // taken in, the part its pattern reads goes along (`patternText`).
+        return taken + ([row] + taken).compactMap { match -> PIIDetector.PIIMatch? in
+            guard let words = match.patternText, AhoCorasick.isSearchableTerm(words) else { return nil }
+            return PIIDetector.PIIMatch(text: words, range: match.range, kind: match.kind, confidence: match.confidence)
+        }
     }
 
     /// What a row listed beside the rest may take in: of `matches`, those that

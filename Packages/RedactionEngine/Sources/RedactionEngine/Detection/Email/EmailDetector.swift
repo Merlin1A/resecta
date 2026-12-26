@@ -38,8 +38,11 @@ struct EmailDetector: FamilyDetector {
                 guard let found else { return nil }
                 let matchedText = text.substring(with: found.range)
                 guard matchedText.count <= 254 else { continue }
-                return PIIMatch(text: matchedText, range: found.range,
-                               kind: .email, confidence: 0.90)
+                var hit = PIIMatch(text: matchedText, range: found.range,
+                                   kind: .email, confidence: 0.90)
+                let plain = Self.plainEmailPattern.firstMatch(in: text as String, range: found.range)?.range
+                if let plain, !NSEqualRanges(plain, found.range) { hit.patternText = text.substring(with: plain) }
+                return hit
             }
             return nil
         }
