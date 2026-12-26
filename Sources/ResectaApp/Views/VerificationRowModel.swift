@@ -388,7 +388,10 @@ nonisolated struct VerificationRowModel: Equatable {
             return [skippedLead]
         case .needsReview:
             if composesRecheckCaption(layer) {
-                return [matchingQueryLines(layer).count == 1
+                // A search that listed no match has its remedy in the caption.
+                let listed = matchingQueryLines(layer).filter { !listedNothing($0) }
+                guard !listed.isEmpty else { return [] }
+                return [listed.count == 1
                     ? "Run it again with Include OCR Pages on to redact the rest."
                     : "Run them again with Include OCR Pages on to redact the rest."]
             }
@@ -515,14 +518,49 @@ nonisolated struct VerificationRowModel: Equatable {
         return "\(one ? "Part" : "Parts") of \(quotedList(terms)) \(one ? "is" : "are") readable beside \(boxes)\(location). \(remedy)"
     }
 
-    /// The Search Re-check's needs-review caption: the searches that still
-    /// match, how many matches remain and where.
+    /// A search that listed no match when the person ran it: nothing was
+    /// listed and nothing redacted. An applied search always listed one.
+    static func listedNothing(_ line: SearchRecheckQueryLine) -> Bool {
+        line.foundCount == 0 && !line.foundHitCap && line.appliedCount == 0
+    }
+
+    /// The caption for searches that listed no match and are readable on the
+    /// output, with its remedy: running one again can list nothing again, so
+    /// the box is drawn by hand.
+    private static func listedNothingCaption(_ lines: [SearchRecheckQueryLine], location: String) -> String {
+        let one = lines.count == 1
+        return "Search listed no match for \(listPhrase(lines.map(\.label))), but \(one ? "it is" : "they are") "
+            + "readable\(location). Draw a box over \(one ? "it" : "them") and redact again."
+    }
+
+    /// The Search Re-check's needs-review caption: the searches that listed
+    /// no match, then the applied searches that still match, how many matches
+    /// remain and where. The applied ones stand last, next to their remedy in
+    /// the lead. With both kinds in the row, each names its own pages, beside
+    /// page links too: the links are those of both together.
     static func recheckReviewCaption(_ layer: LayerResult, pagesOnChips: Bool = false) -> String {
         let lines = matchingQueryLines(layer)
+        let unlisted = lines.filter(listedNothing)
+        let applied = lines.filter { !listedNothing($0) }
+        func location(of lines: [SearchRecheckQueryLine]) -> String {
+            let own = Set(lines.flatMap(\.remainingPages)).sorted()
+            return pageLocation(own.isEmpty ? layer.pageReferences : own).map { " \($0)" } ?? ""
+        }
+        if unlisted.isEmpty {
+            return appliedRecheckCaption(applied, location: pagesOnChips
+                ? "" : (pageLocation(layer.pageReferences).map { " \($0)" } ?? ""))
+        }
+        if applied.isEmpty {
+            return listedNothingCaption(unlisted, location: pagesOnChips ? "" : location(of: unlisted))
+        }
+        return listedNothingCaption(unlisted, location: location(of: unlisted)) + " "
+            + appliedRecheckCaption(applied, location: location(of: applied))
+    }
+
+    private static func appliedRecheckCaption(_ lines: [SearchRecheckQueryLine], location: String) -> String {
         let total = lines.reduce(0) { $0 + $1.remainingCount }
         let labels = listPhrase(lines.map(\.label))
         let matches = total == 1 ? "1 match" : "\(total) matches"
-        let location = pagesOnChips ? "" : (pageLocation(layer.pageReferences).map { " \($0)" } ?? "")
         return lines.count == 1
             ? "Your search \(labels) still has \(matches)\(location)."
             : "Your searches \(labels) still have \(matches)\(location)."

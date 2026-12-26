@@ -1,0 +1,17 @@
+Property: The opened row says which word is readable and what to do. Planted: it shows no such sentence.
+Area: findings on the results screen
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchesThatListedNothingTests
+Must go red: ResectaAppTests/SearchesThatListedNothingTests openedFindingsRow; ResectaAppTests/SearchesThatListedNothingTests closedFindingsRow
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/Views/FindingRow.swift
++++ b/Sources/ResectaApp/Views/FindingRow.swift
+@@ -184,7 +184,7 @@
+     /// person searched for, so it is drawn private. Nil when every search
+     /// behind the row listed a match.
+     static func listedNothingSentence(_ problem: VerificationProblem, report: VerificationReport) -> String? {
+-        guard problem.kind == .searchesStillMatch else { return nil }
++        guard problem.kind == .couldNotFinish else { return nil }
+         return problem.checks.map { report.layers[$0.layerIndex] }
+             .first { VerificationRowModel.matchingQueryLines($0).contains(where: VerificationRowModel.listedNothing) }
+             .map { VerificationRowModel.recheckReviewCaption($0) }

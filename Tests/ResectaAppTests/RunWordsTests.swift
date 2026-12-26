@@ -74,6 +74,15 @@ struct RunWordsTests {
         #expect(PipelineCoordinator.runWords(fromAppliedRegions: [:], metadata: [:], audit: [:], requests: []) == RunWords())
     }
 
+    @Test("A search that listed no match counts too, a pattern by its own letters")
+    func aSearchThatListedNothing() throws {
+        let requests = try [AppliedSearchQuery.Kind.regex("García"), .text("Иван"), .regex("Garcia")].map {
+            try #require(SearchRecheckRequest.forSearchThatListedNothing(Self.query($0)))
+        }
+        let words = PipelineCoordinator.runWords(fromAppliedRegions: [:], metadata: [:], audit: [:], requests: requests)
+        #expect(SensitiveTermSet.empty.naming(words).notLookedFor.searches == ["Иван", "García"], "\(words)")
+    }
+
     @Test("Under a hand-drawn box each word counts, also one no term is made of; one Latin letter alone does not",
           arguments: [("Signed by Łu Jensen", true), ("李 明", true), ("И. Ли", true),
                       ("Signed by Maria Jensen", false), ("É. Dupont", false), ("Ø 12 mm", false)])
