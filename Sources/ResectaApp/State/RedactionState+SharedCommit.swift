@@ -9,13 +9,16 @@ extension RedactionState {
     /// insert, metadata + audit merge, verification/output
     /// invalidation, the run's deselection parts, and ONE undo
     /// registration. Undo removes the created regions with their metadata
-    /// AND audit records in lockstep and gives back the deselection parts
-    /// it found; redo commits the same Apply again through here, so it can
-    /// be undone again, as often as it is redone.
+    /// AND audit records in lockstep, takes off the words the apply put
+    /// under earlier boxes (`WordsUnderBox`) and gives back the deselection
+    /// parts it found; redo commits the same Apply again through here, its
+    /// words under its own `apply` id, so it can be undone again, as often
+    /// as it is redone.
     func commitApply(
         createdRegions: [Int: [RedactionRegion]],
         createdMetadata: [UUID: RegionMetadata],
         createdAudit: [UUID: MatchAuditSnapshot],
+        words: [UUID: [WordsUnderBox]], apply: UUID,
         actionName: String,
         runDeselectionParts: [RunDeselectionPart],
         undoManager: UndoManager?
@@ -29,6 +32,7 @@ extension RedactionState {
         }
         regionMetadata.merge(createdMetadata) { _, new in new }
         appliedMatchAudit.merge(createdAudit) { _, new in new }
+        putWords(words)
         regionsModifiedSinceVerification = true
         clearOutput()
 
@@ -51,6 +55,7 @@ extension RedactionState {
             for id in auditSnapshot.keys {
                 target.appliedMatchAudit.removeValue(forKey: id)
             }
+            target.takeWords(ofApply: apply)
             target.regionsModifiedSinceVerification = true
             target.clearOutput()
             target.pendingRunDeselectionParts = partsBefore
@@ -66,6 +71,7 @@ extension RedactionState {
                 // regions no-ops as "already covered".
                 target2.commitApply(
                     createdRegions: snapshot, createdMetadata: metaSnapshot, createdAudit: auditSnapshot,
+                    words: words, apply: apply,
                     actionName: actionName, runDeselectionParts: runDeselectionParts, undoManager: undoManager)
             }
         }

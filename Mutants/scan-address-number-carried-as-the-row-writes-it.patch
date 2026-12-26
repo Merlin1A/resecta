@@ -1,0 +1,20 @@
+Property: A number that an address put together from lines takes in is looked for as the page prints it. Planted: it is looked for as the address's row writes it, with spaces for hyphens, so a copy printed with hyphens is passed over.
+Area: Scan, a listed match's words
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanTakenInTests'
+Must go red: RedactionEngineTests/ScanTakenInTests asThePagePrintsIt; RedactionEngineTests/ScanTakenInTests whatLiesOnItsLines
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
+@@ -56,7 +56,10 @@
+         return matchesTakenIn(by: placed, among: unlisted.filter { match in
+             let words = Self.lettersAndDigits(IndexSet(match.range), in: text)
+             return !words.isEmpty && lines.isSuperset(of: words)
+-        }, pageText: pageText)
++        }, pageText: pageText).map { match in
++            PIIDetector.PIIMatch(text: match.text.split { !$0.isLetter && !$0.isNumber }.joined(separator: " "), range: match.range,
++                                 kind: match.kind, confidence: match.confidence)
++        }
+     }
+ 
+     /// Of the matches a listed match took in, those for its own box, or for

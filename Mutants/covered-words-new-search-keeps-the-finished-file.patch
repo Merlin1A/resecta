@@ -1,0 +1,17 @@
+Property: A search whose every match a box already covers, and which the finished file's checks did not run, drops that file. Planted: only new words drop it, so the old result stays on screen with a search it never ran again.
+Area: Apply, a result under an earlier box
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WordsUnderBoxesTests
+Must go red: ResectaAppTests/WordsUnderBoxesTests aNewSearchOfTheSameWords
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+WordsUnderBoxes.swift
++++ b/Sources/ResectaApp/State/RedactionState+WordsUnderBoxes.swift
+@@ -112,7 +112,7 @@
+             // Asked as a whole word only is not asked for inside another.
+             isAsked[term.text].map { $0 && !term.requiresTokenBoundary } ?? true
+         }
+-        guard addsWords || !now.queries.isSubset(of: asked.queries) else { return }
++        guard addsWords else { return }
+         regionsModifiedSinceVerification = true
+         clearOutput()
+     }

@@ -244,12 +244,12 @@ struct CouldNotVerifyFlagTests {
     // MARK: - Source census
 
     /// Every `.warn(` construction in the verification files is classified
-    /// here — the could-not-verify family (19 sites) and the routine-note
+    /// here — the could-not-verify family (20 sites) and the routine-note
     /// WARNs — and so is every could-not-verify condition and joined warning
     /// a check hands the row composer (`UnverifiedCondition(`,
     /// `CheckWarning(`), so a new site cannot land silently: an
     /// unclassified construction, a moved message or a changed count fails.
-    @Test("source census: the could-not-verify family is exactly 19 sites and every WARN construction is classified")
+    @Test("source census: the could-not-verify family is exactly 20 sites and every WARN construction is classified")
     func warnSiteCensus() throws {
         struct Marker { let text: String; let family: Bool; let sites: Int; let lines: Int }
         let markers: [String: [Marker]] = [
@@ -274,10 +274,16 @@ struct CouldNotVerifyFlagTests {
                 Marker(text: "File identifier was not derived from the file contents", family: false, sites: 0, lines: 1),
                 Marker(text: "\\(prefix): \\(warnings.joined", family: false, sites: 0, lines: 1),
             ],
+            // The size limit has two sites with one message, which stands on
+            // its constant: the whole row, where nothing was searched, and a
+            // condition beside the rest, where only the words added from
+            // under a box were left out.
             "VerificationEngine+Layer3.swift": [
                 Marker(text: "All sensitive terms shorter than 3 characters", family: true, sites: 1, lines: 1),
                 Marker(text: "UnverifiedCondition(sentence: shortTermTail(droppedTermCount), pages: [])", family: true, sites: 1, lines: 1),
-                Marker(text: "Sensitive term search exceeded size limit", family: true, sites: 1, lines: 1),
+                Marker(text: "Sensitive term search exceeded size limit", family: true, sites: 0, lines: 1),
+                Marker(text: "status: .warn(Self.termLimitSentence)", family: true, sites: 1, lines: 1),
+                Marker(text: "UnverifiedCondition(sentence: Self.termLimitSentence, pages: [])", family: true, sites: 1, lines: 1),
                 Marker(text: "Could not read output PDF for binary search", family: true, sites: 1, lines: 1),
                 Marker(text: "UnverifiedCondition(sentence: unreadablePagesSentence(pages), pages: pages)", family: false, sites: 0, lines: 1),
                 Marker(text: "CheckWarning(sentence: $0.message, pages: $0.pages)", family: false, sites: 0, lines: 1),
@@ -330,7 +336,7 @@ struct CouldNotVerifyFlagTests {
         ]
         let conditionCounts = [
             "VerificationEngine.swift": 2, "VerificationEngine+Structural.swift": 3,
-            "VerificationEngine+Layer3.swift": 2,
+            "VerificationEngine+Layer3.swift": 3,
             "Layer2OCRCheck+Sweep.swift": 3,
             "SearchRecheck.swift": 0, "DetectionSweep.swift": 2, "AccentedTerms.swift": 1,
             "CheckRowComposition.swift": 0,
@@ -367,6 +373,6 @@ struct CouldNotVerifyFlagTests {
                 familySites += m.sites
             }
         }
-        #expect(familySites == 19, "the could-not-verify family is \(familySites) sites; the contract says 19")
+        #expect(familySites == 20, "the could-not-verify family is \(familySites) sites; the contract says 20")
     }
 }

@@ -1,0 +1,17 @@
+Property: The words of a result Apply skips go with every box that holds it. Planted: they go nowhere, as before, so no check looks for them.
+Area: Apply, the words the checks look for (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WordsUnderBoxesTests
+Must go red: ResectaAppTests/WordsUnderBoxesTests twoResultsOnAScannedLine; ResectaAppTests/WordsUnderBoxesTests bothAreNamedInTheExportedFile; ResectaAppTests/WordsUnderBoxesTests numberUnderADrawnBox; ResectaAppTests/WordsUnderBoxesTests typedSearchUnderADrawnBox; ResectaAppTests/WordsUnderBoxesTests undoAndRedo; ResectaAppTests/WordsUnderBoxesTests bothUndoneAndRedone; ResectaAppTests/WordsUnderBoxesTests wordsFollowADeletedBox; ResectaAppTests/WordsUnderBoxesTests aOneWordName; ResectaAppTests/WordsUnderBoxesTests twoAppliesSkipTheSameResult; ResectaAppTests/WordsUnderBoxesTests movedBoxKeepsTheWords; ResectaAppTests/WordsUnderBoxesTests everyCoveringBoxKeepsTheWords; ResectaAppTests/WordsUnderBoxesTests addedWordsAreMarkedAtTheRun; ResectaAppTests/WordsUnderBoxesTests closingForgetsTheWords; ResectaAppTests/WordsUnderBoxesTests aFinishedFileIsOutOfDate; ResectaAppTests/WordsUnderBoxesTests aNewSearchOfTheSameWords
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionApplyEngine.swift
++++ b/Sources/ResectaApp/State/RedactionApplyEngine.swift
+@@ -470,7 +470,7 @@
+     for result in skipped {
+         let words = WordsUnderBox.of(skipped: result, by: id, query: searchRecord?.query.kind)
+         for box in boxesByPage[result.pageIndex] ?? [] where box.holds(result) {
+-            wordsUnderBoxes[box.id, default: []] += words
++            _ = (box, words)
+         }
+     }
+ 

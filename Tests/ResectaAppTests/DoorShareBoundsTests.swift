@@ -329,7 +329,7 @@ struct DoorShareBoundsTests {
         let found = RedactionRegion(id: UUID(), normalizedRect: rect, source: .searchMatch(term: "found"))
         let undo = c.window.undo
         undo.beginUndoGrouping()
-        c.state.commitApply(createdRegions: [index: [found]], createdMetadata: [:], createdAudit: [:],
+        c.state.commitApply(createdRegions: [index: [found]], createdMetadata: [:], createdAudit: [:], words: [:], apply: UUID(),
                             actionName: "Apply", runDeselectionParts: [], undoManager: undo)
         undo.endUndoGrouping()
         #expect(c.regions.first { $0.id == found.id }?.normalizedRect == rect, "stored as found")

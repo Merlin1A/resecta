@@ -1,0 +1,16 @@
+Property: Redo of an Apply puts its words back under their boxes. Planted: the boxes come back without them.
+Area: Redo of an Apply (the app)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WordsUnderBoxesTests
+Must go red: ResectaAppTests/WordsUnderBoxesTests undoAndRedo; ResectaAppTests/WordsUnderBoxesTests bothUndoneAndRedone
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState+SharedCommit.swift
++++ b/Sources/ResectaApp/State/RedactionState+SharedCommit.swift
+@@ -68,7 +68,6 @@
+                 }
+                 target2.regionMetadata.merge(metaSnapshot) { _, new in new }
+                 target2.appliedMatchAudit.merge(auditSnapshot) { _, new in new }
+-                target2.putWords(words)
+                 target2.regionsModifiedSinceVerification = true
+                 target2.clearOutput()
+                 target2.pendingRunDeselectionParts = runDeselectionParts

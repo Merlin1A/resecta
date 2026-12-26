@@ -293,6 +293,10 @@ struct SensitiveTermAutomaton {
     private let patternTermText: [String]
     /// True when at least one pattern was produced.
     let hasPatterns: Bool
+    /// True when the added words (`SensitiveTerm.isAddedWord`) were left out,
+    /// because with them the terms pass the pattern limit, past which nothing
+    /// is searched. The boxes' own words are then searched as without them.
+    let leavesOutAddedWords: Bool
 
     var isDegraded: Bool { automaton.isDegraded }
 
@@ -301,18 +305,34 @@ struct SensitiveTermAutomaton {
         var patterns: [[UInt8]] = []
         var boundaryFlags: [Bool] = []
         var termTexts: [String] = []
-        for term in validTerms {
-            let encoded = AhoCorasick.encodeForSearch(term.text)
-            patterns.append(contentsOf: encoded)
-            boundaryFlags.append(
-                contentsOf: repeatElement(term.requiresTokenBoundary, count: encoded.count))
-            termTexts.append(
-                contentsOf: repeatElement(term.text, count: encoded.count))
+        func add(_ terms: [SensitiveTerm]) {
+            for term in terms {
+                let encoded = AhoCorasick.encodeForSearch(term.text)
+                patterns.append(contentsOf: encoded)
+                boundaryFlags.append(
+                    contentsOf: repeatElement(term.requiresTokenBoundary, count: encoded.count))
+                termTexts.append(
+                    contentsOf: repeatElement(term.text, count: encoded.count))
+            }
+        }
+        // The added words last, so that they can be taken off again. With no
+        // other word there is nothing to make room for.
+        let own = validTerms.filter { !$0.isAddedWord }
+        add(own)
+        let ownCount = patterns.count
+        add(validTerms.filter(\.isAddedWord))
+        let isOverTheLimit = patterns.reduce(0) { $0 + $1.count } > AhoCorasick.maxTotalPatternBytes
+        let leavesOut = isOverTheLimit && ownCount > 0 && ownCount < patterns.count
+        if leavesOut {
+            patterns.removeSubrange(ownCount...)
+            boundaryFlags.removeSubrange(ownCount...)
+            termTexts.removeSubrange(ownCount...)
         }
         self.automaton = AhoCorasick(patterns: patterns)
         self.patternRequiresBoundary = boundaryFlags
         self.patternTermText = termTexts
         self.hasPatterns = !patterns.isEmpty
+        self.leavesOutAddedWords = leavesOut
     }
 
     /// Source term texts behind `matches`, deduplicated, in first-match
