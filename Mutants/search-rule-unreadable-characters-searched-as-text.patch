@@ -1,0 +1,19 @@
+Property: A page where more than one character in a hundred is unreadable is read by text recognition, whatever else its text is.
+Area: Search, which pages are read by text recognition
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.TextLayerDetectorTests/'
+Must go red: RedactionEngineTests/TextLayerDetectorTests unreadableCharactersOutrankRightToLeft
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
+@@ -56,9 +56,6 @@ public enum TextLayerDetector {
+         let totalScalars = text.unicodeScalars.count
+         if totalScalars > 0 {
+             let ratio = Double(replacementCount) / Double(totalScalars)
+-            if ratio > 0.01 {
+-                return .cjkEncodingFailure
+-            }
+         }
+ 
+         // RTL text: Arabic U+0600–06FF, Hebrew U+0590–05FF

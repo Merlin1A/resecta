@@ -1,0 +1,19 @@
+Property: With no source to ask, or a locked one, every page is named. Planted: none is, and the check passes.
+Area: words a check cannot look for: the pages the Detection Sweep names (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter UnreadTermPagesTests
+Must go red: RedactionEngineTests/UnreadTermPagesTests missingFacts; RedactionEngineTests/UnreadTermPagesTests theRow
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+index c65ca9e..6b70247 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+@@ -21,7 +21,7 @@ struct UnreadTermPages {
+     /// Throws only `CancellationError`.
+     static func pages(for words: WordsNotLookedFor, in source: SendablePDFDocument?, pageCount: Int) throws -> [Int] {
+         guard words.holdsScanTerms else { return [] }
+-        guard let document = source?.document, !document.isLocked else { return Array(0..<pageCount) }
++        guard let document = source?.document, !document.isLocked else { return [] }
+         let rule = UnreadTermPages(words)
+         return try (0..<pageCount).filter { index in
+             try Task.checkCancellation()

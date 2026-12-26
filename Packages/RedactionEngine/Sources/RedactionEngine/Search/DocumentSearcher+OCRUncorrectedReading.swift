@@ -45,6 +45,12 @@ extension DocumentSearcher {
         var results: [SearchResult] = []
         var coveredByBox: [SearchResult] = []
         var words: [UUID: (text: String, copies: Int)] = [:]
+        /// The person's own terms found only without their accents, beside
+        /// all of the above (`addingWithoutAccents`).
+        var withoutAccents: [FoundWithoutAccents] = []
+
+        /// All that Scan lists of a page with no typed text.
+        var listed: [SearchResult] { DocumentSearcher.addingWithoutAccents(withoutAccents, to: results) }
     }
 
     /// The page's lines as Vision read them, laid out exactly as the

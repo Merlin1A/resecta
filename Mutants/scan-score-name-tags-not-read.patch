@@ -1,0 +1,19 @@
+Property: Names the system's name model tags reach the list; names lost show in the score.
+Area: Scan's score: names covered whole
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter ScanScoreTests
+Must go red: RedactionEngineTests/ScanScoreTests names() (where the system has a name model)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Name/NameDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Name/NameDetector.swift
+index 6c522f74b..fb82b2e6b 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Name/NameDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Name/NameDetector.swift
+@@ -141,7 +141,7 @@ struct NameDetector: FamilyDetector {
+ 
+         tagger.enumerateTags(in: text.startIndex..<text.endIndex,
+                              unit: .word, scheme: .nameType) { tag, range in
+-            if tag == .personalName {
++            if tag == .personalName, text.isEmpty {   // mutant: a tagged name is not read
+                 let name = String(text[range])
+                 guard name.count >= 2 else { return true }
+                 // A whole-candidate stop token (`nameStopTokens`) is never a

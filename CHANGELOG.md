@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Changed
 
 - Documentation: the README, the security policy, the contributing notes, the threat model, the verification spec, the engineering notes and KNOWN_ISSUES were read against the released 1.4.0. The verification spec no longer says that a short or common word under a box you drew is checked as part of its line where the box touches several words and that word is the only one it touches on its line (the spec now gives the rule for which words count); the threat model names Apple's rating prompt among what can reach the network and gives its repository controls one date; open entries in KNOWN_ISSUES describe the one export 1.4.0 makes; and the README says that every check can pass where a box sits off a scanned word.
+- CI: a new workflow, `ios27-suite.yml`, runs the simulator suites on iOS 27.2 weekly, on release tags and by hand. The batched runner can run finished products built elsewhere (`TEST_BATCHED_PRODUCTS`; products of another commit are refused) and named suites alone (`TEST_BATCHED_ONLY`). The verdict of either run does not stand for the scheme. The pre-push hook ignores both settings.
+- CI: the pull-request gate runs its lints before it compiles. The simulator suites name their Xcode and take only an iOS 26 simulator, and a weekly or release-tag run that got no Mac from GitHub now says so instead of ending in silence.
 
 ## [1.4.0] — 2026-12-17
 

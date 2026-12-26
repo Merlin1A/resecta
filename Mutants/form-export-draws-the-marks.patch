@@ -1,0 +1,21 @@
+Property: The export prints the page's own content and no form field or annotation. Planted: the page's annotations are drawn into the picture before its boxes.
+Area: the export of a page with fields or annotations
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme RedactionEngine -destination id=<simulator> -only-testing:RedactionEngineTests/FormFilesTests (or on the host: cd Packages/RedactionEngine && swift test --no-parallel --filter FormFilesTests)
+Must go red: RedactionEngineTests/FormFilesTests exportCarriesThePageAlone
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+index 7002c4be4..a46fccc47 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PageRasterizer.swift
+@@ -152,6 +152,10 @@ public final class PageRasterizer: @unchecked Sendable {
+             }
+ 
+             ctx.draw(renderedImage, in: CGRect(x: 0, y: 0, width: width, height: height))
++            ctx.saveGState()
++            ctx.scaleBy(x: CGFloat(raster.dpi) / 72, y: CGFloat(raster.dpi) / 72)
++            for mark in page.page.annotations { mark.draw(with: .cropBox, in: ctx) }
++            ctx.restoreGState()
+ 
+             // Every box maps onto the bitmap on the content basis, the
+             // pixels the page's content spans (the raster rule's S·d / 4608

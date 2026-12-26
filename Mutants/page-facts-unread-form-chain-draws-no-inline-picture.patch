@@ -1,0 +1,18 @@
+Property: A page whose content cannot all be read, as a chain of form objects past the depth limit, is taken to draw an inline picture.
+Area: page content facts, the inline-picture question
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InlinePictureWalkTests|PageContentFactsTests'
+Must go red: RedactionEngineTests/InlinePictureWalkTests formChainPastTheLimit
+Note: PageContentFactsTests formChainPastTheLimit stays green: the Type 3 half of the same rule still answers there.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/PageContentFacts.swift
+@@ -157,7 +157,6 @@ public struct PageContentFacts: Equatable, Sendable {
+         }
+ 
+         private mutating func failClosed() {
+-            inlineImage = true
+             type3Font = true
+         }
+ 

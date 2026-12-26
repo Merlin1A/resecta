@@ -1,0 +1,20 @@
+Property: A box Scan places on typed text holds every letter of the value it lists; a box that ends early shows in the score.
+Area: Scan's score: values covered whole
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter ScanScoreTests
+Must go red: RedactionEngineTests/ScanScoreTests recordedScore()
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+index 6667b1043..ec928bdcf 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
+@@ -106,7 +106,8 @@ extension DocumentSearcher {
+                     } else if let spatialBox = match.kind == .address && !isAdded ? assembly.spatialRectByText[match.text] : nil {
+                         found = spatialBox
+                     } else {
+-                        found = textLayerBox(for: match.range, page: page)
++                        found = textLayerBox(  // mutant: the box ends one character early
++                            for: NSRange(location: match.range.location, length: max(match.range.length - 1, 1)), page: page)
+                         if match.range.length > 0 { words = (pageText as NSString).substring(with: match.range) }
+                     }
+                     // Sentinel-ranged assembly (zero length): the joined

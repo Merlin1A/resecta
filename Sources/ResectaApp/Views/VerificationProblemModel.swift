@@ -133,7 +133,12 @@ nonisolated enum VerificationProblemModel {
                     otherReview.append(check)
                 }
             } else if VerificationRowModel.hasItemsRemaining(layer) {
-                items.append(check)
+                items.append(VerificationProblem.Check(
+                    layerIndex: index, outcome: .note, pages: sortedPages(VerificationRowModel.itemPages(layer)), words: [],
+                    sentence: layer.shortDescription))
+                // The same sweep could not look for a custom term: its items,
+                // and that, each in a row of its own.
+                if check.outcome == .couldNotVerify { unfinished.append(check) }
             } else if layer.status.isSkipped {
                 skipped.append(check)
             } else if check.outcome == .couldNotVerify {

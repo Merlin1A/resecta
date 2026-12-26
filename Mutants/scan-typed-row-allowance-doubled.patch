@@ -5,12 +5,12 @@ Must go red: RedactionEngineTests/ScanPageReadBothWaysTests typedRowAHairOff
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-index e97ffb362..a142cf5cf 100644
+index f0b83a6..57c36ad 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-@@ -134,7 +134,7 @@ extension DocumentSearcher {
+@@ -136,7 +136,7 @@ extension DocumentSearcher {
      /// block's are not drawn from one edge, and differ by a hair.
-     private static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
+     static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
          var apart: [CGRect] = [], sum = 0, most = 0
 -        let slack = -0.25 * box.height
 +        let slack = -0.5 * box.height

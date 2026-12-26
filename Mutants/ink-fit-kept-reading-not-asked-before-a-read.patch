@@ -1,0 +1,21 @@
+Property: in a Debug build a page is looked at before its print is read for a search, so a later page that shares its key is told of it. Planted: the look before the read is gone. A page whose read listed no match is never fitted, so nothing looks at it, and the next page with its key, judged by its reading, passes in silence.
+Area: search ink fit, the check that a kept reading answers for its own page (engine, Debug builds)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter InkFitKeptReadingCheckTests
+Must go red: RedactionEngineTests/InkFitKeptReadingCheckTests bothWaysLook
+Note: of its two cases "read" alone goes red; "fit" stays green, since the fit looks for itself.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRead.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRead.swift
+index db8b25542..71d0fabce 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRead.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRead.swift
+@@ -104,9 +104,6 @@ extension DocumentSearcher {
+         let visual = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
+         guard visual.width > 0, visual.height > 0 else { return [] }
+         let pageKey = InkTokenCache.key(page: page, cgPage: cgPage, visual: visual)
+-        #if DEBUG
+-        InkFitKeptReadingCheck.shared.look(page, cgPage: cgPage, key: pageKey)
+-        #endif
+         let missing = inkFitReads(for: page.string ?? "").enumerated()
+             .map { (key: inkFitReadKey(pageKey: pageKey, read: $0.offset), languages: $0.element) }
+             .filter { InkTokenCache.shared.value(for: $0.key) == nil }

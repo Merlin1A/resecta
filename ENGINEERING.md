@@ -110,7 +110,8 @@ Details a reviewer should know exist:
 - Checks that cannot run say so: pages skipped by OCR resource caps, pages
   OCR did not read for the re-check or the sweep, layers that could not
   execute, and per-page fallbacks all reach the results screen as explicit
-  lines or states, never folded into a pass.
+  lines or states, never folded into a pass. A page OCR reads as empty is the
+  exception: it counts as read (`KNOWN_ISSUES.md`, KI-57 and KI-89).
 - The verdict tiers are calibrated against alarm fatigue: conditions that are
   expected under the chosen mode read as passing checks with a detail line,
   a check that had nothing to check is listed under Nothing to check and
@@ -131,7 +132,10 @@ the product treats verification as a check on your review, not a substitute
 for it (`THREAT-MODEL.md`, parts 1 and 7). The search re-check
 and the detection sweep on image-only output are OCR-bounded the same way and
 say so in their rows. That is the standing posture everywhere: mechanism
-claims, not outcome promises.
+claims, not outcome promises. In 1.4.0 OCR is asked for English only, so a
+page in another script can go unread while every check passes, and no row
+says so (`KNOWN_ISSUES.md`, KI-89); and OCR can drop an accent that the
+comparison keeps (KI-90).
 
 ## 3. The classic fake-redaction failures are pinned by name
 
@@ -475,7 +479,7 @@ If you review one path end-to-end, make it this one:
 `Verification/VerificationEngine.swift` (the layered pass over the output) →
 `SecurityTests/FakeRedactionTests.swift` (the named attack, pinned). The test
 tree is larger than the source tree — about 97,000 lines of source to about
-188,000 lines of tests; counts and structure are in the README's Testing
+195,000 lines of tests; counts and structure are in the README's Testing
 section — and the suites above are the reason I trust my own output enough to
 ship it.
 

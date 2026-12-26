@@ -56,15 +56,15 @@ struct RecheckBurnedRegionsTests {
     }
 
     /// The app's run (Secure Rasterization, the only mode) of the hidden-layer
-    /// page of `InkStripRunEntryTests` with two regions: a hand box over a
+    /// page of `DriftedScanPage` with two regions: a hand box over a
     /// name, and a box that reaches past the page's right edge, below the
     /// text. Then the Run Verification card's re-check. A box under the size
     /// floor never reaches a finished run (`underTheFloorStopsTheRun`).
     static func runThenRecheck() async throws -> Observed {
-        let coord = try InkStripRunEntryTests.coordinator()
-        let inked = InkStripRunEntryTests.hand(
-            InkStripRunEntryTests.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
-        let pastTheEdge = InkStripRunEntryTests.hand(CGRect(x: 0.9, y: 0.08, width: 0.2, height: 0.04))
+        let coord = try DriftedScanPage.coordinator()
+        let inked = DriftedScanPage.hand(
+            DriftedScanPage.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
+        let pastTheEdge = DriftedScanPage.hand(CGRect(x: 0.9, y: 0.08, width: 0.2, height: 0.04))
         for region in [inked, pastTheEdge] {
             coord.redactionState.addRegion(region, page: 0, undoManager: nil)
         }
@@ -133,11 +133,11 @@ struct RecheckBurnedRegionsTests {
     /// checks never run, no file is exported, and no regions are kept for a
     /// re-check.
     func underTheFloorStopsTheRun() async throws {
-        let coord = try InkStripRunEntryTests.coordinator()
-        let inked = InkStripRunEntryTests.hand(
-            InkStripRunEntryTests.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
-        let line0 = InkStripRunEntryTests.inkRect(line: 0, phrase: "review")
-        let underTheFloor = InkStripRunEntryTests.hand(
+        let coord = try DriftedScanPage.coordinator()
+        let inked = DriftedScanPage.hand(
+            DriftedScanPage.inkRect(line: 5, phrase: "Marisol", through: "Vance-Oduya"))
+        let line0 = DriftedScanPage.inkRect(line: 0, phrase: "review")
+        let underTheFloor = DriftedScanPage.hand(
             CGRect(x: line0.midX, y: line0.midY, width: 0.0005, height: 0.0005))
         for region in [inked, underTheFloor] {
             coord.redactionState.addRegion(region, page: 0, undoManager: nil)

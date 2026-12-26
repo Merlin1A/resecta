@@ -1,0 +1,19 @@
+Property: The Detection Sweep does not pass when one of the person's own terms holds letters its reading does not return.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests detectionSweepRows; ResectaAppTests/RecognitionByLanguageTests ownScanTerm
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+index 170db71..9526a74 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+@@ -334,7 +334,7 @@ struct DetectionSweep: Sendable {
+         // What the sweep could not do, in order: the pages it could not
+         // check, then the person's own terms whose letters its reading does
+         // not return, with the pages where one of them could stand.
+-        let termPages = notLookedFor.holdsScanTerms ? unreadTermPages ?? Array(0..<pageCount) : []
++        let termPages: [Int] = []
+         let conditions = (k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)])
+             + (termPages.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: termPages)])
+         let conditionPages = Array(Set(conditions.flatMap(\.pages))).sorted()

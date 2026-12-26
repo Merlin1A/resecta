@@ -18,6 +18,10 @@ import UniformTypeIdentifiers
 @Suite("Ink fit: a page's box comes from its own print", .serialized, .tags(.search))
 struct InkFitPageIdentityTests {
 
+    /// The pages of all three tests have one key: each test starts a session, or
+    /// its pages are given the boxes of the test before.
+    init() { DocumentSearcher.startNewInkFitSession() }
+
     static let lines: [(String, CGFloat, CGFloat)] = [
         ("Account holder DELIA HARTWELL", 100, 700),
         ("Payee NORTHLINE LOGISTICS", 100, 670),

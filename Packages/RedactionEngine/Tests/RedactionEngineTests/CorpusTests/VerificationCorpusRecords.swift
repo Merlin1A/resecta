@@ -145,6 +145,132 @@ extension VerificationCorpusRunnerTests {
             report_seconds: r6(report.durationSeconds))
     }
 
+    // MARK: - The cells a run owes
+
+    /// The mode every cell runs in, as the evidence files spell it: the
+    /// folder's name and the `mode` value the outside oracle keys a cell by.
+    static let modeName = "secureRasterization"
+
+    static func cellName(_ docId: String, _ regionSet: String) -> String {
+        "\(docId)/\(modeName)/\(regionSet)"
+    }
+
+    /// The RawPDFBuilder set and the committed encrypted set
+    /// (`factoryInputs`), by number: an encrypted file that is missing yields
+    /// no input, so the list alone cannot say what a run owes.
+    static let factoryCellCount = 16
+
+    /// Documents whose source scan reads nothing at the balanced preset, so
+    /// the full-apply run has no box to draw in them.
+    static let scanReadsNothing: Set<String> = ["perf-filler-120pp"]
+    static let scanReadNothingReason = "the source scan read nothing at the balanced preset"
+
+    /// Every cell a run over `manifest` owes, worked out before the first
+    /// one runs. `only` is the doc-id filter.
+    static func expectedCells(
+        manifest: [ManifestRow], fullApply: Bool, only: Set<String>?
+    ) -> [String] {
+        let documents = manifest.filter { $0.path.hasSuffix(".pdf") }
+        var cells: [(String, String)] = []
+        if fullApply {
+            cells = documents.filter { !scanReadsNothing.contains($0.id) }.map { ($0.id, "full-apply") }
+        } else {
+            for row in documents where row.gt != nil {
+                cells += [(row.id, "all-must-fire"), (row.id, "seeded-subset")]
+                if row.source == "bundled" { cells += PlacedArm.allCases.map { (row.id, $0.rawValue) } }
+            }
+            cells += [("sample-bank-statement", "seeded-grid"), ("secureraster-fill-hallucination", "painted-bars")]
+            cells += factoryInputs().map { ($0.docId, $0.regionSet.name) }
+        }
+        return cells.filter { only?.contains($0.0) ?? true }.map { cellName($0.0, $0.1) }
+    }
+
+    /// What a run lacks, a line each; none when it holds exactly the cells
+    /// it owes and skipped none. A run that owes no cell lacks everything: an
+    /// empty run never passes.
+    static func shortfall(run: [String], skipped: [String: String], expected: [String]) -> [String] {
+        var lines: [String] = []
+        if expected.isEmpty { lines.append("no cell is owed: the document filter names none") }
+        let ran = Set(run), owed = Set(expected)
+        lines += owed.subtracting(ran).sorted().map { "did not run: \($0)" }
+        lines += ran.subtracting(owed).sorted().map { "ran and was not owed: \($0)" }
+        if ran.count != run.count { lines.append("\(run.count - ran.count) cell(s) ran twice") }
+        lines += skipped.sorted { $0.key < $1.key }
+            .filter { !(scanReadsNothing.contains($0.key) && $0.value == scanReadNothingReason) }
+            .map { "skipped: \($0.key): \($0.value)" }
+        return lines
+    }
+
+    // MARK: - Boxes placed by Search
+
+    /// The two cells of a document whose boxes Search places: Cover Other
+    /// Words off, and on.
+    enum PlacedArm: String, CaseIterable, Sendable {
+        case off = "placed"
+        case on = "placed-cover-other-words"
+    }
+
+    /// The values a placed cell types into Search: the first value of each
+    /// category in the ground truth's order, at most six.
+    static func placedValues(from seeds: [RegionSeed]) -> [String] {
+        var values: [String] = []
+        var categories: Set<String> = []
+        for seed in seeds.sorted(by: { ($0.gtId, $0.page) < ($1.gtId, $1.page) })
+        where values.count < 6 && !seed.value.isEmpty && !values.contains(seed.value) {
+            if categories.insert(seed.category).inserted { values.append(seed.value) }
+        }
+        return values
+    }
+
+    /// The boxes the app would hold after typing each value into Search and
+    /// applying every result: made by the app's one maker
+    /// (`RedactionRegion(placing:)`), admitted and cut to the page as the run
+    /// does, with one applied search for each value that found something.
+    struct PlacedBoxes {
+        struct Box {
+            let seed: RegionSeed
+            let region: RedactionRegion
+        }
+        var boxes: [Box] = []
+        var dropped: [String] = []
+        var searches: [SearchRecheckRequest] = []
+    }
+
+    static func placedBoxes(typing values: [String], in doc: PDFDocument) async -> PlacedBoxes {
+        var placed = PlacedBoxes()
+        var options = SearchOptions()
+        options.includeOCR = true
+        for (index, value) in values.enumerated() {
+            var found = 0
+            var pages: Set<Int> = [], applied = 0
+            let stream = DocumentSearcher().search(
+                SendablePDFDocument(doc), mode: .text(value, options: options), progress: { _, _ in })
+            for await result in stream {
+                let id = "search_\(index)_\(found)"
+                found += 1
+                guard RedactionRegion.isAdmitted(normalizedRect: result.normalizedRect) else {
+                    placed.dropped.append(id)
+                    continue
+                }
+                var region = RedactionRegion(placing: result)
+                region.normalizedRect = region.normalizedRect.clampedToNormalized()
+                placed.boxes.append(PlacedBoxes.Box(
+                    seed: RegionSeed(gtId: id, value: result.matchedText, category: "typed-search",
+                                     page: result.pageIndex, rect: region.normalizedRect),
+                    region: region))
+                pages.insert(result.pageIndex)
+                applied += 1
+            }
+            guard found > 0 else { continue }
+            placed.searches.append(SearchRecheckRequest(
+                record: AppliedSearchRecord(
+                    query: AppliedSearchQuery(kind: .text(value), options: options),
+                    foundCount: found, listedPages: pages),
+                appliedCount: applied, appliedPages: pages))
+        }
+        return placed
+    }
+
     struct RunnerSummary: Encodable {
         let schema_version: Int
         let generated_by: String

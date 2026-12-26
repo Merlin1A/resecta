@@ -123,6 +123,30 @@ struct VerificationOrchestratorTests {
         #expect(events.isEmpty)
     }
 
+    @Test("The report says how many pages its run has: three from a finished run, three where the output lost a page, none on a skipped report")
+    func reportCarriesThePageCount() async throws {
+        for outputPages in [3, 2] {
+            let (doc, url) = try await makeGrayOutput(pages: outputPages)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let report = try await VerificationOrchestrator().run(
+                outputDocument: SendablePDFDocument(doc),
+                sourcePageCount: 3,
+                regions: [:],
+                sensitiveTerms: [],
+                pipelineMode: .secureRasterization,
+                filterDigests: [nil, nil, nil],
+                perPageModes: Array(repeating: .secureRasterization, count: 3),
+                perPageFallbackReasons: [nil, nil, nil],
+                appliedSearches: [],
+                provisionLayerDocuments: { _ in nil },
+                events: { _ in }
+            )
+            #expect((report.layers.first?.name == "Page Count Check") == (outputPages == 2), "\(outputPages) pages written")
+            #expect(report.pageCount == 3, "\(outputPages) pages written")
+        }
+        #expect(VerificationReport.skipped(reason: .cancelled).pageCount == 0)
+    }
+
     @Test("Provisioning failure: the batch runs sequentially on the shared instance and the schedule is unchanged")
     func sequentialFallbackKeepsTheSchedule() async throws {
         let (doc, url) = try await makeGrayOutput(pages: 1)

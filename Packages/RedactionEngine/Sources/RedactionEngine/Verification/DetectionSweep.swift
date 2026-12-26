@@ -66,8 +66,8 @@ struct DetectionSweep: Sendable {
     struct Outcome: Sendable {
         let status: VerificationStatus
         let copyOverride: LayerCopy?
-        /// INFO: pages with something further. WARN: pages that could not
-        /// be checked, plus those. Nil otherwise. 0-based.
+        /// INFO, ATTENTION: pages with something further. WARN: pages that
+        /// could not be checked in full. Nil otherwise. 0-based.
         let pageReferences: [Int]?
         /// Always nil: the sweep never names text at the masthead.
         let reviewTermTexts: [String]?
@@ -77,6 +77,9 @@ struct DetectionSweep: Sendable {
         /// (`CheckRowComposition`). Nil otherwise.
         var partSentence: String? = nil
         var partPages: [Int]? = nil
+        /// Beside the reason that a custom term could not be looked for: the
+        /// pages of the possible items, 0-based. Nil otherwise.
+        var possibleItemPages: [Int]? = nil
     }
 
     // MARK: - Run
@@ -98,11 +101,16 @@ struct DetectionSweep: Sendable {
     /// the FULL request list; nil runs the page loop here for the scan
     /// requests alone (the public `runLayer` contract; the schedule hands the
     /// pass to every check that reads it, so a run of the schedule never
-    /// takes this loop).
+    /// takes this loop). `sourceDocument` is the run's own copy of the
+    /// source: where it says that a custom term the reading does not return
+    /// cannot stand on a page, the sweep does not name that page
+    /// (`UnreadTermPages`); with none, every page is named.
     func run(
         outputDocument: SendablePDFDocument,
         requests: [SearchRecheckRequest],
-        observations: [RecheckObservation]?
+        observations: [RecheckObservation]?,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
+        sourceDocument: SendablePDFDocument? = nil
     ) async throws -> Outcome {
         try Task.checkCancellation()
         let scans = requests.enumerated().filter { Self.isOwnRequest($0.element) }
@@ -122,7 +130,9 @@ struct DetectionSweep: Sendable {
         // page or a count the pass did not give is a page not checked.
         let whole = RecheckObservation.completed(
             observed, pageCount: pageCount, requestCount: scanRequests.count)
-        return Self.fold(requests: scanRequests, observations: whole, pageCount: pageCount)
+        return Self.fold(
+            requests: scanRequests, observations: whole, pageCount: pageCount, notLookedFor: notLookedFor,
+            unreadTermPages: try UnreadTermPages.pages(for: notLookedFor, in: sourceDocument, pageCount: pageCount))
     }
 
     private static let idle = Outcome(
@@ -134,11 +144,15 @@ struct DetectionSweep: Sendable {
     /// Fold sorted per-page observations into the layer outcome. Static and
     /// pure so the status shapes are unit-testable without a document.
     /// `requests` are the scan requests only; observations are keyed by
-    /// their indices.
+    /// their indices. `unreadTermPages` are the pages where a term of
+    /// `notLookedFor` could stand; nil, which says nothing about any page, is
+    /// all of them.
     static func fold(
         requests: [SearchRecheckRequest],
         observations: [RecheckObservation],
-        pageCount: Int
+        pageCount: Int,
+        notLookedFor: WordsNotLookedFor = WordsNotLookedFor(),
+        unreadTermPages: [Int]? = nil
     ) -> Outcome {
         guard !requests.isEmpty else { return idle }
         let requestCount = requests.count
@@ -278,7 +292,9 @@ struct DetectionSweep: Sendable {
             outOfScopeByRequest[index] = furtherByRequest[index].filter { item in
                 guard hasApplied else { return true }
                 guard let category = item.category else {
-                    return carriedTerms.matchesAlwaysFlag(item.matchedText) == nil
+                    // As the scan itself compares: an item read as "Garcia"
+                    // is the applied "García"'s, and is counted there alone.
+                    return carriedTerms.matchesAlwaysFlag(item.matchedText, recognised: item.isRecognised) == nil
                 }
                 return !appliedCategories.contains(category)
             }
@@ -315,6 +331,15 @@ struct DetectionSweep: Sendable {
         let uncheckedClause = k == 0
             ? ""
             : "\(k) \(k == 1 ? "page" : "pages") could not be checked: \(uncheckedList)"
+        // What the sweep could not do, in order: the pages it could not
+        // check, then the person's own terms whose letters its reading does
+        // not return, with the pages where one of them could stand.
+        let termPages = notLookedFor.holdsScanTerms ? unreadTermPages ?? Array(0..<pageCount) : []
+        let conditions = (k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)])
+            + (termPages.isEmpty ? [] : [UnverifiedCondition(sentence: WordsNotLookedForCopy.scanTerms, pages: termPages)])
+        let conditionPages = Array(Set(conditions.flatMap(\.pages))).sorted()
+        let couldNot = CheckRowComposition.join(conditions.map(\.sentence))
+        let couldNotDetail = conditions.map { $0.sentence.prefix(1).uppercased() + $0.sentence.dropFirst() + "." }
         // The "further" body: what remains beyond the items left unredacted.
         let hasFurther = further > 0 || possible > 0
         let furtherBody: String
@@ -375,12 +400,9 @@ struct DetectionSweep: Sendable {
         // the issue, with the pages the sweep could not check beside it.
         if further > 0 {
             let message = "\(lead) — \(furtherBody). Open Scan to review."
-            let detail = joined([leadSentence, routeSentence, furtherSentence,
-                                 k == 0 ? "" : uncheckedClause + "."])
+            let detail = joined([leadSentence, routeSentence, furtherSentence] + couldNotDetail)
             let row = CheckRowComposition.compose(
-                issue: (.attention(message), furtherPages),
-                conditions: k == 0 ? [] : [UnverifiedCondition(sentence: uncheckedClause, pages: uncheckedPages)],
-                warnings: [])
+                issue: (.attention(message), furtherPages), conditions: conditions, warnings: [])
             return Outcome(
                 status: .attention(message),
                 copyOverride: LayerCopy(short: message, detail: detail),
@@ -391,18 +413,22 @@ struct DetectionSweep: Sendable {
                 partPages: row?.partPages)
         }
 
-        // A page the check could not read outranks every note (the
+        // A page or a term the check could not read outranks every note (the
         // could-not-verify precedence): the WARN carries the further items
-        // in its detail; its page chips are the pages it could not check.
-        if k > 0 {
-            let message = "\(lead); \(uncheckedClause)"
-            let detail = joined([leadSentence, routeSentence, furtherSentence, uncheckedClause + "."])
+        // in its detail; its page chips are the pages it could not check in
+        // full. Where a custom term is the only reason, every page was read,
+        // so the row names the items as the note does.
+        if !conditions.isEmpty {
+            let namesItems = k == 0 && hasFurther
+            let message = namesItems ? "\(lead) — \(furtherBody); \(couldNot)" : "\(lead); \(couldNot)"
+            let detail = joined([leadSentence, routeSentence, furtherSentence] + couldNotDetail)
             return Outcome(
                 status: .warn(message),
                 copyOverride: LayerCopy(short: message, detail: detail),
-                pageReferences: uncheckedPages,
+                pageReferences: conditionPages.isEmpty ? nil : conditionPages,
                 reviewTermTexts: nil,
-                queryLines: queryLines)
+                queryLines: queryLines,
+                possibleItemPages: namesItems ? furtherPages : nil)
         }
 
         // Items only outside the applied categories stay a note.
@@ -455,8 +481,11 @@ struct DetectionSweep: Sendable {
 
     /// Pair each deselected item with ONE remaining item of the same page
     /// and category: the one that reads the same text (the best overlap
-    /// among those, whatever the overlap), else the best rect overlap at or
-    /// above `subtractionOverlap`. Returns what remains and how many paired.
+    /// among those, whatever the overlap); else, of a person's own term, the
+    /// one recognition read at its place without its accents ("Pena" where
+    /// "Peña" was left: at another place it can be a term of its own); else
+    /// the best rect overlap at or above `subtractionOverlap`. Returns what
+    /// remains and how many paired.
     static func subtractDeselected(
         _ deselected: [SearchResult], from items: [RecheckObservation.RemainingItem]
     ) -> (remaining: [RecheckObservation.RemainingItem], consumed: Int) {
@@ -464,17 +493,25 @@ struct DetectionSweep: Sendable {
         var consumed = 0
         for left in deselected {
             let leftText = pairingText(left.matchedText)
-            var best: (position: Int, byText: Bool, overlap: CGFloat)?
+            let leftPlain = TextNormalizer.foldDiacritics(leftText).normalized
+            var best: (position: Int, rank: Int, overlap: CGFloat)?
             for (position, item) in pool.enumerated()
             where item.pageIndex == left.pageIndex && item.category == left.piiCategory {
                 let overlap = intersectionOverUnion(item.normalizedRect, left.normalizedRect)
-                let byText = pairingText(item.matchedText) == leftText
-                guard byText || overlap >= subtractionOverlap else { continue }
-                if let current = best,
-                   !((byText && !current.byText) || (byText == current.byText && overlap > current.overlap)) {
+                let text = pairingText(item.matchedText)
+                let rank: Int
+                if text == leftText {
+                    rank = 2
+                } else if item.category == nil, item.isRecognised, TextNormalizer.foldDiacritics(text).normalized == leftPlain,
+                          sharesHalfOfTheSmaller(item.normalizedRect, left.normalizedRect) {
+                    rank = 1
+                } else if overlap >= subtractionOverlap {
+                    rank = 0
+                } else {
                     continue
                 }
-                best = (position, byText, overlap)
+                if let current = best, (rank, overlap) <= (current.rank, current.overlap) { continue }
+                best = (position, rank, overlap)
             }
             if let best {
                 pool.remove(at: best.position)
@@ -482,6 +519,12 @@ struct DetectionSweep: Sendable {
             }
         }
         return (pool, consumed)
+    }
+
+    /// Whether two normalized rects share at least half the smaller one's area.
+    private static func sharesHalfOfTheSmaller(_ a: CGRect, _ b: CGRect) -> Bool {
+        let shared = a.intersection(b)
+        return !shared.isEmpty && shared.width * shared.height >= 0.5 * min(a.width * a.height, b.width * b.height)
     }
 
     /// Intersection over union of two normalized rects; 0 when either is

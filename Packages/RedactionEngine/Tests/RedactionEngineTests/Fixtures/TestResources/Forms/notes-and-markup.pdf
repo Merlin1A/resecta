@@ -1,0 +1,101 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 16 0 R] /Contents 17 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 240 30] /Resources << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /Length 91 >>
+stream
+1 g 0 0 240 30 re f
+/Tx BMC q BT /Helv 12 Tf 0 g 2 10 Td 14 TL (TEXT BOX WORDS) Tj ET Q EMC
+endstream
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /FreeText /Rect [100 600 340 630] /P 5 0 R /F 4 /Contents (TEXT BOX WORDS) /DA (/Helv 12 Tf 0 g) /AP << /N 6 0 R >> >>
+endobj
+8 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 240 30] /Resources << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /Length 21 >>
+stream
+0.2 g 0 0 240 30 re f
+endstream
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Highlight /Rect [100 500 340 530] /P 5 0 R /F 4 /C [1 1 0] /QuadPoints [100 530 340 530 100 500 340 500] /Contents (HIGHLIGHT COMMENT) /AP << /N 8 0 R >> >>
+endobj
+10 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 240 30] /Resources << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /Length 71 >>
+stream
+/Tx BMC q BT /Helv 12 Tf 0 g 2 10 Td 14 TL (APPROVED STAMP) Tj ET Q EMC
+endstream
+endobj
+11 0 obj
+<< /Type /Annot /Subtype /Stamp /Rect [100 300 340 330] /P 5 0 R /F 4 /Name /Approved /AP << /N 10 0 R >> >>
+endobj
+12 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 240 30] /Resources << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /Length 26 >>
+stream
+0 G 20 w 0 15 m 240 15 l S
+endstream
+endobj
+13 0 obj
+<< /Type /Annot /Subtype /Ink /Rect [100 200 340 230] /P 5 0 R /F 4 /C [0] /InkList [[100 215 340 215]] /AP << /N 12 0 R >> >>
+endobj
+14 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 24 24] /Resources << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /Length 20 >>
+stream
+0.2 g 0 0 24 24 re f
+endstream
+endobj
+15 0 obj
+<< /Type /Annot /Subtype /Text /Rect [400 600 424 624] /P 5 0 R /F 4 /C [1 1 0] /Contents (NOTE WORDS) /AP << /N 14 0 R >> >>
+endobj
+16 0 obj
+<< /Type /Annot /Subtype /Link /Rect [100 400 340 430] /P 5 0 R /F 4 /Border [0 0 0] /A << /S /URI /URI (http://link.invalid/) >> >>
+endobj
+17 0 obj
+<<  /Length 239 >>
+stream
+BT /F1 12 Tf 0 g 104 610 Td (UNDER THE TEXT BOX) Tj ET
+BT /F1 12 Tf 0 g 104 510 Td (UNDER THE HIGHLIGHT) Tj ET
+BT /F1 12 Tf 0 g 104 210 Td (UNDER THE PEN) Tj ET
+BT /F1 12 Tf 0 g 100 700 Td (Made for a test. Every value is invented.) Tj ET
+
+endstream
+endobj
+xref
+0 18
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000291 00000 n 
+0000000468 00000 n 
+0000000711 00000 n 
+0000000870 00000 n 
+0000001043 00000 n 
+0000001241 00000 n 
+0000001465 00000 n 
+0000001590 00000 n 
+0000001769 00000 n 
+0000001912 00000 n 
+0000002084 00000 n 
+0000002226 00000 n 
+0000002375 00000 n 
+trailer
+<< /Size 18 /Root 1 0 R >>
+startxref
+2667
+%%EOF

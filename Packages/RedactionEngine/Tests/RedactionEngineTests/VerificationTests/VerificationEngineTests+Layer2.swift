@@ -127,12 +127,11 @@ extension VerificationEngineTests {
         }
     }
 
-    @Test("Layer 1 accumulates selectable-text pages across the document by per-page mode and returns 0-based references")
+    @Test("Layer 1 accumulates selectable-text pages across the document and returns 0-based references")
     func layer1SelectableTextPagesAccumulatedWithReferences() async throws {
-        // Text on pages 1 and 3, page 2 blank. The per-page modes declare
-        // pages 1 and 3 image-only (page 2 Searchable): both text pages are
-        // reported, accumulated across the document rather than stopping at
-        // the first.
+        // Text on pages 1 and 3, page 2 blank, every page declared
+        // image-only: both text pages are reported, accumulated across the
+        // document rather than stopping at the first.
         let (doc, url) = try TestFixtures.writeTempPDF(
             TestFixtures.withSensitiveTermOnFirstAndThirdPages(term: "Acme"),
             prefix: "l1_text_pages_")
@@ -144,7 +143,7 @@ extension VerificationEngineTests {
             sourcePageCount: 3, regions: [:], sensitiveTerms: [],
             pipelineMode: .secureRasterization,
             filterDigests: [],
-            perPageModes: [.secureRasterization, .searchableRedaction, .secureRasterization])
+            perPageModes: Array(repeating: .secureRasterization, count: 3))
         #expect(result.status.isFail,
                 "selectable text on pages declared image-only must FAIL; got \(result.status)")
         #expect(result.pageReferences == [0, 2],

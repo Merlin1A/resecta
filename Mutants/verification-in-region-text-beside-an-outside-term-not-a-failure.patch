@@ -1,0 +1,19 @@
+Property: Readable text inside a box on a picture page is a failure, also when a redacted term is readable outside every box on the same page. Planted: the two page modes trade sides.
+Area: the OCR check (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FoldOrderTests
+Must go red: RedactionEngineTests/Layer2FoldOrderTests pageBucketMapping (on the lines for .textInRegionAndSensitiveTermOutsideRegions); RedactionEngineTests/VerificationEngineTests classifyPageOCR_inRegionBesideTermOutside
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+index 716a31ee7..e741d6efb 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+@@ -201,7 +201,7 @@ extension VerificationEngine {
+             // readable outside every region (ATTENTION) outranks the
+             // in-region WARN.
+             return effectiveMode == .secureRasterization
+-                ? .textInRegionSecureRaster : .sensitiveTermOutsideRegions
++                ? .sensitiveTermOutsideRegions : .textInRegionSecureRaster
+         case .textInRegionAndSensitiveTermFragmentBesideRegion:
+             // The same pair with a fragment beside a box: the rasterized
+             // page's in-region text is the leak (FAIL); on a Searchable page

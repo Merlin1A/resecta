@@ -306,12 +306,15 @@ extension VerificationEngine {
     ]).union(TextNormalizer.breakMarks.map(Character.init))
 
     /// `text` in the search path's normalized form, with quotes and dashes made
-    /// plain as Search makes them, lowercased, minus the separators: a piece of
-    /// a name read with a straight apostrophe is a piece of the name stored
-    /// with a curly one.
+    /// plain as Search makes them, lowercased, minus the separators and the
+    /// accents. The fast reading returns no accents, so the "unez" it reads
+    /// beside a box is a piece of "Núñez", and a piece of a name read with a
+    /// straight apostrophe is a piece of the name stored with a curly one. The
+    /// whole term is `containsTerm`'s case.
     static func fragmentFold(_ text: String) -> [Character] {
-        TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
-            .filter { !fragmentSeparators.contains($0) }
+        let lowered = TextNormalizer.normalizeSmartPunctuation(TextNormalizer.normalize(text)).lowercased()
+        let plain = lowered.utf8.allSatisfy { $0 < 0x80 } ? lowered : TextNormalizer.foldDiacritics(lowered).normalized
+        return plain.filter { !fragmentSeparators.contains($0) }
     }
 
     /// A fragment of `term` at the edge of a box: `text` (the OCR line, in

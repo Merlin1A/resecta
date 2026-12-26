@@ -1,0 +1,207 @@
+import CoreGraphics
+import Foundation
+import PDFKit
+import Testing
+@testable import RedactionEngine
+
+// Redacted terms with accents, which the fast reading of Text Recognition of
+// Each Page does not return: asked of the accurate reading the run makes for
+// the Detection Sweep, and answered on Text Recognition's row.
+
+@Suite("Accented terms are looked for by the accurate reading")
+struct AccentedTermsTests {
+
+    static let terms = [
+        SensitiveTerm(text: "José", requiresTokenBoundary: true), SensitiveTerm(text: "Signed by José Núñez"),
+        SensitiveTerm(text: "Maria", requiresTokenBoundary: true), SensitiveTerm(text: "Łukasz", requiresTokenBoundary: true),
+        SensitiveTerm(text: "Müller", requiresTokenBoundary: true),
+    ]
+
+    @Test("One request for whole words and one for the rest; plain terms and those no reading returns are not asked for")
+    func requests() {
+        let kinds = AccentedTerms(among: Self.terms).requests.map(\.record.query)
+        #expect(kinds == [
+            AppliedSearchQuery(kind: .multiTerm(["José", "Müller"]), options: SearchOptions(wholeWord: true)),
+            AppliedSearchQuery(kind: .multiTerm(["Signed by José Núñez"]), options: SearchOptions(wholeWord: false)),
+        ])
+        #expect(AccentedTerms(among: [Self.terms[2], Self.terms[3]]).requests.isEmpty)
+        // One accented letter alone would be asked for as "a" or "E".
+        let short = ["à", "É.", "10é", "Zé", "É. Dupont"].map { SensitiveTerm(text: $0) }
+        #expect(AccentedTerms(among: short).terms.map(\.text) == ["Zé", "É. Dupont"], "a row's text is asked for whole")
+    }
+
+    @Test("What is asked for leaves the words not looked for; the others stay")
+    func leftOut() {
+        let words = WordsNotLookedFor(covered: ["José", "Núñez", "Łukasz", "Zé"], searches: [["Иван"]], scanTerms: ["Иван"])
+        let left = AccentedTerms(among: Self.terms).leftOut(of: words)
+        #expect(left == WordsNotLookedFor(covered: ["Zé", "Łukasz"], searches: [["Иван"]], scanTerms: ["Иван"]))
+        #expect(left.covered == ["Zé", "Łukasz"], "no request holds the first, and no reading returns the second")
+        #expect(AccentedTerms(among: []).leftOut(of: words) == words)
+    }
+
+    @Test("A word whose letters the fast reading does not return as plain ones is asked for whole, and the reason stays")
+    func askedForAndStillNamed() {
+        let texts = ["Weiß", "François", "Lætitia", "Müller"]
+        let accented = AccentedTerms(among: texts.map { SensitiveTerm(text: $0, requiresTokenBoundary: true) })
+        #expect(accented.terms.map(\.text) == texts)
+        #expect(accented.leftOut(of: WordsNotLookedFor(covered: texts)).covered == ["François", "Lætitia", "Weiß"])
+        #expect(Set(ReadableLetters.accented).subtracting(ReadableLetters.accentedReadPlain) == ["ç", "ß", "æ"])
+        for letter in ReadableLetters.accentedReadPlain {
+            #expect(ReadableLetters.accented.contains(letter), "\(letter): the accurate reading returns it too")
+            let plain = TextNormalizer.foldDiacritics(String(letter)).normalized
+            #expect(plain.utf8.count == 1, "\(letter) has a plain form, \(plain)")
+        }
+        #expect(AccentedTerms(among: [SensitiveTerm(text: "Benoît"), SensitiveTerm(text: "Dvořák")]).terms.isEmpty, "no reading returns these")
+    }
+
+    static func page(_ index: Int, _ counts: [Int: [String: Int]], route: PageSearchCoverage.Route? = .ocr) -> RecheckObservation {
+        RecheckObservation(pageIndex: index, route: route, regexTimedOut: false, counts: counts.mapValues {
+            RecheckObservation.Count(remaining: $0.values.reduce(0, +), hitCap: false, perTerm: $0)
+        })
+    }
+
+    @Test("The answer names the pages and the terms, and says when a page that was read gave none")
+    func answers() {
+        // Request 0 is the run's own; 1 and 2 are the accented terms'.
+        let pages = [
+            Self.page(2, [0: [:], 1: ["Müller": 1], 2: ["Signed by José Núñez": 1]]),
+            Self.page(0, [0: ["Maria": 4], 1: [:], 2: [:]]),
+            Self.page(1, [0: [:], 1: ["José": 2], 2: [:]]),
+        ]
+        #expect(AccentedTerms.answer(from: pages, at: 1..<3)
+                == AccentedTerms.Answer(pages: [1, 2], texts: ["José", "Müller", "Signed by José Núñez"], unanswered: false))
+        #expect(AccentedTerms.answer(from: [Self.page(0, [0: [:], 1: [:]])], at: 1..<3).unanswered, "a count is missing")
+        #expect(!AccentedTerms.answer(from: [Self.page(0, [:], route: .unopenable), Self.page(1, [0: [:]], route: .ocrSkippedOversize)], at: 1..<3).unanswered,
+                "a page not read is named by the check that folds the pass")
+        var late = Self.page(0, [0: [:], 1: [:], 2: [:]])
+        late.counts[2]?.timedOut = true
+        #expect(AccentedTerms.answer(from: [late], at: 1..<3).unanswered)
+    }
+
+    // MARK: - The result
+
+    static let sentence = "Text matching your redactions is still readable on"
+
+    static func result(_ status: VerificationStatus, pages: [Int]? = nil, terms: [String]? = nil, couldNot: Bool = false,
+                       fragment: Bool = false, part: String? = nil, partPages: [Int]? = nil) -> LayerResult {
+        LayerResult(name: "Text Recognition of Each Page", symbolName: "eye", status: status, shortDescription: "before",
+                    detailDescription: "", pageReferences: pages, durationSeconds: 1.5, reviewTermTexts: terms, layer: .ocrCheck,
+                    couldNotVerify: couldNot, reviewIsFragment: fragment, couldNotVerifyPart: part, couldNotVerifyPartPages: partPages)
+    }
+
+    /// The parts of a result the answer may change.
+    struct Shape: Equatable {
+        var status: VerificationStatus, short: String, pages: [Int]?, terms: [String]?, couldNot = false, fragment = false
+        var part: String? = nil, partPages: [Int]? = nil
+
+        init(_ r: LayerResult) {
+            (status, short, pages, terms) = (r.status, r.shortDescription, r.pageReferences, r.reviewTermTexts)
+            (couldNot, fragment, part, partPages) = (r.couldNotVerify, r.reviewIsFragment, r.couldNotVerifyPart, r.couldNotVerifyPartPages)
+        }
+        init(review pages: [Int], _ terms: [String], part: String? = nil, partPages: [Int]? = nil) {
+            let list = pages.map { String($0 + 1) }.joined(separator: ", ")
+            short = "\(AccentedTermsTests.sentence) \(pages.count == 1 ? "page \(list)" : "\(pages.count) pages: \(list)") — read by OCR outside every redacted region"
+            (status, self.pages, self.terms, self.part, self.partPages) = (.attention(short), pages, terms, part, partPages)
+        }
+    }
+
+    @Test("Found: every earlier result becomes what the check's own order says")
+    func found() {
+        let answer = AccentedTerms.Answer(pages: [1], texts: ["José"])
+        func after(_ before: LayerResult) -> Shape { Shape(AccentedTerms.result(before, adding: answer)) }
+        #expect(after(Self.result(.pass)) == Shape(review: [1], ["José"]))
+        #expect(after(Self.result(.info("fill"), pages: [0])) == Shape(review: [1], ["José"]))
+        #expect(after(Self.result(.warn("OCR could not be run on 1 page"), pages: [2], couldNot: true))
+                == Shape(review: [1], ["José"], part: "OCR could not be run on 1 page", partPages: [2]))
+        // A whole term the check read itself, with the page both name.
+        #expect(after(Self.result(.attention("own"), pages: [0, 1], terms: ["Maria", "José"], part: "p", partPages: [3]))
+                == Shape(review: [0, 1], ["Maria", "José"], part: "p", partPages: [3]))
+        // A part of a term beside a box: the whole term leads.
+        #expect(after(Self.result(.attention("beside"), pages: [0], terms: ["Maria"], fragment: true)) == Shape(review: [1], ["José"]))
+        let failed = Self.result(.fail("in a box"), pages: [0])
+        #expect(after(failed).status == .fail("in a box") && after(failed).pages == [0], "a failure stays the failure")
+        for untouched in [Self.result(.skipped), Self.result(.notApplicable("n"))] { #expect(after(untouched) == Shape(untouched)) }
+        #expect(AccentedTerms.result(Self.result(.pass), adding: answer).durationSeconds == 1.5)
+    }
+
+    @Test("Not found: nothing changes. No answer for a page that was read: could not verify, beside any issue")
+    func notFound() {
+        let befores = [
+            Self.result(.pass), Self.result(.info("fill"), pages: [0]), Self.result(.warn("w"), pages: [2], couldNot: true),
+            Self.result(.attention("own"), pages: [0], terms: ["Maria"]), Self.result(.attention("beside"), pages: [0], terms: ["Maria"], fragment: true),
+            Self.result(.fail("in a box"), pages: [0]),
+        ]
+        let reason = WordsNotLookedForCopy.covered
+        for before in befores {
+            #expect(Shape(AccentedTerms.result(before, adding: AccentedTerms.Answer())) == Shape(before))
+            let after = AccentedTerms.result(before, adding: AccentedTerms.Answer(unanswered: true))
+            if before.status.isAttention || before.status == .fail("in a box") {
+                #expect(after.status == before.status && after.pageReferences == before.pageReferences && after.reviewTermTexts == before.reviewTermTexts)
+                #expect(after.couldNotVerifyPart == reason && after.reviewIsFragment == before.reviewIsFragment)
+            } else {
+                #expect(after.couldNotVerify && after.status.isWarn && after.shortDescription.hasSuffix(reason.dropFirst()), "\(after.status)")
+            }
+        }
+        let twice = Self.result(.warn(reason), couldNot: true)
+        #expect(Shape(AccentedTerms.result(twice, adding: AccentedTerms.Answer(unanswered: true))).status == .warn(reason), "said once")
+        // Said already behind another reason, where it goes on with a small letter.
+        let behind = "OCR could not be run on 1 page; " + reason.prefix(1).lowercased() + reason.dropFirst()
+        let still = Self.result(.warn(behind), pages: [2], couldNot: true)
+        #expect(Shape(AccentedTerms.result(still, adding: AccentedTerms.Answer(unanswered: true))).status == .warn(behind), "said once")
+    }
+
+    // MARK: - The schedule
+
+    @Test("The run asks the pass behind its own requests, and the report has the answer on Text Recognition's row")
+    func schedule() async throws {
+        let sweep = SearchRecheckRequest(
+            record: AppliedSearchRecord(
+                query: AppliedSearchQuery(kind: .piiScan(categories: Set(PIICategory.allCases)), options: SearchOptions()), foundCount: 0),
+            appliedCount: 0, appliedPages: [], origin: .sweep)
+        let words = WordsNotLookedFor(covered: ["José"])
+        func report(_ own: [SearchRecheckRequest], found: [String: Int], counted: Bool = true) async throws -> (VerificationReport, [Int], [String]) {
+            let document = try #require(PDFDocument(data: TestFixtures.textPagesPDF(["A page of plain words."])))
+            let asked = Asked()
+            var events: [String] = []
+            let orchestrator = VerificationOrchestrator(outputPassStandIn: { _, requests in
+                asked.set(requests.count)
+                var counts: [Int: [String: Int]] = [0: [:]]
+                if counted, requests.count > 1 { counts[1] = found }
+                return PostSequentialBatch(observations: [Self.page(0, counts)], seconds: 0)
+            })
+            let report = try await orchestrator.run(
+                outputDocument: SendablePDFDocument(document), sourcePageCount: 1, regions: [:],
+                sensitiveTerms: [SensitiveTerm(text: "José", requiresTokenBoundary: true)], pipelineMode: .secureRasterization,
+                filterDigests: [nil], perPageModes: [.secureRasterization], perPageFallbackReasons: [nil], appliedSearches: own,
+                notLookedFor: words, provisionLayerDocuments: { _ in nil },
+                events: { if case .layerFinished(let layer, _, _) = $0 { events.append(layer.rawValue) } })
+            return (report, asked.counts, events)
+        }
+        func text(_ report: VerificationReport) throws -> LayerResult { try #require(report.layers.first { $0.layer == .ocrCheck }) }
+
+        let (left, asked, events) = try await report([sweep], found: ["José": 1])
+        #expect(asked == [2], "one pass, one more request")
+        #expect(try Shape(text(left)) == Shape(review: [0], ["José"]))
+        #expect(events.filter { $0 == VerificationLayer.ocrCheck.rawValue }.count == 1 && events.count == left.layers.count)
+
+        let (clear, _, _) = try await report([sweep], found: [:])
+        let passed = try text(clear)
+        #expect(!passed.couldNotVerify && !passed.status.isAttention, "\(passed.status)")
+
+        let (silent, _, _) = try await report([sweep], found: [:], counted: false)
+        #expect(try text(silent).couldNotVerify)
+
+        // No check has the pass made: the word was looked for by no reading.
+        let (none, noneAsked, _) = try await report([], found: ["José": 1])
+        #expect(noneAsked.isEmpty)
+        #expect(try text(none).couldNotVerify)
+    }
+
+    /// How many requests each call of the pass was given.
+    private final class Asked: @unchecked Sendable {
+        private let lock = NSLock()
+        private var given: [Int] = []
+        func set(_ count: Int) { lock.withLock { given.append(count) } }
+        var counts: [Int] { lock.withLock { given } }
+    }
+}

@@ -27,6 +27,7 @@ struct ManualTermsMirrorParityTests {
 
     @Test("The capture's removal halo and edge tolerance equal the engine's constants")
     func haloConstantsMatchTheEngine() throws {
+        #expect(ManualCapturePageWords.removalHaloPoints == 3.0, "the removal halo is 3 points")
         let filter = try loadRepoFile(
             "Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/CharacterFilter.swift")
         let spans = try loadRepoFile(

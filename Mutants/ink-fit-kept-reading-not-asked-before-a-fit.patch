@@ -1,0 +1,21 @@
+Property: in a Debug build a page is looked at before a box is fitted to its print, so a page fitted by the reading of another page with its key is told of it. Planted: the look before the fit is gone. A page fitted with no read of its own before it (a box asked for outside a search) is then judged by the other page's reading in silence.
+Area: search ink fit, the check that a kept reading answers for its own page (engine, Debug builds)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter InkFitKeptReadingCheckTests
+Must go red: RedactionEngineTests/InkFitKeptReadingCheckTests bothWaysLook
+Note: of its two cases "fit" alone goes red; "read" stays green, since the read looks for itself.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+index 5319b4f41..deb980867 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -114,9 +114,6 @@ extension DocumentSearcher {
+         let visual = effectiveBounds(page.bounds(for: .cropBox), rotation: page.rotation).size
+         guard visual.width > 0, visual.height > 0 else { return (rect, false, nil) }
+         let pageKey = InkTokenCache.key(page: page, cgPage: cgPage, visual: visual)
+-        #if DEBUG
+-        InkFitKeptReadingCheck.shared.look(page, cgPage: cgPage, key: pageKey)
+-        #endif
+         var job = InkFitJob(rect: rect, cgPage: cgPage, rotation: page.rotation, visual: visual, pageKey: pageKey,
+                             pageText: page.string ?? "", text: text, range: range, paintOnly: paintOnly,
+                             frame: readingFrame(of: page, visual: visual),

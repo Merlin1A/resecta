@@ -281,6 +281,7 @@ extension SearchResult {
         result.identityRect = rect == identity ? nil : identity
         result.isUncorrectedReadingAddition = isUncorrectedReadingAddition
         result.isAddedBeside = isAddedBeside
+        result.isFoundWithoutAccents = isFoundWithoutAccents
         return result
     }
 }

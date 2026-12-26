@@ -1,0 +1,20 @@
+Property: The Search Re-check does not pass when a search holds letters its reading does not return.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests searchRecheckRows; ResectaAppTests/RecognitionByLanguageTests coveredName
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+index 361a0692e..c26df2fc7 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+@@ -491,8 +491,7 @@ struct SearchRecheck: Sendable {
+         // original pages not read. Every issue carries them. Such a search's
+         // line is not marked `unchecked`: what the re-run did read and match
+         // still counts, and the results screen names it.
+-        let lastClauses = coverageComparedNothingClauses + (notLookedFor.searches.isEmpty ? []
+-            : [WordsNotLookedForCopy.searches(notLookedFor.searches.count, of: n)])
++        let lastClauses = coverageComparedNothingClauses
+         let couldNotClauses = [uncheckedClause, coverageRan ? "" : Self.coverageNotRunClause,
+                                coverageUnreadPages.isEmpty ? "" : Self.coverageUnreadClause(coverageUnreadPages)]
+             .filter { !$0.isEmpty } + lastClauses

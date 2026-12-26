@@ -23,7 +23,7 @@ extension DocumentSearcher {
         var totalYielded = 0
         // The uncorrected reading's additions and the results listed beside
         // the rest, each counted apart from the limit.
-        var additionsYielded = 0, addedYielded = 0
+        var additionsYielded = 0, addedYielded = 0, withoutAccentsYielded = 0
 
         for pageIndex in 0..<pageCount {
             if Task.isCancelled || totalYielded >= Self.resultCap { break }
@@ -244,14 +244,19 @@ extension DocumentSearcher {
                         page: page, pageIndex: pageIndex, categories: categories, besideTextLayer: true)
                     return read.results
                 }
-                emitCappedScan(Self.withWordsNotHeld(ocrResults, of: read, by: pageWords), into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
+                emitCappedScan(
+                    Self.addingWithoutAccents(
+                        read.withoutAccents, to: Self.withWordsNotHeld(ocrResults, of: read, by: pageWords), typed: pageWords),
+                    into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded,
+                    withoutAccents: &withoutAccentsYielded)
             } else if options.includeOCR {
                 // OCR fallback: render page, OCR, then run PIIDetector on OCR text.
                 let ocrResults = await scanPagePIIViaOCR(
                     page: page, pageIndex: pageIndex,
                     categories: categories
-                ).results
-                emitCappedScan(ocrResults, into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
+                ).listed
+                emitCappedScan(ocrResults, into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded,
+                               withoutAccents: &withoutAccentsYielded)
             } else if !pageHasRichTextLayer(pageIndex) {
                 // Scanned region (`.sparse`/`.none`) with OCR
                 // disabled: PII in the scanned body was not analyzed.
@@ -275,7 +280,7 @@ extension DocumentSearcher {
         pageIndex: Int,
         categories: Set<PIICategory>
     ) async -> [SearchResult] {
-        await scanPagePIIViaOCR(page: page.page, pageIndex: pageIndex, categories: categories).results
+        await scanPagePIIViaOCR(page: page.page, pageIndex: pageIndex, categories: categories).listed
     }
     #endif
 
@@ -310,7 +315,7 @@ extension DocumentSearcher {
         // (`mergedReadings`); its overlap counts and pattern timeouts are not
         // reported twice.
         guard Self.readsFastOCRBeside, let fast = ocrPageCache.fastLines(for: pageIndex), !fast.isEmpty else {
-            return Self.mergedReadings(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: [], lines: lines)
+            return Self.recognisedScan(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: [], lines: lines)
         }
         let fastPage: NormalizedOCRPage
         if let cached = ocrPageCache.fastNormalizedPage(for: pageIndex) {
@@ -322,7 +327,7 @@ extension DocumentSearcher {
         let fastCorrected = await piiOCRMatches(
             normalizedPage: fastPage, page: page, pageIndex: pageIndex,
             categories: categories, reportsToSinks: false, coversWholeLines: !besideTextLayer)
-        return Self.mergedReadings(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: fastCorrected, lines: lines)
+        return Self.recognisedScan(corrected: accurate.corrected, uncorrected: accurate.uncorrected, fast: fastCorrected, lines: lines)
     }
 
     /// The PII Scan over the accurate recognition, read twice: through the confusable
@@ -575,13 +580,20 @@ extension DocumentSearcher {
 
         // Always-flag synthetic OCR hits. Matched against the
         // normalized concatenation (same text the detector saw) so range
-        // math stays consistent with lineOffsets.
+        // math stays consistent with lineOffsets. The page is recognised, so
+        // a term is looked for without its accents too; one found only so is
+        // marked, and goes beside the rest (`recognisedScan`).
         if let matcher = userTermsIndex?.underlyingMatcher, !matcher.alwaysFlag.isEmpty {
             let alwaysFlagResult = matcher.alwaysFlagHits(
-                in: concatenated,
+                in: concatenated, recognised: true,
                 timeoutOverride: regexTimeoutOverride
             )
             for hit in alwaysFlagResult.hits {
+                defer {
+                    if hit.isWithoutAccents, let last = results.indices.last {
+                        results[last].result = results[last].result.foundWithoutAccents()
+                    }
+                }
                 let ns = concatenated as NSString
                 let matchedText = ns.substring(with: hit.range)
                 guard let mapped = mapToOCR(hit.range) else {

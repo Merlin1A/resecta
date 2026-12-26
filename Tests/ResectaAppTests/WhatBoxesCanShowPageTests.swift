@@ -54,13 +54,13 @@ struct WhatBoxesCanShowPageTests {
         .paragraph("Handwritten signatures, barcodes, and QR codes. Box these by hand."),
         .paragraph("Text that a stamp, comment, shape, or form value hid in the original. These lie over the page and are left out of the redacted PDF, so the text under them shows again."),
         heading("What Checks Passed means"),
-        .paragraph("Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. What remains can still identify someone. Look over the redacted PDF in Preview before you share it: the editor shows the original."),
+        .paragraph("Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. The checks that read the pages by text recognition are set for English only. What remains can still identify someone. Look over the redacted PDF in Preview before you share it: the editor shows the original."),
         heading("Using AI tools"),
         .paragraph("Some AI assistants read only the text of a long PDF. The redacted PDF has no text, so an assistant may get little from it and may not tell you. Do not upload the original instead. AI services keep uploaded files, including anything the boxes missed. How long depends on the service and your settings: the ones we read in November 2026 said from 30 days to 5 years by default, and some have people review them. We know of no regulator or professional body that says how to redact a document before uploading it to an AI service. Redacting does not by itself permit an upload that a law, a policy, or a contract would otherwise forbid, and it does not answer a confidentiality clause. Redacting a document later does not recall a copy you already uploaded. An AI service knows which account uploaded a file, whatever the file says. Removing an employer's name may not hide the employer: in the US, public benefit-plan filings name the plan's insurer, contract number, and number of people covered."),
         heading("What Search does not look for"),
         .paragraph("Search finds the text you type, in capitals or not, and nothing else. Where the print runs words together, it finds them only where a capital, a digit or a mark shows the join, so not between two small letters (BankofAmerica), inside a value in capitals (JOHNDOE) or in a run of digits (6125550142). It does not look for other ways the same name or number can be written, such as a surname on its own, initials, a nickname, a misspelling, or a date or amount written differently. Search for each form you need."),  // LegalPhrases:safe (approved row words)
         .paragraph("Other forms Search does not try include an amount written in words beside its figures, a date in another format, a name whose words are joined another way, as in an e-mail or web address, letter-spaced capitals on a cover page, and an organisation's acronym."),
-        .paragraph("On a scanned page or a photo, Search reads the words by text recognition, and a misread word can fail to match."),
+        .paragraph("On a scanned page or a photo, Search reads the words by text recognition, set for English. A misread word can fail to match, and words in another script, such as Japanese or Arabic, can be missed."),
         .paragraph("A page that carries invisible text over a picture of the page is searched by that text as stored, which can differ from what the page shows. With Include OCR Pages on, Search also reads the page's picture."),
         .paragraph("Small pictures on a typed page, such as a logo, a stamp, or a signature, are not read."),
         .paragraph("Barcodes and QR codes are not read."),
@@ -106,14 +106,15 @@ struct WhatBoxesCanShowPageTests {
         #expect(drawn[index + 1] == .paragraph(RedactionBoxesCopy.switchParagraph(measured: [])))
     }
 
-    @Test("What Checks Passed means is the small print on the results screen, then the Preview sentence")
+    @Test("What Checks Passed means is the small print on the results screen, with the language the checks read, then the Preview sentence")
     func checksPassed() throws {
         let drawn = try Self.drawn()
         let index = try #require(drawn.firstIndex(of: Self.heading("What Checks Passed means")))
         let sentences = ResultsScopeNote.checksPassedSentences(outputExists: true)
         #expect(sentences.count == 3)
         let preview = "Look over the redacted PDF in Preview before you share it: the editor shows the original."
-        #expect(drawn[index + 1] == .paragraph((sentences + [preview]).joined(separator: " ")))
+        let language = "The checks that read the pages by text recognition are set for English only."
+        #expect(drawn[index + 1] == .paragraph((sentences.prefix(2) + [language] + sentences.dropFirst(2) + [preview]).joined(separator: " ")))
     }
 
     @Test("One line carries the lint's marker, and the page never draws it")

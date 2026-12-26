@@ -1,0 +1,19 @@
+Property: A covered term with accents is asked of the accurate reading.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter AccentedTermsTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/AccentedTermsTests schedule; ResectaAppTests/RecognitionByLanguageTests coveredName
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+index 47edb0c58..db73b2245 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
+@@ -185,7 +185,7 @@ public struct VerificationOrchestrator: Sendable {
+         let accented = AccentedTerms(among: sensitiveTerms)
+         let accentedRequests = postLayers.contains { Self.readsTheOutputPass($0, appliedSearches) }
+             ? accented.requests : []
+-        let passRequests = appliedSearches + accentedRequests
++        let passRequests = appliedSearches
+         let notLookedFor = accentedRequests.isEmpty ? notLookedFor : accented.leftOut(of: notLookedFor)
+         // 1-based ordinal in the mode's order (the progress and row label).
+         func ordinal(_ layer: VerificationLayer) -> Int {

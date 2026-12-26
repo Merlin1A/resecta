@@ -5,15 +5,15 @@ Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 6667b1043..803ed9c43 100644
+index a7af992..741f0a5 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -244,7 +244,7 @@ extension DocumentSearcher {
-                         page: page, pageIndex: pageIndex, categories: categories, besideTextLayer: true)
-                     return read.results
+@@ -246,7 +246,7 @@ extension DocumentSearcher {
                  }
--                emitCappedScan(Self.withWordsNotHeld(ocrResults, of: read, by: pageWords), into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
-+                emitCappedScan(ocrResults, into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded)
+                 emitCappedScan(
+                     Self.addingWithoutAccents(
+-                        read.withoutAccents, to: Self.withWordsNotHeld(ocrResults, of: read, by: pageWords), typed: pageWords),
++                        read.withoutAccents, to: ocrResults, typed: pageWords),
+                     into: continuation, total: &totalYielded, additions: &additionsYielded, added: &addedYielded,
+                     withoutAccents: &withoutAccentsYielded)
              } else if options.includeOCR {
-                 // OCR fallback: render page, OCR, then run PIIDetector on OCR text.
-                 let ocrResults = await scanPagePIIViaOCR(

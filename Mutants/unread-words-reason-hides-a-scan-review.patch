@@ -1,0 +1,19 @@
+Property: On the Detection Sweep an item that remains stays "Needs review" when one of the person's own terms could not be looked for.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests detectionSweepRows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+index 1e6c661b1..dc5cab1e6 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/DetectionSweep.swift
+@@ -385,7 +385,7 @@ struct DetectionSweep: Sendable {
+         // A leftover in a category the user's scan applied (and did not
+         // deselect) is something the scan should have caught: ATTENTION,
+         // the issue, with the pages the sweep could not check beside it.
+-        if further > 0 {
++        if further > 0, notLookedFor.scanTerms.isEmpty {
+             let message = "\(lead) — \(furtherBody). Open Scan to review."
+             let detail = joined([leadSentence, routeSentence, furtherSentence] + couldNotDetail)
+             let row = CheckRowComposition.compose(

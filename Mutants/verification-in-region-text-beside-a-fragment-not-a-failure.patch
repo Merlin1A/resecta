@@ -1,0 +1,19 @@
+Property: Readable text inside a box on a picture page is a failure, also when a part of a redacted term is readable beside a box on the same page. Planted: the two page modes trade sides.
+Area: the OCR check (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter Layer2FoldOrderTests
+Must go red: RedactionEngineTests/Layer2FoldOrderTests pageBucketMapping (on the lines for .textInRegionAndSensitiveTermFragmentBesideRegion)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+index 716a31ee7..94a0cb85e 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck+Sweep.swift
+@@ -207,7 +207,7 @@ extension VerificationEngine {
+             // page's in-region text is the leak (FAIL); on a Searchable page
+             // the fragment's ATTENTION outranks the in-region WARN.
+             return effectiveMode == .secureRasterization
+-                ? .textInRegionSecureRaster : .sensitiveTermFragmentBesideRegion
++                ? .sensitiveTermFragmentBesideRegion : .textInRegionSecureRaster
+         case .fillArtifactInRegion:
+             // Vision hallucinated tokens out of the solid fill itself — no
+             // readable ink (full-RGB fill-consistent on the in-region portion).

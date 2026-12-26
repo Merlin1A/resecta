@@ -1,0 +1,77 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /XFA [(xdp:xdp) 8 0 R (template) 9 0 R (datasets) 10 0 R (/xdp:xdp) 11 0 R] >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [7 0 R] /Contents 12 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 240 30] /Resources << /Font << /Helv 3 0 R /ZaDb 4 0 R >> >> /Length 68 >>
+stream
+/Tx BMC q BT /Helv 12 Tf 0 g 2 10 Td 14 TL (FIELD VALUE) Tj ET Q EMC
+endstream
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Widget /Rect [100 600 340 630] /P 5 0 R /F 4 /FT /Tx /V (FIELD VALUE) /DA (/Helv 12 Tf 0 g) /AP << /N 6 0 R >> /T (form1[0].field1[0]) >>
+endobj
+8 0 obj
+<<  /Length 46 >>
+stream
+<xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/">
+endstream
+endobj
+9 0 obj
+<<  /Length 127 >>
+stream
+<template xmlns="http://www.xfa.org/schema/xfa-template/3.0/"><subform name="form1"><field name="field1"/></subform></template>
+endstream
+endobj
+10 0 obj
+<<  /Length 149 >>
+stream
+<xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data><form1><field1>FORM DATA VALUE</field1></form1></xfa:data></xfa:datasets>
+endstream
+endobj
+11 0 obj
+<<  /Length 10 >>
+stream
+</xdp:xdp>
+endstream
+endobj
+12 0 obj
+<<  /Length 78 >>
+stream
+BT /F1 12 Tf 0 g 100 700 Td (Made for a test. Every value is invented.) Tj ET
+
+endstream
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000239 00000 n 
+0000000296 00000 n 
+0000000393 00000 n 
+0000000466 00000 n 
+0000000609 00000 n 
+0000000829 00000 n 
+0000001008 00000 n 
+0000001105 00000 n 
+0000001284 00000 n 
+0000001486 00000 n 
+0000001548 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+1678
+%%EOF

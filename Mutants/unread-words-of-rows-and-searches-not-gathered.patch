@@ -1,0 +1,18 @@
+Property: A run hands the checks the words of its ticked rows, its searches and the person's own terms, not those under hand-drawn boxes alone.
+Area: words a check cannot look for (Verification)
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: ResectaAppTests/RecognitionByLanguageTests coveredName; ResectaAppTests/RecognitionByLanguageTests patternOverANameInOtherLetters; ResectaAppTests/RecognitionByLanguageTests ownScanTerm
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Sources/ResectaApp/State/PipelineRunner.swift b/Sources/ResectaApp/State/PipelineRunner.swift
+index bac13b700..0982752d8 100644
+--- a/Sources/ResectaApp/State/PipelineRunner.swift
++++ b/Sources/ResectaApp/State/PipelineRunner.swift
+@@ -415,7 +415,6 @@ struct PipelineRunner {
+         let deselectedItems = deselectionSnapshot?.items ?? []
+         let appliedSearches = coordinator.collectAppliedSearches(deselected: deselectedItems)
+             + [coordinator.collectSweepRequest(deselected: deselectedItems)]
+-        sensitiveTerms = sensitiveTerms.naming(coordinator.collectRunWords(requests: appliedSearches))
+         // The pages too large for recognition in the accounts that matter:
+         // each applied search's, and the latest run's, typed or Scan, at the
+         // result limit or stopped. Not the last completed Scan's record alone.

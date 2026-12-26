@@ -133,6 +133,35 @@ struct VerificationSkipReasonTests {
         #expect(VerificationResultsView.skippedSubtitle(reason: reason).count <= 70)
     }
 
+    /// The three sentences for one mode, each reason's cause and step.
+    private static func skippedSentences(_ inputs: RedactionState.LastRunInputs?) -> [String] {
+        let mode = VerificationResultsView.RunFacts.derive(inputs: inputs).runMode
+        return [VerificationReport.SkipReason.autoVerifyOff, .cancelled, .error].map {
+            VerificationResultsView.skippedSubtitle(reason: $0, mode: mode)
+        }
+    }
+
+    @Test("With no record of the run, the skipped sentences name the setting or a full Redact")
+    func noRecordOfTheRunReadsAsUnknown() {
+        #expect(VerificationResultsView.RunFacts.derive(inputs: nil).runMode == .searchableOrUnknown)
+        #expect(Self.skippedSentences(nil) == [
+            "Off in Settings. Run\u{00A0}Verification, or turn on Verify Before Export.",
+            "Stopped early. Run\u{00A0}Verification, or run Redact for all checks.",
+            "Could not finish. Run\u{00A0}Verification, or run Redact for all checks.",
+        ])
+    }
+
+    @Test("With the record of a run that wrote every page as a picture, the skipped sentences name Run Verification alone")
+    func recordOfAPictureRunReadsAsSecure() {
+        let kept = RedactionState.LastRunInputs.fixture(perPageModes: [.secureRasterization, .secureRasterization])
+        #expect(VerificationResultsView.RunFacts.derive(inputs: kept).runMode == .secure)
+        #expect(Self.skippedSentences(kept) == [
+            "Off in Settings. Run\u{00A0}Verification below before you share the PDF.",
+            "Stopped early. Run\u{00A0}Verification below before you share the PDF.",
+            "Could not finish. Run\u{00A0}Verification below before you share the PDF.",
+        ])
+    }
+
     @Test("Masthead a11y label is reason-specific for skipped reports",
           arguments: [
             VerificationReport.SkipReason.autoVerifyOff,

@@ -1,0 +1,27 @@
+Property: A page written as a picture holds no text: the file of a Secure Rasterization run has no text on any page. Planted: the writer draws one word as invisible text over each page's picture.
+Area: the writer, one page (PDFStreamReconstructor.drawBufferedPage)
+Test command: DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/UpgradeRunTests (and on the host: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'FakeRedactionTests|SensitiveTermAbsenceTests|BoxCheckDrawingTests|BoxFillOwnRecordTests|ContentGlyphExportTests|CorpusRunRecordTests|HiddenTextAlphabetExportTests|InvisibleTextPageTests|JoinedGlyphExtractionTests|Layer6CellGridTests|OccurrenceCoverageOCRTests|OutputObjectAllowListTests|PageRotationGateTests|SandwichVerificationTests|TextPathAlphabetFaultTests|TextPathWholeWordFaultTests|VerificationEngineTests')
+Must go red: ResectaAppTests/UpgradeRunTests storedParanoidOn; ResectaAppTests/UpgradeRunTests storedParanoidOff; ResectaAppTests/UpgradeRunTests storedMode; ResectaAppTests/UpgradeRunTests documentThatChoseSearchable; RedactionEngineTests/FakeRedactionTests secureOutputCarriesNoText; RedactionEngineTests/SensitiveTermAbsenceTests noTextLayerInOutput; RedactionEngineTests/BoxCheckDrawingTests everyExportAdmitted (each argument: 9, five of them are Searchable exports); RedactionEngineTests/BoxFillOwnRecordTests ownRecordPasses; RedactionEngineTests/BoxFillOwnRecordTests checksHandTheRecord; RedactionEngineTests/BoxFillOwnRecordTests wrongDigestIsUnread; RedactionEngineTests/ContentGlyphExportTests ownInkCovered (Searchable: each argument: 4, on the letters the export drops); RedactionEngineTests/CorpusRunRecordTests recordReachesBoxFill; RedactionEngineTests/HiddenTextAlphabetExportTests objectMarkBetweenWords (Searchable); RedactionEngineTests/InvisibleTextPageTests exported (Searchable run: its 15 picture pages); RedactionEngineTests/InvisibleTextPageTests exportedInSecure (each argument: 17); RedactionEngineTests/InvisibleTextPageTests hiddenWordCasePageIsAPicture (Searchable run: its picture page); RedactionEngineTests/JoinedGlyphExtractionTests bothDirections (Searchable: each argument: 6); RedactionEngineTests/JoinedGlyphExtractionTests clustersAfterTheAlphabetRule (Searchable: each argument: 2, one of them the run's picture page); RedactionEngineTests/JoinedGlyphExtractionTests wordSpaceAfterAJoinedGlyph (Searchable: each argument: 8); RedactionEngineTests/JoinedGlyphExtractionTests boxOnHalfTakesTheGlyph (Searchable: each argument: 2); RedactionEngineTests/Layer6CellGridTests a7 (Searchable); RedactionEngineTests/OccurrenceCoverageOCRTests scannedPageOneLineBoxed (on the line that the scanned page has no text layer); RedactionEngineTests/OutputObjectAllowListTests dictionariesAreAllowListed (the Secure case); RedactionEngineTests/OutputObjectAllowListTests imageSourceIsAllowListedAndClean (the Secure case); RedactionEngineTests/PageRotationGateTests rightAngleFillsAndVerifies (each argument: 6); RedactionEngineTests/SandwichVerificationTests fullyRedactedSearchablePageVerifies (on its Secure lines); RedactionEngineTests/TextPathAlphabetFaultTests faultRow (Searchable run: its picture pages, each argument: 18); RedactionEngineTests/TextPathWholeWordFaultTests faultRow (Searchable run: its picture pages, each argument: 36); RedactionEngineTests/VerificationEngineTests fullVerificationOnReconstructedPDF; RedactionEngineTests/VerificationEngineTests layer1PassesCleanPDF; RedactionEngineTests/VerificationEngineTests layer1WarnsOnCGPDFDocumentFailure
+Note: the four app tests go red on the line "page N of the file has text", and their box-fill row is not "Passed" either; FakeRedactionTests and SensitiveTermAbsenceTests go red on their "no text layer" lines. The writer draws the word on every page it writes, so exports of a Searchable run go red too: those tests are marked Searchable. Each other engine test reads a Secure export, or a page the writer made for it.
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
+index 26a2c1e..967764c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Pipeline/PDFStreamReconstructor.swift
+@@ -1,4 +1,5 @@
+ import CoreGraphics
++import CoreText
+ import CryptoKit
+ import Foundation
+ import ImageIO
+@@ -212,6 +213,9 @@ public actor PDFStreamReconstructor {
+             ctx.beginPDFPage(pageInfo as CFDictionary)
+ 
+             ctx.draw(jpegImage, in: pageBox)
++            ctx.setTextDrawingMode(.invisible)
++            ctx.textPosition = CGPoint(x: 72, y: 72)
++            CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: "leftover")), ctx)
+ 
+             // Invisible text layer for Searchable Redaction.
+             // Drawing order: image first, then invisible text on top.

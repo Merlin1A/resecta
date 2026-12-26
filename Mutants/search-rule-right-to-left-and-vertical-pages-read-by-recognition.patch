@@ -1,0 +1,18 @@
+Property: A readable right-to-left page, and a readable page with a vertical font, are searched in their own text and never sent to text recognition for being so.
+Area: Search, which pages are read by text recognition
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.TextLayerDetectorTests/'
+Must go red: RedactionEngineTests/TextLayerDetectorTests rightToLeftPageIsReadAsText; RedactionEngineTests/TextLayerDetectorTests verticalPageIsReadAsText (each on the line that it is searched as text)
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/TextLayerDetector.swift
+@@ -38,7 +38,7 @@ public enum TextLayerDetector {
+     /// verification's statuses for it are unchanged.
+     public static func unreadableForSearch(_ page: PDFPage) -> Bool {
+         switch checkFallbackTriggers(page) {
+-        case .cjkEncodingFailure, .unresolvedEncoding, .zeroSizeBounds: true
++        case .cjkEncodingFailure, .unresolvedEncoding, .zeroSizeBounds, .rtlText, .verticalText: true
+         default: false
+         }
+     }

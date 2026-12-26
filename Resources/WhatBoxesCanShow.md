@@ -44,7 +44,7 @@ Text that a stamp, comment, shape, or form value hid in the original. These lie 
 
 ## What Checks Passed means
 
-Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. What remains can still identify someone. Look over the redacted PDF in Preview before you share it: the editor shows the original.
+Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. The checks that read the pages by text recognition are set for English only. What remains can still identify someone. Look over the redacted PDF in Preview before you share it: the editor shows the original.
 
 ## Using AI tools
 
@@ -56,7 +56,7 @@ Search finds the text you type, in capitals or not, and nothing else. Where the 
 
 Other forms Search does not try include an amount written in words beside its figures, a date in another format, a name whose words are joined another way, as in an e-mail or web address, letter-spaced capitals on a cover page, and an organisation's acronym.
 
-On a scanned page or a photo, Search reads the words by text recognition, and a misread word can fail to match.
+On a scanned page or a photo, Search reads the words by text recognition, set for English. A misread word can fail to match, and words in another script, such as Japanese or Arabic, can be missed.
 
 A page that carries invisible text over a picture of the page is searched by that text as stored, which can differ from what the page shows. With Include OCR Pages on, Search also reads the page's picture.
 

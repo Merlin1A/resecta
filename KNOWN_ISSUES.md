@@ -102,7 +102,7 @@ A password that contains accented Latin letters, such as ä or é, does not open
 
 **Narrowed in 1.4.0:** Search now also reads a page's pictures when together they cover at least four fifths of the page (see KI-40), and says when it left small pictures unread, as in "Small pictures on 1 page, such as logos and stamps, were not searched." Still affected: a small picture, such as a thumbnail photo, a logo or a stamp, is still not read; a small picture written inline in the page's drawing instructions is not read and not counted in that line; and text drawn as outlines is not read.
 
-On a page with a text layer, Search also reads the page's images for text when one image holds at least 250,000 pixels, or at least half as many pixels as the page itself has at 100 dpi, or when the page's text layer is very short for its size (a stamp or a Bates line over a scan). Otherwise it does not read text in a smaller image (a thumbnail-sized photo), in an image written inline in the page's drawing instructions, or in text drawn as outlines rather than as characters. When you have applied at least one result of a typed search, the check after export reads every page of the redacted copy for that term and can report it if it is left in such an image. A search that found nothing is not run again after export, so a term that appears only in such an image is not reported. Names found by Scan are not checked that way.
+On a page with a text layer, Search also reads the page's images for text when one image holds at least 250,000 pixels, or at least half as many pixels as the page itself has at 100 dpi; when the page's pictures together cover at least four fifths of it, or how they are painted cannot be followed; or when the page's text layer is very short for its size (a stamp or a Bates line over a scan). Otherwise it does not read text in a smaller image (a thumbnail-sized photo), in an image written inline in the page's drawing instructions, or in text drawn as outlines rather than as characters. When you have applied at least one result of a typed search, the check after export reads every page of the redacted copy for that term and can report it if it is left in such an image. A search that found nothing is not run again after export, so a term that appears only in such an image is not reported. Names found by Scan are not checked that way.
 
 **Workaround:** Draw a box over the image.
 
@@ -122,7 +122,7 @@ When Search reads pages by text recognition and a search returns no match, the m
 
 **Fixed in 1.4.0 for most such words:** Search now matches a word that a hyphen splits across two lines, whether you type it whole or with its hyphen. Still affected: a word split beside a digit, between a small letter and a capital, or beside a letter of a script with no capitals, which matches only when you type it with its hyphen, as a case number or a double surname is typed; a word whose line-end hyphen is stored as a soft hyphen, which matches only when you type it whole; a word split across the end of a page; a search in Regex mode; and a phrase with more than one such word, when you type one of them whole and another with its hyphen.
 
-A word that a hyphen splits across two lines is matched as two separate words, so a search for the whole word does not match it. The same holds for a name or a number that breaks after its own hyphen, such as a double surname or a case number.
+Before 1.4.0, a word that a hyphen splits across two lines was matched as two separate words, so a search for the whole word did not match it. The same held for a name or a number that breaks after its own hyphen, such as a double surname or a case number.
 
 **Workaround:** Search for each part, or draw a box over the word.
 
@@ -142,11 +142,11 @@ A photo whose full-size copy is kept only in iCloud, as with Optimize iPhone Sto
 
 **Narrowed in 1.4.0:** A Text search on a photo or scanned page now boxes the words it matched. A box placed by Scan or by a Regex search still covers every line that holds the match, and so does the part of a Text match that touches a word that text recognition gave no box of its own.
 
-On a page that is a picture, such as a photo, a screenshot or a scan without its own text, Search reads the text with on-device text recognition. A box placed from a Search match on such a page covers the whole line that holds the match, so the other words on that line are covered too.
+On a page that is a picture, such as a photo, a screenshot or a scan without its own text, Search reads the text with on-device text recognition. Before 1.4.0, and still in the cases above, a box placed from a Search or Scan match on such a page covers the whole line that holds the match, so the other words on that line are covered too.
 
-A box you draw by hand on a page with no text layer (a photo, a screenshot or a scan without its own text) is not read by any check: no words are captured under it, so the checks cannot tell what it covers. The Terms in Text & Bytes check notes how many hand-drawn boxes added no term (a box that covers its whole page, or one on a page with no text layer) but does not say which pages hold them.
+A box you draw by hand on a page with no text layer (a photo, a screenshot or a scan without its own text) is not read by any check: no words are captured under it, so the checks cannot tell what it covers. The Boxed Text in the File check notes how many hand-drawn boxes added no term (a box that covers its whole page, or one on a page with no text layer). The results also list the second kind, under "Text under hand-drawn boxes not read", with links to their pages.
 
-**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. A box that fits a word shows how long the word was. Where that matters, leave the box as wide as the line. Check the page in the preview before you share. For a box you drew by hand on a page with no text layer, check in the preview that the box covers what you meant. If the editor says "Some boxes here are larger than their words", keep those boxes that size: shrinking one can leave part of a word readable.
+**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. A box that fits a word shows how long the word was. Where that matters, leave the box as wide as the line. If Scan listed something else on the same line, keep the box over both: the second result may have no box of its own (KI-97). Check the page in the preview before you share. For a box you drew by hand on a page with no text layer, check in the preview that the box covers what you meant. If the editor says "Some boxes here are larger than their words", keep those boxes that size: shrinking one can leave part of a word readable.
 
 ---
 
@@ -195,7 +195,7 @@ On iOS 27, the system's name model can be unavailable or unreliable. After the i
 
 **Fixed in 1.4.0 for most such pages:** Search now matches a phrase that runs onto the next line on a scan whose print reads sideways, upside down or at a slant, where at least three lines of two or more words run the same way. Still affected: a page with fewer such lines, such as a short label, and a line set at a different angle from the rest of the page, such as a stamp.
 
-On a scanned page whose print reads sideways or upside down as the page is shown, a name, address or other phrase that ends one line and continues on the next is not found by a search for the whole phrase. No box is placed on it, so it stays readable in the export. Verification does not report it: its Search Re-check looks for the phrase the same way, and a search that found nothing is not run again after export.
+Before 1.4.0, and still in the cases above, a name, address or other phrase that ends one line and continues on the next, on a scanned page whose print reads sideways or upside down as the page is shown, is not found by a search for the whole phrase. No box is placed on it, so it stays readable in the export. Verification does not report it: its Search Re-check looks for the phrase the same way, and a search that found nothing is not run again after export.
 
 **Workaround:** Search each word of the phrase on its own, check each such page in the preview before sharing, and draw a box over anything Search missed.
 
@@ -208,7 +208,7 @@ On a scanned page whose print reads sideways or upside down as the page is shown
 
 Some scanned PDFs carry a layer of text with the picture of each page, which is what makes them searchable. That layer does not always line up with the printed words: a word's hidden copy can sit a little to one side of where it is printed. On some scanned pages Resecta does not move a box from Search or Scan onto the printed word, for example where the scanner stored the page as many small pictures, or where the text lies under the picture and is not invisible. There a box placed from a Search or Scan match, and left where it was placed, covers the text's place, not the print. Part of the printed word, or all of it, can stay readable, and the hidden copy of a neighbouring word whose print the box covers can stay in a Searchable export, where it can be selected, copied, and searched. Verification can miss the printed part: every check can pass. Nothing in the app says that a box was not moved onto the print. In the editor, before you export, the box sits off the printed word, and the preview shows the print beside the fill.
 
-**Workaround:** Before you export, check that each box on a scanned page covers the printed word. Where print shows beside a box, leave that box where it is and draw another box by hand over the print. Check each page in the preview before you share.
+**Workaround:** Before you export, check that each box on a scanned page covers the printed word. Where print shows beside a box, leave that box where it is and draw another box by hand over the print. Check each page in the preview before you share. On a page that holds the same name more than once, check that every copy has a box: see KI-96.
 
 **In 1.4.0:** Resecta no longer offers Searchable Redaction, so a neighbouring word's hidden copy no longer stays in an export; the printed word can still stay readable, as described.
 
@@ -219,7 +219,7 @@ Some scanned PDFs carry a layer of text with the picture of each page, which is 
 
 **Narrowed in 1.4.0:** a line drawn across text, or an annotation of a kind Share did not check before (other than an underline, a strike-out, a squiggly line, a note, a link or a pop-up, which are never named), is named in Share's "Share with covered text?" question when its drawing hides at least 60% of any one word under it, on a page whose text layer reads.
 
-An annotation, such as a highlight, a form field, a box or a stamp, is kept with the page, not drawn into the page itself. Resecta rebuilds the redacted copy from the page's own content, so the exported file is built without annotations, and text an annotation covered in the original is visible in the export unless a redaction box covers it. For most annotations a notice at import says so, and when you tap Share, Resecta asks "Share with covered text?" and names the pages where an annotation covers text that no redaction box covers. On a page whose text layer does not read, such as a scan or photo, that question can miss a highlight or a form field that is much larger than the text it hides: one drawn over a word or a line at its edge and clear over the rest of its area. The page is then not named at Share, and for a form field with no value the notice at import can be missing too. No check reports such text, because the checks read the exported file, where the annotation is gone and the text is ordinary page text.
+An annotation, such as a highlight, a form field, a box or a stamp, is kept with the page, not drawn into the page itself. Resecta rebuilds the redacted copy from the page's own content, so the exported file is built without annotations, and text an annotation covered in the original is visible in the export unless a redaction box covers it. For most annotations a notice at import says so, and when you tap Share, Resecta asks "Share with covered text?" and names the pages where an annotation covers text that no redaction box covers. On a page whose text layer does not read, such as a scan or photo, that question can miss a highlight or a form field that is much larger than the text it hides: one drawn over a word or a line at its edge and clear over the rest of its area. The page is then not named at Share, and for a form field with no value the notice at import can be missing too. On a scan that also holds ten or more characters of stored text, such as "Page 3 of 12" added by an app or the scan's own hidden text, the question covers only a mark with some of that text under it. No check looks for such text: the checks read the exported file, where the annotation is gone and the text is ordinary page text. A check can report it when you applied a search for the same words, or when it is a kind the Detection Sweep looks for. On a scan, Search and Scan can miss the text too (KI-81).
 
 **Workaround:** Before you tap Redact, draw a box with Rectangle over any text an annotation covers that must stay hidden. Check each such page in the preview before you share: the preview shows the redacted copy, which has no annotations.
 
@@ -228,9 +228,9 @@ An annotation, such as a highlight, a form field, a box or a stamp, is kept with
 ### KI-38: A Phrase That Continues on the Next Page Is Not Found by Search (Low–Medium)
 **Affects:** Search
 
-**Fixed in 1.4.0 for most such phrases:** Search now matches a phrase that starts on the last line of one page and continues on the first line of the next, past a running header or footer that repeats on both pages, with a box on each page. Still affected: a Regex search; a phrase where either page is read by text recognition, such as a scan or a photo; and a phrase with other text between its two parts, such as a footnote.
+**Fixed in 1.4.0 for most such phrases:** Search now matches a phrase that starts on the last line of one page and continues on the first line of the next, with a box on each page. It looks past a running header or footer of up to three lines that is the same on both pages apart from its digits. Still affected: a Regex search; a phrase where either page is read by text recognition, such as a scan or a photo; a phrase that takes more than one line on either page, such as a name and address on three lines; a phrase with other text between its two parts, such as a footnote, a longer header or footer, a header that starts on the second page, or a page number in Roman numerals or in words; and a phrase whose first line on the new page is like one of the first three lines of the page before, or whose last line on the old page is like one of the last three lines of the new page, such as the same city in an address list.
 
-Search reads one page at a time. A name, address or other phrase that starts on the last line of one page and continues at the top of the next is not found by a search for the whole phrase. No box is placed on it, so it stays readable in the export. If the phrase appears nowhere else, Search shows its no-match message; if it does, nothing marks the one at the page break. Verification does not report it: its Search Re-check looks for the phrase the same way, and a search that found nothing is not run again after export.
+Before 1.4.0, Search read one page at a time. Then, and still in the cases above, a name, address or other phrase that starts on the last line of one page and continues at the top of the next is not found by a search for the whole phrase. No box is placed on it, so it stays readable in the export. If the phrase appears nowhere else, Search shows its no-match message; if it does, nothing marks the one at the page break. Verification does not report it: its Search Re-check looks for the phrase the same way, and a search that found nothing is not run again after export.
 
 **Workaround:** Search each word of the phrase on its own, check the last line of each page and the first line of the next in the preview before sharing, and draw a box over anything Search missed.
 
@@ -241,7 +241,7 @@ Search reads one page at a time. A name, address or other phrase that starts on 
 
 **Fixed in 1.4.0 for most such pages:** Search now also reads a page's images for text when its pictures together cover at least four fifths of the page, however many pieces they are stored in. A scanned page whose pictures cover less than four fifths of the page can still be affected.
 
-On a page with a text layer, Search also reads the page's images for text when one image holds at least 250,000 pixels, or at least half as many pixels as the page itself has at 100 dpi, or when the page's text layer is very short for its size. Some scanners store a page's picture as many narrow strips, each smaller than that, so on such a page Search reads the page's own text and does not read the picture, with or without Include OCR Pages. A word that is printed on the page but missing from that text, or spelled differently in it, is not found, and nothing in the app says the picture was not read. No box is placed on it, so it stays readable in the export. When you have applied at least one result of the same search, the check after export reads every page of the redacted copy for that term and can report it. A search that found nothing is not run again after export, so a word Search did not match anywhere in the document is not reported, and every check can pass.
+On a page with a text layer, Search also reads the page's images for text when one image holds at least 250,000 pixels, or at least half as many pixels as the page itself has at 100 dpi, or when the page's text layer is very short for its size. Some scanners store a page's picture as many narrow strips, each smaller than that. Before 1.4.0, and still where the strips together cover less than four fifths of the page, Search reads such a page's own text and does not read the picture, with or without Include OCR Pages. A word that is printed on the page but missing from that text, or spelled differently in it, is not found, and nothing in the app says the picture was not read. No box is placed on it, so it stays readable in the export. When you have applied at least one result of the same search, the check after export reads every page of the redacted copy for that term and can report it. A search that found nothing is not run again after export, so a word Search did not match anywhere in the document is not reported, and every check can pass.
 
 **Workaround:** On a scanned document, look over each page for the words you searched for, check each such page in the preview before sharing, and draw a box over anything Search missed.
 
@@ -250,9 +250,9 @@ On a page with a text layer, Search also reads the page's images for text when o
 ### KI-41: On Some Typeset Pages, a Multi-Word Search Can Miss Text on a Tightly Set Line (Medium)
 **Affects:** Search on typed pages whose lines are justified, such as pages made with pdfTeX, which many LaTeX documents use
 
-**Fixed in 1.4.0 for most such lines:** a search of two or more words now also matches where the page runs the words together, wherever the letters show where one word ends and the next begins: a small letter then a capital, a letter beside a digit, or a mark such as a comma. Still affected: words that meet between two small letters, inside a run of capitals or between two digits; a one-letter or one-digit word, such as a middle initial; and, with Whole word on, a phrase run into a neighbouring word.
+**Fixed in 1.4.0 for most such lines:** a search of two or more words now also matches where the page runs the words together, wherever the letters show where one word ends and the next begins: a small letter then a capital, a letter beside a digit, or a mark such as a comma. Still affected: a Regex search; words that meet between two small letters, inside a run of capitals or between two digits; a one-letter or one-digit word, such as a middle initial; and, with Whole word on, a phrase run into a neighbouring word.
 
-On such a page, the text the page carries can leave out the space between words on a tightly set line: "between Halvorsen Marine Supply, Inc." is read as "betweenHalvorsenMarineSupply,Inc." Search matches what you type against that text, so a search for two or more words, such as a full name or a company name, does not match them on that line. No box is placed there, so the words stay readable in the export. When you have applied at least one result of the same search elsewhere in the document, the checks after export read every page of the redacted copy for that text and can report it: Text Recognition of Each Page and Search Re-check can flag the page, and the results then read Needs Review. A search that found nothing is not run again after export, so text Search did not match anywhere in the document is not reported.
+On such a page, the text the page carries can leave out the space between words on a tightly set line: "between Halvorsen Marine Supply, Inc." is read as "betweenHalvorsenMarineSupply,Inc." Search matches what you type against that text. Before 1.4.0, and still in the cases above, a search for two or more words, such as a full name or a company name, does not match them on that line. No box is placed there, so the words stay readable in the export. When you have applied at least one result of the same search elsewhere in the document, the checks after export read every page of the redacted copy for that text and can report it: Text Recognition of Each Page and Search Re-check can flag the page, and the results then read Needs Review. A search that found nothing is not run again after export, so text Search did not match anywhere in the document is not reported.
 
 **Workaround:** Search each word of the name on its own with Whole word off, check each such page in the preview before sharing, and draw a box over anything Search missed.
 
@@ -274,7 +274,7 @@ A PDF page can carry a word drawn at zero size: the word is part of the page's t
 
 **Fixed in 1.4.0 on pages whose drawing Resecta can follow letter by letter:** Search and Scan now take the box out to the word's first letter where the page draws it. Still affected: a page that draws any of its text in a font other than a simple Type 1 or TrueType font (a composite font, as many East Asian documents use, or a font drawn by its own procedures); a page whose text the system's PDF reader gives in another order than the page draws it; a page that draws the word's first letter rotated, slanted or mirrored (as when a page makes italic by slanting an upright font); and a page built in one of a few rarer ways Resecta does not follow.
 
-A PDF can move its drawing position back over text it has already printed, so that a word is printed partly over the one before it. When Search or Scan matches a word drawn this way, the box is placed where PDFKit, the system's PDF reader, reports the word, which can start after the word's first letter. When you apply it, that letter stays printed in the export. The rest of the word is covered. The checks after export do not report the letter as readable. Ordinary letter spacing does not cause this.
+A PDF can move its drawing position back over text it has already printed, so that a word is printed partly over the one before it. Before 1.4.0, and still on the pages named above, when Search or Scan matches a word drawn this way, the box is placed where PDFKit, the system's PDF reader, reports the word, which can start after the word's first letter. When you apply it, that letter stays printed in the export. The rest of the word is covered. The checks after export do not report the letter as readable. Ordinary letter spacing does not cause this.
 
 **Workaround:** Before you tap Redact, check that each box covers the whole of the word you searched for; where one stops short, drag its handle out over the rest of the word, or draw a box over it with Rectangle.
 
@@ -285,7 +285,7 @@ A PDF can move its drawing position back over text it has already printed, so th
 
 **Fixed in 1.4.0 for most such pages:** Scan now places and boxes each copy of an address that appears more than once on a page on its own lines, on typed and scanned pages, including where the page's text runs one line into the next. Still affected: where the page's own lines cannot place a repeated address, a copy can still take the first copy's box, and is then left without a box of its own.
 
-When the same address appears twice on one page, Scan can place a box on the first copy and none on the second. No box is placed on the second copy, so it stays readable in the export. Not every page with a repeated address is affected.
+Before 1.4.0, and still where the page's own lines cannot place a repeated address, Scan can place a box on the first copy of an address and none on the second. No box is placed on the second copy, so it stays readable in the export. Not every page with a repeated address is affected.
 
 **Workaround:** Where an address appears more than once on a page, check before you tap Redact that each copy has its own box, and draw a box with Rectangle over any copy that has none. Check each such page in the preview before sharing.
 
@@ -339,9 +339,9 @@ Scan builds an address from the lines of the page, and it reads each line across
 ### KI-57: On a Page Text Recognition Reads as Empty, Verification Can Pass Without Reading It (Medium)
 **Affects:** Verification (Text Recognition of Each Page, Search Re-check and Detection Sweep), on a page of the exported file that has print on it but on which text recognition reads no text, such as a page whose only print is a single line
 
-A page exported with Secure Rasterization holds only a picture, so these three checks read it with text recognition. Text recognition can return no text for a page that has print on it; a page whose only print is a single line is one known case. The checks then count the page as read, with nothing on it, so each can pass and the results can read "Checks Passed", although nothing on that page was read. A term left uncovered on such a page is not reported.
+A page exported with Secure Rasterization holds only a picture, so these three checks read it with text recognition. Text recognition can return no text for a page that has print on it; a page whose only print is a single line is one known case, and a page in Chinese or Thai can be another (KI-89). The checks then count the page as read, with nothing on it, so each can pass and the results can read "Checks Passed", although nothing on that page was read. A term left uncovered on such a page is not reported.
 
-**Workaround:** Before you share an export, open the exported file and look yourself at each page with little print, such as a page with a single line. Where a term you meant to cover is still printed, draw a box over it with Rectangle and export again.
+**Workaround:** Before you share an export, open the exported file and look yourself at each page with little print, such as a page with a single line, and at each page in a script other than Latin (KI-89). Where a term you meant to cover is still printed, draw a box over it with Rectangle and export again.
 
 ---
 
@@ -369,14 +369,16 @@ A number printed with very wide spaces between its characters can be missed too,
 
 ---
 
-### KI-61: After a Second Scan, a Deleted Box From an Earlier Scan Can Go Unreported (Low–Medium)
+### KI-61: After a Second Scan, a Deleted Box From an Earlier Scan Can Go Unreported (Medium)
 **Affects:** Resecta 1.4.0, Verification (Search Re-check and Detection Sweep), when Scan is run again on a document that already has boxes from an earlier Scan, something from the second Scan is applied, and one of the earlier Scan's boxes is then deleted. Earlier versions have not been tested.
 
 The Search Re-check reports a match of an applied Scan that has no box, unless it is one of the results left unticked, and the Detection Sweep leaves those results out too. A second Scan lists again a value that a box from the earlier Scan already covers, and it lists that result unticked; it stays unticked unless you tap Select All. Once anything from the second Scan is applied, its unticked results count as results left unticked. If the earlier Scan's box over that value is then deleted, the value's match counts as left unticked, so neither check reports that it has no box.
 
+The same can happen for another reason when the second Scan runs at a lower Detection Sensitivity and does not list the value at all: both checks then look with the second Scan's setting. In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a Scan at Sensitive boxed the number 12-3456789. A second Scan at Balanced, which does not list it, was applied for an email address, and the box over the number was then deleted. The file was exported with no box over the number, and the results read Checks Passed. After one Scan only, the Search Re-check reported it.
+
 **Workaround:** If you have run Scan more than once on a document, open the exported file before you share it and check that each value an earlier Scan boxed is still covered.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned for 1.4.1 for a value the second Scan lists again.
 
 ---
 
@@ -452,7 +454,7 @@ If the app closes, the document is no longer open and the boxes placed in it are
 ---
 
 ### KI-68: Scan Can Miss an Always Flag Term Split Over Two Lines or Written With Another Kind of Apostrophe (Medium)
-**Affects:** Resecta 1.4.0, Scan, with a term on the Always Flag list (Settings → Custom Terms), on typed and scanned pages. Resecta 1.3.1 reads Always Flag terms the same way in its code; it has not been tested.
+**Affects:** Resecta 1.4.0, Scan, with a term on the Always Flag list (Settings → Custom Terms), on typed and scanned pages. Resecta 1.3.1 misses such terms too. In a test of its code on the iOS 26.4.1 simulator, Scan did not list the term when it ran over two lines, on a typed page and on a scan that carries its own text, nor when it was typed with a straight apostrophe and printed with a curly one, on a typed page. No page was exported in these cases. The other way round, and the third case below, were not tested there.
 
 Scan looks for a term on your Always Flag list as you typed it; capitals make no difference. Unlike Search, it does not read a line break between the term's words as a space, and it does not read a curly apostrophe or quotation mark as a straight one. In tests it missed a term in three cases:
 
@@ -496,6 +498,8 @@ It can happen while you enter the term, on the page you are viewing, and when yo
 
 Seen on 18 December 2026 on the iOS 26.4.1 simulator, with pages made for the test in Hindi, Hebrew and Korean. With the same letters after another word, the app stayed open.
 
+A Regex search with "Whole word" on can do the same, when a match of the pattern starts inside that first letter. On a Mac, the 1.4.0 code stopped in this way in the count shown while you type, which reads typed pages, and in a search of a typed page and of a scanned page. This case has not been tested on iOS.
+
 If the app closes, the document is no longer open and the boxes placed in it are not kept.
 
 **Workaround:** Leave "Whole word" off when you search a document in one of these languages. If the app has closed, open the document again and place the boxes again.
@@ -511,7 +515,7 @@ After a typed search, the Search Re-check compares each match with the boxes ove
 
 In a test on a Mac with the 1.4.0 code, a surname was covered only by boxes about 1 mm wide. With 32 of them, a third of the word was covered, the whole name could be read by eye, and every check passed, so the app would show "Checks Passed". With 12 boxes, the Search Re-check did report the name.
 
-This takes dozens of very thin boxes, drawn by hand while zoomed in, over a word that has no box from the search. One ordinary box that covers only part of a word is still reported.
+This takes dozens of very thin boxes, drawn by hand while zoomed in, over a word that has no box from the search. One ordinary box that covers only part of a word is still reported on a page that also holds a box from that search.
 
 **Workaround:** Cover a word with one box over the whole of it, not with several thin ones. Before you share, open the exported file and look at each box.
 
@@ -550,7 +554,7 @@ The Detection Sweep reported one item remaining on each of these exports, withou
 
 **An account number, at Conservative.** Scan can read the number in "Acct 123456789" both as an account number and as a Social Security number. In tests, it listed neither, on a scanned and on a typed page. The number stayed printed in the export, and every check passed.
 
-On typed pages, Scan listed the date or the address on the other lines above. These tests ran the 1.4.0 code on a Mac. Only the line with the chart number has also been tested on the iOS 26.4.1 simulator, with the same result.
+On typed pages, Scan listed the date or the address on the other lines above. These tests ran the 1.4.0 code on a Mac. All of them ran again on the iOS 26.4.1 simulator, where Scan listed the same items with the same number of boxes, and the checks gave the same results.
 
 **Workaround:** Set Detection Sensitivity to Sensitive before you run Scan: in the tests, none of the dates, addresses and account numbers it had missed stayed printed. Or look at each line that holds a date, an address or an account number before you tap Redact, and draw a box with Rectangle over anything that has none. A Text search covers only the item you search for.
 
@@ -573,6 +577,21 @@ Verification does not always report it. On some of the exported pages, Text Reco
 
 ---
 
+### KI-75: On a Typed Page, Scan Can Miss a Date or a Number Shown in a Picture Beside Typed Text (Medium)
+**Affects:** Resecta 1.4.0, Scan, on typed pages where a picture on the same line as typed text shows an item, such as a pasted strip of a scan. A small picture, such as a stamp, may not be read at all (KI-13). Earlier versions have not been tested. For scanned pages, see KI-73.
+
+On a typed page, Scan reads the typed text. Where the page holds a large enough picture, it also reads the page with text recognition. Where one line holds both, Scan can take the item in the picture for a repeat of the typed text and leave it off the list.
+
+In tests, a page printed the typed address "12 Main St, Tacoma, WA 98402" with a picture beside it on the same line that reads "DOB 04/12/1980". At Conservative, Balanced and Sensitive, Scan listed the address twice and did not list the date. The date stayed printed in the export. The Detection Sweep reported one item remaining; the other checks passed. On seven other lines that mixed typed text and a picture, nothing stayed printed. On one of them, a picture with a Social Security number before a typed phone number, Scan did not list the Social Security number either: it was covered only because a second box for the phone number ran over the whole line.
+
+These tests ran the 1.4.0 code on a Mac. On the iOS 26.4.1 simulator, Scan listed the same items on the line with the date, and the checks gave the same results; on the line with the Social Security number, it did list that number. One other line came out differently there: at Conservative, the typed name in "Patient Virginia Miller", beside a picture with a date of birth, stayed printed, and every check passed. At that setting Scan did not list the name on the Mac either; it was covered only because the box for the date ran over the whole line.
+
+**Workaround:** Look at each line that holds a picture before you tap Redact, and draw a box with Rectangle over anything that has none. Or search for the item as it is printed, such as "04/12/1980", and redact the match. In the tests, Search listed the date in the picture and its box covered it, on its own and after Scan. After Scan and that search, every check passed. If the search does not list the one in the picture, the picture may be too small to be read (KI-13): draw a box over the item.
+
+**Fix:** In a test on a Mac with the code on `main`, which has not been released, the date on this line did not stay printed after Scan at any of the three settings, and every check passed. Scan listed the address four times, and two of those rows have a box over the whole line; if those two are left unticked, the date has no box. Scan still did not list the date itself. This has not been tested on the iOS simulator.
+
+---
+
 ### KI-76: On iOS 26, Search May Miss a Word Written with Joined Letters, or Under a Redaction Mark That Has Not Been Applied (High)
 **Affects:** May affect Resecta 1.4.0 on iOS 26 (seen on the iOS 26.4.1 simulator): Search (Text) on typed pages, and Scan (seen on one test page). On the iOS 27.2 simulator, the copy kept the text of every test page; Search and the export were not tested there. Earlier versions of Resecta read pages the same way and may be affected; they have not been tested.
 
@@ -591,6 +610,411 @@ Before it searches, Resecta makes its own copy of the open document. On iOS 26 t
 **Workaround:** On iOS 26, before you tap Redact, look over each page for the words you searched for and the items you expect Scan to find. Draw a box with Rectangle over any that has no box, and over each black mark that came with the file. These steps have not been tested. <!-- LegalPhrases:safe -->
 
 **Fix:** Planned for 1.4.1.
+
+---
+
+### KI-77: The App Can Freeze When You Go Back to Home from an Open Document (Low–Medium)
+**Affects:** Resecta 1.4.0, going back with Home from a document open in the editor. Resecta 1.3.1 closes a document in the same way; it did not freeze in 6 long runs.
+
+Going back with Home can leave the app frozen: taps do nothing. In tests on the iOS 26.4.1 simulator, a long run opened and closed four documents one after another, most in under three minutes. 1.4.0 froze in 5 of 28 long runs in which the test tool read the screen through accessibility, and in none of 5 with plain touches. It did not freeze in 8 short runs that closed one document just after the app was opened. A long run with VoiceOver on from the start has not been tested.
+
+**Workaround:** Before you close a document, tap Redact and share or save the copy. Closing a document always clears it and its boxes from Resecta; the original file stays where it was. If the app stops responding, close it from the app switcher and open it again.
+
+**Fix:** A change on `main`, which has not been released, takes the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
+
+---
+
+### KI-78: Scan's Box Can Leave Part of a Number or an Email Address Printed (High)
+**Affects:** Resecta 1.4.0, Scan, on pages with text you can select, which includes a scan that carries its own text. On a page that is only a picture, a box from Scan covers the whole line as text recognition read it (KI-17). In a test on a Mac, on one such page that showed "DL: 8205059A", the whole number was covered. The others below have not been tested on such a page. In tests on the iOS 26.4.1 simulator, part of the last letter of "DL: 8205059A" stayed printed on a typed page and on a scan that carries its own text, with the 1.4.0 code and with the 1.3.1 code. Nothing else here has been tested on earlier versions.
+
+When a license or passport number ends in a letter, holds hyphens or spaces, or is longer than the pattern Scan knows, Scan can list only its first part and box only that part. In the same way, an email address with an apostrophe can lose its first letters, an account number that begins with a digit and letters can lose that beginning, and a phone number can lose a 1 printed in front of it. The rest, which can be most of the number, stays printed beside the box. The checks look for the part that was listed, so they can all pass with the rest still printed.
+
+In tests with the 1.4.0 code on a Mac, on typed pages, at Conservative, Balanced and Sensitive, Scan listed "8205059" for "DL: 8205059A", "P1234567" for "Passport No: P1234567A", "V5527" for "Driver's License: V5527-7304-4172-06", "S1234" for "DL: S1234 56789 01234", 12 of the 13 digits of "DL: 0312345200141", and "brien@example.com" for "o'brien@example.com". At Sensitive, for "MRN Number: 12345678", it boxed the words "MRN Number" and left the number. Three of these pages were exported, at Balanced. The exports printed the lower right part of the "A" of the first number, "-7304-4172-06" of the hyphenated one and "o'" of the email address, and every check passed on each. With the setting Cover Other Words on, which is off unless you turn it on, all three were covered. Do not rely on it: on a scan, the setting leaves boxes as they are. On the iOS 26.4.1 simulator, at Balanced with the setting off, Scan also listed only "8205059" for "DL: 8205059A" and "V5527" for the hyphenated number. The digits of "7304-4172-06" stayed printed there, and no check reported them. Whether part of the "A" stayed was not measured in that test. In another test on that simulator part of it stayed printed, and no check reported it. In a test of what Scan lists, on a Mac and on the iOS 26.4.1 simulator, Scan listed the same part of each number and of the email address above, and at Sensitive it again boxed the words "MRN Number" and left the number. It also boxed only "305518" of the account number "7KQ-305518" and only "206-555-0134" of "Phone: 1-206-555-0134", at all three settings. No page of that test was exported.
+
+**Workaround:** Before you tap Redact, zoom in and look at both ends of each box Scan placed on a number, of any kind, or on an email address. If any character, or part of one, is left outside:
+- Run a Text search for the whole number or address, typed as the page prints it, then tick each match and tap Apply. The search places a box over the whole of it, and the checks then look for the whole of it.
+- If the search does not list it, draw one box with Rectangle over the whole number or address, Scan's box included: start above and before its first character, and end below and well past its last. An edge you let go close to another box jumps to the edge of that box, so look again: no part of a character should show outside the boxes.
+
+After Redact, open Preview Redacted Document and look at the whole of each such number or address before you share. If any part still shows, tap Keep Editing, draw one box with Rectangle over the whole number or address, as described above, and redact again. Then look at the new copy in the same way.
+
+The search was tried on typed pages on the iOS 26.4.1 simulator with "8205059A" and "V5527-7304-4172-06": each time it placed a second box, no part of a letter or digit was left showing, and every check passed. The test did not look at the hyphens, so look at those yourself. The search was not tried on a scan that carries its own text, and the other steps were not tried. For numbers Scan did not list at all, see KI-79.
+
+---
+
+### KI-79: Scan Does Not List Some Phone, License, Passport and Account Numbers (Medium)
+**Affects:** Resecta 1.4.0, Scan: for the numbers in the list below, at every Detection Sensitivity setting; for record, plate and account numbers, as said below the list. Tested on typed pages; scanned pages are read by the same rules and have not been tested. Earlier versions have not been tested.
+
+For a phone number, Scan weighs the words beside it; for a license or passport number, it knows only some ways to write the label. After some common labels it lists nothing. By its rules it also leaves out a license number whose first group is short, such as "DL: 123 456 789" or "DL: S123-4567-8901", and a ten-digit phone number with no spaces, dashes or dots when no word such as Phone is near it; these have not been tested. In tests with the 1.4.0 code on a Mac, it did not list:
+- a phone number right after a label that ends in a colon, when no word such as Phone, Tel or Cell is near it: tested with "Home:", "Work:", "Mother:" and "Ref:";
+- a phone number below a line with a label such as "Claim #:", with no such word near it;
+- a license number after "Driver's License Number:", "Driver's License No.", "Driver’s License:" with a curly apostrophe, or "DL#:";
+- a passport number after "Passport No." with a full stop, "Passport #:" or, for one that starts with 9, "Passport Number:";
+- a Social Security number that follows two shorter numbers, as in "SSN 104 25 219-09-9998".
+
+In the same tests and in a later one that also tried Conservative, "MRN: 12345678" and "License Plate: ABC1234" were listed at Sensitive, but not at Balanced, which is the default, or at Conservative. "Medical Record Number: 12345678" and "License Plate Number: ABC1234" were not listed at any setting. "Passport No: 512345678", a number of digits only, was not listed at Conservative; at the other two settings it was, as a Social Security number.
+
+Scan also misses some account numbers, most of them printed in groups with hyphens. On pages made for a test, account numbers were printed in 14 places. At Balanced, Scan's boxes covered 7 of them whole and 2 in part (KI-78), and missed 5. "58-2047-3196" and "T-003927-02" were missed at all three settings, and so was the number in "Account: 4471-880-213", tested as a line by itself. This was tested with the 1.4.0 code, on a Mac and on the iOS 26.4.1 simulator.
+
+The Detection Sweep uses the same rules on the exported page, so it is not expected to report most of these. It may report a license number after a label with a curly apostrophe, because text recognition can read that apostrophe as a straight one. This was not tested. In a later test on the iOS 26.4.1 simulator, Scan gave the same results for the labels above. The Detection Sweep has not been tested on iOS for them.
+
+**Workaround:** Look through each page for numbers Scan did not list, and search for them, or draw a box with Rectangle over them.
+
+---
+
+### KI-80: Text Recognition of Each Page Can Miss a Word Printed with a Curly Apostrophe or a Dash (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for words you boxed by hand, for names and addresses Scan boxed, and for terms on your Always Flag list. Earlier versions have not been tested.
+
+This check reads the exported pages with text recognition and looks for the words you boxed. Text recognition can read a curly apostrophe as a straight one, and may read a dash as a hyphen. The check takes the two for different characters, so it can miss another copy of the word that has no box.
+
+In a test with the 1.4.0 code on a Mac, the check was given a picture of a page that still showed "O’Brien" outside the box. Looking for the name as the page stored it, with the curly apostrophe, it passed. Looking for it with a straight apostrophe, it reported the name. Asked on its own, without a page, the rule it compares words with also missed a word stored with a dash in place of a hyphen, a soft hyphen or two spaces. None of this has been tested on iOS.
+
+A Text or Multi-term search is not affected in this way while its option "Quotes & dashes" is on, as it is unless you turn it off: the Search Re-check runs that search again on the export and reads the two kinds of apostrophe as one. With the option off, it can miss the word too.
+
+**Workaround:** Search for the word with a Text search before you box it by hand, with the option "Quotes & dashes" on, and redact each match. As a rule, a search is not run again after export if boxes you drew already cover every match. Then look at the exported page.
+
+---
+
+### KI-81: On a Scan, Search and Scan Can Miss a Word Under Another App's Mark, and the Export Prints It (High)
+**Affects:** Resecta 1.4.0, Search and Scan, where the words are part of a picture (a scanned page, or a large picture on a typed page) and another app left a mark over them that is kept as an annotation, such as a black box, a black highlight, a pen stroke, a text box or a filled form field. Earlier versions have not been tested.
+
+There, Search and Scan read a picture of the page with its annotations drawn on it, so a word under one can go unlisted. The export is made without annotations (KI-37), so it prints the word.
+
+In a test on the iOS 26.4.1 simulator with the 1.4.0 code, nine kinds of mark each lay over a name and an email address on a scan. Search did not list the name, and Scan did not list the address, under a black square, a black highlight, a pen stroke, a white text box and a filled form field. Under a strike-out, Search did not list the name. Under a yellow highlight, an underline and a stamp that hid little of the name, both were listed. The export printed the name under all nine. A picture on a typed page and iOS 27 were not tested.
+
+When you tap Share, Resecta can ask "Share with covered text?" and name the page. In the test its rule named the page for the first five of these marks and for the stamp, not for the strike-out. On a page that also holds ten or more characters of stored text, such as "Page 3 of 12" added by an app or a scan's own hidden text, it asks only about a mark with some of that text under it. It can miss other marks too (KI-37). If it does not ask, a word can still be uncovered.
+
+After export, Text Recognition of Each Page passed on every test file. The Detection Sweep said on every one, the file with no mark included, that one possible item remains on the page; it does not check names or street addresses. A search that listed nothing is not run again after export, so the Search Re-check does not report the word. If the same search listed another copy and you applied it, those two checks, Text Recognition of Each Page and the Search Re-check, can report the copy left printed.
+
+**Workaround:** Before you tap Redact, draw a box with Rectangle over each mark you cannot see through, and over any other mark with something under it that must stay hidden. Make each box cover the whole of every word the mark touches, not only the line of a strike-out or pen stroke. A white mark may not show on the page. So after Redact, open Preview Redacted Document and look at every page before you share: it shows the copy without the marks. If anything shows that should be covered, tap Keep Editing, draw a box over it and redact again. These steps have not been tested.
+
+---
+
+### KI-82: Undo While a Finger Rests on the Page Can Leave a Box Drawn That Resecta No Longer Holds (High)
+**Affects:** Resecta 1.4.0, the editor. Earlier versions have not been tested.
+
+If you tap Undo with one finger while another finger rests on the page, the page can keep showing the boxes as they were before the Undo, also after you lift both. This happens with Rectangle or Add to Selection on, or while a finger holds a selected box. A box you undid can stay drawn although Resecta no longer holds it. A box whose move or resize you undid can stay drawn in its new place although Resecta holds it in the old one. If you then tap Redact, Resecta covers only the boxes it holds: the text under the box you see can be readable in the exported file. The same can happen with Command-Z on a keyboard.
+
+For a box you drew by hand, no check says that it was not covered, because the checks work from the boxes Resecta holds. For a box from Search or Scan, the Search Re-check can report the match if Resecta still holds another box from the same search. The results page gives the number of boxes it covered in the whole document, for example "2 boxes can still show how long their text is." If it is lower than the number of boxes you saw on the pages before you tapped Redact, a box is missing. An undone move or resize does not change it. The Detection Sweep reads the exported file on its own, so it may list the text if it is a kind Scan knows, but it leaves out names and street addresses.
+
+In a test on an iPhone with iOS 27.2.1 and Resecta 1.4.0 from the App Store, Rectangle was on and two boxes were on the page. One finger rested on the page while a second tapped Undo. Both boxes stayed drawn, and the page bar said "1 box". Redact ran at the first tap and asked nothing. In the exported file only one of the two was covered: the account number under the other was readable. The results page read "Needs Review" for other words in the document, and no line on it said that a drawn box had not been covered. Its list of possible items was not opened. On the iOS 26.4.1 simulator, with the code on `main`, the same happened. There, when the Undo took back a move, the box stayed drawn in its new place, and the page bar's number did not change. In all these tests the touches were made by a test tool, not by hand. On the screen, a resize, Command-Z, Add to Selection and a finger holding a selected box have not been tested.
+
+**Workaround:** Lift every finger from the page before you tap Undo. If you may have had a finger on the page, check that Rectangle is on, then tap an empty part of the page once, without dragging: the page then shows the boxes Resecta holds. On a document with more than one page you can also go to another page and back. The tap was tested on the simulator only; going to another page was not tested. Draw again any box that is missing. Before you share, open Preview Redacted Document on the results page and look at each place you meant to cover.
+
+---
+
+### KI-83: On Some Typed Pages, Search Misses Words You Can See (High)
+**Affects:** Resecta 1.4.0, Search, on typed pages. Tested with Text. Multi-term, Regex and Scan read the same stored text and can miss such words too. Earlier versions have not been tested.
+
+On a typed page Search reads the text the file stores, not the print. On some pages the two differ. Search then says there is no match for a word in plain view. Where it lists the word in other places, it does not say that one was missed.
+
+In tests of the 1.4.0 code on the iOS 26.4.1 simulator, on pages made for the test, Search listed nothing for:
+- **Letters set apart.** A heading that prints a name with a gap after each letter: neither the whole name nor the family name was listed.
+- **Text spread to fill a narrow column.** In a column 90 points wide (1¼ inches) 5 of 19 long words were missed, and in one of 120 points 3 of 19. In columns of 150 and 400 points none was.
+- **A joined "fi" that the file does not name.** The page prints "Griffith" and stores "Grifth". KI-76 describes another cause with the same result.
+- **Accents stored apart from their letters,** as some typesetting programs write them: "José", "García" and "Muñoz". By its rules the Accents option does not help here; this has not been tested.
+- **A word drawn as shapes,** as some design programs can save text. The page prints "Dunmore" and stores no text for it. Search did list a word on the same page whose text is stored.
+
+How common such pages are has not been measured. For a word that runs onto a second line, see KI-87.
+
+If the same search listed another copy and you applied it, Text Recognition of Each Page and the Search Re-check can report the one left printed, where text recognition reads it as you typed it. Letters set apart may be read with their gaps; then both can miss it. A search that listed nothing is not run again after export. In a test on the page with the word drawn as shapes, Search listed nothing for "Dunmore", and a box covered another word. After export the search was not run again: the Search Re-check read "Nothing to check". The exported page still showed "Dunmore" in plain view, and the results read "Checks Passed". The Detection Sweep may list the page if the value is of a kind Scan knows, such as an email address; it does not look for names or street addresses. The rest of this paragraph has not been tested on these pages.
+
+**Workaround:** Before you tap Redact, look over each page for the words you searched for, and draw a box with Rectangle over the whole of any that has none. This step is the same for every kind of page above; you may not be able to see which kind you have.
+
+Before that, two kinds of search can save you some of the drawing. Each gave a box over the whole word on one test page:
+- **Letters set apart:** type the word with a space between each letter, as in "J e n s e n". A full name typed this way, "M a r i a J e n s e n", was listed as two matches, one for each name: tick both.
+- **A joined "fi":** type the word without those two letters, as in "Grifth" for "Griffith".
+
+Apply the matches of one search before you type the next: a new search clears any tick that is not applied, and so does closing Search. Then tap Dismiss and look at the page. If a box does not cover the whole word, draw one over all of it with Rectangle. After such a search the checks look for what you typed, "Grifth", and not for "Griffith". By their rules they can all pass with another copy left printed; this has not been tested.
+
+**A search for a shorter part only shows you where a word is. Do not apply it:** its box covers only the part, and it also lists other words, such as "Joseph". With Whole word off, search for the letters before the "fi" or the accent, such as "Grif" or "Jos". For one or two letters, press Return. Then tap Dismiss and draw your box over the whole word. Where letters are set apart, a shorter part does not help. On text spread to fill a narrow column it has not been tried.
+
+For a word drawn as shapes these searches do not help, because none of it is stored (see also KI-13). When you draw a box yourself, the checks, by their rules, look for what the file stores under it: "Grifth" where the page prints "Griffith", and nothing at all for a word drawn as shapes; this has not been tested. So only the exported page shows whether every copy is covered.
+
+After Redact, open Preview Redacted Document and look at each page before you share. If a word still shows, tap Keep Editing, draw a box over it with Rectangle, redact again and look again. Of these steps, only what the searches list and where their boxes lie has been tested, on one page made for each of three kinds: letters set apart, a joined "fi", and accents.
+
+---
+
+### KI-84: A Space Too Many or Too Few in the Search Word Can Hide Places Where It Is Printed (Medium)
+**Affects:** Resecta 1.4.0, Search: Text on typed pages, and Regex on typed pages and scans, with a space before or after the word; Text, Multi-term and Regex on scans, with no space after a comma. Tested with Text only. Earlier versions have not been tested.
+
+**A space too many.** With a space typed or pasted after the word, Search lists only the places where a space follows it, and does not say that it left others out. In a test of the 1.4.0 code on the iOS 26.4.1 simulator, "Hartwell" with a space after it was listed at one of two places on a typed page: "Hartwell, clerk" was missed. Without the space, both were listed. On a scan, the same Text search listed both either way.
+
+If no place has a space after the word, Search says there is no match, and no check after export looks for the word. In the test, where the one listed place had been redacted, the Search Re-check did not read Passed. That was a Text search. A Regex search is run again with its space, so by its rules the check can read Passed with the word still printed. The Regex case has not been tested.
+
+On a typed page, a space before the word can hide places too. On another typed test page, with the word in three places, Search listed only one. On the page described above it listed both places, and one more that is not the word: the last letter of the line above. With Whole word on, the word with a space before or after it was listed nowhere on either page. Search then says there is no match, and no check after export looks for the word.
+
+**A space too few.** On a scan, text recognition can add a space that is not printed. In a test on such a page that printed "Price,Susan", a search for "Price,Susan" listed nothing, and a search for "Price, Susan" listed it.
+
+**Workaround:** Before you apply, delete any space before or after the word in the search field, then press Return. You cannot see a space at the end: if you are not sure, clear the field and type the word again. Check this also when you open a saved search. On a scan, search for a name with a comma twice, with and without a space after it. Apply the matches of the first search before you type the second: a new search clears any tick that is not applied. Of these steps, only what each search lists has been tested.
+
+---
+
+### KI-85: On Some Scans With Hidden Text, the Checks Can Look for the Wrong Words Under a Box You Drew (Medium)
+**Affects:** Resecta 1.4.0, the checks after export, for a box you drew by hand on a scan that carries its own hidden text (in another PDF app, its words can be searched), where that text does not line up with the printed words. Earlier versions have not been tested.
+
+For a box you draw, Resecta takes the words to look for from the text stored under the box. Where a scan's hidden text does not line up with its print, these can be a neighbour's words, or none. The box itself covers what you see under it. But Text Recognition of Each Page can then ask you to review a word you never boxed, and the checks may not look for the word you did box. By the app's rules, the results do not tell you this about the box, and can read "Checks Passed"; only when no box and no search gave any words does Boxed Text in the File read "Nothing to check". This has not been tested.
+
+In a test on the iOS 26.4.1 simulator with the 1.4.0 code, on a page made for the test whose hidden text lay 30 points along the line from the print, a box was drawn over the printed name "Lee". The checks looked for "Signed" and "Signed by", not for "Lee", and Text Recognition of Each Page asked for a review over those words. With a box over "Marisol Vance-Oduya" they looked for that name, and for "Contact" as well. By its rules, a second "Lee" elsewhere in the document with no box would not be reported; this has not been tested.
+
+**Workaround:** If the results name a word you did not box, look at your box on that page in Preview Redacted Document. If it covers what you meant to cover, leave it where it is, even if the results say to adjust the box. They can also say to use text search to redact the word they name: that does not make the checks look for the word you did box. For a name or number that must be gone everywhere, do not rely on the checks: search for it, redact each match, and look at each page in the preview. Check that each box covers the printed word (KI-33), and draw a box over any copy that has none.
+
+---
+
+### KI-86: With Digit Separators On, a Search Box Can Miss Part or All of a Word or Number on Pages in Some Indian Scripts (High)
+**Affects:** Resecta 1.4.0, Search (Text and Multi-term), with the option "Digit separators" on, for any word or number you search for. The option is off until you turn it on or open a saved search that has it on. It affects pages with text you can select, where words in Hindi, Bengali, Gujarati, Telugu or Malayalam stand anywhere earlier on the page. Other languages and earlier versions have not been tested.
+
+With this option on, Search leaves out the spaces and hyphens on the page. In these scripts a word can end in a sign that then joins the first letter of the next word. After each such word, every later box on the page starts and ends one letter too early, and this adds up from line to line. So the end of a number can stay printed. By its rules, after ten such words the box can miss a ten-digit number altogether and cover other words, even on an earlier line. With Whole word on, the number may not be listed at all. Neither has been tested.
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a page made for the test printed "98765-43210" after Hindi words, and the search was for "9876543210". Search listed one match, and it held "श 98765-4321", without the last digit. The box it placed ended about one digit short of the end of the number. The page was exported with that box, and every check passed. In tests of the search alone on a Mac, on single lines of text, one to three digits were left out in Hindi, Bengali, Gujarati, Telugu and Malayalam. Longer pages have not been tested. How common such pages are has not been measured.
+
+**Workaround:** Before you search, open Options in the Search sheet and check that "Digit separators" is off; a saved search can turn it on. Search for the word or number as it is printed, with its hyphens or spaces, once for each way it is printed. Apply the matches each time: a new search clears any you have only ticked. On the Hindi test pages that search listed the whole number.
+
+If you have used the option on such a document, do not start by deleting its boxes: a box does not say which search placed it. Search again as above and apply; Resecta adds a box wherever no single box covers the whole match. Then look at each page. Where a word or number is not covered from end to end, look first at what else the short box on it covers, then delete that box: next to an old box, the edge you draw can jump to that box's edge. Then draw a box with Rectangle over the whole word or number, and another over anything else the old box covered that must stay hidden. Delete any other box only if everything under it may be read. After Redact, look at every page in Preview Redacted Document before you share. Apart from that search, these steps have not been tested.
+
+---
+
+### KI-87: Search Can Miss a Word or a Number That Breaks Onto a Second Line With No Hyphen (High)
+**Affects:** Resecta 1.4.0, Search, where a line ends inside the word with no hyphen. Tested with Text on typed pages; by their rules, Multi-term, Regex and a search of a scan miss such words too. For a word split by a hyphen, see KI-15. By its rules, Scan can list and box only the part of an email address or an account number that is on one line. That, and names in the languages below, has not been tested with Scan. Earlier versions have not been tested.
+
+Search reads the end of a line as a space, so a word that runs onto the next line with no hyphen does not match what you type. In Chinese, Japanese, Korean and Thai text, ordinary paragraphs have such line ends. In other text it can happen to a value too long for a narrow column or table cell.
+
+In tests of the 1.4.0 code on the iOS 26.4.1 simulator, on pages made for the test:
+- One name in each of these four languages was printed 45 times, in paragraphs of five widths. Search missed 16 of the 180 copies: 2 in Chinese, 7 in Japanese, 4 in Korean and 3 in Thai. Every copy it missed ran onto a second line, and every copy on one line was listed.
+- An email address and a 20-digit number each broke at the edge of a narrow column. Search said there was no match for either.
+
+By its rules, Search does not say that it missed a copy when it lists others, and the copy stays printed in the export. The Search Re-check runs the same search, and Text Recognition of Each Page looks for the word on one line at a time, so both can miss the copy too. A search that listed nothing is not run again. The Detection Sweep may list the page for part of an email address; it does not look for names or street addresses. None of this has been tested. In another test the checks did not read these four languages at all (KI-89).
+
+**Workaround:** First apply the matches listed for the whole word: a new search clears any you have only ticked. Then, before you tap Redact, look at the ends of the lines on each page. Where the word runs onto a second line, draw a box with Rectangle over its part on each line.
+
+A search for one part, such as the family name alone, may list the place. Press Return to run it: Search does not run one or two characters by itself. Use it to see where the word is, and do not apply it: its box covers only that part. Tap Dismiss, then draw your boxes. After Redact, open Preview Redacted Document and look at each page before you share. Of these steps, only the search for one part has been tested, on the email address and the number above, with parts that stood whole on one line: each was listed, and its box covered only that part. By its rules, Search does not list a part that itself runs onto the second line, so no match does not mean the word is not there.
+
+---
+
+### KI-88: After Undo and Redo of an Applied Search or Scan, Further Undos Can Remove Earlier Boxes Instead (High)
+**Affects:** Resecta 1.4.0, the editor, when you go on using Undo after you have undone and redone an Apply from Search or Scan. Undo and Redo of other steps (drawing, moving, resizing, deleting or duplicating a box) are not affected. Earlier versions have not been tested.
+
+When you apply results, tap Undo and then Redo, the applied boxes come back, but Undo can no longer take them away. The next Undo does nothing. The one after it takes back the step before the Apply: a box you drew by hand, every box of an earlier Apply, or a move, which puts the box back in its old place. Each further Undo takes back one more earlier step. The boxes of the later Apply stay, so the pages can still look done.
+
+In tests of the 1.4.0 code on the iOS 26.4.1 simulator, Undo, Redo, Undo, Undo after an Apply did this with a box drawn by hand, with an earlier Apply on three pages, and with a box that had been moved. In another test of the same code, two files were exported after those steps: one had lost a box drawn by hand, the other the boxes of an earlier search on three pages. In both, the name under each lost box was printed on the page, the results read Checks Passed, and Share asked nothing. Undo and Redo alone, or with one more Undo, took no other box away. In all these tests Undo and Redo were called in code, not by taps on the screen.
+
+**Workaround:** After you have used Redo on applied results, do not tap Undo again. To take applied boxes away, delete them; Select All on Page also selects the boxes you drew.
+
+If you have tapped Undo since that Redo, look at every page before you tap Redact, and draw a box with Rectangle over anything that has lost its box. If you have changed nothing since, Redo can put a lost box back (touch and hold Undo, then tap Redo): in a test of the 1.4.0 code it did so for a box drawn by hand. Look at every page after that too, because Redo repeats any step you had undone, also a delete. After Redact, open Preview Redacted Document and look at every page before you share. The other steps have not been tested.
+
+---
+
+### KI-89: In Japanese, Arabic, Greek and Other Scripts, the Checks Can Pass with a Name Left Printed, and Search Can Miss a Name in a Picture (High)
+**Affects:** Resecta 1.4.0, for text that is not in Latin letters (A to Z), such as Japanese, Chinese, Korean, Thai, Arabic, Hebrew, Greek, Hindi or Russian, even where that is only part of a document: the checks after export that read the pages by text recognition, and Search on pages that are pictures, such as a scan or a photo. For names with accents in languages in Latin letters, see KI-90. A page that mixes languages has not been tested, nor have earlier versions.
+
+Resecta 1.4.0 asks Apple's text recognition for English only, and one check, Text Recognition of Each Page, uses a setting that on iOS 26.4.1 reads Latin letters only. Of a page in another script recognition can return nothing, or wrong letters. The checks that read the exported pages this way can then miss a name that was left printed, and pass. This concerns copies that no box covers: in the tests below, each box covered the copy under it.
+
+The tests ran on the iOS 26.4.1 simulator with the 1.4.0 code, on pages made for the test, with one name in each language. On a typed page the name was printed twice. One copy was covered and the other was left printed. The results are below. "Needs Review" is the right result here, because a name was left printed.
+
+| Language | Box drawn by hand | One of two Search rows applied |
+|---|---|---|
+| English | Needs Review | Needs Review |
+| Japanese, Chinese, Korean, Thai, Arabic, Hebrew, Greek | Checks Passed | Checks Passed |
+| Russian | Checks Passed | Needs Review |
+| Hindi | Checks Passed | not tested: Search did not list the name |
+
+So in the nine languages other than English, 16 of 17 exports read "Checks Passed" with a name left printed. On these typed pages, where Search reads the text the file stores, it listed both copies in English and in eight of the nine languages, and none in Hindi.
+
+On a page that was a picture, Search listed the name in English and in Russian, and in none of the other eight languages. No iPhone was used, and iOS 27 was not tested. Scan was not tested in these languages.
+
+**Workaround:** Where any part of a document is in a script other than Latin, do not take "Checks Passed" to mean that every copy is covered.
+
+- On a typed page, search for each name with "Whole word" off (KI-70) and apply every row, then look for copies Search did not list. In the Hindi test it listed none.
+- On a page that is a picture, look for the names yourself and draw a box over each with Rectangle, the dashed rectangle in the toolbar.
+- After Redact, open Preview Redacted Document on the results screen and read every page before you share. If a name still shows, tap Keep Editing, draw a box over it and redact again.
+
+These steps have not been tested.
+
+---
+
+### KI-90: For a Name with an Accent, Such as Müller or Núñez, the Checks Can Pass with a Copy Left Printed (High)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for words that hold a letter such as é, ü, ñ, ç, ß or Ł, when you boxed them by hand. By the app's rules the same goes for a name or street address boxed by Scan; this has not been tested. Earlier versions have not been tested.
+
+This check reads the exported pages with text recognition and looks for the words you boxed. In 1.4.0 it asks for English only (KI-89), and it can drop an accent or misread such a letter: "Muller" for "Müller", "Wei" for "Weiß". It takes the two for different words, so it does not report another copy of the name that has no box. Where a Search result was applied instead, another check, the Search Re-check, reported the other copy. The box you drew still covers what is under it.
+
+The tests ran on the iOS 26.4.1 simulator with the 1.4.0 code, on pages made for the test in German, French, Spanish, Portuguese, Italian, Polish and Czech. Each page printed one of nine names twice: Müller, Weiß, François, Hélène, Núñez, João, Niccolò, Łukasz or Dvořák. One copy was covered and the other was left printed. With a box drawn by hand, all nine exports read "Checks Passed". With one of the two Search rows applied instead, all nine read "Needs Review", because the Search Re-check reported the other copy.
+
+A typed English page gave the same two results. It printed "José Núñez" in two sentences. One copy was boxed by hand, with the box tight around the name and clear of the words beside it, and the export read "Checks Passed" with the other copy printed. A name without accents, tested in the same way, read "Needs Review". With one of two Search rows applied instead, "José Núñez" read "Needs Review" too, from the Search Re-check alone.
+
+On pages that were pictures, Search listed eight of the nine names, and missed "Łukasz". No iPhone was used, and iOS 27 was not tested.
+
+**Workaround:** For a name with an accent, search before you draw. Run a Text search for the name, typed with its accents, and apply every match. In the tests, where one of two matches was applied, the Search Re-check reported the other. Then draw a box by hand only over a copy Search did not list: on some typed pages it lists none of a name with an accent (KI-83), and on a scan or photo it can miss one.
+
+The order matters. As a rule the Search Re-check runs only for a search that placed a box: if boxes you drew already cover every match, Apply stays gray, and that search is not run again after export.
+
+After Redact, open Preview Redacted Document on the results screen and read every page before you share. If a copy still shows, tap Keep Editing, draw a box over it and redact again. Apart from the search, these steps have not been tested.
+
+---
+
+### KI-91: On iOS 26, Scan Does Not List a Phone Number with a Space or a Line End Beside Its Hyphen (Medium)
+**Affects:** Resecta 1.4.0 on iOS 26, Scan, for phone numbers that run onto a second line, where the first line ends with a hyphen or a dot inside the number, or the second line starts with one; and for phone numbers printed with a space beside a hyphen or a dot. Earlier versions have not been tested.
+
+On iOS 26, Scan expects a single hyphen, dot, space or line end between the groups of a phone number. Where a line ends right after the hyphen, there are two, and Scan does not take the parts for one number. It lists nothing for it and does not say so, so the number gets no box and stays printed unless you cover it yourself. On a typed page, a number on one line with no space beside its hyphens or dots is not affected by this; for a scanned page, see KI-72. A number that breaks onto a second line at a space has not been tested.
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a typed page printed "(608) 555-" at the end of one line and "0192" at the start of the next. Scan listed neither part at Conservative, Balanced or Sensitive. On a Mac, the same code listed the number: there, and on iOS 27, Scan also takes a space or a line end beside a hyphen. This has not been tested on iOS 27.
+
+By the same rule, Scan on iOS 26 also leaves out a phone number printed with a space before or after its hyphen, such as "(208) 555 - 0147". The Detection Sweep uses the same rule on the exported page, so it is not expected to report either kind. The other checks do not look for a number you did not box or search for, so the results can read Checks Passed while it is still printed. Of the cases that Scan leaves out, only a number that breaks right after its hyphen was tested on a page. The others, and what the checks then report, are taken from the app's code and have not been tested on a page.
+
+**Workaround:** On iOS 26, first apply the matches Scan listed: a new search clears any you have only ticked. Then look on each page for a phone number with no box, at the ends of the lines and where a space stands beside a hyphen. Draw a box with Rectangle over it; where it runs onto a second line, draw one over its part on each line.
+
+On a typed page, where the first line ends with the hyphen, a search can place both boxes instead: type the whole number as it is printed, with its hyphen and no space where the line ends, apply the match, and check that both lines have a box. After Redact, open Preview Redacted Document and look at each place before you share. These steps have not been tested.
+
+---
+
+### KI-92: When Other Words Stand Close to a Box You Drew, the Results Can Say to Adjust It Whether It Is Right or Too Short (Medium)
+**Affects:** Resecta 1.4.0, boxes drawn by hand on pages with their own text. Earlier versions have not been tested.
+
+Do not skip "Needs Review", and do not draw a box smaller to make it go away. The same message can appear for a box that is right and for one that is too short. Only looking at the page tells them apart, so follow the steps below before you share.
+
+When you draw a box by hand, Resecta works out which words are under it, and the checks look for those words in the exported copy. It also counts a word on the same line that the box does not touch, if that word is within 3 points (about a millimeter) of the box. The space between two words is often no wider than that. So the words on either side of a name can count as covered while they are still printed, and the export can read "Needs Review" even where the box covers the whole name.
+
+The results then say at the top, for example: Keep editing, then use text search to redact "by Maria Jensen in". Lower down they say "Part of boxed text is readable beside its box." That line, when you tap it, says "Adjust the box and redact again.", or "Adjust the boxes and redact again." when it names more than one text. The same words can also appear when a box really is too short, and then they are right. Look at the page first, by the steps below. If the box covers everything, leave it as it is: a box made smaller can leave part of a letter readable.
+
+One message can also hide another. If the word beside the box is a longer word, a name or a number, the results can say instead "Text matching what you boxed is still readable." and name that word. If it names something you meant to cover, take it as true: that word can still be read on the page. The check gives one of these two messages for the whole document, and this one comes first. In a test, a box on page 1 covered a name whole, with the word "Hospital" beside it, and a box on page 2 left the last three letters of another name printed. The results named "Hospital" and page 1, and said nothing about page 2. When page 2 was exported by itself, they did report it. So look at every box, not only at the one the results point to. A box that leaves only one or two letters printed may bring no message at all (KI-93).
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, the name "Maria Jensen" stood between "by" and "in" in an English sentence, with a box over the whole name, in two typefaces and three sizes. Of 18 exports, 16 read "Needs Review", some with a little room at the sides of the name and some with none. With the name alone on its line, two more exports read "Checks Passed". The sentences quoted here are the ones the app's code gave in the tests; the screen itself was not looked at. What happens when a box covers part of the next word, or when the word beside the box is a name or a number, and what a box made with Duplicate does, are taken from the app's code and have not been tested. No iPhone was used, and iOS 27 was not tested.
+
+A box that covers part of the next word can also read "Needs Review", because the rest of that word can still be read. If you did not mean to cover that word, leave the box as it is. If you did, make the box larger.
+
+**Workaround:** Look at the new copy yourself, in this order.
+
+1. Before you share, tap Preview Redacted Document on the results screen and go through every page, not only the pages the message names. At each box, zoom in, look along all its edges, and read what is printed just before and just after it.
+2. If any part of a letter you meant to cover shows, that box is too short. Tap Keep Editing, make it larger, redact again and start again at step 1. The message can still be there when the box is right, so go by what you see on the page.
+3. If nothing you meant to cover shows at any edge of any box, the boxes are right. Leave them as they are, with any space they have around the letters, and do not draw one smaller to make the message go away. Do step 4 before you share: another copy of the name can be printed where there is no box.
+4. Read every line of the results as well: "Needs Review" can have more than one cause. The line at the top can quote the name together with the words beside it, as in "by Maria Jensen in". That does not tell you whether another copy is printed, so look for the name on every page of the preview. If you see a copy, tap Keep Editing, search for the name by itself, cover every copy, redact again and start again at step 1.
+
+When no part of anything you meant to cover shows on any page, and the results ask for nothing beyond the lines quoted above, these messages alone are no reason to change a box. There is one exception: if "Text matching what you boxed is still readable." names a word you meant to cover, do not share yet. Take it as true, look again on the pages it gives until you see that word, cover it and redact again.
+
+A box placed by Search does not count the words beside it. A box made with Duplicate counts them, as a drawn box does. For a name in a sentence, search first, and draw a box only over a copy Search did not list.
+
+---
+
+### KI-93: When a Box You Drew Ends Before the End of a Name, the Checks Can Pass with One or Two Letters Left Printed (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for a box drawn by hand that leaves the last letters of a word outside it. Earlier versions have not been tested.
+
+Before you share, open Preview Redacted Document and look at both ends of every box, also when the results read "Checks Passed".
+
+If a box you drew is too short, the letters outside it stay printed in the exported copy. Text Recognition of Each Page reads the exported pages and looks beside each box for the start or the end of what you covered. For one letter, or for two with no other word on their line, text recognition can return nothing. The check then has nothing to report, the results can read "Checks Passed", and no message tells you to look at the box.
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a box over the name "Anna Marek" ended before its last one, two or three letters. The name was printed in one typeface, at 11 and at 16 points. The results were the same at both sizes:
+
+| Letters left printed | Name alone on its line | Name in a sentence |
+|---|---|---|
+| k | Checks Passed | Checks Passed |
+| ek | Checks Passed | Needs Review |
+| rek | Needs Review | Needs Review |
+
+So 6 of these 12 exports read "Checks Passed" with one or two letters of the name printed. With three letters left, the check reported it every time, and the results read "Needs Review". They did so too when the box covered another copy of the name on the page and this one was left whole. Letters left at the start of a name, a box that ends inside a letter, other names, other typefaces, and boxes placed by Search or Scan have not been tested. The boxes were placed by the test, not drawn with a finger. No iPhone was used, and iOS 27 was not tested.
+
+On a page with no text of its own, such as a photo or a scan, the checks do not know what a box you drew covers, so as a rule they do not report letters left beside it. The results list such boxes under "Text under hand-drawn boxes not read" (KI-17).
+
+**Workaround:** Do not take "Checks Passed" to mean that a box you drew is long enough. Look at it yourself.
+
+1. Where Search lists the name, apply every match instead of drawing a box. A box from Search can also leave part of a word printed (KI-33, KI-69), so look at it too in step 2. Draw a box only over what Search does not list. Start it before the first letter and end it past the last one, even if it then touches the next word. If another box is near, look again when you lift your finger: the edge can jump to that box.
+2. After Redact, also when the results read "Checks Passed", tap Preview Redacted Document on the results screen and go through every page. Zoom in on each box, one you drew or one from Search, and look at both of its ends. A letter left there can stand right against the box.
+3. If any part of a letter you meant to cover shows, tap Keep Editing, make that box larger and redact again. Then look at the new copy in the same way.
+
+If the results then say to adjust a box that covers everything, see KI-92. These steps have not been tested.
+
+---
+
+### KI-94: Where Print Runs Sideways or Upside Down, the Checks Can Pass with a Copy of a Name Left Printed (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), where print runs sideways or upside down on the page as it is shown, for a name or another word you boxed by hand on a page with its own text, and for a name or street address Scan boxed. Earlier versions have not been tested.
+
+Text Recognition of Each Page reads the exported pages and looks for the words you boxed, so that it can report another copy that has no box. It reads each page the way up it is shown. Where print runs sideways or upside down, such as a stamp in the margin or a table set sideways, it can fail to read it, and it does not say so. A copy of the name printed there is then not reported, and the results can read "Checks Passed". On a photo or a scan with no text of its own, the checks do not look for the words under a box you drew, whichever way the print runs (KI-17).
+
+In a test with the 1.4.0 code on the iOS 26.4.1 simulator, this one check was run alone on a page made for the test. The check was told that a name had been boxed. The page printed that name once, and the only box lay over an empty corner. With the print upright, the check reported the name. With all the print on the page turned by 90, 180 and 270 degrees, it passed each time. On the iOS 27.2 simulator, also with the 1.4.0 code, this check passed on 16 pages whose print ran sideways or upside down and whose boxes had missed what they were for (KI-98): 4 with a word from a Text search, and 4 each with a number, a street address and a name from Scan. On the 8 pages with a street address or a name, every other check passed too, and the results read "Checks Passed". A page that is upright but for one turned line has not been tested, and neither has a whole export on iOS 26 with such a copy left printed. No iPhone was used in these tests; for one iPhone, see KI-98.
+
+By the app's code, two other checks also look, with a more careful reading: the Search Re-check for a word you searched for and applied, and the Detection Sweep for numbers, email addresses and other values of a kind Scan knows, but not for names or street addresses. On the iOS 27.2 simulator, the Search Re-check named the word on the 4 pages that had it, and on the 4 with a number the Detection Sweep reported that one item remains. Each page had one line of clear print. On iOS 26 this has not been tested, so do not rely on it. By the app's code, a page that is stored turned in the file but shown upright is not affected.
+
+**Workaround:** On a document with print that runs sideways or upside down, search for each name with a Text search and apply every match before you draw any box. On a scan or a photo, Search can miss a name in such print, so look for it yourself. After Redact, tap Preview Redacted Document on the results screen and read the turned print too. If a name still shows, tap Keep Editing, draw a box over the whole of it and redact again. Then read the new copy in the same way, and look at both ends of that box. These steps have not been tested.
+
+---
+
+### KI-95: When You Make a Box from Search or Scan Wider to Cover Another Word, the Checks Do Not Look for That Word (Medium)
+**Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page and Boxed Text in the File), for a box placed by Search or Scan that you make wider by hand. Earlier versions have not been tested.
+
+For a box you draw on a page with its own text, the checks look on the exported pages for the words under it, so that they can report another copy that has no box. A box from Search or Scan is still that search's box after you move or resize it, and the checks look only for what the search or the Scan matched. If you drag the box wider over another word, that word is covered there, but the checks do not look for it. If another copy of it is printed somewhere else with no box, the checks may not say so, and the results can read "Checks Passed".
+
+In a test of the 1.4.0 code on the iOS 26.4.1 simulator, a box from a search for "Halvorsen" was given the size of "Marguerite Halvorsen". The list of words handed to the checks held "Halvorsen" and not "Marguerite". For a box drawn by hand over both words, it held both. The test looked at that list only: no file was exported, and what the results then say is taken from the app's code. A box from Scan has not been tested.
+
+A number, an email address or another value of a kind Scan knows can still be listed by the Detection Sweep, but it does not look for names or street addresses. If you also searched for the other word and a box from that search is still there, the checks look for that word too.
+
+**Workaround:** To cover another word, leave the box from Search or Scan as it is. Search for the other word as well and apply every match. Only if Search does not list it, draw a box of its own over it with Rectangle. An edge you let go close to another box can jump to the edge of that box, so check that the whole word is covered. If the results then say to adjust a box that covers everything, see KI-92. After Redact, open Preview Redacted Document and look for other copies of the word on every page. If one shows, tap Keep Editing, cover it and redact again. These steps have not been tested.
+
+---
+
+### KI-96: On a Scan with Hidden Text, a Search Box Can Cover the Wrong Copy of a Name (Medium)
+**Affects:** Resecta 1.4.0, Search, on a scan that carries its own hidden text (in another PDF app, its words can be searched), where a page holds the same name more than once. Tested with a Text search, on pages made for the test. Boxes from Scan, real scans and earlier versions have not been tested. For a box that sits beside its word, see KI-33.
+
+Such a scan holds its words twice: in the picture you see, and as hidden text that Search reads. Where it can, Resecta moves a box from the place of the hidden text onto the printed word. Where a page holds the same name more than once, the box of one match can land on another copy. Nothing in the editor marks it. The copy it was meant for then stays printed, unless another box covers it.
+
+**When you apply only some of the matches,** the copy you chose can stay printed while another is covered, with "Include OCR Pages" on or off. In tests where every copy was printed right and one match was applied, this happened with the name in two columns side by side, and with one copy above the other where the hidden text lay a little above the print. The results do not tell you which copy was covered. In these tests they read "Needs Review" and named the word in both cases, because at least one copy is still readable either way: the one you chose, or one you left on purpose. Only the page shows which copy has the box. The results can also read "Checks Passed". They did in all 4 exports made with "Include OCR Pages" on where the name stood in two columns side by side and the page printed the chosen copy with one wrong letter ("Varia Jensen" for "Maria Jensen"): its box lay on the other copy.
+
+**When you apply every match, with "Include OCR Pages" on,** as it is unless you turn it off, Resecta also reads the picture with text recognition, and adds a box where it reads the name and none is there yet. That covered every copy on the test pages but one kind: the hidden text held "Maria Jensen" in two columns side by side, and the page printed the left one with one wrong letter, "Varia Jensen". Both boxes lay on the other copy, "Varia Jensen" stayed printed, Redact asked nothing, and all 4 such exports read "Checks Passed". A copy that is printed right but that text recognition reads wrongly has not been tested; by the app's code, text recognition then adds no box for it.
+
+**When you apply every match, with "Include OCR Pages" off,** copies that were printed right stayed printed too, on the same kinds of page as with only some matches applied. Redact then stops and asks about the page before it makes a file. In 22 exports the test went on anyway. In 13 of them a box lay on another copy, and a copy that was printed right stayed printed; all 13 read "Needs Review", and the Search Re-check said how many matches remain. In 1 more, a copy with no hidden text stayed printed, because Search had not listed it; it read "Needs Review" too. In 4 others, the copy with the wrong letter stayed printed; they read "Some Checks Incomplete", and nothing named that copy.
+
+All of this was tested with the 1.4.0 code on the iOS 26.4.1 simulator, on pages chosen to show the fault. The searches were for one name, "Maria Jensen", in 11-point type, and on one kind of page for the surname "Jensen" alone, in 10-point type. How often it happens on real scans is not known. No iPhone was used, the app's screens were not looked at, and iOS 27 was not tested.
+
+**Workaround:** On any scan, leave "Include OCR Pages" on (in Search, under Options). If you want only some of the copies covered, tell them apart by the words around each match in the list, where these differ. The place the app shows when you tap a match can be the wrong copy too. After you tap Apply, tap Dismiss and look at the page before anything else: every printed copy you want covered must have a box on it. Do not go by the number of matches or boxes, because two boxes on one copy can look like one. In a long document, start with the pages where Search lists more than one match. Where a copy you want covered has no box, draw one over the whole of it with Rectangle, and leave the other boxes as they are; a copy you did not choose is then covered too. If Redact asks about a page because the option was off, tap Cancel, turn it on, search again, apply the matches you want, and look at the page again. After Redact, open Preview Redacted Document and look at every page before you share. If a copy you meant to cover still shows, tap Keep Editing, draw a box over it and redact again. These steps have not been tested.
+
+---
+
+### KI-97: After You Redact with Scan, the Checks Can Pass with Another Copy of a Covered Number or Name Left Printed (High)
+**Affects:** Resecta 1.4.0, Verification, when you redact what Scan lists. Whether the same happens with the matches of a Search has not been tested, nor have real scans and earlier versions.
+
+After you redact, Text Recognition of Each Page looks on the exported pages for the words you covered, so that it can report another copy that is still printed. Two things can keep a covered number or name from that check:
+
+- **One box covers two results of Scan.** Resecta makes the box for one of them and none for the other. The checks are not told the words of the other, unless they are the same words or another box brings them, such as one over another copy.
+- **A number stands inside a longer result,** such as an address. The checks look for that result as a whole, not for the number by itself.
+
+If the same number or name is printed in another place and Scan did not list it there, it stays printed, and the results can still read "Checks Passed".
+
+This was tested with the 1.4.0 code on the iOS 26.4.1 simulator, on three pages made so that Scan would not list the second copy. Every result that Scan listed was applied, and all three files read "Checks Passed":
+
+- **On a scanned page, a Social Security number and an account number on one line.** There a box from Scan covers the whole line (KI-17). The checks were told only the Social Security number. The account number stood again lower down, with no words such as "Account number" beside it, and stayed printed.
+- **The same with a Social Security number and a name.** The checks were told only the number. The name stood again lower down, in a sentence, and stayed printed.
+- **On a typed page, an account number beside an address.** Scan listed the address with the number in it, and not the number by itself. The number stood again lower down, without such words beside it, and stayed printed.
+
+In three comparison files the checks were told the number or the name; all three read "Needs Review" and named it.
+
+How often this happens in real documents has not been measured. On an iPhone, Scan may list the name in the second place too, and applying that result covers it; the two cases with an account number do not depend on names. The results were applied by the test's code, not by taps, and no screen was looked at. No iPhone was used, and iOS 27 was not tested. For a box you draw by hand on a page that is a picture, see KI-17: no check reads the words under it.
+
+**Workaround:** Search before you scan. Tap Search, run a Text search for the first name or number that must not stay readable, tap Select All, then Apply. The search sheet stays open: type the next one in place of the last and do the same. When all are done, tap Dismiss, and only then tap Scan. The order matters: if boxes already cover every match of a search, Apply stays gray, and that search does not make the checks look for the word.
+
+If you have used Scan already, run the searches all the same: Search can list copies that Scan did not, but on a scanned page it can miss one too (KI-72). After Redact, open Preview Redacted Document and look at every page before you share. If a copy still shows, tap Keep Editing, draw a box over it with Rectangle and redact again.
+
+In a test with a number on a typed page, with no Scan before it, a Text search listed both copies. One was left on purpose, and the checks reported it. The other steps have not been tested.
+
+---
+
+### KI-98: On an Unusual Kind of File on iOS 27, Boxes from Search and Scan Miss Their Words, and the Checks Can Pass (High)
+**Affects:** Resecta 1.4.0 on iOS 27, Search and Scan, on a page whose turn the file stores as a decimal number. The PDF standard asks for a whole number, and we know of no common program that writes a decimal one; how many such files there are has not been measured. The sign you can see: after you tap Apply, a box lies in another place on the page and not on its word. The print of such a page can also run sideways or upside down. On iOS 27, a box that missed its word was seen on one iPhone, for a word from a Text search and for a street address from Scan. In tests on the iOS 27.2 simulator, the box missed its word for these two, and for a name and a number from Scan as well. On iOS 26.4.1, in tests on the simulator, the boxes of a Text search, and of Scan for a number, for a street address and for a name, lay on their words on all 20 such pages. Earlier versions of Resecta have not been tested.
+
+A PDF can store a page with a note to turn it when it is shown. Where that note is written as a decimal number, iOS shows the page without the turn. On iOS 27, Search and Scan read a copy of the page that does have the turn. They list the right words, but place each box where the word would be on the turned page. In the editor and in the exported file, the box lies in another place on the page, and the word stays printed.
+
+What the results say depends on how the box was made. In tests on a Mac and on the iOS 27.2 simulator, with every match or result applied:
+
+- **After Scan, a street address stayed printed and the results read "Checks Passed",** on 4 of 4 pages. A name, on 4 more pages turned in the same ways, stayed printed on all 4, and the results read "Checks Passed" again. The print of these pages ran sideways or upside down.
+- **After Scan, a Social Security number stayed printed too,** on 4 of 4 such pages. The results read "Needs Review", because the Detection Sweep reported that one item remains.
+- **After a Text search, the word stayed printed** on 8 of 8 pages. The results read "Needs Review", and the Search Re-check named the word.
+
+So on such a page, "Checks Passed" does not show that a street address or a name from Scan is covered. No check reported them. The Detection Sweep leaves out names and street addresses. The Search Re-check compares the boxes with the places Scan gave, which are wrong in the same way, and after a Scan it does not search the exported file again. Text Recognition of Each Page passed on all 8 of these pages (see KI-94), and Box Fill checks that each box is filled, not that it lies on its word.
+
+These tests ran the 1.4.0 code on a Mac and on the iOS 27.2 simulator, on pages with one line of print, made for the test. They ran the code that searches, scans, redacts and checks, not the app's screens. In the same tests, pages with a turn stored as a whole number came out right: 0 and 90 for Search, 90 for Scan.
+
+**On one iPhone with iOS 27.2.1,** three made files were tried by hand in Resecta 1.4.0. In the first, with its turn stored as a whole number, a word from a Text search was covered. In the second, Search listed a word; its box lay in another place on the page, the word stayed printed in the exported file, and the results read "Needs Review" and named the word. In the third, which printed only a street address, the one result Scan listed, the address, was applied; its box lay in another place on the page, the address stayed printed, and the results read "Checks Passed".
+
+**Workaround:** Before you scan, run a Text search for each name and street address you know of, and apply it. If one stays printed, the results should then name it. Then scan and apply what you want covered. After that, tap Dismiss and go through each page. Look for every copy of each name, address and number that must not stay readable, and check that it is under a box. A box on other print does not count. Where one is not under a box, draw a box over the whole of it with Rectangle. Leave the misplaced boxes, although each blacks out whatever it lies on: without them, the checks can stop reporting a word or number that is still printed. If you need the print under one, first draw your own box over the word it missed, then delete the misplaced box, and read that whole page in the preview: the checks may no longer look for that word. This has not been tested.
+
+After Redact, open Preview Redacted Document and read every page before you share, also when the results read "Checks Passed". If something you meant to cover still shows, tap Keep Editing, draw a box over it and redact again. If it still shows after that, do not share this file.
+
+Of these steps, two were tested. After a Text search for one word, the results named the word that stayed printed, on a Mac, on the iOS 27.2 simulator and on the iPhone; a search for a full name or a whole address was not tried. And in a test on a Mac and on the iOS 27.2 simulator, a box put over a street address covered all of it in the exported file, on 4 of 4 such pages in each. The test placed that box, with no other box on the page; it was not drawn in the app. By the app's code, Rectangle places a box on the page as it is shown.
 
 ---
 

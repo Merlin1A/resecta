@@ -1,0 +1,18 @@
+Property: A search by pattern whose letters, or whose rows, may lose an accent in the reading counts as not checked by the Search Re-check.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RunWordsTests -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests comparedWithAccents; ResectaAppTests/RunWordsTests byWhoGaveThem; ResectaAppTests/RecognitionByLanguageTests patternOverANameInOtherLetters
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
+@@ -52,7 +52,7 @@
+         let words = underBoxes.filter { !ReadableLetters.isOneLatinLetter($0) }
+         self.covered = Set(unread(words + covered, by: .fast) + unread(placedBySearch, by: .accurate)).sorted()
+         self.searches = searches.compactMap { unread($0, by: .accurate).first }
+-            + patterns.compactMap { unread($0, by: .accurateWithAccents).first }
++            + patterns.compactMap { unread($0, by: .accurate).first }
+         self.scanTerms = Set(unread(scanTerms, by: .accurate)).sorted()
+         self.scanPatterns = Set(unread(scanPatterns, by: .accurateWithAccents)).sorted()
+     }

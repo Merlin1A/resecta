@@ -77,6 +77,9 @@ struct PlacedBoxesOnScansTests {
     @Test("On a scan the word is painted over, the box shown is the box painted, the words beside it stay but for a Scan of a bare picture, and Cover Other Words changes nothing",
           .timeLimit(.minutes(5)), arguments: scans)
     func boxesOnAScan(_ scan: ScannedPage) async throws {
+        // As at each document the app opens: the scan turned and offset has the
+        // key of the one turned alone, and is read for itself.
+        DocumentSearcher.startNewInkFitSession()
         let printed = try scan.picture()
         let off = try await Self.outcome(scan, coverOtherWords: false)
         let on = try await Self.outcome(scan, coverOtherWords: true)
@@ -120,7 +123,7 @@ struct PlacedBoxesOnScansTests {
     @Test("On typed text Cover Other Words widens the box over the words beside it, and off it does not",
           .timeLimit(.minutes(5)))
     func typedTextBesideThem() async throws {
-        let page = ScannedPage(print: .typed, lines: InkStripRunEntryTests.lines)
+        let page = ScannedPage(print: .typed, lines: DriftedScanPage.lines)
         let word = try page.pixels(of: Self.name), beside = try page.pixels(of: "today.")
         let off = try await Self.outcome(page, coverOtherWords: false, scans: false)
         let on = try await Self.outcome(page, coverOtherWords: true, scans: false)

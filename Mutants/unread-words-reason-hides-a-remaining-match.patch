@@ -1,0 +1,19 @@
+Property: On the Search Re-check a match that remains stays "Needs review" when a search could not be checked.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter WordsNotLookedForTests
+Must go red: RedactionEngineTests/WordsNotLookedForTests searchRecheckRows
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+index 361a0692e..59a41d401 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/SearchRecheck.swift
+@@ -514,7 +514,7 @@ struct SearchRecheck: Sendable {
+                                        part: couldNotClauses, partPages: couldNotPages)
+         }
+ 
+-        if totalRemaining > 0 {
++        if totalRemaining > 0, notLookedFor.searches.isEmpty {
+             let m = totalRemaining
+             let list = remainingPages.map { String($0 + 1) }.joined(separator: ", ")
+             let remainSentence = "\(m) \(m == 1 ? "match remains" : "matches remain") on \(pagePhrase(remainingPages, list: list))"

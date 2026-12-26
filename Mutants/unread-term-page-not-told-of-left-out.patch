@@ -1,0 +1,18 @@
+Property: A page the Detection Sweep was told nothing about is named: what the run did not work out never leaves a page out. Planted: the page's text alone decides.
+Area: words a check cannot look for: the pages the Detection Sweep names (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter UnreadTermPagesTests
+Must go red: RedactionEngineTests/UnreadTermPagesTests pageNotToldOf; RedactionEngineTests/UnreadTermPagesTests pagesByWhatTheyHold; RedactionEngineTests/UnreadTermPagesTests asSearchRoutesIt
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/UnreadTermPages.swift
+@@ -28,7 +28,7 @@
+         return try (0..<pageCount).filter { index in
+             try Task.checkCancellation()
+             return autoreleasepool {
+-                guard !rule.isOnEveryPage, words.textPages.contains(index), index < document.pageCount,
++                guard !rule.isOnEveryPage, index < document.pageCount,
+                       let text = document.page(at: index)?.string else { return true }
+                 return rule.couldStand(in: text)
+             }

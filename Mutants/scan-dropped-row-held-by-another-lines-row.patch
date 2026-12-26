@@ -5,12 +5,12 @@ Must go red: RedactionEngineTests/ScanPageReadBothWaysTests picturesOwnWords; Re
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-index e97ffb3..15a8d8e 100644
+index f0b83a6..dd0702c 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-@@ -134,10 +134,8 @@ extension DocumentSearcher {
+@@ -136,10 +136,8 @@ extension DocumentSearcher {
      /// block's are not drawn from one edge, and differ by a hair.
-     private static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
+     static func copiesHeld(of words: String, in box: CGRect, by textLayer: [(rect: CGRect, words: String)]) -> Int {
          var apart: [CGRect] = [], sum = 0, most = 0
 -        let slack = -0.25 * box.height
          for typed in textLayer.sorted(by: { $0.rect.width < $1.rect.width }) where repeatsBox(typed.rect, box) {

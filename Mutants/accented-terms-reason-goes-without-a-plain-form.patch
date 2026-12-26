@@ -1,0 +1,19 @@
+Property: A word whose letters the fast reading does not return as plain ones keeps the reason on Text Recognition of Each Page, though it is asked for whole.
+Area: words a check cannot look for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter AccentedTermsTests ; DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/RecognitionByLanguageTests
+Must go red: RedactionEngineTests/AccentedTermsTests askedForAndStillNamed; ResectaAppTests/RecognitionByLanguageTests coveredName; ResectaAppTests/RecognitionByLanguageTests boxTooShortOverSharpS
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
+index 12a7f4582..65723482f 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Models/WordsNotLookedFor.swift
+@@ -58,7 +58,7 @@ public struct WordsNotLookedFor: Sendable, Equatable {
+         var words = self
+         words.covered.removeAll { word in
+             !ReadableLetters.holdsUnreadableLetter(in: word, by: .accurate)
+-                && !ReadableLetters.holdsUnreadableLetter(in: word, by: .fastWithoutAccents) && isAsked(word)
++                && isAsked(word)
+         }
+         return words
+     }

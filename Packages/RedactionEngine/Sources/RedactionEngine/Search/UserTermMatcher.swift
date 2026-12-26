@@ -26,6 +26,12 @@ struct CompiledUserTerm: Sendable {
     /// Pre-normalized literal text (nil when `regex` is set).
     /// Stored for fast reuse in the never-flag suppression path.
     let normalizedLiteral: String?
+
+    /// The literal without its accents, as typed search compares it on a
+    /// recognised page; nil for a regex.
+    var literalWithoutAccents: String? {
+        normalizedLiteral.map { TextNormalizer.foldDiacritics($0).normalized }
+    }
 }
 
 /// Per-page result of `alwaysFlagHits`. Carries the match list plus the
@@ -35,7 +41,15 @@ struct CompiledUserTerm: Sendable {
 /// per-page skip signal (a custom-terms timeout toast). Both lists follow
 /// the custom terms' order.
 struct AlwaysFlagPageResult {
-    let hits: [(range: NSRange, pattern: String)]
+    struct Hit: Equatable {
+        let range: NSRange
+        let pattern: String
+        /// Found only with the accents off both sides, as a whole word, on a
+        /// page read by recognition.
+        var isWithoutAccents = false
+    }
+
+    let hits: [Hit]
     let timedOutPatterns: [String]
 }
 
@@ -88,7 +102,11 @@ public struct UserTermMatcher: Sendable {
     /// Returns the user-authored pattern that matches `matchedText`, or nil.
     /// Used by `PIIDetector.reverseRationale` to report why a snippet would
     /// be promoted to a match regardless of detector outcome.
-    func matchesAlwaysFlag(_ matchedText: String) -> String? {
+    ///
+    /// `recognised`: the text was read by recognition, which can lose an
+    /// accent, so a literal term is also compared without accents, exactly
+    /// as `alwaysFlagHits` compares it there.
+    func matchesAlwaysFlag(_ matchedText: String, recognised: Bool = false) -> String? {
         guard !alwaysFlag.isEmpty else { return nil }
 
         let normalized = TextNormalizer.normalizeForSearch(
@@ -108,7 +126,13 @@ public struct UserTermMatcher: Sendable {
                 }
             }
         }
-        return nil
+        guard recognised else { return nil }
+        let plain = TextNormalizer.foldDiacritics(normalized).normalized
+        return alwaysFlag.first { term in
+            guard let literal = term.literalWithoutAccents, !literal.isEmpty else { return false }
+            return literal == plain
+                || matchedText.compare(term.pattern, options: Self.withoutAccents) == .orderedSame
+        }?.pattern
     }
 
     /// Check `matchedText` against every never-flag term. Returns the
@@ -171,6 +195,15 @@ public struct UserTermMatcher: Sendable {
     /// share; `DocumentSearcher.validateRegexPattern` remains the primary
     /// defense.
     ///
+    /// `recognised`: the page was read by text recognition, which can lose an
+    /// accent ("García" comes back as "Garcia"). There a literal term is also
+    /// looked for with the accents off both sides, as typed search looks for
+    /// its words, but only as a whole word: "Inés" is no part of "business".
+    /// What that adds is marked (`isWithoutAccents`) and stands beside the
+    /// hits above, which stay as they are: terms alike without their accents
+    /// are asked once, and only where none of them was found as it is. A
+    /// regex term keeps its accents.
+    ///
     /// `timeoutOverride` mirrors `DocumentSearcher.regexTimeoutOverride`
     /// as a per-call test seam — production code passes nil (or omits the
     /// argument) and the static `DocumentSearcher.perPageRegexTimeout`
@@ -178,6 +211,7 @@ public struct UserTermMatcher: Sendable {
     /// would expose.
     func alwaysFlagHits(
         in pageText: String,
+        recognised: Bool = false,
         timeoutOverride: Duration? = nil
     ) -> AlwaysFlagPageResult {
         guard !alwaysFlag.isEmpty else {
@@ -194,7 +228,7 @@ public struct UserTermMatcher: Sendable {
         // Built once per page, on the first literal term that needs it.
         var normalizedPage: NormalizedSearchText? = nil
         // Per term, in the custom terms' order, whatever order they run in.
-        var hitsByTerm = [[(range: NSRange, pattern: String)]](repeating: [], count: alwaysFlag.count)
+        var hitsByTerm = [[AlwaysFlagPageResult.Hit]](repeating: [], count: alwaysFlag.count)
         var timedOutByTerm = [Bool](repeating: false, count: alwaysFlag.count)
         let runOrder = alwaysFlag.indices.filter { alwaysFlag[$0].regex == nil }
             + alwaysFlag.indices.filter { alwaysFlag[$0].regex != nil }
@@ -229,7 +263,7 @@ public struct UserTermMatcher: Sendable {
                         return
                     }
                     guard let match, match.range.location != NSNotFound else { return }
-                    hitsByTerm[index].append((range: match.range, pattern: term.pattern))
+                    hitsByTerm[index].append(AlwaysFlagPageResult.Hit(range: match.range, pattern: term.pattern))
                 }
                 timedOutByTerm[index] = thisTermTimedOut
             } else if remaining <= .zero {
@@ -245,27 +279,80 @@ public struct UserTermMatcher: Sendable {
                 // as its plain spelling; on a page the per-character map
                 // cannot describe, the needle is the term as typed.
                 let needle = plainASCIIPage ? (term.normalizedLiteral ?? term.pattern) : term.pattern
-                var searchRange = fullRange
-                while searchRange.length > 0 {
-                    let found = ns.range(
-                        of: needle,
-                        options: .caseInsensitive,
-                        range: searchRange
-                    )
-                    if found.location == NSNotFound { break }
-                    hitsByTerm[index].append((range: found, pattern: term.pattern))
-                    let advanceTo = found.location + max(1, found.length)
-                    if advanceTo >= fullRange.length { break }
-                    searchRange = NSRange(
-                        location: advanceTo,
-                        length: fullRange.length - advanceTo
-                    )
-                }
+                hitsByTerm[index] = Self.plainRanges(of: needle, in: ns, options: .caseInsensitive)
+                    .map { AlwaysFlagPageResult.Hit(range: $0, pattern: term.pattern) }
             }
+        }
+        if recognised {
+            addHitsWithoutAccents(in: pageText, plainASCII: plainASCIIPage, outOfTime: timedOutByTerm, to: &hitsByTerm)
         }
         let hits = hitsByTerm.flatMap { $0 }
         let timedOutPatterns = alwaysFlag.indices.filter { timedOutByTerm[$0] }.map { alwaysFlag[$0].pattern }
         return AlwaysFlagPageResult(hits: hits, timedOutPatterns: timedOutPatterns)
+    }
+
+    /// Every occurrence of `needle`, in document order, none over another.
+    private static func plainRanges(of needle: String, in text: NSString, options: NSString.CompareOptions) -> [NSRange] {
+        var ranges: [NSRange] = []
+        var searchRange = NSRange(location: 0, length: text.length)
+        while searchRange.length > 0 {
+            let found = text.range(of: needle, options: options, range: searchRange)
+            if found.location == NSNotFound { break }
+            ranges.append(found)
+            let advanceTo = found.location + max(1, found.length)
+            if advanceTo >= text.length { break }
+            searchRange = NSRange(location: advanceTo, length: text.length - advanceTo)
+        }
+        return ranges
+    }
+
+    // MARK: - Without accents, on a recognised page
+
+    private static let withoutAccents: NSString.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+
+    /// The literal terms once more with the accents off both sides. Terms
+    /// that are then alike ("Peña", "Pena") are one question: a place where
+    /// one of them was found as it is gives nothing more, any other gives one
+    /// hit, to the first of them, where it stands as a word (`isWholeWord`,
+    /// typed search's rule). With its accents a term is found inside a longer
+    /// word too; without them it would be found in words that have nothing to
+    /// do with it. In writing with no spaces between words, a word is what
+    /// stands between spaces or signs.
+    private func addHitsWithoutAccents(
+        in pageText: String, plainASCII: Bool, outOfTime: [Bool], to hitsByTerm: inout [[AlwaysFlagPageResult.Hit]]
+    ) {
+        var alike: [String: [Int]] = [:]
+        for index in alwaysFlag.indices where !outOfTime[index] {
+            // A term of accents alone has no letter left to look for.
+            guard let literal = alwaysFlag[index].literalWithoutAccents, !literal.isEmpty else { continue }
+            alike[literal, default: []].append(index)
+        }
+        guard !alike.isEmpty else { return }
+        let mapped = Self.normalizedSearchText(pageText, withoutAccents: true)
+        for (literal, terms) in alike {
+            if Task.isCancelled { return }
+            let first = terms[0]
+            let found: [NSRange]
+            if let mapped {
+                found = Self.literalHits(literal, in: mapped, pattern: "").map(\.range)
+            } else {
+                found = Self.plainRanges(
+                    of: plainASCII ? literal : alwaysFlag[first].pattern, in: pageText as NSString,
+                    options: plainASCII ? .caseInsensitive : Self.withoutAccents)
+            }
+            let asPrinted = terms.flatMap { hitsByTerm[$0] }.map(\.range)
+            let added = found.filter { range in
+                !asPrinted.contains { NSIntersectionRange($0, range).length > 0 } && Self.isWholeWord(range, in: pageText)
+            }
+            guard !added.isEmpty else { continue }
+            hitsByTerm[first] = (hitsByTerm[first] + added.map {
+                AlwaysFlagPageResult.Hit(range: $0, pattern: alwaysFlag[first].pattern, isWithoutAccents: true)
+            }).sorted { $0.range.location < $1.range.location }
+        }
+    }
+
+    private static func isWholeWord(_ range: NSRange, in text: String) -> Bool {
+        Range(range, in: text).map { SearchCore.isWholeWord(text.rangeOfComposedCharacterSequences(for: $0), in: text) } ?? false
     }
 
     // MARK: - Literal matching on the search-normalized text
@@ -284,8 +371,13 @@ public struct UserTermMatcher: Sendable {
     /// exactly equivalent there) and when the per-character pass disagrees
     /// with the whole-string form — a script that re-clusters across
     /// characters — so the map would not describe the searched text.
-    static func normalizedSearchText(_ raw: String) -> NormalizedSearchText? {
+    /// `withoutAccents` takes the accents off as well.
+    static func normalizedSearchText(_ raw: String, withoutAccents: Bool = false) -> NormalizedSearchText? {
         guard raw.utf8.count != raw.unicodeScalars.count else { return nil }
+        func form(_ text: String) -> String {
+            let normalized = TextNormalizer.normalizeForSearch(text, caseSensitive: false)
+            return withoutAccents ? TextNormalizer.foldDiacritics(normalized).normalized : normalized
+        }
         var text = ""
         var starts: [Int] = []
         var ends: [Int] = []
@@ -293,7 +385,7 @@ public struct UserTermMatcher: Sendable {
         for character in raw {
             let unit = String(character)
             let length = unit.utf16.count
-            for normalized in TextNormalizer.normalizeForSearch(unit, caseSensitive: false) {
+            for normalized in form(unit) {
                 text.append(normalized)
                 starts.append(offset)
                 ends.append(offset + length)
@@ -301,7 +393,7 @@ public struct UserTermMatcher: Sendable {
             offset += length
         }
         guard text.count == starts.count,
-              text == TextNormalizer.normalizeForSearch(raw, caseSensitive: false) else {
+              text == form(raw) else {
             return nil
         }
         return NormalizedSearchText(text: text, rawStart: starts, rawEnd: ends)
@@ -311,8 +403,8 @@ public struct UserTermMatcher: Sendable {
     /// mapped text, as raw UTF-16 ranges, in document order.
     static func literalHits(
         _ literal: String, in mapped: NormalizedSearchText, pattern: String
-    ) -> [(range: NSRange, pattern: String)] {
-        var hits: [(range: NSRange, pattern: String)] = []
+    ) -> [AlwaysFlagPageResult.Hit] {
+        var hits: [AlwaysFlagPageResult.Hit] = []
         let text = mapped.text
         var searchStart = text.startIndex
         var searchOffset = 0
@@ -323,7 +415,7 @@ public struct UserTermMatcher: Sendable {
             guard length > 0, start + length - 1 < mapped.rawStart.count else { break }
             let rawStart = mapped.rawStart[start]
             let rawEnd = mapped.rawEnd[start + length - 1]
-            hits.append((range: NSRange(location: rawStart, length: rawEnd - rawStart), pattern: pattern))
+            hits.append(AlwaysFlagPageResult.Hit(range: NSRange(location: rawStart, length: rawEnd - rawStart), pattern: pattern))
             searchOffset = start + length
             searchStart = found.upperBound
         }

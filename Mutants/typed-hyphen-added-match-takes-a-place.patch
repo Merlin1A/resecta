@@ -4,14 +4,16 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter O
 Must go red: RedactionEngineTests/OCRHyphenSpaceListingTests addedTakesNoPlace; RedactionEngineTests/OCRHyphenSpaceListingTests emissionCountsByKind
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
+index 904f143..d20e771 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+OCRHyphenSpaces.swift
-@@ -39,7 +39,7 @@
+@@ -39,7 +39,7 @@ extension DocumentSearcher {
          total: inout Int, added: inout Int
      ) {
-         var additions = 0
--        emitCappedScan(results, into: continuation, total: &total, additions: &additions, added: &added)
-+        emitCappedScan(results.map { $0.addedBeside(false) }, into: continuation, total: &total, additions: &additions, added: &added)
+         var additions = 0, withoutAccents = 0
+-        emitCappedScan(results, into: continuation, total: &total, additions: &additions, added: &added, withoutAccents: &withoutAccents)
++        emitCappedScan(results.map { $0.addedBeside(false) }, into: continuation, total: &total, additions: &additions, added: &added, withoutAccents: &withoutAccents)
      }
  
      /// Whether `rects` together cover `words`, the box of the words a match

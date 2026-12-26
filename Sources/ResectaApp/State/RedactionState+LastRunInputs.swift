@@ -3,6 +3,8 @@ import RedactionEngine
 
 extension RedactionState {
     struct LastRunInputs: Equatable, Sendable {
+        /// The pages the run made.
+        let pageCount: Int
         let perPageModes: [PipelineMode]
         /// Sibling of `perPageModes` — why each page rasterized, not just
         /// that it did.

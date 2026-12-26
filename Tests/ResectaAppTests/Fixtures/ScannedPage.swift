@@ -74,7 +74,41 @@ struct ScannedPage: CustomTestStringConvertible, Sendable {
     /// baseline to the height of a capital.
     func pixels(of word: String) throws -> PixelArea {
         let line = try #require(lines.firstIndex { $0.contains(word) }, "\(word) is printed")
-        let text = lines[line] as NSString, range = text.range(of: word), set = Self.typeset(lines[line])
+        return area(line: line, range: (lines[line] as NSString).range(of: word))
+    }
+
+    /// The pixels of every place `value` is printed, one area for each line it
+    /// stands on. A value may run from the end of one line to the start of the
+    /// next, broken at one of its spaces.
+    func areas(of value: String) throws -> [PixelArea] {
+        var found: [PixelArea] = []
+        let words = value.components(separatedBy: " ")
+        for (i, line) in lines.enumerated() {
+            let text = line as NSString
+            var from = 0
+            while from < text.length {
+                let range = text.range(of: value, options: .literal, range: NSRange(location: from, length: text.length - from))
+                guard range.location != NSNotFound else { break }
+                found.append(area(line: i, range: range))
+                from = range.location + range.length
+            }
+            guard i + 1 < lines.count else { continue }
+            let next = lines[i + 1] as NSString
+            for cut in words.indices.dropFirst() {
+                let head = words[..<cut].joined(separator: " "), tail = words[cut...].joined(separator: " ")
+                let start = text.range(of: head, options: [.literal, .backwards, .anchored])
+                let end = next.range(of: tail, options: [.literal, .anchored])
+                guard start.location != NSNotFound, end.location != NSNotFound else { continue }
+                found += [area(line: i, range: start), area(line: i + 1, range: end)]
+            }
+        }
+        try #require(!found.isEmpty, "\(value) is printed")
+        return found
+    }
+
+    /// The pixels of the characters `range` of one line.
+    private func area(line: Int, range: NSRange) -> PixelArea {
+        let set = Self.typeset(lines[line])
         let x0 = Self.left + CTLineGetOffsetForStringIndex(set, range.location, nil)
         let x1 = Self.left + CTLineGetOffsetForStringIndex(set, range.location + range.length, nil)
         let scale = CGFloat(Self.pixelsWide) / Self.size.width
