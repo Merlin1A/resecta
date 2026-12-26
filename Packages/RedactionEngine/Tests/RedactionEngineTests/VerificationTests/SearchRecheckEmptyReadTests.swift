@@ -81,7 +81,8 @@ struct SearchRecheckEmptyReadTests {
             context.endPDFPage()
             context.closePDF()
             let document = try #require(PDFDocument(data: data as Data))
-            return OutputRecheck.showsPrint(on: try #require(document.page(at: 0)), outside: boxes)
+            let page = try #require(document.page(at: 0))
+            return OutputRecheck.showsPrint(on: page, outside: boxes)
         }
         #expect(try !shows(nil))
         #expect(try shows(0.6))
