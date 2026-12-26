@@ -7,7 +7,9 @@ import Testing
 // did, whatever their text: a heading, a "To:" line, a court's filing date.
 // 1.4.0's block, with those lines, stays as 1.4.0 listed it. The block listed
 // beside it at the higher score has the address alone: from the topmost
-// street, box or route line, or the line its state came from, down to the ZIP.
+// street, unit, box or route line, or the line its state came from, down to
+// the ZIP. A street line cut off would leave a row that looks whole, and the
+// street printed beside its box.
 // One 1.4.0 listed on some launches only is listed beside whole, as it was there.
 
 @Suite("An address listed beside 1.4.0's has its own lines, not the lines above them", .tags(.search))
@@ -45,6 +47,24 @@ struct AddressBesideOwnLinesTests {
         (["12 Main St, Tacoma, WA 98402"], ["12 Main St, Tacoma, WA 98402 60"], ["12 Main St, Tacoma, WA 98402 80"]), // nothing above
         (["Filed: 12/17/2023", "12 Main St Tacoma WA 98402"], // one score: nothing beside
          ["Filed: 12/17/2023, 12 Main St Tacoma WA 98402 80"], []),
+        (["123 5th Ave", "Kansas City, MO 64108"], [], ["123 5th Ave, Kansas City, MO 64108 65"]), // a numbered street
+        (["To: Dana Reyes", "123 5TH AVE", "LA MESA CA 91942"], [], ["123 5TH AVE, LA MESA CA 91942 65"]),
+        (["APT 4B", "123 5TH AVE", "LA MESA CA 91942"], [], ["APT 4B, 123 5TH AVE, LA MESA CA 91942 65"]), // a unit line
+        (["Dana Reyes", "3rd Floor", "Kansas City, MO 64108"], [], ["3rd Floor, Kansas City, MO 64108 65"]),
+        (["1505 O\u{2019}Brien St", "Kansas City, MO 64108"], [], ["1505 O\u{2019}Brien St, Kansas City, MO 64108 65"]),
+        (["4 Broadway", "Kansas City, MO 64108"], [], ["4 Broadway, Kansas City, MO 64108 65"]), // no "St" or "Ave", known by name
+        (["1200 W. Broadway", "Kansas City, MO 64108"], [], ["1200 W. Broadway, Kansas City, MO 64108 65"]),
+        (["123 5th Ave", "Suite 5, Tacoma, WA 98402"], // 1.4.0's block and its score stay
+         ["123 5th Ave, Suite 5, Tacoma, WA 98402 45"], ["123 5th Ave, Suite 5, Tacoma, WA 98402 65"]),
+        // No line of an address: each stays out.
+        (["Filed 12/17/2023", "Kansas City, MO 64108"], [], ["Kansas City, MO 64108 65"]),
+        (["Account 48213 due on the 5th", "Kansas City, MO 64108"], [], ["Kansas City, MO 64108 65"]),
+        (["Unit prices in dollars", "Kansas City, MO 64108"], [], ["Kansas City, MO 64108 65"]),
+        (["Page 1 of 5", "Kansas City, MO 64108"], [], ["Kansas City, MO 64108 65"]),
+        (["Dana Reyes", "Kansas City, MO 64108"], [], ["Kansas City, MO 64108 65"]),
+        // The limits: a house number with a letter, and a street with no type. Each stays out though it is the street.
+        (["123A Main St", "Kansas City, MO 64108"], [], ["Kansas City, MO 64108 65"]),
+        (["4741 Central", "Kansas City, MO 64108"], [], ["Kansas City, MO 64108 65"]),
         (["Order 5521 notes", "Ship to CA warehouse, 12 Main St, Tacoma, WA 98402"], // 1.4.0 read CA and left it off
          [], ["Ship to CA warehouse, 12 Main St, Tacoma, WA 98402 80"]),
     ] as [([String], [String], [String])])

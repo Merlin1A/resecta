@@ -135,7 +135,10 @@ say so in their rows. That is the standing posture everywhere: mechanism
 claims, not outcome promises. In 1.4.0 OCR is asked for English only, so a
 page in another script can go unread while every check passes, and no row
 says so (`KNOWN_ISSUES.md`, KI-89); and OCR can drop an accent that the
-comparison keeps (KI-90).
+comparison keeps (KI-90). On `main`, which has not been released, a check that
+was told of a word it cannot read says so and reads "Could not verify", but
+for the cases `VERIFICATION-SPEC.md` 2.3 names, and most words with an accent
+are looked for once more with the reading Search uses.
 
 ## 3. The classic fake-redaction failures are pinned by name
 

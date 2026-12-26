@@ -76,6 +76,16 @@
 #                          reports booted, before the first batch (default
 #                          15). A test host launched into a simulator still
 #                          coming up hangs before its first test.
+#   TEST_BATCHED_DIAGNOSTICS  `never` or `on-failure`: whether xcodebuild
+#                          collects the simulator's own diagnostics (its log
+#                          archive, crash reports and service state) after an
+#                          invocation with a red test. Empty (default) leaves
+#                          the products' setting, on-failure. The collection
+#                          starts when the tests have ended and takes from
+#                          half a minute to several minutes on a hosted Mac;
+#                          Scripts/stored-faults.sh turns it off, since every
+#                          round there is meant to be red. The tests' results,
+#                          messages and output are kept either way.
 #
 # Exit codes:
 #   0  all reds (if any) are on the exclusion list, no incomplete batches
@@ -168,6 +178,7 @@ RECOVERY="${TEST_BATCHED_RECOVERY:-reboot}"    # reboot | erase (see the header)
 EXCLUDE="${TEST_BATCHED_EXCLUDE:-}"            # suites not run on this runtime (see the header)
 ONLY="${TEST_BATCHED_ONLY:-}"                  # the only suites to run; empty = all of the scheme (see the header)
 PRODUCTS="${TEST_BATCHED_PRODUCTS:-}"          # a finished .xctestrun; empty = build here (see the header)
+DIAGNOSTICS="${TEST_BATCHED_DIAGNOSTICS:-}"    # never | on-failure; empty = as built (see the header)
 BOOT_WAIT_SECS=300     # how long the recovery waits for the simulator to report booted
 BOOT_SETTLE_SECS="${TEST_BATCHED_BOOT_SETTLE_SECS:-15}"   # idle after boot, before the first batch
 POLL_SECS=10           # the watchdog's poll interval
@@ -379,6 +390,9 @@ test_offenders() { # udid
 # --self-test: the lane-safety rules against this file and one dry
 # invocation. Exit 0 = every rule holds; 1 = a rule drifted (named).
 self_test() {
+    # A text is given to `grep -q` with <<<, never through a pipe: grep stops at
+    # its first match, and a writer cut off by that reads, under pipefail, as
+    # "not there".
     local fails=0 me="$0" body pat n
     # 1. The script refuses to run without the simulator pin (exit 2).
     n=0; env -u TEST_BATCHED_SIM_UDID bash "$me" ResectaApp >/dev/null 2>&1 || n=$?
@@ -389,7 +403,7 @@ self_test() {
     body="$(sed -n '/^recover_sim()/,/^}/p' "$me")"
     n=0
     for pat in "shutdown ""all" "pkill -9 ""-x" "killall"; do
-        if printf '%s\n' "$body" | $GREP -q -- "$pat"; then
+        if $GREP -q -- "$pat" <<< "$body"; then
             echo "self-test: recover_sim contains '$pat'" >&2; n=1
         fi
     done
@@ -426,11 +440,12 @@ self_test() {
     $GREP -qE '^RECOVERY="\$\{TEST_BATCHED_RECOVERY:-reboot\}"' "$me" \
         || { echo "self-test: RECOVERY is not read from TEST_BATCHED_RECOVERY with the default reboot" >&2; n=1; }
     body="$(sed -n '/^recover_sim()/,/^}/p' "$me")"
-    printf '%s\n' "$body" | $GREP -q 'xcrun simctl boot "\$SIM_UDID"' \
+    $GREP -q 'xcrun simctl boot "\$SIM_UDID"' <<< "$body" \
         || { echo "self-test: recover_sim does not boot the simulator again" >&2; n=1; }
-    printf '%s\n' "$body" | $GREP -q 'simctl bootstatus "\$SIM_UDID" -b' \
+    $GREP -q 'simctl bootstatus "\$SIM_UDID" -b' <<< "$body" \
         || { echo "self-test: recover_sim does not wait for the simulator to boot" >&2; n=1; }
-    printf '%s\n' "$body" | $GREP -B1 'simctl erase "\$SIM_UDID"' | $GREP -q '"\$RECOVERY" = "erase"' \
+    got="$($GREP -B1 'simctl erase "\$SIM_UDID"' <<< "$body" || true)"
+    $GREP -q '"\$RECOVERY" = "erase"' <<< "$got" \
         || { echo "self-test: the erase in recover_sim is not behind TEST_BATCHED_RECOVERY=erase" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: stall allowance + recovery shape from the environment; recovery boots and waits; erase opt-in OK"; else fails=1; fi
     # 7. The runtime exclusion list is read from the environment, applied
@@ -535,7 +550,8 @@ STUB
         case " $PERF_ALONE_ResectaApp " in *" $pat "*) ;; *) echo "self-test: $pat is alone-gating but not perf-alone" >&2; n=1 ;; esac
         case " $NON_GATING " in *" $pat "*) echo "self-test: $pat is alone-gating and in NON_GATING" >&2; n=1 ;; esac
     done
-    $GREP -A2 'if in_list "\$s" "\$ALONE_GATING"; then' "$me" | $GREP -q 'run_invocation "alone-\$s" "gating" "\$q"' \
+    got="$($GREP -A2 'if in_list "\$s" "\$ALONE_GATING"; then' "$me" || true)"
+    $GREP -q 'run_invocation "alone-\$s" "gating" "\$q"' <<< "$got" \
         || { echo "self-test: the alone loop does not run an alone-gating suite gating" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: alone-gating suites are perf-alone, off the exclusion list, and run gating OK"; else fails=1; fi
     # 11. The page-parallel rasterization correctness tests gate: the
@@ -546,7 +562,7 @@ STUB
     local app_suites
     app_suites="$(enumerate_suites "$(cd "$(dirname "$me")/.." && pwd)/Tests/ResectaAppTests")"
     for pat in PageParallelRasterizationTests PageParallelRasterizationScheduleTests PageParallelRasterizationTimingTests; do
-        printf '%s\n' "$app_suites" | $GREP -qx -- "$pat" || { echo "self-test: $pat is not an enumerated app suite" >&2; n=1; }
+        $GREP -qx -- "$pat" <<< "$app_suites" || { echo "self-test: $pat is not an enumerated app suite" >&2; n=1; }
     done
     for pat in PageParallelRasterizationTests PageParallelRasterizationScheduleTests; do
         case " $ALONE_GATING_ResectaApp " in *" $pat "*) ;; *) echo "self-test: $pat is not alone-gating" >&2; n=1 ;; esac
@@ -571,13 +587,14 @@ STUB
         || { echo "self-test: an absent core folder expected 'EngT/EngineSide', got '$got'" >&2; n=1; }
     unlink "$tdir/eng/E.swift"; unlink "$tdir/core/C.swift"; rmdir "$tdir/eng" "$tdir/core" "$tdir"
     body="$(sed -n '/^run_invocation()/,/^}/p' "$me")"
-    printf '%s\n' "$body" | $GREP -q 'args+=("-only-testing:\$s")' \
+    $GREP -q 'args+=("-only-testing:\$s")' <<< "$body" \
         || { echo "self-test: run_invocation does not pass a Target/Suite through as it is" >&2; n=1; }
     $GREP -q '^        TEST_TARGETS="\$TEST_TARGET=\$TEST_SRC RedactionCoreTests=Packages/RedactionEngine/Tests/RedactionCoreTests"$' "$me" \
         || { echo "self-test: the engine scheme does not list the core's test target" >&2; n=1; }
     $GREP -q '^TEST_TARGETS="\${TEST_TARGETS:-\$TEST_TARGET=\$TEST_SRC}"$' "$me" \
         || { echo "self-test: a scheme with no pair of its own does not default to its one target" >&2; n=1; }
-    $GREP -A1 '^TEST_TARGETS=""   # set by the scheme below, never read from the environment$' "$me" | $GREP -qx 'case "\$SCHEME" in' \
+    got="$($GREP -A1 '^TEST_TARGETS=""   # set by the scheme below, never read from the environment$' "$me" || true)"
+    $GREP -qx 'case "\$SCHEME" in' <<< "$got" \
         || { echo "self-test: the scheme's targets are not cleared right before the scheme case (read from the environment)" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: each target's suites are listed under that target, an absent core folder is left out, and Target/Suite is addressed as it is OK"; else fails=1; fi
     # 13. The UI-test mode: refuses without the simulator pin like the
@@ -591,7 +608,7 @@ STUB
     [ "$rc" -eq 2 ] || { echo "self-test: ResectaAppUI expected exit 2 without TEST_BATCHED_SIM_UDID, got $rc" >&2; n=1; }
     body="$(sed -n '/^    ResectaAppUI)$/,/;;/p' "$me")"
     for pat in 'XCB_SCHEME="ResectaApp"' 'TEST_TARGET="ResectaAppUITests"' 'TEST_SRC="Tests/ResectaAppUITests"'; do
-        printf '%s\n' "$body" | $GREP -qF -- "$pat" || { echo "self-test: the ResectaAppUI mode does not set $pat" >&2; n=1; }
+        $GREP -qF -- "$pat" <<< "$body" || { echo "self-test: the ResectaAppUI mode does not set $pat" >&2; n=1; }
     done
     $GREP -qx '\[ "\$SCHEME" = "ResectaAppUI" \] && BATCH_SIZE=1' "$me" \
         || { echo "self-test: the ResectaAppUI mode does not fix the batch size at 1 after the options" >&2; n=1; }
@@ -600,7 +617,7 @@ STUB
         || { echo "self-test: an xcodebuild call does not take -scheme \"\$XCB_SCHEME\"" >&2; n=1; }
     local ui_suites
     ui_suites="$(enumerate_suites "$(cd "$(dirname "$me")/.." && pwd)/Tests/ResectaAppUITests")"
-    printf '%s\n' "$ui_suites" | $GREP -qx DocumentLinkUITests \
+    $GREP -qx DocumentLinkUITests <<< "$ui_suites" \
         || { echo "self-test: the enumerator does not find DocumentLinkUITests in the UI-test tree" >&2; n=1; }
     # Counted: the enumerator's UI suites are exactly the XCTestCase classes
     # the tree declares, counted here by a pattern of their own.
@@ -732,6 +749,20 @@ PS
         && $GREP -q '^    TBV_SCHEME="\${VERDICT_SCHEME:-\${SCHEME:-}}" ' "$me" \
         || { echo "self-test: the verdict does not carry the scheme name verdict_scheme gives" >&2; n=1; }
     if [ "$n" -eq 0 ]; then echo "self-test: named suites run alone, an unknown name is refused, and the verdict does not stand for the scheme OK"; else fails=1; fi
+    # 19. The diagnostics setting: read from the environment, empty by
+    #     default, and then no option reaches xcodebuild; any word but the two
+    #     is refused.
+    n=0
+    $GREP -qE '^DIAGNOSTICS="\$\{TEST_BATCHED_DIAGNOSTICS:-\}"' "$me" \
+        && [ "$($GREP -cE '^ +-resultBundlePath "\$xc" \$\{DIAGNOSTICS:\+-collect-test-diagnostics "\$DIAGNOSTICS"\} ' "$me")" -eq 1 ] \
+        || { echo "self-test: the test invocation does not carry the diagnostics setting" >&2; n=1; }
+    for x in "|" "never|[-collect-test-diagnostics][never]"; do
+        got="$(DIAGNOSTICS="${x%%|*}" bash -c 'set -eu; for a in ${DIAGNOSTICS:+-collect-test-diagnostics "$DIAGNOSTICS"}; do printf "[%s]" "$a"; done')"
+        [ "$got" = "${x#*|}" ] || { echo "self-test: diagnostics '${x%%|*}' expected '${x#*|}', got '$got'" >&2; n=1; }
+    done
+    got=0; TEST_BATCHED_DIAGNOSTICS=always bash "$me" ResectaApp >/dev/null 2>&1 || got=$?
+    [ "$got" -eq 64 ] || { echo "self-test: an unknown diagnostics word expected exit 64, got $got" >&2; n=1; }
+    if [ "$n" -eq 0 ]; then echo "self-test: diagnostics after a red are as built unless set, and only never or on-failure is taken OK"; else fails=1; fi
     [ "$fails" -eq 0 ] && { echo "self-test: PASS"; exit 0; }
     echo "self-test: FAIL" >&2; exit 1
 }
@@ -739,6 +770,7 @@ PS
 [ $# -ge 1 ] || usage
 [ "$1" = "--self-test" ] && self_test
 case "$RECOVERY" in reboot|erase) ;; *) echo "TEST_BATCHED_RECOVERY must be reboot or erase (got $RECOVERY)" >&2; exit 64 ;; esac
+case "$DIAGNOSTICS" in ''|never|on-failure) ;; *) echo "TEST_BATCHED_DIAGNOSTICS must be never or on-failure (got $DIAGNOSTICS)" >&2; exit 64 ;; esac
 case "$STALL_SECS" in ''|*[!0-9]*) echo "TEST_BATCHED_STALL_SECS must be a whole number of seconds (got $STALL_SECS)" >&2; exit 64 ;; esac
 SCHEME="$1"; shift
 TEST_TARGETS=""   # set by the scheme below, never read from the environment
@@ -1011,7 +1043,7 @@ run_invocation() { # label mode suite...
         local lastsize size lastprogress
         start="$(date +%s)"
         xcodebuild test-without-building "${RUN_FROM[@]}" -destination "$DEST" -derivedDataPath "$DD" \
-            -resultBundlePath "$xc" "${args[@]}" > "$raw" 2>&1 &
+            -resultBundlePath "$xc" ${DIAGNOSTICS:+-collect-test-diagnostics "$DIAGNOSTICS"} "${args[@]}" > "$raw" 2>&1 &
         local pid=$!
         lastsize=0; lastprogress="$start"
         while kill -0 "$pid" 2>/dev/null; do

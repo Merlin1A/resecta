@@ -107,7 +107,10 @@ struct SearchRecheck: Sendable {
             shortfalls = coverage.shortfalls.map {
                 Shortfall(page: $0.pageIndex, displayText: requests[$0.requestIndex].record.query.displayText)
             }
-            unreadPages = coverage.unreadPages
+            // A page no reader was given (`ShownPageCopy`) is unread whether or
+            // not a box lies on it, and with nothing applied too: Search and
+            // Scan could list nothing there, so nothing there says it was missed.
+            unreadPages = Set(coverage.unreadPages).union(coverageSource.pagesNotRead).sorted()
             comparedMatches = coverage.comparedMatches
             untouchedMatches = coverage.untouchedMatches
             excusedMatches = coverage.excusedMatches

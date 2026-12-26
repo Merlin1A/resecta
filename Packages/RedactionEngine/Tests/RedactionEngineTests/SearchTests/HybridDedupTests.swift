@@ -41,6 +41,31 @@ struct HybridDedupTests {
                 "both occurrences in the text layer: both OCR results repeat them")
     }
 
+    @Test("two boxes stacked on one place account for one of two results with the same words: the other print keeps its own")
+    func stackedBoxesAccountForOne() {
+        // Two hidden copies fitted to one printed copy, on a recognised line
+        // that holds both prints; the second box a hair off the first.
+        let two = [Self.ocr(), Self.ocr()]
+        let hair = Self.word.offsetBy(dx: 0.0005, dy: 0)
+        #expect(DocumentSearcher.mergeHybridResults(textLayerRects: [Self.word, Self.word], ocr: two).map(\.id) == [two[1].id])
+        #expect(DocumentSearcher.mergeHybridResults(textLayerRects: [Self.word, hair], ocr: two).map(\.id) == [two[1].id])
+        // A third box on the other print accounts for it.
+        let other = Self.word.offsetBy(dx: 0.06, dy: 0)
+        #expect(DocumentSearcher.mergeHybridResults(textLayerRects: [Self.word, hair, other], ocr: two).isEmpty)
+    }
+
+    @Test("stacked boxes of different words each account for their own result; envelopes that overlap are not stacked")
+    func stackedBoxesOfDifferentWords() {
+        // One place found as two things: each result repeats its own box.
+        let name = Self.ocr()
+        let number = SearchResult(pageIndex: 0, normalizedRect: Self.line, matchedText: "4417", contextSnippet: "4417",
+                                  source: .ocr(confidence: 1), term: "number")
+        #expect(DocumentSearcher.mergeHybridResults(textLayerRects: [Self.word, Self.word], ocr: [name, number]).isEmpty)
+        // Two words of one line, a word apart, each with its drift envelope.
+        let next = Self.envelope.offsetBy(dx: 0.03, dy: 0)
+        #expect(DocumentSearcher.mergeHybridResults(textLayerRects: [Self.envelope, next], ocr: [Self.ocr(), Self.ocr()]).isEmpty)
+    }
+
     @Test("an OCR result no text-layer box sits on is kept; a page with no text layer keeps every one")
     func unrelatedAndScanned() {
         let elsewhere = CGRect(x: 0.10, y: 0.50, width: 0.05, height: 0.012)

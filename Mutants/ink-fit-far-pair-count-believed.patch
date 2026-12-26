@@ -1,0 +1,18 @@
+Property: A copy matched farther up or down than a layer drifts shows that the count agrees by chance: no other copy of the group keeps a tight box on the count's word, which can leave a row that was read right bare and not marked.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests countAgreesByChanceFarApart; RedactionEngineTests/InkFitCopiesTests farPairDoubtsTheGroup
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -185,7 +185,7 @@ extension DocumentSearcher {
+         }
+         var copies: [Int: InkLineCopies] = [:]
+         for (k, member) in layerOrder.places.enumerated() {
+-            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: near ? prints : []) : .unsure
++            copies[hidden[inLayer[member]].start] = agree ? .own(read[onPage[readOrder.places[k]]], among: prints) : .unsure
+         }
+         layer.keep(copies)
+         return copies[start] ?? .unsure
