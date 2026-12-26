@@ -5,7 +5,7 @@ import Foundation
 // A piece of a covered term counts only beside a box, so where the boxes stand
 // is asked first and the text is folded only for the lines that have one. The
 // two rules as they were written before, text first, stand here as the ruler:
-// both orders must answer the same for every line, term and place.
+// both orders must read the same letters for every line, term and place.
 //
 // Privacy rule (audit-lint M-1): locate/match/cover vocabulary.
 
@@ -16,71 +16,86 @@ struct Layer2FragmentPlaceFirstTests {
 
     /// The text-first order, word for word but for the names.
     private enum TextFirst {
-        static func besideRegion(text: String, box: CGRect, term: SensitiveTerm, pageRegions: [RedactionRegion]) -> Bool {
+        static func besideRegion(
+            text: String, box: CGRect, term: SensitiveTerm, pageRegions: [RedactionRegion]
+        ) -> [[Character]] {
             let normalizedLine = TextNormalizer.normalize(text).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
             let line = Engine.fragmentFold(normalizedLine)
             let whole = Engine.fragmentFold(term.text)
-            guard whole.count >= 2, !line.isEmpty else { return false }
+            guard whole.count >= 2, !line.isEmpty else { return [] }
             let longest = min(line.count, whole.count - 1)
-            guard longest >= 1 else { return false }
+            guard longest >= 1 else { return [] }
             let words = normalizedLine.split(whereSeparator: { $0.isWhitespace }).map { Engine.fragmentFold(String($0)) }.filter { !$0.isEmpty }
             let lastWord = words.last ?? []
             let firstWord = words.first ?? []
-            var endsWithPrefix = false
-            var beginsWithSuffix = false
+            // The length of the fragment at each end of the line; 0 for none.
+            var prefixLength = 0
+            var suffixLength = 0
             for length in stride(from: longest, through: 1, by: -1) {
                 let prefix = whole.prefix(length)
                 let suffix = whole.suffix(length)
-                if !endsWithPrefix, line.suffix(length).elementsEqual(prefix) {
-                    endsWithPrefix = length >= Engine.fragmentMinimumLength || lastWord.elementsEqual(prefix)
+                if prefixLength == 0, line.suffix(length).elementsEqual(prefix),
+                   length >= Engine.fragmentMinimumLength || lastWord.elementsEqual(prefix) {
+                    prefixLength = length
                 }
-                if !beginsWithSuffix, line.prefix(length).elementsEqual(suffix) {
-                    beginsWithSuffix = length >= Engine.fragmentMinimumLength || firstWord.elementsEqual(suffix)
+                if suffixLength == 0, line.prefix(length).elementsEqual(suffix),
+                   length >= Engine.fragmentMinimumLength || firstWord.elementsEqual(suffix) {
+                    suffixLength = length
                 }
-                if endsWithPrefix && beginsWithSuffix { break }
+                if prefixLength > 0 && suffixLength > 0 { break }
             }
-            guard endsWithPrefix || beginsWithSuffix, box.height > 0 else { return false }
+            guard prefixLength > 0 || suffixLength > 0, box.height > 0 else { return [] }
             let reach = box.height
-            return pageRegions.contains { region in
-                let rect = region.normalizedRect
-                let verticalOverlap = min(box.maxY, rect.maxY) - max(box.minY, rect.minY)
-                guard verticalOverlap >= box.height * 0.5 else { return false }
-                let before = endsWithPrefix && rect.minX - box.maxX <= reach && rect.minX - box.maxX >= -reach
-                let after = beginsWithSuffix && box.minX - rect.maxX <= reach && box.minX - rect.maxX >= -reach
-                return before || after
+            func aRegionStands(within gap: (CGRect) -> CGFloat) -> Bool {
+                pageRegions.contains { region in
+                    let rect = region.normalizedRect
+                    let verticalOverlap = min(box.maxY, rect.maxY) - max(box.minY, rect.minY)
+                    guard verticalOverlap >= box.height * 0.5 else { return false }
+                    return gap(rect) <= reach && gap(rect) >= -reach
+                }
             }
+            var letters: [[Character]] = []
+            if prefixLength > 0, aRegionStands(within: { $0.minX - box.maxX }) {
+                letters.append(line.suffix(whole.count).elementsEqual(whole) ? whole : Array(whole.prefix(prefixLength)))
+            }
+            if suffixLength > 0, aRegionStands(within: { box.minX - $0.maxX }) {
+                letters.append(line.prefix(whole.count).elementsEqual(whole) ? whole : Array(whole.suffix(suffixLength)))
+            }
+            return letters
         }
 
         static func acrossLineBreak(
             hit: Engine.OCRHit, text: String, hits: [Engine.OCRHit], term: SensitiveTerm, pageRegions: [RedactionRegion]
-        ) -> Bool {
+        ) -> [[Character]] {
             let termWords = foldedWords(term.text)
             let lineWords = foldedWords(text)
-            guard termWords.count >= 2, !lineWords.isEmpty, hit.box.height > 0 else { return false }
+            guard termWords.count >= 2, !lineWords.isEmpty, hit.box.height > 0 else { return [] }
             let pieces = 1..<termWords.count
-            let opensWithTail = pieces.contains { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
-            let endsWithHead = pieces.contains { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
-            guard opensWithTail || endsWithHead else { return false }
+            let tail = pieces.last { lineWords.prefix($0).elementsEqual(termWords.suffix($0)) }
+            let head = pieces.last { lineWords.suffix($0).elementsEqual(termWords.prefix($0)) }
+            guard tail != nil || head != nil else { return [] }
             let lineHeight = hit.box.height
-            return pageRegions.contains { region in
-                guard case .searchMatch = region.source else { return false }
-                let rect = region.normalizedRect
-                if opensWithTail {
-                    let gap = rect.minY - hit.box.maxY
-                    if gap >= -lineHeight * 0.5, gap <= lineHeight,
-                       !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX }) {
-                        return true
-                    }
-                }
-                if endsWithHead {
-                    let gap = hit.box.minY - rect.maxY
-                    if gap >= -lineHeight * 0.5, gap <= lineHeight,
-                       !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX }) {
-                        return true
-                    }
-                }
-                return false
+            let searchBoxes = pageRegions.compactMap { region -> CGRect? in
+                guard case .searchMatch = region.source else { return nil }
+                return region.normalizedRect
             }
+            func isNextLine(_ gap: CGFloat) -> Bool { gap >= -lineHeight * 0.5 && gap <= lineHeight }
+            var letters: [[Character]] = []
+            // The box on the line directly above, ending it.
+            if let tail, searchBoxes.contains(where: { rect in
+                isNextLine(rect.minY - hit.box.maxY)
+                    && !hits.contains(where: { sharesBand($0.box, rect) && $0.box.minX >= rect.maxX })
+            }) {
+                letters.append(Array((lineWords.starts(with: termWords) ? termWords[...] : termWords.suffix(tail)).joined()))
+            }
+            // The box on the line directly below, opening it.
+            if let head, searchBoxes.contains(where: { rect in
+                isNextLine(hit.box.minY - rect.maxY)
+                    && !hits.contains(where: { sharesBand($0.box, rect) && $0.box.maxX <= rect.minX })
+            }) {
+                letters.append(Array((lineWords.suffix(termWords.count).elementsEqual(termWords) ? termWords[...] : termWords.prefix(head)).joined()))
+            }
+            return letters
         }
 
         private static func foldedWords(_ text: String) -> [[Character]] {
@@ -121,7 +136,7 @@ struct Layer2FragmentPlaceFirstTests {
     private static let steps: [CGFloat] = [-3, -1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25, 3]
     private static let height: CGFloat = 1 / 64
 
-    @Test("Many pages of lines, words and boxes: each rule answers as before, and both answers come up often")
+    @Test("Many pages of lines, words and boxes: each rule reads the same letters as before, and both answers come up often")
     func sameAnswers() throws {
         var random = Seeded(state: 141)
         var counts: [String: Int] = [:]
@@ -147,10 +162,10 @@ struct Layer2FragmentPlaceFirstTests {
                 return Engine.OCRHit(box: CGRect(x: x, y: beside.minY + step(), width: 0.0625, height: Self.height), wordBoxes: [], text: "other", confidence: 0.9)
             }
             for term in Self.terms {
-                let beside = Engine.fragmentBesideRegion(text: text, box: line, term: term, pageRegions: regions)
-                let across = Engine.fragmentAcrossLineBreak(hit: hit, text: text, hits: [hit] + others, term: term, pageRegions: regions)
-                counts["beside \(beside)", default: 0] += 1
-                counts["across \(across)", default: 0] += 1
+                let beside = Engine.fragmentLettersBesideRegion(text: text, box: line, term: term, pageRegions: regions)
+                let across = Engine.fragmentLettersAcrossLineBreak(hit: hit, text: text, hits: [hit] + others, term: term, pageRegions: regions)
+                counts["beside \(!beside.isEmpty)", default: 0] += 1
+                counts["across \(!across.isEmpty)", default: 0] += 1
                 if beside != TextFirst.besideRegion(text: text, box: line, term: term, pageRegions: regions) {
                     differing.append("beside: \(text.debugDescription), \(term.text.debugDescription), \(line), \(regions.map(\.normalizedRect))")
                 }
