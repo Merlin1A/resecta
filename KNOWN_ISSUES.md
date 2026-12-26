@@ -391,7 +391,7 @@ The second Scan lists the applied address again, unticked, because a box already
 
 **Workaround:** If this row reads Failed after you ran Scan a second time, open the exported file and look at the page it names. If each value you applied is covered, and the value still printed is one you left unticked on purpose, the export is as you meant it.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: where the second Scan lists the applied value again, the Search Re-check will no longer read Failed on such an export. Where the second Scan does not list that value, as when it runs at a lower Detection Sensitivity, the check can still read Failed on a correct export.
 
 ---
 
@@ -519,7 +519,7 @@ This takes dozens of very thin boxes, drawn by hand while zoomed in, over a word
 
 **Workaround:** Cover a word with one box over the whole of it, not with several thin ones. Before you share, open the exported file and look at each box.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: on a page that also holds a box from that search, the Search Re-check will read the boxes over a match together, so it will report a match that several thin boxes cover only in part. On a page with no box from that search, every check can still pass.
 
 ---
 
