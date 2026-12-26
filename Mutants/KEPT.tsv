@@ -133,6 +133,11 @@ covered-read-black-bitmap-filled-white.patch	false-clear
 covered-read-fill-only-when-made.patch	false-clear
 covered-read-pair-shared-across-highlights.patch	false-clear
 covered-read-state-not-restored.patch	false-clear
+covered-words-kept-past-closing.patch	privacy
+covered-words-new-search-keeps-the-finished-file.patch	false-clear
+covered-words-not-back-after-a-redo.patch	false-clear
+covered-words-not-kept-at-the-skip.patch	false-clear
+covered-words-undo-takes-another-applys.patch	false-clear
 custom-terms-read-at-init.patch	loss
 debug-hooks-read-outside-debug.patch	instrument
 default-band-keeps-the-closer-limit.patch	leak
@@ -464,6 +469,7 @@ scan-address-identity-is-the-grown-box.patch	miss
 scan-address-join-reads-the-grown-box.patch	miss
 scan-address-line-read-again-for-each-number.patch	loss
 scan-address-lines-not-grown.patch	leak
+scan-address-number-carried-as-the-row-writes-it.patch	false-clear
 scan-address-one-place-takes-one-box.patch	leak
 scan-address-picture-leg-placed-at-the-sentinel.patch	leak
 scan-address-picture-leg-tail-not-taken.patch	leak
@@ -476,6 +482,7 @@ scan-address-whole-block-not-kept-where-cut.patch	miss
 scan-address-whole-block-not-listed-where-cut.patch	miss
 scan-address-widened-copy-takes-the-first-box.patch	leak
 scan-address-wider-reading-not-kept.patch	miss
+scan-address-with-no-place-carries-nothing.patch	false-clear
 scan-address-zip-is-the-first-number.patch	miss
 scan-address-zip-is-the-last-number.patch	miss
 scan-beside-a-match-held-is-listed.patch	miss
@@ -520,6 +527,8 @@ scan-never-flag-after-the-overlap-picture-leg.patch	miss
 scan-never-flag-after-the-overlap-text-leg.patch	miss
 scan-rangeless-results-lie-together-across-terms.patch	miss
 scan-rangeless-results-never-lie-together.patch	miss
+scan-row-carries-no-words-it-took-in.patch	false-clear
+scan-row-carries-only-what-its-own-words-hold.patch	false-clear
 scan-run-on-line-tolerance-dropped.patch	miss
 scan-run-on-pieces-not-checked.patch	miss
 scan-run-on-pieces-short-of-the-word.patch	miss
@@ -700,6 +709,7 @@ shown-join-stray-not-joined.patch	leak
 shown-join-strips-not-read-back.patch	false-clear
 shown-quality-moves-on-a-cap-re-key.patch	leak
 stop-sheet-swipe-is-cancel.patch	false-clear
+string-check-hides-the-words-it-left-out.patch	false-clear
 term-field-corrected-on-add-term.patch	miss
 text-layer-built-for-a-picture-page.patch	leak
 text-layer-drop-keeps-the-laid-out-lines.patch	searchable
@@ -719,6 +729,7 @@ undo-restores-the-share-only.patch	leak
 union-guard-fallback-inner-smaller.patch	leak
 union-keeps-the-switch-on-limits.patch	leak
 unlisted-banded-box-passed-over.patch	searchable
+unread-words-under-boxes-not-gathered.patch	false-clear
 unseen-message-ended-with-its-layer.patch	false-clear
 unticked-facts-lost-by-a-mode-switch-undo.patch	false-clear
 unticked-facts-of-a-later-scan-kept-by-a-mode-switch-undo.patch	false-clear

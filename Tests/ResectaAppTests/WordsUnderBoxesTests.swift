@@ -433,7 +433,7 @@ struct WordsUnderBoxesTests {
                                  term: inside.term, isSelected: true, piiCategory: .phone, piiConfidence: 0.9)
         phone.isSelected = true
         _ = await Self.apply(Self.scanSession([phone] + rows, defaults), to: run.redactionState)
-        let terms = await run.collectSensitiveTermSet().terms
+        let terms = await run.collectSensitiveTermSet(planInk: false).terms
         #expect(terms.map { "\($0.text): \($0.isAddedWord)" } == ["206-555-0134: true", "Hartwell: false"])
     }
 
