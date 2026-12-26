@@ -315,9 +315,15 @@ nudge-addition-box-not-recorded.patch	false-clear
 nudge-beside-box-not-marked.patch	leak
 occurrence-pieces-counted-as-covered.patch	false-clear
 ocr-pad-reads-the-stored-sides.patch	leak
+ocr-piece-next-line-stops-at-another-kind-of-box.patch	false-clear
+ocr-piece-under-the-edge-of-a-box-not-counted.patch	false-clear
 ocr-term-asked-only-with-spaces-closed.patch	false-clear
 ocr-term-hyphen-spaces-kept.patch	false-clear
 ocr-term-piece-keeps-its-accents.patch	false-clear
+ocr-term-piece-keeps-its-quotes.patch	false-clear
+ocr-term-stored-form-not-folded.patch	false-clear
+ocr-term-stored-form-spaces-not-closed.patch	false-clear
+ocr-term-two-spaces-taken-for-plain.patch	false-clear
 overlay-does-not-keep-the-plan-it-draws.patch	false-clear
 overlay-maps-without-the-geometry-guard.patch	loss
 page-count-not-read-by-the-coordinator.patch	loss

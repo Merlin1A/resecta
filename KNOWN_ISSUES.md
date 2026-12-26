@@ -146,7 +146,7 @@ On a page that is a picture, such as a photo, a screenshot or a scan without its
 
 A box you draw by hand on a page with no text layer (a photo, a screenshot or a scan without its own text) is not read by any check: no words are captured under it, so the checks cannot tell what it covers. The Boxed Text in the File check notes how many hand-drawn boxes added no term (a box that covers its whole page, or one on a page with no text layer). The results also list the second kind, under "Text under hand-drawn boxes not read", with links to their pages.
 
-**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. A box that fits a word shows how long the word was. Where that matters, leave the box as wide as the line. If Scan listed something else on the same line, keep the box over both: the second result may have no box of its own (KI-97). Check the page in the preview before you share. For a box you drew by hand on a page with no text layer, check in the preview that the box covers what you meant. If the editor says "Some boxes here are larger than their words", keep those boxes that size: shrinking one can leave part of a word readable.
+**Workaround:** Before you tap Redact, select the box and drag its handles in to the word, leaving a margin around its letters: a box drawn to the edges of the letters can leave part of them readable. A box that fits a word shows how long the word was. Where that matters, leave the box as wide as the line. If Scan listed something else on the same line, keep the box over both: the second result may have no box of its own (KI-97). Check the page in the preview before you share. For a box you drew by hand on a page with no text layer, check in the preview that the box covers what you meant. If the editor says "Some boxes here may miss part of a word" (in 1.4.0: "Some boxes here are larger than their words"), check each box on that page and do not shrink it: a smaller box can leave part of a word readable. Where print shows beside a box, draw another box over the print.
 
 ---
 
@@ -654,6 +654,8 @@ After Redact, open Preview Redacted Document and look at the whole of each such 
 
 The search was tried on typed pages on the iOS 26.4.1 simulator with "8205059A" and "V5527-7304-4172-06": each time it placed a second box, no part of a letter or digit was left showing, and every check passed. The test did not look at the hyphens, so look at those yourself. The search was not tried on a scan that carries its own text, and the other steps were not tried. For numbers Scan did not list at all, see KI-79.
 
+**Fix:** Planned for 1.4.1 for the license and passport numbers and the email address in the tests above. A license number printed in other groups with spaces, such as "V5527 7304 4172 06", and a passport number with a space or a hyphen in it can still be boxed only in part. So can the account number and the phone number above, and at Sensitive the words "MRN Number" can still be boxed without the number.
+
 ---
 
 ### KI-79: Scan Does Not List Some Phone, License, Passport and Account Numbers (Medium)
@@ -686,6 +688,8 @@ In a test with the 1.4.0 code on a Mac, the check was given a picture of a page 
 A Text or Multi-term search is not affected in this way while its option "Quotes & dashes" is on, as it is unless you turn it off: the Search Re-check runs that search again on the export and reads the two kinds of apostrophe as one. With the option off, it can miss the word too.
 
 **Workaround:** Search for the word with a Text search before you box it by hand, with the option "Quotes & dashes" on, and redact each match. As a rule, a search is not run again after export if boxes you drew already cover every match. Then look at the exported page.
+
+**Fix:** Planned for 1.4.1.
 
 ---
 
@@ -1080,6 +1084,8 @@ How often this happens in real documents has not been measured. On an iPhone, Sc
 If you have used Scan already, run the searches all the same: Search can list copies that Scan did not, but on a scanned page it can miss one too (KI-72). After Redact, open Preview Redacted Document and look at every page before you share. If a copy still shows, tap Keep Editing, draw a box over it with Rectangle and redact again.
 
 In a test with a number on a typed page, with no Scan before it, a Text search listed both copies. One was left on purpose, and the checks reported it. The other steps have not been tested.
+
+**Fix:** Planned for 1.4.1: when you apply results, the checks will also look for the words of a result that gets no box of its own because another box already covers it, and for a number that Scan recognizes inside an address it lists, such as a phone or account number. With this change, the results for the three pages above read "Needs Review" and named the copy that was left. The change reports that copy; it does not cover it. You still have to do that yourself, and a copy that text recognition reads wrongly can still go unreported. If boxes already cover every result you ticked, from Search or from Scan, Apply still stays gray, and ticking them does not make the checks look for their words.
 
 ---
 
