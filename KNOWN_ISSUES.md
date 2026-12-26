@@ -654,7 +654,7 @@ After Redact, open Preview Redacted Document and look at the whole of each such 
 
 The search was tried on typed pages on the iOS 26.4.1 simulator with "8205059A" and "V5527-7304-4172-06": each time it placed a second box, no part of a letter or digit was left showing, and every check passed. The test did not look at the hyphens, so look at those yourself. The search was not tried on a scan that carries its own text, and the other steps were not tried. For numbers Scan did not list at all, see KI-79.
 
-**Fix:** Planned for 1.4.1 for the license and passport numbers and the email address in the tests above. A license number printed in other groups with spaces, such as "V5527 7304 4172 06", and a passport number with a space or a hyphen in it can still be boxed only in part. So can the account number and the phone number above, and at Sensitive the words "MRN Number" can still be boxed without the number.
+**Fix:** Planned for 1.4.1 for the license and passport numbers and the email address in the tests above. A license number printed in other groups with spaces, such as "V5527 7304 4172 06", and a passport number with a space or a hyphen in it can still be boxed only in part. So can the account number and the phone number above, and at Sensitive the words "MRN Number" can still be boxed without the number. Of two email addresses printed with nothing or only a dot between them, the "@" and domain of the second can stay printed, even where 1.4.0 covered them.
 
 ---
 
