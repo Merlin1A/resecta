@@ -6,11 +6,12 @@ Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Sources/ResectaApp/State/RedactionState+SharedCommit.swift
 +++ b/Sources/ResectaApp/State/RedactionState+SharedCommit.swift
-@@ -68,7 +68,6 @@
-                 }
-                 target2.regionMetadata.merge(metaSnapshot) { _, new in new }
-                 target2.appliedMatchAudit.merge(auditSnapshot) { _, new in new }
--                target2.putWords(words)
-                 target2.regionsModifiedSinceVerification = true
-                 target2.clearOutput()
-                 target2.pendingRunDeselectionParts = runDeselectionParts
+@@ -71,7 +71,7 @@
+                 // regions no-ops as "already covered".
+                 target2.commitApply(
+                     createdRegions: snapshot, createdMetadata: metaSnapshot, createdAudit: auditSnapshot,
+-                    words: words, apply: apply,
++                    words: [:], apply: apply,
+                     actionName: actionName, runDeselectionParts: runDeselectionParts, undoManager: undoManager)
+             }
+         }

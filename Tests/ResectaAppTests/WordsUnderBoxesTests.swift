@@ -329,10 +329,17 @@ struct WordsUnderBoxesTests {
         try #require(second?.applied == 1 && second?.skippedOverlaps == 1)
         let all = ["206-555-0134", "312-621-4862", "Jane Ann Doe"]
         #expect(Self.lookedFor(run) == all)
+        let put = state.wordsUnderBoxes
         undo.undo()
         #expect(Self.lookedFor(run) == ["Jane Ann Doe"], "the first Apply's own words")
         undo.redo()
         #expect(Self.lookedFor(run) == all)
+        #expect(state.wordsUnderBoxes == put, "each word is back once, not twice")
+        undo.undo()
+        #expect(Self.lookedFor(run) == ["Jane Ann Doe"], "the Undo after the Redo takes the words off again")
+        undo.redo()
+        #expect(Self.lookedFor(run) == all, "and the next Redo puts them back")
+        #expect(state.wordsUnderBoxes == put)
     }
 
     @Test("Both Applies undone and redone: every word is back")
