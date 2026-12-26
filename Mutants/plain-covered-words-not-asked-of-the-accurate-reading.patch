@@ -1,0 +1,20 @@
+Property: A covered plain word is asked of the accurate reading too.
+Area: words a check looks for (Verification)
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter AccentedTermsTests
+Must go red: RedactionEngineTests/AccentedTermsTests requests; RedactionEngineTests/AccentedTermsTests schedule; RedactionEngineTests/AccentedTermsTests nameAgainBesideItsBox
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
+index cbb09453e..b55892f53 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/AccentedTerms.swift
+@@ -23,8 +23,7 @@ struct AccentedTerms: Sendable {
+         terms = sensitiveTerms.filter {
+             !ReadableLetters.isOneLatinLetter($0.text)
+                 && !ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .accurate)
+-                && (AhoCorasick.isSearchableTerm($0.text)
+-                    || ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .fast))
++                && ReadableLetters.holdsUnreadableLetter(in: $0.text, by: .fast)
+         }
+     }
+ 

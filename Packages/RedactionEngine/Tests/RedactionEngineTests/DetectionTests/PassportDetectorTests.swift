@@ -26,6 +26,12 @@ struct PassportDetectorTests {
         #expect(!matches.isEmpty, "Expected passport match for '\(input)'")
     }
 
+    @Test("The match holds a number to its last character, a letter too")
+    func matchHoldsTheWholeNumber() async {
+        let matches = await detector.detect(in: "Passport No: P1234567A", doctype: nil).filter { $0.kind == .passport }
+        #expect(matches.map(\.text) == ["P1234567A"])
+    }
+
     @Test("Passport regex rejects unlabeled alphanumerics")
     func passportRejectsUnlabeled() {
         let input = "A1234567 appears in the ledger"

@@ -668,7 +668,8 @@ final class PipelineCoordinator: @unchecked Sendable {
         Self.sensitiveTerms(
             fromAppliedRegions: redactionState.regions,
             metadata: redactionState.regionMetadata,
-            audit: redactionState.appliedMatchAudit
+            audit: redactionState.appliedMatchAudit,
+            underBoxes: redactionState.wordsUnderBoxes
         )
     }
 

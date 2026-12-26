@@ -232,9 +232,9 @@ struct MessageCatalogTests {
                 annotationCount: annotationCount, filledFormFieldCount: filledFormFieldCount,
                 carriesFormDataOrAttachments: carries)
         case .fitNotice:
-            return "Some boxes here are larger than their words. Keep them that size."
+            return "Some boxes here may miss part of a word. Check each box; do not shrink it."
         case .fitNoticeShort:
-            return "Larger boxes: keep their size"
+            return "Check each box; do not shrink it"
         case .redrawLine:
             return "The preview was not up to date, so it has been drawn again. "
                 + "Check the boxes, then start the redaction again."

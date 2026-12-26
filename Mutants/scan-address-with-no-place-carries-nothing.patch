@@ -1,0 +1,17 @@
+Property: An address put together from lines takes in the matches on those lines that no listed row holds. Planted: it takes in nothing, so a number whose first reading a cutoff dropped is under its box, on no row, and looked for by no check.
+Area: Scan, a listed match's words
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanTakenInTests'
+Must go red: RedactionEngineTests/ScanTakenInTests anAddressWithNoPlaceCarriesTheNumber; RedactionEngineTests/ScanTakenInTests whatLiesOnItsLines
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
+@@ -48,7 +48,7 @@
+         assembly: AddressAssembly, pageText: String
+     ) -> [PIIDetector.PIIMatch] {
+         if isAdded { return matchesTakenIn(by: row, among: unlisted, pageText: pageText) }
+-        let lines = row.range.length > 0 ? IndexSet() : assembly.characters(of: row)
++        let lines = IndexSet()
+         guard let first = lines.first, let last = lines.last else { return matchesTakenIn(by: row, among: raw, pageText: pageText) }
+         let text = pageText as NSString
+         let placed = PIIDetector.PIIMatch(

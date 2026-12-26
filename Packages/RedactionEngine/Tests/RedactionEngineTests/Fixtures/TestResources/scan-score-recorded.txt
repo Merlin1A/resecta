@@ -631,54 +631,54 @@ pages	p05-medical-bill	missed	none	XGH448172901	C
 pages	p10-insurance-card-letter	missed	none	XGH448172901	C
 pages	p10-insurance-card-letter	missed	none	XGH448172977	C
 pages	p10-insurance-card-letter	missed	none	XGH448172977 (2)	C
-forms	Sensitive	All	values 124: whole 79, part 7, missed 38	rows 95: on values 90, on an organisation or office 0, on other words 5	other letters under a box 906
+forms	Sensitive	All	values 124: whole 85, part 1, missed 38	rows 95: on values 90, on an organisation or office 0, on other words 5	other letters under a box 906
 forms	Sensitive	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
 forms	Sensitive	Address	values 11: whole 9, part 0, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Sensitive	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Sensitive	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
 forms	Sensitive	Date of Birth	values 11: whole 6, part 0, missed 5	rows 10: on values 6, on an organisation or office 0, on other words 4
-forms	Sensitive	Driver's License	values 18: whole 4, part 4, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
+forms	Sensitive	Driver's License	values 18: whole 8, part 0, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
 forms	Sensitive	EIN	values 3: whole 3, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
-forms	Sensitive	Email	values 4: whole 3, part 1, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Sensitive	Email	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Sensitive	ITIN	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
 forms	Sensitive	License Plate	values 6: whole 4, part 0, missed 2	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Sensitive	Medical Record	values 8: whole 4, part 0, missed 4	rows 5: on values 4, on an organisation or office 0, on other words 1
 forms	Sensitive	NPI	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
-forms	Sensitive	Passport	values 10: whole 6, part 1, missed 3	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Sensitive	Passport	values 10: whole 7, part 0, missed 3	rows 6: on values 6, on an organisation or office 0, on other words 0
 forms	Sensitive	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Sensitive	Routing Number	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Sensitive	SSN	values 11: whole 9, part 0, missed 2	rows 10: on values 10, on an organisation or office 0, on other words 0
-forms	Balanced	All	values 124: whole 70, part 7, missed 47	rows 81: on values 81, on an organisation or office 0, on other words 0	other letters under a box 824
+forms	Balanced	All	values 124: whole 76, part 1, missed 47	rows 81: on values 81, on an organisation or office 0, on other words 0	other letters under a box 824
 forms	Balanced	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
 forms	Balanced	Address	values 11: whole 9, part 0, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Balanced	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Balanced	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
 forms	Balanced	Date of Birth	values 11: whole 6, part 0, missed 5	rows 6: on values 6, on an organisation or office 0, on other words 0
-forms	Balanced	Driver's License	values 18: whole 4, part 4, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
+forms	Balanced	Driver's License	values 18: whole 8, part 0, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
 forms	Balanced	EIN	values 3: whole 3, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
-forms	Balanced	Email	values 4: whole 3, part 1, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Balanced	Email	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Balanced	ITIN	values 2: whole 1, part 0, missed 1	rows 1: on values 1, on an organisation or office 0, on other words 0
 forms	Balanced	License Plate	values 6: whole 0, part 0, missed 6	rows 0: on values 0, on an organisation or office 0, on other words 0
 forms	Balanced	Medical Record	values 8: whole 1, part 0, missed 7	rows 1: on values 1, on an organisation or office 0, on other words 0
 forms	Balanced	NPI	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
-forms	Balanced	Passport	values 10: whole 6, part 1, missed 3	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Balanced	Passport	values 10: whole 7, part 0, missed 3	rows 6: on values 6, on an organisation or office 0, on other words 0
 forms	Balanced	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Balanced	Routing Number	values 4: whole 3, part 0, missed 1	rows 3: on values 3, on an organisation or office 0, on other words 0
 forms	Balanced	SSN	values 11: whole 9, part 0, missed 2	rows 10: on values 10, on an organisation or office 0, on other words 0
-forms	Conservative	All	values 124: whole 67, part 7, missed 50	rows 78: on values 78, on an organisation or office 0, on other words 0	other letters under a box 824
+forms	Conservative	All	values 124: whole 73, part 1, missed 50	rows 78: on values 78, on an organisation or office 0, on other words 0	other letters under a box 824
 forms	Conservative	Account	values 7: whole 5, part 0, missed 2	rows 5: on values 5, on an organisation or office 0, on other words 0
 forms	Conservative	Address	values 11: whole 9, part 0, missed 2	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Conservative	Credit Card	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Conservative	DEA	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
 forms	Conservative	Date of Birth	values 11: whole 6, part 0, missed 5	rows 6: on values 6, on an organisation or office 0, on other words 0
-forms	Conservative	Driver's License	values 18: whole 4, part 4, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
+forms	Conservative	Driver's License	values 18: whole 8, part 0, missed 10	rows 8: on values 8, on an organisation or office 0, on other words 0
 forms	Conservative	EIN	values 3: whole 3, part 0, missed 0	rows 3: on values 3, on an organisation or office 0, on other words 0
-forms	Conservative	Email	values 4: whole 3, part 1, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
+forms	Conservative	Email	values 4: whole 4, part 0, missed 0	rows 4: on values 4, on an organisation or office 0, on other words 0
 forms	Conservative	ITIN	values 2: whole 1, part 0, missed 1	rows 1: on values 1, on an organisation or office 0, on other words 0
 forms	Conservative	License Plate	values 6: whole 0, part 0, missed 6	rows 0: on values 0, on an organisation or office 0, on other words 0
 forms	Conservative	Medical Record	values 8: whole 1, part 0, missed 7	rows 1: on values 1, on an organisation or office 0, on other words 0
 forms	Conservative	NPI	values 2: whole 2, part 0, missed 0	rows 2: on values 2, on an organisation or office 0, on other words 0
-forms	Conservative	Passport	values 10: whole 5, part 1, missed 4	rows 6: on values 6, on an organisation or office 0, on other words 0
+forms	Conservative	Passport	values 10: whole 6, part 0, missed 4	rows 6: on values 6, on an organisation or office 0, on other words 0
 forms	Conservative	Phone	values 21: whole 12, part 1, missed 8	rows 13: on values 13, on an organisation or office 0, on other words 0
 forms	Conservative	Routing Number	values 4: whole 3, part 0, missed 1	rows 3: on values 3, on an organisation or office 0, on other words 0
 forms	Conservative	SSN	values 11: whole 7, part 0, missed 4	rows 7: on values 7, on an organisation or office 0, on other words 0
@@ -693,7 +693,6 @@ forms	Pharmacy: 206-555-0134	missed	Phone	206-555-0134	SBC
 forms	Ref: 555-201-0147	missed	Phone	555-201-0147	SBC
 forms	Claim #: 88213 // Adjuster: Ann Lee (206) 555-0134	missed	Phone	(206) 555-0134	SBC
 forms	Phone: 1-206-555-0134	part	Phone	1-206-555-0134, left: 1	SBC
-forms	Contact o'brien@example.com for a copy.	part	Email	o'brien@example.com, left: o	SBC
 forms	Date of Birth: 14 March 1984	missed	Date of Birth	14 March 1984	SBC
 forms	DOB: 14 Mar 1984	missed	Date of Birth	14 Mar 1984	SBC
 forms	DOB: 1984-03-14	missed	Date of Birth	1984-03-14	SBC
@@ -708,16 +707,11 @@ forms	Driver's License Number: D1234567	missed	Driver's License	D1234567	SBC
 forms	Driver's license no.: K048817302	missed	Driver's License	K048817302	SBC
 forms	Driver License Number D1234567	missed	Driver's License	D1234567	SBC
 forms	License Number: D1234567 State: CA	missed	Driver's License	D1234567	SBC
-forms	DL: 8205059A	part	Driver's License	8205059A, left: A	SBC
-forms	DL: 0312345200141	part	Driver's License	0312345200141, left: 1	SBC
-forms	Driver's License: V5527-7304-4172-06	part	Driver's License	V5527-7304-4172-06, left: 7304417206	SBC
-forms	DL: S1234 56789 01234	part	Driver's License	S1234 56789 01234, left: 5678901234	SBC
 forms	Driver's License: S123-456-78-901-0	missed	Driver's License	S123-456-78-901-0	SBC
 forms	Passport No. A12345678	missed	Passport	A12345678	SBC
 forms	Passport #: A12345678	missed	Passport	A12345678	SBC
 forms	Passport No: 512345678	as SSN	Passport	512345678	SB
 forms	Passport Number: 912003456	missed	Passport	912003456	SBC
-forms	Passport No: P1234567A	part	Passport	P1234567A, left: A	SBC
 forms	MRN Number: 12345678	missed	Medical Record	12345678	SBC
 forms	MRN Number: 12345678	row on other	Medical Record	MRN Number	S
 forms	Medical Record No. 12345678	missed	Medical Record	12345678	SBC

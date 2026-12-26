@@ -1,0 +1,17 @@
+Property: Closing a document forgets the words kept under its boxes. Planted: they stay, so one document's text is held while the next is open.
+Area: Apply, a result under an earlier box
+Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WordsUnderBoxesTests
+Must go red: ResectaAppTests/WordsUnderBoxesTests closingForgetsTheWords
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Sources/ResectaApp/State/RedactionState.swift
++++ b/Sources/ResectaApp/State/RedactionState.swift
+@@ -458,7 +458,7 @@
+         pendingManualDrawNudge = nil
+         regionPageIndex.removeAll()
+         regionMetadata = [:]
+-        (appliedMatchAudit, wordsUnderBoxes) = ([:], [:]) // both hold matched text: never cross documents
++        appliedMatchAudit = [:] // both hold matched text: never cross documents
+         fitNoticeClosedPages = []
+         // The kept plans describe the prior document's pages. Page versions
+         // keep counting, so no later plan reads as made at an earlier one.

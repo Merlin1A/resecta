@@ -45,6 +45,31 @@ struct OCRPageCache {
     /// with an empty read and no share here reads as ink.
     private var emptyReadShares: [Int: PageInk.DarkShare] = [:]
 
+    /// What the literal matcher makes of a page's lines before it looks at
+    /// the word: the same for every word asked with the same options.
+    struct MatchingKey: Hashable {
+        let pageIndex: Int
+        let isFast: Bool
+        let spacing: DocumentSearcher.OCRSpacing
+        let options: SearchOptions
+        let pageSize: CGSize
+    }
+    /// The pages made ready, nil where no word can match. Kept for one page
+    /// at a time (a search takes its words page by page) and dropped as soon
+    /// as any page's lines change.
+    private(set) var matchingPages: [MatchingKey: DocumentSearcher.OCRMatchingPage?] = [:]
+
+    /// The page made ready under `key`, from `make` when it is not kept.
+    mutating func matchingPage(
+        for key: MatchingKey, make: () -> DocumentSearcher.OCRMatchingPage?
+    ) -> DocumentSearcher.OCRMatchingPage? {
+        if let kept = matchingPages[key] { return kept }
+        if let page = matchingPages.keys.first?.pageIndex, page != key.pageIndex { matchingPages.removeAll() }
+        let made = make()
+        matchingPages.updateValue(made, forKey: key)
+        return made
+    }
+
     /// A cache hit: records the access for eviction ordering and returns
     /// the page's lines; nil on a miss.
     mutating func touch(_ pageIndex: Int) -> [OCREngine.TextLine]? {
@@ -67,6 +92,7 @@ struct OCRPageCache {
         access[pageIndex] = counter
         lines[pageIndex] = newLines
         fastLines[pageIndex] = fast
+        matchingPages.removeAll()
         emptyReadShares[pageIndex] = newLines.isEmpty
             ? PageInk.emptyReadShare(of: picture?.image, pixelsPerInch: picture?.pixelsPerInch ?? 0,
                                      setting: inkSetting)
@@ -146,6 +172,7 @@ struct OCRPageCache {
         fastLines.removeAll()
         fastNormalized.removeAll()
         emptyReadShares.removeAll()
+        matchingPages.removeAll()
         counter = 0
         var added = 0
         var idx = 0
@@ -171,11 +198,13 @@ struct OCRPageCache {
         lines[pageIndex] = newLines
         normalized.removeValue(forKey: pageIndex)
         emptyReadShares.removeValue(forKey: pageIndex)
+        matchingPages.removeAll()
     }
 
     mutating func seedFastLines(_ newLines: [OCREngine.TextLine], forPageIndex pageIndex: Int) {
         fastLines[pageIndex] = newLines
         fastNormalized.removeValue(forKey: pageIndex)
+        matchingPages.removeAll()
     }
     #endif
 }

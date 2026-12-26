@@ -4,11 +4,13 @@ Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter L
 Must go red: RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphen; RedactionEngineTests/Layer2TermBoundaryTests spaceAfterAHyphenOnThePage; ResectaAppTests/KnownIssuesInVerificationTests spacedNumberIsTheTerm
 Apply in a scratch worktree with `git apply`; discard after.
 
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
+index c0b447e32..253e601cb 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/Layer2OCRCheck.swift
-@@ -477,7 +477,7 @@ extension VerificationEngine {
-     /// (`closingHyphenSpaces`). It only ever adds a match.
-     static func containsTerm(_ text: String, _ term: SensitiveTerm) -> Bool {
+@@ -514,7 +514,7 @@ extension VerificationEngine {
+ 
+     private static func containsTermAsWritten(_ text: String, _ term: SensitiveTerm) -> Bool {
          if containsTermAsRead(text, term) { return true }
 -        guard let number = closingHyphenSpaces(term.text), let line = closingHyphenSpaces(text) else { return false }
 +        guard let number = closingHyphenSpaces(term.text), let line = Optional(text) else { return false }

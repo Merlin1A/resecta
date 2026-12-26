@@ -1,0 +1,17 @@
+Property: Where the added words were left out of the string check, its row says that results may be incomplete, beside a readable word as well. Planted: it does not say so, so a check that searched for only part of its words can read as passed.
+Area: Verification, the limit of the string check
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'AddedWordsLimitTests'
+Must go red: RedactionEngineTests/AddedWordsLimitTests theCheckSaysSo
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine+Layer3.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationEngine+Layer3.swift
+@@ -236,7 +236,7 @@
+                 out.append(UnverifiedCondition(sentence: shortTermTail(droppedTermCount), pages: []))
+             }
+             // The boxes' own words were searched; the added ones were not.
+-            if termAutomaton.leavesOutAddedWords {
++            if termAutomaton.leavesOutAddedWords && false {
+                 out.append(UnverifiedCondition(sentence: Self.termLimitSentence, pages: []))
+             }
+             return out
