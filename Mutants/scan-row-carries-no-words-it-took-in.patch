@@ -6,12 +6,12 @@ Apply in a scratch worktree with `git apply`; discard after.
 
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
-@@ -20,7 +20,7 @@
+@@ -19,7 +19,7 @@
+                 && AhoCorasick.isSearchableTerm(match.text)
                  && !(match.kind == .name && Self.isOneWord(match.text) && row.text.contains(match.text))
          }
-         guard !inside.isEmpty else { return [] }
--        return gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
-+        return []
-     }
- 
-     /// What a row listed beside the rest may take in: of `matches`, those that
+-        let taken = inside.isEmpty ? [] : gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
++        let taken: [PIIDetector.PIIMatch] = []
+         // Of a value that was widened to its printed end, the row's own or one
+         // taken in, the part its pattern reads goes along (`patternText`).
+         return taken + ([row] + taken).compactMap { match -> PIIDetector.PIIMatch? in
