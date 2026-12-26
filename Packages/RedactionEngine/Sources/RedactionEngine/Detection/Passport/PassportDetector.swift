@@ -34,6 +34,14 @@ struct PassportDetector: FamilyDetector {
         options: [.caseInsensitive]
     )
 
+    /// Where the number ends on the page: its last digits, and a letter or two
+    /// after them. Three letters in a row are a word ("USA"). The issuers'
+    /// table is asked about the pattern's own text, and the match is grown
+    /// afterwards (`PIIMatch.grown(over:in:inside:)`).
+    static let endPattern = try! NSRegularExpression(
+        pattern: #"[0-9]*(?:[A-Za-z]{1,2})?(?![A-Za-z0-9])"#
+    )
+
     func detect(in text: NSString, range: NSRange) -> [PIIMatch] {
         Self.passportPattern.matches(in: text as String, range: range).compactMap { match in
             // Capture group 1 is the actual passport number
@@ -63,6 +71,7 @@ struct PassportDetector: FamilyDetector {
             }
             return PIIMatch(text: matchedText, range: match.range, kind: .passport,
                            confidence: 0.80)
+                .grown(over: Self.endPattern, in: text, inside: range)
         }
     }
 }
