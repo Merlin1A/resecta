@@ -213,9 +213,13 @@ enum FindingRowModel {
                                  words: [], stopLines: [])
             }
             let layer = report.layers[check.layerIndex]
+            // A check with a whole word in one row and part of one in another
+            // names in each the pages of that row.
             let line = layer.status.isSkipped
                 ? "\(VerificationRowModel.title(for: layer)): skipped"
-                : DocumentEditorView.confirmFactLine(layer: layer, outcome: check.outcome.word.lowercased())
+                : DocumentEditorView.confirmFactLine(
+                    layer: layer, outcome: check.outcome.word.lowercased(),
+                    pages: layer.fragmentsBesideWholeTerms.isEmpty ? layer.pageReferences : check.pages)
             var stops: [String] = []
             if let stop = VerificationRowModel.stopLine(layer.stopped, pageCount: report.pageCount) {
                 stops.append(stop)
@@ -243,7 +247,8 @@ enum FindingRowModel {
         return DocumentEditorView.confirmFactLine(layer: withoutPages ? pageless(layer) : layer, outcome: outcome)
     }
 
-    /// The result with no page references, every other field as it was.
+    /// The result with no page references and no fragments, each of which
+    /// names its page; every other field as it was.
     static func pageless(_ layer: LayerResult) -> LayerResult {
         LayerResult(name: layer.name, symbolName: layer.symbolName, status: layer.status,
                     shortDescription: layer.shortDescription, detailDescription: layer.detailDescription,

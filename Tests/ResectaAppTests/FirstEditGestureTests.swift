@@ -359,8 +359,8 @@ struct FirstEditGestureTests {
                 ? Self.onThePage(row.expected.rect, move: row.inputs.gesture?.type == "move")
                 : Self.heldAtTheFloor.contains(row.id) ? Self.atTheFloor(row.expected.rect) : row.expected.rect
             let (id, c) = try runGesture(row)
-            // After the lift the canvas shows the stored box: no configure
-            // follows a drag that wrote nothing.
+            // After the lift the canvas shows the stored box by itself: the
+            // coordinator does not hold this canvas, so no configure follows.
             let lifted = try #require(c.stored(id)), copy = try #require(c.copy(id))
             #expect(Self.sixtyFourths(copy.normalizedRect) == Self.sixtyFourths(lifted.normalizedRect),
                     "\(row.id): the canvas's copy is where the stored box is")

@@ -5,10 +5,9 @@ Must go red: ResectaAppTests/DetectionSweepRowCaptionTests captionRendersCollaps
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/LayerResultRow.swift b/Sources/ResectaApp/Views/LayerResultRow.swift
-index a06026f7..33e63eaa 100644
 --- a/Sources/ResectaApp/Views/LayerResultRow.swift
 +++ b/Sources/ResectaApp/Views/LayerResultRow.swift
-@@ -228,7 +228,7 @@ struct LayerResultRow: View {
+@@ -96,7 +96,7 @@
      /// detail states it once already.
      @ViewBuilder
      private func gateLine(font: Font) -> some View {
@@ -17,7 +16,7 @@ index a06026f7..33e63eaa 100644
              Text(caption)
                  .font(font)
                  .foregroundStyle(ResectaTokens.SemanticColor.supportText)
-@@ -509,7 +509,7 @@ struct LayerResultRow: View {
+@@ -271,7 +271,7 @@
      /// announcements keep it.
      static func accessibilityLabel(model: VerificationRowModel, layer: LayerResult) -> String {
          var label = model.spokenLabel
@@ -25,4 +24,4 @@ index a06026f7..33e63eaa 100644
 +        if false, let caption = Self.rowCaptionText(layer: layer) {
              label += " \(caption)"
          }
-         if let pages = VerificationRowModel.spokenPages(layer.pageReferences ?? []) {
+         if let pages = VerificationRowModel.spokenPages(VerificationRowModel.namedPages(layer) ?? []) {

@@ -5,15 +5,14 @@ Must go red: RedactionEngineTests/AccentedTermsTests schedule; ResectaAppTests/R
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
-index 47edb0c58..ac091844a 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Verification/VerificationOrchestrator.swift
-@@ -312,7 +312,7 @@ public struct VerificationOrchestrator: Sendable {
-             let answer = observed.map {
-                 AccentedTerms.answer(from: $0.observations, at: appliedSearches.count..<passRequests.count)
-             } ?? AccentedTerms.Answer(unanswered: true)
--            resultsByLayer[.ocrCheck] = AccentedTerms.result(result, adding: answer)
-+            _ = (result, answer)
+@@ -313,7 +313,7 @@
+             let answer = observed.map { AccentedTerms.answer(from: $0.observations, at: asked) }
+                 ?? AccentedTerms.Answer(unanswered: true)
+             let wholeTerms = observed.map { AccentedTerms.wholeTerms(in: $0.observations, at: asked) } ?? [:]
+-            resultsByLayer[.ocrCheck] = AccentedTerms.result(result, adding: answer, wholeTerms: wholeTerms)
++            _ = (result, answer, wholeTerms)
          }
  
          // Final cancellation checkpoint before the report is constructed.

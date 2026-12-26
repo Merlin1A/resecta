@@ -1,0 +1,21 @@
+Property: With Digit separators on, a match after words whose letters join is boxed on its own characters.
+Area: Search, the option that leaves separators out
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter '^RedactionEngineTests\.DigitSeparatorsJoinedLettersTests/'
+Must go red: RedactionEngineTests/DigitSeparatorsJoinedLettersTests matchCoversTheNumber [Hindi, one word that ends in a sign that joins letters]; RedactionEngineTests/DigitSeparatorsJoinedLettersTests matchCoversTheNumber [Hindi, three such words]; RedactionEngineTests/DigitSeparatorsJoinedLettersTests matchCoversTheNumber [Bengali]; RedactionEngineTests/DigitSeparatorsJoinedLettersTests matchCoversTheNumber [Gujarati]; RedactionEngineTests/DigitSeparatorsJoinedLettersTests matchCoversTheNumber [Telugu]; RedactionEngineTests/DigitSeparatorsJoinedLettersTests matchCoversTheNumber [Malayalam]; RedactionEngineTests/DigitSeparatorsJoinedLettersTests boxIsThePrintedNumbers [Hindi, one word that ends in a sign that joins letters]; RedactionEngineTests/DigitSeparatorsJoinedLettersTests boxIsThePrintedNumbers [Hindi, three such words]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/TextNormalizer.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/TextNormalizer.swift
+index d0dd676da..0c645453c 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/TextNormalizer.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Utilities/TextNormalizer.swift
+@@ -279,10 +279,6 @@ public struct TextNormalizer: Sendable {
+                 gap = gap ?? originalIdx
+                 continue
+             }
+-            if let gap, let last, !char.isASCII, (String(last) + String(char)).first != last {
+-                result.append(" ")
+-                map.append(gap)
+-            }
+             result.append(char)
+             map.append(originalIdx)
+             last = char

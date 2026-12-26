@@ -1,0 +1,19 @@
+Property: Scan lists a phone number whose line ends after its hyphen, on every system. Planted: a separator takes no space or line break beside it, as before iOS 27.
+Area: Scan, the phone pattern
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter PhoneSeparatorSpaceTests --filter ScanRowsBesideTests
+Must go red: RedactionEngineTests/PhoneSeparatorSpaceTests brokenOverTwoLines (the five rows with a hyphen or dot at the break); RedactionEngineTests/PhoneSeparatorSpaceTests spaceBesideASeparator (every row); RedactionEngineTests/PhoneSeparatorSpaceTests iOS27ReadIsAPhone; RedactionEngineTests/PhoneSeparatorSpaceTests spacedRunIsACandidate; RedactionEngineTests/PhoneSeparatorSpaceTests listedAndCovered (every row); RedactionEngineTests/ScanRowsBesideTests recordedRowsStay
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift
+index 47322a1eb..1014ef2be 100644
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Detection/Phone/PhoneDetector.swift
+@@ -27,7 +27,7 @@ struct PhoneDetector: FamilyDetector {
+     // the run. Three numbers with spaced hyphens (`100 - 200 - 3000`) read as
+     // a phone too.
+     static let phonePattern = try! NSRegularExpression(
+-        pattern: #"(?<!\d)(?:\+1(?:\s?[.-]\s?|\s)?)?(?:\(\d{3}\)(?:\s?[.-]\s?|\s)?\d{3}(?:\s?[.-]\s?|\s)?\d{4}|\d{3}\)(?:\s?[.-]\s?|\s)\d{3}(?:\s?[.-]\s?|\s)?\d{4}|\d{3}(?:\s?[.-]\s?|\s)?\d{3}(?:\s?[.-]\s?|\s)?\d{4})(?!\d)"#
++        pattern: #"(?<!\d)(?:\+1[\s.-]?)?(?:\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4}|\d{3}\)[\s.-]\d{3}[\s.-]?\d{4}|\d{3}[\s.-]?\d{3}[\s.-]?\d{4})(?!\d)"#
+     )
+ 
+     /// Keywords that, when found near a 10-digit number, indicate a phone number

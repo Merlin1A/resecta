@@ -70,10 +70,10 @@ struct SearchReturnRuleTests {
         #expect(starts(shape(), last: shape()) == true)
     }
 
-    @Test("A changed query runs, a trailing space included")
+    @Test("A changed query runs, a space at a pattern's end included")
     func changedQuery() {
         #expect(starts(shape(.text, "Am"), last: shape(.text, "Amo"), completed: true) == true)
-        #expect(starts(shape(.text, "Amo "), last: shape(.text, "Amo"), completed: true) == true)
+        #expect(starts(shape(.regex, "Amo "), last: shape(.regex, "Amo"), completed: true) == true)
         #expect(starts(shape(.text, "amo"), last: shape(.text, "Amo"), completed: true) == true)
     }
 
