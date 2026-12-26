@@ -56,6 +56,7 @@ struct ResultsRunLinesTests {
         #expect(ResultsScopeNote.checksPassedSentences(outputExists: true) == [
             "Checks Passed means only that no check that ran reported an issue.",
             "In this version the checks do not show that they read every part of the file.",
+            "The checks that read the pages by text recognition are set for English only.",
             "What remains can still identify someone.",
         ])
     }

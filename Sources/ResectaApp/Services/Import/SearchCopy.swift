@@ -15,12 +15,10 @@ nonisolated enum SearchCopy {
         of source: SendablePDFDocument,
         unlockingWith holder: DocumentPasswordHolder
     ) -> SendablePDFDocument? {
-        guard let copy = DocumentState.makeSearchCopy(of: source) else { return nil }
-        let document = copy.document
-        if document.isLocked {
+        let made = DocumentState.makeSearchCopy(of: source) { document in
             _ = holder.withPassword { document.unlock(withPassword: $0) }
         }
-        guard !document.isLocked else { return nil }
+        guard let copy = made, !copy.document.isLocked else { return nil }
         return copy
     }
 }

@@ -52,6 +52,16 @@ struct AddressSpatialAssembler: Sendable {
         options: [.caseInsensitive]
     )
 
+    /// A line above the ZIP's that is the address's own though
+    /// `streetLinePattern` does not read it: a numbered street ("123 5th Ave"),
+    /// a name with an apostrophe ("1505 O'Brien St"), Broadway, or a unit alone
+    /// ("APT 4B"). It tells where the address starts, and scores nothing.
+    static let ownLinePattern = try! NSRegularExpression(
+        pattern: #"\b\d{1,5}\s+(?:(?:\d{1,3}(?:st|nd|rd|th)\s+|[A-Za-z][A-Za-z0-9\s.,#'\u2019-]{1,50}\b)(?:St(?:reet)?|Ave(?:nue)?|Blvd|Boulevard|Dr(?:ive)?|Ln|Lane|Rd|Road|Ct|Court|Pl(?:ace)?|Way|Cir(?:cle)?|Pkwy|Parkway|Hwy|Highway|Ter(?:race)?|Sq(?:uare)?|Loop)|(?:(?:[NSEW]|North|South|East|West)\.?\s+)?Broadway)\b"#
+            + #"|^\s*(?:(?:Apt|Apartment|Unit|Suite|Ste|Floor|Fl|Room|Rm|Bldg|Building)\b\.?\s*#?\s*(?:[A-Z]?\d[A-Z0-9-]{0,4}|[A-Z]|PH)|\d{1,3}(?:st|nd|rd|th)\s+(?:Floor|Fl)\.?|#\s*[A-Z0-9-]{1,5})\s*$"#,
+        options: [.caseInsensitive]
+    )
+
     /// Terminal street-type suffix pattern. Used by `streetTypeValid` to
     /// extract the street-type token from a candidate line so it can be
     /// checked against the gazetteer. Covers the subset of
@@ -177,7 +187,7 @@ struct AddressSpatialAssembler: Sendable {
             var back = idx - 1
             var steps = 0
             // Lines taken above the topmost one that is part of the address:
-            // a street, box or route line, or the line the state came from.
+            // a street, unit, box or route line, or the line the state came from.
             var linesAboveAddress = 0
             while back >= 0 && steps < 3 {
                 let candidate = sorted[back].element
@@ -199,7 +209,7 @@ struct AddressSpatialAssembler: Sendable {
                 let isStreetLine = Self.streetLinePattern.firstMatch(in: candidate.text, range: whole) != nil
                     && Self.streetTypeValid(in: candidate.text, gazetteer: addressComponents)
                 if isStreetLine { streetLineFound = true }
-                if isStreetLine || [AddressDetector.poBoxPattern, AddressDetector.ruralRoutePattern].contains(where: {
+                if isStreetLine || [AddressDetector.poBoxPattern, AddressDetector.ruralRoutePattern, Self.ownLinePattern].contains(where: {
                     $0.firstMatch(in: candidate.text, range: whole) != nil
                 }) {
                     linesAboveAddress = 0

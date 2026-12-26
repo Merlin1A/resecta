@@ -58,7 +58,10 @@ extension DocumentSearcher {
     /// slowly gets (taller than the line, centred where the word should be), both
     /// have their centre on the recognised line. Each text-layer rect accounts
     /// for at most one OCR result, so a second occurrence on the same line, which
-    /// the text layer does not hold, keeps its OCR result. An OCR result whose
+    /// the text layer does not hold, keeps its OCR result. Boxes stacked on one
+    /// place (`stacked`) account together for one OCR result of the same words:
+    /// they cover one printed copy, and the other copy's result is all that
+    /// tells it is there. An OCR result whose
     /// box a merge of two readings grew is told by the box its read gave it
     /// (`identityRect`), not the grown one, which can reach over a text-layer
     /// word it does not name. A text-layer match whose box grew to its own
@@ -72,14 +75,28 @@ extension DocumentSearcher {
     /// keeps that result listed.
     static func mergeHybridResults(textLayerRects: [CGRect], ocr: [SearchResult]) -> [SearchResult] {
         var unmatched = textLayerRects
+        var spent: [(rect: CGRect, by: SearchResult)] = []
         func repeatsAnUnmatchedRect(_ result: SearchResult) -> Bool {
             let identity = result.identityRect ?? result.normalizedRect
-            guard let index = unmatched.firstIndex(where: { repeatsBox($0, identity) }) else { return false }
-            unmatched.remove(at: index)
+            let same = spent.filter { $0.by.piiCategory == result.piiCategory && foldedWords($0.by.matchedText) == foldedWords(result.matchedText) }
+            guard let index = unmatched.firstIndex(where: { rect in
+                repeatsBox(rect, identity) && !same.contains { stacked($0.rect, rect) }
+            }) else { return false }
+            spent.append((unmatched.remove(at: index), result))
             return true
         }
         let corrected = ocr.filter { $0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
         return corrected.filter { !$0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
+    }
+
+    /// Whether two text-layer rects are one place: they share nine tenths of
+    /// what they cover together. Two words of one line never do, nor two rows,
+    /// even where each has its drift envelope.
+    private static func stacked(_ a: CGRect, _ b: CGRect) -> Bool {
+        let shared = a.intersection(b)
+        guard !shared.isNull, !shared.isEmpty else { return false }
+        let both = shared.width * shared.height
+        return both >= 0.9 * (a.width * a.height + b.width * b.height - both)
     }
 
     /// Whether a text-layer rect and an OCR result's rect are told as one

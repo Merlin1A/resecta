@@ -1,0 +1,18 @@
+Property: A page of the copy named as not read is opened by no search and by no scan: each reports it as not opened and lists nothing on it.
+Area: search (the copy of the document)
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'ShownPageCopyTests'
+Must go red: RedactionEngineTests/ShownPageCopyTests pageNotReadIsReported
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher.swift
+@@ -235,7 +235,7 @@ public actor DocumentSearcher {
+     /// A page of the walk's document: nil, as for a page that does not open,
+     /// for one of `walkPagesNotRead`. Every walk opens its pages here.
+     static func walkPage(_ doc: PDFDocument, _ index: Int) -> PDFPage? {
+-        walkPagesNotRead.contains(index) ? nil : doc.page(at: index)
++        doc.page(at: index)   // mutant: opened all the same
+     }
+ 
+     // MARK: - Per-Session Caches

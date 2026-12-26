@@ -1,0 +1,18 @@
+Property: Two boxes stacked on one printed copy use up one recognised result, so the other printed copy stays listed.
+Area: Search with recognition on, a page with a text layer and pictures
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'HybridDedupTests'
+Must go red: RedactionEngineTests/HybridDedupTests stackedBoxesAccountForOne
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
+@@ -80,7 +80,7 @@ extension DocumentSearcher {
+             let identity = result.identityRect ?? result.normalizedRect
+             let same = spent.filter { $0.by.piiCategory == result.piiCategory && foldedWords($0.by.matchedText) == foldedWords(result.matchedText) }
+             guard let index = unmatched.firstIndex(where: { rect in
+-                repeatsBox(rect, identity) && !same.contains { stacked($0.rect, rect) }
++                repeatsBox(rect, identity)
+             }) else { return false }
+             spent.append((unmatched.remove(at: index), result))
+             return true

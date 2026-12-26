@@ -32,8 +32,8 @@ struct InkFitPageIdentityTests {
     static let page = CGSize(width: 612, height: 792)
     static let dpi: CGFloat = 150
 
-    /// A picture of the three printed lines, shifted `shift` points right.
-    static func printJPEG(shift: CGFloat) throws -> Data {
+    /// A picture of the printed `lines`, shifted `shift` points right.
+    static func printJPEG(shift: CGFloat, lines: [(String, CGFloat, CGFloat)] = Self.lines) throws -> Data {
         let scale = dpi / 72
         let w = Int(page.width * scale), h = Int(page.height * scale)
         let cs = try #require(CGColorSpace(name: CGColorSpace.sRGB))
@@ -65,7 +65,10 @@ struct InkFitPageIdentityTests {
     /// unshifted positions, so every page has the same text, box and rotation.
     /// With `sharedPicture`, every page draws the one picture object, moved
     /// by its shift inside its form, so the pages' image bytes are the same too.
-    static func scanPDF(shifts: [CGFloat], sharedPicture: Bool = false) throws -> Data {
+    /// A test of another suite that searches or fits such a page gives it `lines`
+    /// of its own: the suites run side by side, in one session.
+    static func scanPDF(shifts: [CGFloat], sharedPicture: Bool = false,
+                        lines: [(String, CGFloat, CGFloat)] = Self.lines) throws -> Data {
         var objects: [Data] = []
         func add(_ s: String) -> Int { objects.append(Data(s.utf8)); return objects.count }
         func add(_ d: Data) -> Int { objects.append(d); return objects.count }
@@ -85,11 +88,11 @@ struct InkFitPageIdentityTests {
             let image: Int
             if sharedPicture {
                 if sharedImage == nil {
-                    sharedImage = add(stream("/Type /XObject /Subtype /Image /Width \(Int(page.width * scale)) /Height \(Int(page.height * scale)) /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", try printJPEG(shift: 0)))
+                    sharedImage = add(stream("/Type /XObject /Subtype /Image /Width \(Int(page.width * scale)) /Height \(Int(page.height * scale)) /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", try printJPEG(shift: 0, lines: lines)))
                 }
                 image = sharedImage!
             } else {
-                image = add(stream("/Type /XObject /Subtype /Image /Width \(Int(page.width * scale)) /Height \(Int(page.height * scale)) /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", try printJPEG(shift: shift)))
+                image = add(stream("/Type /XObject /Subtype /Image /Width \(Int(page.width * scale)) /Height \(Int(page.height * scale)) /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", try printJPEG(shift: shift, lines: lines)))
             }
             let placement = sharedPicture ? "q 1 0 0 1 \(Int(shift)) 0 cm 612 0 0 792 0 0 cm /Im1 Do Q" : "q 612 0 0 792 0 0 cm /Im1 Do Q"
             let form = add(stream("/Type /XObject /Subtype /Form /BBox [-100 0 712 792] /Resources << /XObject << /Im1 \(image) 0 R >> >>",

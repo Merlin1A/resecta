@@ -5,11 +5,11 @@ Must go red: RedactionEngineTests/HybridMergeAdditionTests additionAheadOfACorre
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-index 091c5c9b1..3aa66af2f 100644
+index c02c965a2..f16a7740c 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+HybridRoute.swift
-@@ -76,8 +76,7 @@ extension DocumentSearcher {
-             unmatched.remove(at: index)
+@@ -85,8 +85,7 @@ extension DocumentSearcher {
+             spent.append((unmatched.remove(at: index), result))
              return true
          }
 -        let corrected = ocr.filter { $0.isUncorrectedReadingAddition || !repeatsAnUnmatchedRect($0) }
@@ -17,4 +17,4 @@ index 091c5c9b1..3aa66af2f 100644
 +        return ocr.filter { !repeatsAnUnmatchedRect($0) }   // mutant: additions meet the rects in page order
      }
  
-     /// Whether a text-layer rect and an OCR result's rect are told as one
+     /// Whether two text-layer rects are one place: they share nine tenths of

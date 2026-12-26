@@ -211,7 +211,7 @@ nonisolated final class SeededStatesUITests: XCTestCase {
 
     /// The line beside Checks Passed, as the results screen shows it.
     private static let checksPassedScope =
-        "Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. What remains can still identify someone."
+        "Checks Passed means only that no check that ran reported an issue. In this version the checks do not show that they read every part of the file. The checks that read the pages by text recognition are set for English only. What remains can still identify someone."
 
     private static let longImageOnly =
         "This PDF has 140 pages and no text, so an AI assistant that reads only the text of a PDF this long will read nothing of it."

@@ -1,0 +1,18 @@
+Property: A line that stands alone is placed on its print however far its hidden text drifted, also where the page holds the line again far away: past the bound the wide fallback box would miss the print.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests loneCopyFarAlong
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -186,7 +186,7 @@ extension DocumentSearcher {
+     nonisolated static func notOfOthers(_ tokens: [InkToken], within own: CGRect, prints: [CGRect], bounds: [CGRect]) -> [InkToken] {
+         tokens.filter { token in
+             !prints.contains { $0.insetBy(dx: -0.01, dy: -0.01).contains(token.rect) }
+-                && (token.rect.intersects(own) || !bounds.contains { $0.intersects(token.rect) })
++                && token.rect.intersects(own)
+         }
+     }
+ 

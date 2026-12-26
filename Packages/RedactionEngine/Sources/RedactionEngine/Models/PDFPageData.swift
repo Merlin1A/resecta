@@ -119,7 +119,20 @@ public struct PDFPageData: @unchecked Sendable {
 /// against an instance another task (or the on-screen `PDFView`) is reading.
 public struct SendablePDFDocument: @unchecked Sendable {
     public let document: PDFDocument
-    public init(_ document: PDFDocument) { self.document = document }
+    /// Pages, from 0, of a copy that could not be made to show what the open
+    /// document shows (`ShownPageCopy`). Empty for every other document.
+    public let pagesNotRead: Set<Int>
+    public init(_ document: PDFDocument) { self.init(document, pagesNotRead: []) }
+    public init(_ document: PDFDocument, pagesNotRead: Set<Int>) {
+        self.document = document
+        self.pagesNotRead = pagesNotRead
+    }
+
+    /// The page as a reader may use it: nil, as for a page that does not open,
+    /// for one of `pagesNotRead`.
+    public func page(at index: Int) -> PDFPage? {
+        pagesNotRead.contains(index) ? nil : document.page(at: index)
+    }
 }
 
 /// Wrapper to pass PDFPage across isolation boundaries.

@@ -1,0 +1,18 @@
+Property: Where as many copies of a line are hidden as read by chance, one misread and another without hidden text, the misread row stays covered: its letters name none of the read copies, and its box holds the wide box too.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests countAgreesByChance; RedactionEngineTests/InkFitCopiesOnAScanTests countAgreesByChanceFarApart
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -311,7 +311,7 @@ extension DocumentSearcher {
+         var counted = job
+         counted.countAlone = true
+         let own = fit(counted), refused = job.uncached.isRaised
+-        guard refused || lettersNameNoCopy(for: job.range, pageText: job.pageText as NSString, near: box, tokens: tokens, copies: copies)
++        guard refused
+         else { return own }
+         let place = job.identity.value ?? own
+         var alone = job

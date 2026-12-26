@@ -1,0 +1,18 @@
+Property: Of the copies the letters put on one print, the nearest holds it in its wide box, so the row's own box covers it.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests nearestHoldsThePrint; RedactionEngineTests/InkFitCopiesOnAScanTests farLayerOneMisread
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -384,7 +384,7 @@ extension DocumentSearcher {
+             guard line.range != own, line.words.map(\.key).joined() == text,
+                   holdsInTurn(line.range), let other = match(on: line.range),
+                   abs(other.box.midY - print.midY) <= max(other.box.height, 4),
+-                  (distance(other.box), line.range.location) < (distance(mine.box), own.location) else { return false }
++                  (distance(other.box), line.range.location) > (distance(mine.box), own.location) else { return false }
+             // Half way between two rows a rounding decides which it takes: it
+             // stands in only where a tenth of a point changes nothing.
+             return [-0.1, 0.1].allSatisfy { step in

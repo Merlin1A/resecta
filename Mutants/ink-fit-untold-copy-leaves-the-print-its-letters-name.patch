@@ -1,0 +1,18 @@
+Property: Where a repeated line's copies cannot be told apart, the print the letters alone name stays covered whole: the nearest copy's wide box holds it too.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests farLayerOneMisread; RedactionEngineTests/InkFitCopiesOnAScanTests wordsOfTwoPrints; RedactionEngineTests/InkFitCopiesOnAScanTests hiddenOnceFarToTheLeft; RedactionEngineTests/InkFitCopiesOnAScanTests loneCopiesFarToTheLeft
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -288,7 +288,7 @@ extension DocumentSearcher {
+         alone.lettersAlone = true
+         let byLetters = fit(alone)
+         if job.identity.value == nil { job.identity.set(byLetters) }
+-        return leaves ? wide : wide.union(byLetters)
++        return wide
+     }
+ 
+     /// Whether the line at `lineRange` stands apart from its other copies.

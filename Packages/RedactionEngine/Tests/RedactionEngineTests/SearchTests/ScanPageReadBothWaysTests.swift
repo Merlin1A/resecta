@@ -138,8 +138,11 @@ struct ScanPageReadBothWaysTests {
             categories: Bool.random(using: &random) ? Set(PIICategory.allCases) : Set(PIICategory.allCases).subtracting([.name]))
     }
 
-    /// A page read both ways, a scanned one and a typed one in turn.
-    @Test("On random pages every match that clears its cutoff lies in a listed box", arguments: [1, 2, 3, 4])
+    /// A page read both ways, a scanned one and a typed one in turn. On three
+    /// pages of set 25 an address begins with words that only 1.4.0's whole
+    /// block covers. Sets 1 to 4 have no such page since a street line is
+    /// kept whole, so without set 25 a missing block would go unseen here.
+    @Test("On random pages every match that clears its cutoff lies in a listed box", arguments: [1, 2, 3, 4, 25])
     func randomPages(seed: UInt64) async throws {
         var random = OptionalSpaceMatchTests.Seeded(state: seed), matches = 0, beside = 0
         for number in 0..<90 {

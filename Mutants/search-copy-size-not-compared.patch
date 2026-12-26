@@ -1,0 +1,20 @@
+Property: A page of the copy with another size than the open document's page is not read: a box stored as a share of one would lie elsewhere on the other.
+Area: search (the copy of the document)
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'ShownPageCopyTests'
+Must go red: RedactionEngineTests/ShownPageCopyTests otherCropBoxIsNeverReadAsItStands
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/ShownPageCopy.swift
+@@ -77,8 +77,8 @@ public enum ShownPageCopy {
+     /// Whether a box stored as a share of one page lies at the same place on
+     /// the other, by the turn and the size of the two.
+     static func isShownAlike(_ page: PDFPage, _ own: PDFPage) -> Bool {
+-        guard ((page.rotation - own.rotation) % 360) == 0,
+-              isSameSize(page.bounds(for: .cropBox).size, own.bounds(for: .cropBox).size) else { return false }
++        // mutant: the turn alone is compared
++        return ((page.rotation - own.rotation) % 360) == 0
+         // The export sizes a page by PDFKit's box and draws it by CoreGraphics',
+         // so the size is asked in both. No file known today differs in this one alone.
+         return isSameSize(drawnSize(page.pageRef), drawnSize(own.pageRef))

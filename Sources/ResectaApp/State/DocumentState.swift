@@ -1,6 +1,5 @@
 import Foundation
 import PDFKit
-import PDFKitGuard
 import os
 import RedactionEngine
 
@@ -285,11 +284,13 @@ class DocumentState {
     // raises an Objective-C exception, which Swift cannot intercept, while
     // writing a document whose `/Info` dictionary holds an unreadable key
     // (a damaged or crafted file that opened and passed import); the guard
-    // turns that into the same nil.
-    nonisolated static func makeSearchCopy(of source: SendablePDFDocument) -> SendablePDFDocument? {
-        guard let data = RSGuardedDataRepresentation(source.document),
-              let copy = PDFDocument(data: data) else { return nil }
-        return SendablePDFDocument(copy)
+    // turns that into the same nil. The engine makes the copy and compares its
+    // pages with the open document's (`ShownPageCopy`); a copy that opens
+    // locked is compared once `unlock` has opened it.
+    nonisolated static func makeSearchCopy(
+        of source: SendablePDFDocument, unlock: (PDFDocument) -> Void = { _ in }
+    ) -> SendablePDFDocument? {
+        ShownPageCopy.copy(of: source, unlock: unlock)
     }
 
     /// Active pipeline task — stored for cancellation support.

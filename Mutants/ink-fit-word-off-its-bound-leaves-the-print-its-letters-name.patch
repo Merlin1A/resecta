@@ -1,0 +1,18 @@
+Property: The words of a copy that cannot be told, placed one by one farther along than such a word may lie, do not leave the bare wide box: the print the line's letters name stays covered whole.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesOnAScanTests hiddenOnceFarToTheLeft
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -360,7 +360,7 @@ extension DocumentSearcher {
+                 inkFitLogger.log("ink fit: the read word placed lies outside the drift bound; the box is the drift envelope")
+                 // The words of a copy that cannot be told, placed one by one:
+                 // its line's letters may still name that print (`wideBox`).
+-                return aligned || job.lettersAlone || job.countAlone ? job.envelope() : wideBox(of: job, box: box, tokens: tokens, layer: layer)
++                return job.envelope()
+             }
+         }
+         // One copy of a repeated line was told by its place among the others,

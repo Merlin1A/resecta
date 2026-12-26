@@ -1,0 +1,18 @@
+Property: A line the hidden text holds once and the page prints twice, a row apart, is not placed: which print is its own cannot be told, and the upper one was taken.
+Area: Search on a scan with hidden text, a line the page holds more than once
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter 'InkFitCopiesTests|InkFitCopiesOnAScanTests'
+Must go red: RedactionEngineTests/InkFitCopiesTests hiddenOncePrintedTwice; RedactionEngineTests/InkFitCopiesOnAScanTests hiddenOnTheLowerRowAlone
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitCopies.swift
+@@ -139,7 +139,7 @@ extension DocumentSearcher {
+         let read = readRows(near: .infinite, tokens: tokens).flatMap { row in
+             runs(of: text, in: row.map(\.key)).map { Array(row[$0]) }
+         }
+-        guard hidden.count > 1 || read.count > 1, let mine = hidden.firstIndex(where: { $0.start == start }) else {
++        guard hidden.count > 1, let mine = hidden.firstIndex(where: { $0.start == start }) else {
+             layer.keep([start: .once])
+             return .once
+         }

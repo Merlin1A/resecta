@@ -1,0 +1,144 @@
+# Judges stored faults (Mutants/<name>.patch) on one hosted Mac: one checkout,
+# one build folder, one started simulator, and Scripts/stored-faults.sh, which
+# plants the named faults one after the other. Each must turn a test red that
+# its "Must go red" line names; the script's header says what the answers mean
+# and when they count.
+#
+# Everything happens on the macos-26 runner with Xcode 26.6, which builds the
+# shipped app, on an iPhone 17 simulator of iOS 26.4.1. Building and running on
+# one machine is what makes the loop cheap: a fault rebuilds what it changes,
+# nothing is packed or handed over, and the job waits for a Mac once.
+# (ios27-suite.yml needs two machines, because the runner with iOS 27.2 has no
+# Xcode 26.6; it plants one fault a run.)
+#
+# Started by hand only, never by a push, a pull request or a timer, and not a
+# required check. A green run says that for every named fault a test of its
+# named suites failed; whether each test it names failed is read from the
+# logs. It says nothing about the commit beyond the suites that ran. Only
+# faults that are in Mutants/ at the ref can be named. The account runs at
+# most five macOS jobs at once (see sim-suite.yml): each run of this takes one.
+name: stored-faults
+
+on:
+  workflow_dispatch:
+    inputs:
+      scheme:
+        description: Test scheme whose suites judge the faults
+        type: choice
+        options: [RedactionEngine, ResectaApp]
+        default: RedactionEngine
+      faults:
+        description: Names in Mutants/ without .patch, separated by spaces (at most 30)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  XCODEGEN_VERSION: 2.45.3
+  XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  SCHEME: ${{ inputs.scheme }}
+  FAULTS: ${{ inputs.faults }}
+
+jobs:
+  stored-faults:
+    name: stored faults (${{ inputs.scheme }}, iOS 26.4.1)
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      TEST_BATCHED_STALL_SECS: '900'
+      # The suites sim-suite.yml leaves out on a hosted Mac, for the reasons
+      # it gives; the lists are kept the same. A fault that only such a suite
+      # catches is listed as not judged here.
+      TEST_BATCHED_EXCLUDE: ${{ inputs.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
+      # The rest of the job's time is for the first build, the last round of
+      # the commit itself and one round that hangs.
+      STORED_FAULTS_MINS: '100'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: XcodeGen (pinned release, digest-checked)
+        run: |
+          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  ${RUNNER_TEMP}/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "${RUNNER_TEMP}/xcodegen.zip" -d "${RUNNER_TEMP}/xcodegen"
+          echo "${RUNNER_TEMP}/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: The simulator (iPhone 17, iOS 26.4.1)
+        run: |
+          xcodebuild -version
+          udid=$(xcrun simctl list -j | python3 -c '
+          import json, sys
+          s = json.load(sys.stdin)
+          ids = [r["identifier"] for r in s["runtimes"] if r["version"] == "26.4.1" and r["isAvailable"]]
+          for i in ids:
+              for d in s["devices"].get(i, []):
+                  if d["name"] == "iPhone 17" and d["isAvailable"]:
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit("no iPhone 17 on iOS 26.4.1")
+          ')
+          {
+            echo "TEST_BATCHED_SIM_UDID=$udid"
+            echo "TEST_BATCHED_DD=${RUNNER_TEMP}/dd"
+          } >> "$GITHUB_ENV"
+
+      # Before the simulator starts: its first minutes load the machine, and
+      # the first build is the long one. Every later build reuses it.
+      - name: Build the tests
+        run: |
+          ./regenerate.sh
+          t0=$SECONDS
+          xcodebuild build-for-testing -scheme "$SCHEME" -destination "id=$TEST_BATCHED_SIM_UDID" \
+            -derivedDataPath "$TEST_BATCHED_DD" > "${RUNNER_TEMP}/build.log" 2>&1 \
+            || { /usr/bin/grep -m 20 -E 'error:' "${RUNNER_TEMP}/build.log" || true; tail -n 30 "${RUNNER_TEMP}/build.log"; exit 1; }
+          echo "build: $((SECONDS - t0)) s"
+
+      - name: Boot the simulator
+        timeout-minutes: 20
+        run: |
+          t0=$SECONDS
+          xcrun simctl boot "$TEST_BATCHED_SIM_UDID"
+          xcrun simctl bootstatus "$TEST_BATCHED_SIM_UDID" -b
+          echo "boot: $((SECONDS - t0)) s"
+
+      # The script checks each name: a file in Mutants/ at this commit.
+      - name: Judge the faults
+        run: |
+          read -ra names <<< "${FAULTS//$'\n'/ }"
+          Scripts/stored-faults.sh "$SCHEME" "${RUNNER_TEMP}/faults" "${names[@]}"
+
+      - name: Summary
+        if: always()
+        run: |
+          t="${RUNNER_TEMP}/faults/RESULTS.tsv"
+          {
+            echo "## stored faults ($SCHEME, iOS 26.4.1)"
+            echo
+            if [ -f "$t" ]; then
+              echo "RED: a test of the named suites failed, as it should. Whether each named test did is in the logs."
+              echo
+              awk -F'\t' '{ printf "| %s | %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5, $6 } NR == 1 { print "|---|---|---|---|---|---|" }' "$t"
+              if [ -f "${RUNNER_TEMP}/faults/STOPPED.txt" ]; then echo; cat "${RUNNER_TEMP}/faults/STOPPED.txt"; fi
+            else
+              echo "no fault was judged"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Text only: one folder a round, with its log, its suites and its verdict.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: stored-faults-logs-${{ inputs.scheme }}
+          path: ${{ runner.temp }}/faults
+          retention-days: 14
+          if-no-files-found: warn

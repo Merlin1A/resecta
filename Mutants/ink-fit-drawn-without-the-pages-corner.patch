@@ -1,0 +1,32 @@
+Property: On a scan under hidden text, a box is fitted to the print where the page shows it, also where the page is cut from a larger sheet and turned. Planted: the page the fit reads and measures is drawn with the cut's corner left out.
+Area: ink fit (Search and Scan), the drawing of the page
+Test command: cd Packages/RedactionEngine && DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer swift test --no-parallel --filter PageBoxCopyTests
+Must go red: RedactionEngineTests/PageBoxCopyTests fittedBoxIsOnItsPrint [a crop box inside a page that starts at -20,-30, turn 90]; RedactionEngineTests/PageBoxCopyTests fittedBoxIsOnItsPrint [a crop box inside a page that starts at -20,-30, turn 180]; RedactionEngineTests/PageBoxCopyTests fittedBoxIsOnItsPrint [a crop box inside a page that starts at -20,-30, turn 270]
+Apply in a scratch worktree with `git apply`; discard after.
+
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFit.swift
+@@ -724,6 +724,9 @@ extension DocumentSearcher {
+         if let frame, frame.turn != .upright { ctx.concatenate(frame.transform) }
+         ctx.concatenate(PageRasterizer.drawingTransform(
+             for: cgPage, box: .cropBox, rotation: rotation, targetRect: CGRect(origin: .zero, size: visual)))
++        // mutant: the page's own corner is left out of the drawing
++        let corner = cgPage.getBoxRect(.cropBox).origin
++        ctx.translateBy(x: corner.x, y: corner.y)
+         ctx.clip(to: cgPage.getBoxRect(.cropBox))
+         ctx.drawPDFPage(cgPage)
+         return ctx.makeImage()
+diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRender.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRender.swift
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRender.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+InkFitRender.swift
+@@ -71,6 +71,9 @@ extension DocumentSearcher {
+             if let frame, frame.turn != .upright { ctx.concatenate(frame.transform) }
+             ctx.concatenate(PageRasterizer.drawingTransform(
+                 for: cgPage, box: .cropBox, rotation: rotation, targetRect: CGRect(origin: .zero, size: visual)))
++            // mutant: the page's own corner is left out of the drawing
++            let corner = cgPage.getBoxRect(.cropBox).origin
++            ctx.translateBy(x: corner.x, y: corner.y)
+             ctx.clip(to: cgPage.getBoxRect(.cropBox))
+             ctx.drawPDFPage(cgPage)
+             return true

@@ -118,12 +118,17 @@ struct InkFitKeptReadingCheckTests {
         #expect(told.messages.isEmpty, "\(told.messages)")
     }
 
-    /// Both ways to a kept reading: the read before a search, and a fit.
+    /// Both ways to a kept reading: the read before a search, and a fit. The
+    /// page has a last line no other test's page has: the session is one for
+    /// the whole process and suites run side by side in it, so with the lines
+    /// of `InkFitPageIdentityTests` it could have the key of a page there.
     @Test("A page is looked at before it is read, and before it is fitted", arguments: ["read", "fit"])
     func bothWaysLook(_ way: String) async throws {
         DocumentSearcher.startNewInkFitSession()
-        let document = try #require(PDFDocument(data: try Made.scanPDF(shifts: [0])))
+        let ownLine = "Reference 7716 \(way)"
+        let document = try #require(PDFDocument(data: try Made.scanPDF(shifts: [0], lines: Made.lines.prefix(2) + [(ownLine, 100, 640)])))
         let page = try #require(document.page(at: 0))
+        try #require(page.string?.contains(ownLine) == true, "the page's own line is in its text")
         let key = InkTokenCache.key(page: page, cgPage: try #require(page.pageRef), visual: page.bounds(for: .cropBox).size)
         try #require(!InkFitKeptReadingCheck.shared.knows(key), "the page is this test's own")
         if way == "read" {

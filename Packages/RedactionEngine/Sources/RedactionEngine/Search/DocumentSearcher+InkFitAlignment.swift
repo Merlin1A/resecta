@@ -27,8 +27,10 @@ extension DocumentSearcher {
     /// nearest to the box first; a longer token is cut to the word's share, a
     /// character wider each side, and its cut recorded for the glyph columns.
     /// The box may grow past a side only where the word reaches its token's
-    /// edge. Nil unless every word is placed.
-    nonisolated static func tokenBox(for text: String, near box: CGRect, tokens: [InkToken])
+    /// edge. Nil unless every word is placed. With the page's hidden text
+    /// (`layer`), nil too where it holds a word more often than it was read.
+    nonisolated static func tokenBox(for text: String, near box: CGRect, tokens: [InkToken],
+                                     layer: InkLayerText? = nil, layerBox: (Int) -> CGRect? = { _ in nil })
         -> (rect: CGRect, growLeft: Bool, growRight: Bool, whole: CGRect?, cuts: [InkCut])? {
         let words = text.split(whereSeparator: \.isWhitespace).map(alignmentKey).filter { !$0.isEmpty }
         guard !words.isEmpty else { return nil }
@@ -60,6 +62,9 @@ extension DocumentSearcher {
             // Two read words that could be this one, or a short word found
             // only inside a longer one: not placed (the fit falls back).
             guard let best, rivals == 0, best.exact || word.count > 3 else { return nil }
+            // Or a word the hidden text holds more often here than it was
+            // read: the one read may be another copy's.
+            if let layer, heldMoreThanRead(word, near: box, tokens: tokens, layer: layer, layerBox: layerBox) { return nil }
             placed.append((best.rect, best.token, best.lo, best.hi, best.exact))
         }
         let ordered = placed.sorted { $0.rect.minX < $1.rect.minX }
@@ -97,7 +102,9 @@ extension DocumentSearcher {
     /// aligned, letter by letter, with the read line on the box's band most
     /// like it; the match's letters land on the read tokens that hold them,
     /// each token cut to its share. A layer misplaced by a whole word along
-    /// its line still names the right letters. Nil when no read line is close.
+    /// its line still names the right letters. A line the page holds more than
+    /// once is aligned with its own print alone (`lineCopies`). Nil when no
+    /// read line is close, or when its own print cannot be told.
     nonisolated static func alignedBox(range: NSRange, pageText: NSString, near box: CGRect, tokens: [InkToken])
         -> (rect: CGRect, growLeft: Bool, growRight: Bool, whole: CGRect?, cuts: [InkCut])? {
         var model: InkLineModel?
@@ -119,11 +126,20 @@ extension DocumentSearcher {
         let matchText: Int
         let readTotal: Int
         let readBefore: Int
+        /// Whether the page holds the line more than once, so that its print was
+        /// told by its place among the copies (`lineCopies`), and where those
+        /// were read.
+        let repeats: Bool
+        let copies: [CGRect]
     }
 
-    /// `alignedBox`, and in `model` the line's drift it read.
+    /// `alignedBox`, and in `model` the line's drift it read. `layer` is the
+    /// page's hidden text (made from `pageText` when not given), `layerBox`
+    /// the place of its character at an index. With `lettersAlone` the line's
+    /// other copies are not looked at.
     nonisolated static func alignedBox(range: NSRange, pageText: NSString, near box: CGRect, tokens: [InkToken],
-                                       model: inout InkLineModel?)
+                                       layer: InkLayerText? = nil, layerBox: (Int) -> CGRect? = { _ in nil },
+                                       lettersAlone: Bool = false, model: inout InkLineModel?)
         -> (rect: CGRect, growLeft: Bool, growRight: Bool, whole: CGRect?, cuts: [InkCut])? {
         guard range.location >= 0, range.length > 0, NSMaxRange(range) <= pageText.length else { return nil }
         let lineRange = pageText.lineRange(for: range)
@@ -140,8 +156,15 @@ extension DocumentSearcher {
         // agree most with the layer's line is the one.
         let reach = max(box.height, 4)
         var lines: [Int: [InkToken]] = [:]
-        for token in tokens where abs(token.rect.midY - box.midY) <= reach { lines[token.line, default: []].append(token) }
+        var candidates = tokens, repeats = false, copies: [CGRect] = []
         var rows: [[InkToken]] = []
+        switch lettersAlone ? .once : lineCopies(at: lineRange, layer: layer ?? InkLayerText(pageText), tokens: tokens, layerBox: layerBox) {
+        case .once: break
+        case .own(let copy, let among): candidates = []; rows = [copy]; repeats = true; copies = among
+        case .apart(let around): candidates = around
+        case .unsure: return nil
+        }
+        for token in candidates where abs(token.rect.midY - box.midY) <= reach { lines[token.line, default: []].append(token) }
         for line in lines.values.sorted(by: { $0[0].rect.midY > $1[0].rect.midY }) {
             let mid = line.map(\.rect.midY).reduce(0, +) / CGFloat(line.count)
             let height = line.map(\.rect.height).max() ?? 0
@@ -222,7 +245,7 @@ extension DocumentSearcher {
             }
             model = InkLineModel(letters: letters, layerOccurrences: layerStarts,
                                  matchText: start < textIndex.count ? textIndex[start] : range.location,
-                                 readTotal: inRead.total, readBefore: inRead.before)
+                                 readTotal: inRead.total, readBefore: inRead.before, repeats: repeats, copies: copies)
         }
         var offset = 0
         var found: CGRect?

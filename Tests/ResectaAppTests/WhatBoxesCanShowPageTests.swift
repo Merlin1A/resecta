@@ -106,15 +106,14 @@ struct WhatBoxesCanShowPageTests {
         #expect(drawn[index + 1] == .paragraph(RedactionBoxesCopy.switchParagraph(measured: [])))
     }
 
-    @Test("What Checks Passed means is the small print on the results screen, with the language the checks read, then the Preview sentence")
+    @Test("What Checks Passed means is the small print on the results screen, then the Preview sentence")
     func checksPassed() throws {
         let drawn = try Self.drawn()
         let index = try #require(drawn.firstIndex(of: Self.heading("What Checks Passed means")))
         let sentences = ResultsScopeNote.checksPassedSentences(outputExists: true)
-        #expect(sentences.count == 3)
+        #expect(sentences.count == 4)
         let preview = "Look over the redacted PDF in Preview before you share it: the editor shows the original."
-        let language = "The checks that read the pages by text recognition are set for English only."
-        #expect(drawn[index + 1] == .paragraph((sentences.prefix(2) + [language] + sentences.dropFirst(2) + [preview]).joined(separator: " ")))
+        #expect(drawn[index + 1] == .paragraph((sentences + [preview]).joined(separator: " ")))
     }
 
     @Test("One line carries the lint's marker, and the page never draws it")

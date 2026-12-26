@@ -43,7 +43,16 @@ struct DragPlanTests {
         let document = try #require(PDFDocument(data: data))
         for (i, turn) in turns.enumerated() { document.page(at: i)?.rotation = turn }
         document.page(at: 4)?.setBounds(offsetCrop, for: .cropBox)
-        return document
+        // The app opens every document from a file, whose box PDFKit and
+        // CoreGraphics both read. A box set in memory reaches PDFKit alone on
+        // iOS 26, so the pages are written with their turns and box, and opened.
+        let opened = try #require(document.dataRepresentation().flatMap { PDFDocument(data: $0) })
+        try #require(opened.pageCount == turns.count)
+        for (i, turn) in turns.enumerated() {
+            try #require(opened.page(at: i)?.rotation == turn, "page \(i) keeps its turn")
+        }
+        try #require(opened.page(at: 4)?.bounds(for: .cropBox) == offsetCrop, "page 4 keeps its offset crop box")
+        return opened
     }
 
     static func hand(_ share: CGRect) -> RedactionRegion {
