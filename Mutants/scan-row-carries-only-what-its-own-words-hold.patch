@@ -1,0 +1,17 @@
+Property: A listed match carries the words of every match it took in, also of one that overlaps it only in part. Planted: it carries only what stands in its own words, so a date whose year an address starts on is looked for by no check.
+Area: Scan, a listed match's words
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanTakenInTests'; and DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/WordsUnderBoxesTests
+Must go red: RedactionEngineTests/ScanTakenInTests theAddressCarriesADateItOverlapsInPart; RedactionEngineTests/ScanTakenInTests whatOverlapsInPart; RedactionEngineTests/ScanTakenInTests asThePagePrintsIt; ResectaAppTests/WordsUnderBoxesTests aCopyOfADateOverlappedInPartIsNamed
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
+@@ -15,7 +15,7 @@
+     ) -> [PIIDetector.PIIMatch] {
+         guard row.range.length > 0 else { return [] }
+         let inside = matches.filter { match in
+-            match.range.length > 0 && Self.lies(match.range, in: row.range) && match.text != row.text
++            match.range.length > 0 && Self.lies(match.range, in: row.range) && match.text != row.text && row.text.contains(match.text)
+                 && AhoCorasick.isSearchableTerm(match.text)
+                 && !(match.kind == .name && Self.isOneWord(match.text) && row.text.contains(match.text))
+         }

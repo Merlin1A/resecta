@@ -113,6 +113,7 @@ extension RedactionState {
         addRegion(region, page: nudge.pageIndex, undoManager: undoManager, actionName: UndoName.addNearbyMatch)
         regionMetadata[region.id] = metadata
         appliedMatchAudit[region.id] = audit
+        putWords([region.id: WordsUnderBox.of(takenInBy: nudge, by: UUID())])
         pendingManualDrawNudge = nil
         return region
     }

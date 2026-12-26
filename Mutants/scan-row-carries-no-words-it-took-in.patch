@@ -1,0 +1,17 @@
+Property: A listed match carries the words of the matches it took in. Planted: it carries none, so a phone number inside an address's row is looked for by no check.
+Area: Scan, a listed match's words
+Test command: cd Packages/RedactionEngine && swift test --no-parallel --filter 'ScanTakenInTests'
+Must go red: RedactionEngineTests/ScanTakenInTests theAddressCarriesTheNumber; RedactionEngineTests/ScanTakenInTests whatIsTakenIn
+Apply in a scratch worktree with `git apply`; discard after.
+
+--- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
++++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+TakenIn.swift
+@@ -20,7 +20,7 @@
+                 && !(match.kind == .name && Self.isOneWord(match.text) && row.text.contains(match.text))
+         }
+         guard !inside.isEmpty else { return [] }
+-        return gateAndCompose(inside, pageText: pageText, reportsToSinks: false)
++        return []
+     }
+ 
+     /// What a row listed beside the rest may take in: of `matches`, those that

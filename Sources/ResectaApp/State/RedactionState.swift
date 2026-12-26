@@ -344,6 +344,8 @@ class RedactionState {
     // drop and restore entries in lockstep with the regions themselves.
     // Reset on clearAll() — never leaks across documents.
     var appliedMatchAudit: [UUID: MatchAuditSnapshot] = [:]
+    /// The words under each box that it was not placed for (`WordsUnderBox`), by its id.
+    var wordsUnderBoxes: [UUID: [WordsUnderBox]] = [:]
 
     /// The pages the person closed the fit notice on: every page holding a
     /// widened box when it was closed (`closeFitNotice()`). Never crosses
@@ -456,7 +458,7 @@ class RedactionState {
         pendingManualDrawNudge = nil
         regionPageIndex.removeAll()
         regionMetadata = [:]
-        appliedMatchAudit = [:] // holds matched text: never crosses documents
+        (appliedMatchAudit, wordsUnderBoxes) = ([:], [:]) // both hold matched text: never cross documents
         fitNoticeClosedPages = []
         // The kept plans describe the prior document's pages. Page versions
         // keep counting, so no later plan reads as made at an earlier one.
@@ -557,6 +559,7 @@ class RedactionState {
         // Snapshot existing rects per page so the overlap test can run
         // off-MainActor without re-entering actor state.
         let (existingRectsByPage, existingStripRectsByPage, besideByPage) = coveringRectsByPage(regions, audit: appliedMatchAudit)
+        let boxesByPage = coveringBoxesByPage(regions, audit: appliedMatchAudit)
         let appliedAt = Date()
         // The session's applied-search record, read on MainActor before
         // the detached prepare like the rects snapshot: it is stamped on
@@ -568,7 +571,7 @@ class RedactionState {
             prepareApply(
                 selected: selected,
                 existingRectsByPage: existingRectsByPage, existingStripRectsByPage: existingStripRectsByPage,
-                existingBesideByPage: besideByPage, appliedAt: appliedAt,
+                existingBesideByPage: besideByPage, existingBoxesByPage: boxesByPage, appliedAt: appliedAt,
                 searchRecord: searchRecord
             )
         }.value
@@ -585,11 +588,13 @@ class RedactionState {
             coveredResultIDs: prepared.coveredResultIDs
         )
         // A selection the regions already cover creates nothing, so it
-        // commits nothing: no version bump, no empty undo step. Its
-        // deselection facts still join the run's, as an apply's always do.
+        // commits no box: no version bump, no empty undo step. Its words go
+        // with the boxes that cover it, and its deselection facts still join
+        // the run's, as an apply's always do.
         guard prepared.appliedCount > 0 else {
             pendingRunDeselectionParts = runDeselectionParts(after: search, applying: selected)
-            noteCoveredSearch(searchRecord, selected: selected, covered: prepared.coveredResultIDs, at: appliedAt)
+            commitCoveredApply(prepared.wordsUnderBoxes, record: searchRecord, selected: selected,
+                               covered: prepared.coveredResultIDs, at: appliedAt)
             return outcome
         }
 
@@ -603,6 +608,7 @@ class RedactionState {
             createdRegions: prepared.createdRegions,
             createdMetadata: prepared.createdMetadata,
             createdAudit: prepared.createdAudit,
+            words: prepared.wordsUnderBoxes, apply: prepared.id,
             actionName: UndoName.mark(search.countingOccurrences(prepared.appliedCount, ids: prepared.appliedResultIDs)),
             runDeselectionParts: runDeselectionParts(after: search, applying: selected),
             undoManager: undoManager
@@ -635,8 +641,9 @@ class RedactionState {
     /// the mutation guard in `applyFindings` and the commit — the
     /// post-suspension re-check the bulk origin needs has no window
     /// here. As in the bulk origin, a covered result creates nothing,
-    /// so it commits nothing (no version bump, no empty undo step — an
-    /// inert apply must not signal a region mutation). One difference by
+    /// so it commits no box (no version bump, no empty undo step — it must
+    /// not signal a region mutation), only its words and its search
+    /// (`commitCoveredApply`). One difference by
     /// design: this is a PARTIAL commit — the remaining selections stay
     /// live work, which the dismiss rule reads from the rows (the
     /// entity-group rule).
@@ -648,11 +655,12 @@ class RedactionState {
         guard let result = search.results.first(where: { $0.id == id }) else { return nil }
 
         let (existingRectsByPage, existingStripRectsByPage, besideByPage) = coveringRectsByPage(regions, audit: appliedMatchAudit)
+        let pieces = search.pieces(of: result.id), appliedAt = Date(), searchRecord = search.appliedSearchRecord()
         let prepared = prepareApply(
-            selected: search.pieces(of: result.id),
+            selected: pieces,
             existingRectsByPage: existingRectsByPage, existingStripRectsByPage: existingStripRectsByPage,
-            existingBesideByPage: besideByPage, appliedAt: Date(),
-            searchRecord: search.appliedSearchRecord()
+            existingBesideByPage: besideByPage, existingBoxesByPage: coveringBoxesByPage(regions, audit: appliedMatchAudit),
+            appliedAt: appliedAt, searchRecord: searchRecord
         )
         let outcome = ApplyOutcome(
             applied: prepared.appliedCount,
@@ -660,14 +668,19 @@ class RedactionState {
             appliedResultIDs: prepared.appliedResultIDs,
             coveredResultIDs: prepared.coveredResultIDs
         )
-        guard prepared.appliedCount > 0 else { return outcome }
+        guard prepared.appliedCount > 0 else {
+            commitCoveredApply(prepared.wordsUnderBoxes, record: searchRecord, selected: pieces,
+                               covered: prepared.coveredResultIDs, at: appliedAt)
+            return outcome
+        }
 
         commitApply(
             createdRegions: prepared.createdRegions,
             createdMetadata: prepared.createdMetadata,
             createdAudit: prepared.createdAudit,
+            words: prepared.wordsUnderBoxes, apply: prepared.id,
             actionName: UndoName.mark(1),
-            runDeselectionParts: runDeselectionParts(after: search, applying: search.pieces(of: result.id)),
+            runDeselectionParts: runDeselectionParts(after: search, applying: pieces),
             undoManager: undoManager
         )
         return outcome

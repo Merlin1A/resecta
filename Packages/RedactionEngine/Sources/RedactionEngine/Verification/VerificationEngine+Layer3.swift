@@ -38,6 +38,8 @@ extension VerificationEngine {
         return LayerCopy(short: short, detail: manualRegionsWithoutTextDetail(count))
     }
 
+    static let termLimitSentence = "Sensitive term search exceeded size limit — results may be incomplete"
+
     /// Returns the row and the review term texts. The decoded-page hits and
     /// the EXIF WARN carry their 0-based page lists for the UI's tappable
     /// page chips; the structural raw-byte pass is document-level (nil). The
@@ -85,7 +87,7 @@ extension VerificationEngine {
         // If the automaton degraded due to pattern size limits,
         // report the limitation rather than silently passing.
         if automaton.isDegraded {
-            return (CheckRow(status: .warn("Sensitive term search exceeded size limit — results may be incomplete"),
+            return (CheckRow(status: .warn(Self.termLimitSentence),
                              pages: nil, couldNotVerify: true), nil)
         }
 
@@ -232,6 +234,10 @@ extension VerificationEngine {
             }
             if droppedTermCount > 0 {
                 out.append(UnverifiedCondition(sentence: shortTermTail(droppedTermCount), pages: []))
+            }
+            // The boxes' own words were searched; the added ones were not.
+            if termAutomaton.leavesOutAddedWords {
+                out.append(UnverifiedCondition(sentence: Self.termLimitSentence, pages: []))
             }
             return out
         }

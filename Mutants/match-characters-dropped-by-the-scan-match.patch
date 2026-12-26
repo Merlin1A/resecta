@@ -4,16 +4,14 @@ Test command: cd Packages/RedactionEngine && swift test --filter 'MatchCharacter
 Must go red: RedactionEngineTests/MatchCharactersTests "A match Scan reads from the text layer keeps its characters too"
 Apply in a scratch worktree with `git apply`; discard after.
 
-diff --git a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-index 6667b1043..9bfe4910a 100644
 --- a/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
 +++ b/Packages/RedactionEngine/Sources/RedactionEngine/Search/DocumentSearcher+PIIScan.swift
-@@ -142,7 +142,7 @@ extension DocumentSearcher {
+@@ -143,7 +143,7 @@
                          piiConfidence: match.confidence,
                          rationale: match.rationale,
                          matchRangeInSnippet: window.matchRange, textLayerRect: box.textLayerRect, inkFitDegraded: box.degraded
--                    ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded))
-+                    ).identified(by: box.identity).addedBeside(isAdded))
+-                    ).identified(by: box.identity).carrying(box.characters).addedBeside(isAdded)
++                    ).identified(by: box.identity).addedBeside(isAdded)
+                         .takingIn(Self.takenIn(inside, tails: tails)))
                      if isAdded { addedYielded += 1 } else { totalYielded += 1 }
  
-                     for tail in tails {
