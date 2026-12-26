@@ -137,7 +137,8 @@ struct ScanTakenInTests {
 
     private static func taken(_ matches: [Match], by row: Match, in pageText: String = text) async throws -> [String] {
         let searcher = DocumentSearcher()
-        await searcher.setThresholdVector(try #require(PresetThresholdBundle.loadFromEngineBundle().presets[.balanced]))
+        let balanced = try #require(PresetThresholdBundle.loadFromEngineBundle().presets[.balanced])
+        await searcher.setThresholdVector(balanced)
         return await searcher.matchesTakenIn(by: row, among: matches, pageText: pageText).map(\.text)
     }
 
