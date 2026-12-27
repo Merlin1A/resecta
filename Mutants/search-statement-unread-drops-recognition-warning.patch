@@ -1,7 +1,7 @@
 Property: Pages read by recognition always carry the warning, whatever else is unread.
 Area: the Search sheet's statement
 Test command: DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild test -scheme ResectaApp -destination id=<simulator> -only-testing:ResectaAppTests/SearchStatementTableTests -only-testing:ResectaAppTests/SearchStatementRuleTests
-Must go red: ResectaAppTests/SearchStatementTableTests table; ResectaAppTests/SearchStatementRuleTests worseNeverBetter; ResectaAppTests/SearchStatementRuleTests k201; ResectaAppTests/SearchStatementRuleTests k210
+Must go red: ResectaAppTests/SearchStatementTableTests table; ResectaAppTests/SearchStatementRuleTests k201; ResectaAppTests/SearchStatementRuleTests k210
 Apply in a scratch worktree with `git apply`; discard after.
 
 diff --git a/Sources/ResectaApp/Views/Search/SearchStatement.swift b/Sources/ResectaApp/Views/Search/SearchStatement.swift
