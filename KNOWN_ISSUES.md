@@ -934,6 +934,38 @@ A box placed by Search does not count the words beside it. A box made with Dupli
 
 ---
 
+### KI-103: When the Word Beside a Box Matches the Start or End of a Boxed Text, the Results Can Say Part of It Is Readable Although It Is Covered (Medium)
+**Affects:** Resecta 1.4.0 and 1.4.1, Verification (Text Recognition of Each Page), with boxes from Search or Scan. By the app's code it can happen beside a box you drew by hand too; that has not been tested. Earlier versions have not been tested.
+
+Do not skip "Needs Review", and do not delete a box or make it smaller to make the message go away. The same message is right when a box is too short. Only looking at the page tells the two apart.
+
+A box that is too short leaves the first or last letters of a word printed beside it. So the check looks at the words beside each box: in front of a box for the start of any text you boxed, and behind a box for the end of one. An ordinary word can have the same letters. The results then read "Needs Review" and say "Part of boxed text is readable beside its box.", although every word you boxed is covered. For example:
+
+| On the page | Boxed | What the check takes for a part |
+|---|---|---|
+| Letter sent to Martin in Boise | Martin | "in", the end of "Martin" |
+| Paid by Anderson and Marek today | Anderson, Marek | "and", the start of "Anderson" |
+| Call us at 1-800-555-0199 today, and an office at 1200 Main Street | 800-555-0199, 1200 Main Street | "1", the start of the address |
+
+The boxed text the message quotes can stand on another page than the one it names. The line at the top of the results says to keep editing and to use text search to redact that text. Here that does not help, because the text already has its box.
+
+In a test on the iOS 26.4.1 simulator, six short typed files like these brought the message, with the 1.4.0 code and with the code for 1.4.1. With one word or number changed in each so that no letters matched, as in "Martin at Boise", the same check passed all six. In all twelve, every boxed word was covered. The test read the result of the check, not the screen. The app's own sample shows the message too, when you tap Scan, Select All, Apply and then Redact: it quotes a text on page 3 that begins "In Case of Errors", because text recognition reads the "1" in front of a covered phone number as the letter "I". No iPhone was used, and iOS 27 and scanned pages were not tested. On an iPhone Scan can list names as well, so the results for the sample can differ.
+
+In the last example and in the sample, the "1-" in front of the phone number stays printed, because the box starts after it. If you want it covered too, cover the whole number as KI-78 describes.
+
+A box you drew by hand can bring the same message for another reason (KI-92).
+
+**Workaround:**
+
+1. Tap Preview Redacted Document on the results screen and go to the page the message names. Look at both ends of every box on that page, not only of a box over the text it quotes.
+2. If any part of a word or a number you meant to cover shows, that box is too short. Tap Keep Editing, make it larger, and redact again.
+3. If everything you meant to cover is covered, leave the boxes as they are. The message can still be there, so go by what you see on the page.
+4. Read the other lines of the results too. "Needs Review" can have more than one cause.
+
+**Fix:** Planned for a later version, after 1.4.1.
+
+---
+
 ### KI-93: When a Box You Drew Ends Before the End of a Name, the Checks Can Pass with One or Two Letters Left Printed (Medium)
 **Affects:** Resecta 1.4.0, Verification (Text Recognition of Each Page), for a box drawn by hand that leaves the last letters of a word outside it. Earlier versions have not been tested.
 
