@@ -297,8 +297,8 @@ Before 1.4.0, and still where the page's own lines cannot place a repeated addre
 A PDF font carries a table of how wide each of its letters is. In some damaged or unusual files, such as ones made by a broken converter, that table gives every letter in the font no width. What Resecta does then depends on the page:
 
 - **Every letter on the page has no width, and its words are drawn in one piece**, so their letters print on top of each other. Search and Scan match nothing on the page, and each says "Text recognition found no text on page 1, but the page may not be blank. Check it by eye." The words stay printed unless you cover them yourself.
-- **The letters of such a word are placed one by one, apart from each other.** Scan can flag nothing on the page and shows no notice. On the page tested, an e-mail address set this way among ordinary lines gave "No items flagged", and the address stayed printed. A word typed into Search and set the same way was found and covered.
-- **Such a word is drawn in one piece among ordinary lines.** Its letters print on top of each other at one spot. Search and Scan found it, and the export covered it.
+- **The letters of such a word are placed one by one, apart from each other.** Scan can flag nothing on the page and shows no notice. On the page tested, an e-mail address set this way among ordinary lines gave "No items flagged", and the address stayed printed. A word typed into Search and set the same way was found and covered. On another page made for a test, Search did not list an address set this way.
+- **Such a word is drawn in one piece among ordinary lines.** Its letters print on top of each other at one spot. Search and Scan found it. On one page tested the export covered it; on another, the match was listed with no box, and a match with no box is not covered.
 - **A phrase runs onto a second line set in such a font.** On the page tested, a typed search for a name ran onto such a line: its first line got a box, and the second line got none and stayed printed. For a match from a Text, Multi-term or Regex search, the Search Re-check then reads Failed: "1 match is only partly covered by its redaction box on page 1." A Scan match, or a match that runs across a page break, is not checked this way.
 
 **Workaround:** Where Resecta says "Check it by eye", or where Scan flags nothing on a page you can see holds something to remove, draw a box over it with Rectangle and export again. Before you share an export, open it and check that each word you meant to remove is covered.
@@ -365,7 +365,7 @@ A number printed with very wide spaces between its characters can be missed too,
 
 **Workaround:** Before you share an export, open the exported file and look at each number with hyphens that you meant to cover, such as a Social Security number. Where one is still printed, draw a box over it with Rectangle and export again.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: Text Recognition of Each Page will match a number it reads with one space after a hyphen, and the Search Re-check of a Text or Multi-term search will match one read with one space after a hyphen or on each side of it. The Detection Sweep will match a phone number read in one of these ways on iOS 26 too, by the same rule as on iOS 27 (KI-91); for a Social Security number, an ITIN and some EINs, planned for 1.4.2. It can still miss other numbers read this way, such as a card number or a date of birth. A number read with a space only before a hyphen, or printed with very wide spaces between its characters, can still be missed.
 
 ---
 
@@ -391,7 +391,7 @@ The second Scan lists the applied address again, unticked, because a box already
 
 **Workaround:** If this row reads Failed after you ran Scan a second time, open the exported file and look at the page it names. If each value you applied is covered, and the value still printed is one you left unticked on purpose, the export is as you meant it.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: where the second Scan lists the applied value again, the Search Re-check will no longer read Failed on such an export. Where the second Scan does not list that value, as when it runs at a lower Detection Sensitivity, the check can still read Failed on a correct export.
 
 ---
 
@@ -435,6 +435,8 @@ Scan can also miss an address whose state is written as an older abbreviation su
 No box is placed on an address Scan does not list, so it stays readable in the export. Verification does not report it: the Detection Sweep does not look for addresses.
 
 **Workaround:** Do not rely on Scan alone for addresses. Before you tap Redact, check that every address on each page has a box. Where one has none, search for its street or ZIP code, or draw a box with Rectangle over it. Check each such page in the preview before sharing.
+
+**Fix:** Planned in part for 1.4.1: Scan will list the addresses above that it leaves off, lists only in part, or lists on some launches only, because they are written in capitals, have a state's name in their city or street, write "D.C.", or have another five-digit number before the ZIP code. It can still miss an address whose state is written as an older abbreviation such as "Ill.", or does not fit its ZIP code, and it can still leave the unit and box number of a military address without a box. Where 1.4.0 left the whole address off, a street on a line of its own above the city can still be left without a box if Scan does not recognize it, such as "4741 Central".
 
 ---
 
@@ -519,7 +521,7 @@ This takes dozens of very thin boxes, drawn by hand while zoomed in, over a word
 
 **Workaround:** Cover a word with one box over the whole of it, not with several thin ones. Before you share, open the exported file and look at each box.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned in part for 1.4.1: on a page that also holds a box from that search, the Search Re-check will read the boxes over a match together, so it will report a match that several thin boxes cover only in part. On a page with no box from that search, every check can still pass.
 
 ---
 
@@ -534,7 +536,7 @@ The same page can be read differently on another version of iOS. On the iOS 26.4
 
 **Workaround:** On a scanned page, look at each number with hyphens before you tap Redact, and draw a box with Rectangle over any that has none. To help locate one, search for a part of it with no hyphen, such as its last four digits, then draw a box over the whole number. The box from such a search can cover only part of the number: in the tests on the Mac, "502" or "502-19" stayed printed beside it, and no check reported that. Before you share an export, open the exported file and look at each number you meant to cover.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned for 1.4.1 for a Text or Multi-term search, where text recognition reads one space after a hyphen or on each side of it, and for a phone number in Scan (KI-91). For a Social Security number, an ITIN and some EINs in Scan, planned for 1.4.2. Scan can still miss other numbers read this way, such as a card number or a date of birth. A number read with a space only before a hyphen can still be missed.
 
 ---
 
@@ -573,7 +575,7 @@ Verification does not always report it. On some of the exported pages, Text Reco
 
 **Workaround:** After you redact the matches of such a term, look at the words beside each box. If part of the term is still printed, search for that part, such as "John Smith", and redact each match. In the tests this covered all of it.
 
-**Fix:** Planned for 1.4.1.
+**Fix:** Planned for a later version, after 1.4.1.
 
 ---
 
@@ -588,7 +590,7 @@ These tests ran the 1.4.0 code on a Mac. On the iOS 26.4.1 simulator, Scan liste
 
 **Workaround:** Look at each line that holds a picture before you tap Redact, and draw a box with Rectangle over anything that has none. Or search for the item as it is printed, such as "04/12/1980", and redact the match. In the tests, Search listed the date in the picture and its box covered it, on its own and after Scan. After Scan and that search, every check passed. If the search does not list the one in the picture, the picture may be too small to be read (KI-13): draw a box over the item.
 
-**Fix:** In a test on a Mac with the code on `main`, which has not been released, the date on this line did not stay printed after Scan at any of the three settings, and every check passed. Scan listed the address four times, and two of those rows have a box over the whole line; if those two are left unticked, the date has no box. Scan still did not list the date itself. This has not been tested on the iOS simulator.
+**Fix:** Planned in part for 1.4.1. In tests with the code for 1.4.1, on a Mac and on the iOS 26.4.1 simulator, the date on this line did not stay printed after Scan at any of the three settings, and every check passed. Scan still did not list the date itself: it was covered only by an address row whose box runs over the whole line. The Mac listed two such rows and the simulator one; if they are left unticked, the date has no box. On the line with the Social Security number, Scan listed that number at all three settings. On the simulator, the name in "Patient Virginia Miller" still stayed printed at Conservative, and every check passed.
 
 ---
 
@@ -631,11 +633,11 @@ Before it searches, Resecta makes its own copy of the open document. On iOS 26 t
 ### KI-77: The App Can Freeze When You Go Back to Home from an Open Document (Low–Medium)
 **Affects:** Resecta 1.4.0, going back with Home from a document open in the editor. Resecta 1.3.1 closes a document in the same way; it did not freeze in 6 long runs.
 
-Going back with Home can leave the app frozen: taps do nothing. In tests on the iOS 26.4.1 simulator, a long run opened and closed four documents one after another, most in under three minutes. 1.4.0 froze in 5 of 28 long runs in which the test tool read the screen through accessibility, and in none of 5 with plain touches. It did not freeze in 8 short runs that closed one document just after the app was opened. A long run with VoiceOver on from the start has not been tested.
+Going back with Home can leave the app frozen: taps do nothing. In tests on the iOS 26.4.1 simulator, a long run opened and closed three or four documents one after another, most in under three minutes. 1.4.0 froze in 5 of 28 long runs in which the test tool read the screen through accessibility, and in none of 5 with plain touches. It did not freeze in 8 short runs that closed one document just after the app was opened. A long run with VoiceOver on from the start has not been tested.
 
 **Workaround:** Before you close a document, tap Redact and share or save the copy. Closing a document always clears it and its boxes from Resecta; the original file stays where it was. If the app stops responding, close it from the app switcher and open it again.
 
-**Fix:** A change on `main`, which has not been released, takes the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
+**Fix:** Planned for 1.4.1: the app will take the document off the screen after the update that closes it, not inside it. In 20 long runs on the same simulator, the app with this change did not freeze.
 
 ---
 
@@ -907,7 +909,7 @@ On a typed page, where the first line ends with the hyphen, a search can place b
 ---
 
 ### KI-92: When Other Words Stand Close to a Box You Drew, the Results Can Say to Adjust It Whether It Is Right or Too Short (Medium)
-**Affects:** Resecta 1.4.0, boxes drawn by hand on pages with their own text. Earlier versions have not been tested.
+**Affects:** Resecta 1.4.0 and 1.4.1, boxes drawn by hand on pages with their own text. Earlier versions have not been tested.
 
 Do not skip "Needs Review", and do not draw a box smaller to make it go away. The same message can appear for a box that is right and for one that is too short. Only looking at the page tells them apart, so follow the steps below before you share.
 
@@ -916,6 +918,8 @@ When you draw a box by hand, Resecta works out which words are under it, and the
 The results then say at the top, for example: Keep editing, then use text search to redact "by Maria Jensen in". Lower down they say "Part of boxed text is readable beside its box." That line, when you tap it, says "Adjust the box and redact again.", or "Adjust the boxes and redact again." when it names more than one text. The same words can also appear when a box really is too short, and then they are right. Look at the page first, by the steps below. If the box covers everything, leave it as it is: a box made smaller can leave part of a letter readable.
 
 One message can also hide another. If the word beside the box is a longer word, a name or a number, the results can say instead "Text matching what you boxed is still readable." and name that word. If it names something you meant to cover, take it as true: that word can still be read on the page. The check gives one of these two messages for the whole document, and this one comes first. In a test, a box on page 1 covered a name whole, with the word "Hospital" beside it, and a box on page 2 left the last three letters of another name printed. The results named "Hospital" and page 1, and said nothing about page 2. When page 2 was exported by itself, they did report it. So look at every box, not only at the one the results point to. A box that leaves only one or two letters printed may bring no message at all (KI-93).
+
+In 1.4.1, a word beside the box can also bring a message of its own if it holds letters that text recognition does not read, such as "Łukasz" or a name in Russian: "Could not look for some covered words: this check cannot read some of their letters. Look for them on the exported pages yourself." The same message is right when a box covers such a word, so look at the page first here too. This was tested on the iOS 26.4.1 simulator: a box over "Maria Jensen" ended 2 points before "Łukasz", and the results read "Some Checks Incomplete".
 
 In a test of the 1.4.0 code on the iOS 26.4.1 simulator, the name "Maria Jensen" stood between "by" and "in" in an English sentence, with a box over the whole name, in two typefaces and three sizes. Of 18 exports, 16 read "Needs Review", some with a little room at the sides of the name and some with none. With the name alone on its line, two more exports read "Checks Passed". The sentences quoted here are the ones the app's code gave in the tests; the screen itself was not looked at. What happens when a box covers part of the next word, or when the word beside the box is a name or a number, and what a box made with Duplicate does, are taken from the app's code and have not been tested. No iPhone was used, and iOS 27 was not tested.
 
@@ -931,6 +935,38 @@ A box that covers part of the next word can also read "Needs Review", because th
 When no part of anything you meant to cover shows on any page, and the results ask for nothing beyond the lines quoted above, these messages alone are no reason to change a box. There is one exception: if "Text matching what you boxed is still readable." names a word you meant to cover, do not share yet. Take it as true, look again on the pages it gives until you see that word, cover it and redact again.
 
 A box placed by Search does not count the words beside it. A box made with Duplicate counts them, as a drawn box does. For a name in a sentence, search first, and draw a box only over a copy Search did not list.
+
+---
+
+### KI-103: When the Word Beside a Box Matches the Start or End of a Boxed Text, the Results Can Say Part of It Is Readable Although It Is Covered (Medium)
+**Affects:** Resecta 1.4.0 and 1.4.1, Verification (Text Recognition of Each Page), with boxes from Search or Scan. By the app's code it can happen beside a box you drew by hand too; that has not been tested. Earlier versions have not been tested.
+
+Do not skip "Needs Review", and do not delete a box or make it smaller to make the message go away. The same message is right when a box is too short. Only looking at the page tells the two apart.
+
+A box that is too short leaves the first or last letters of a word printed beside it. So the check looks at the words beside each box: in front of a box for the start of any text you boxed, and behind a box for the end of one. An ordinary word can have the same letters. The results then read "Needs Review" and say "Part of boxed text is readable beside its box.", although every word you boxed is covered. For example:
+
+| On the page | Boxed | What the check takes for a part |
+|---|---|---|
+| Letter sent to Martin in Boise | Martin | "in", the end of "Martin" |
+| Paid by Anderson and Marek today | Anderson, Marek | "and", the start of "Anderson" |
+| Call us at 1-800-555-0199 today, and an office at 1200 Main Street | 800-555-0199, 1200 Main Street | "1", the start of the address |
+
+The boxed text the message quotes can stand on another page than the one it names. The line at the top of the results says to keep editing and to use text search to redact that text. Here that does not help, because the text already has its box.
+
+In a test on the iOS 26.4.1 simulator, six short typed files like these brought the message, with the 1.4.0 code and with the code for 1.4.1. With one word or number changed in each so that no letters matched, as in "Martin at Boise", the same check passed all six. In all twelve, every boxed word was covered. The test read the result of the check, not the screen. The app's own sample shows the message too, when you tap Scan, Select All, Apply and then Redact: it quotes a text on page 3 that begins "In Case of Errors", because text recognition reads the "1" in front of a covered phone number as the letter "I". No iPhone was used, and iOS 27 and scanned pages were not tested. On an iPhone Scan can list names as well, so the results for the sample can differ.
+
+In the last example and in the sample, the "1-" in front of the phone number stays printed, because the box starts after it. If you want it covered too, cover the whole number as KI-78 describes.
+
+A box you drew by hand can bring the same message for another reason (KI-92).
+
+**Workaround:**
+
+1. Tap Preview Redacted Document on the results screen and go to the page the message names. Look at both ends of every box on that page, not only of a box over the text it quotes.
+2. If any part of a word or a number you meant to cover shows, that box is too short. Tap Keep Editing, make it larger, and redact again.
+3. If everything you meant to cover is covered, leave the boxes as they are. The message can still be there, so go by what you see on the page.
+4. Read the other lines of the results too. "Needs Review" can have more than one cause.
+
+**Fix:** Planned for a later version, after 1.4.1.
 
 ---
 
