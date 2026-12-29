@@ -1,8 +1,13 @@
-# The simulator suites on iOS 27.2: the products are built with Xcode 26.6
+# The simulator suites on iOS 27.3: the products are built with Xcode 26.6
 # on a macos-26 runner, as the shipped app is, handed over, and run by
-# Scripts/test-batched.sh on an iPhone 17 simulator of iOS 27.2 on GitHub's
+# Scripts/test-batched.sh on an iPhone 17 simulator of iOS 27.3 on GitHub's
 # xcode-27 runner (the macos-26 image has iOS 26 simulators only). Both
 # machines check out to the same path, which the products carry.
+#
+# This copy of the workflow stands on a branch that is there to start runs
+# only and is not merged. The one on main runs iOS 27.2, which the runner
+# image brings along; the image of 2026-12-16 has Xcode 27.3 but no iOS 27.3
+# simulator, so this one downloads it when it is not there.
 #
 # Both schemes run every Monday and on release tags; a dispatch runs the
 # scheme it names, and only the suites it names when it names any. It never
@@ -119,20 +124,20 @@ jobs:
   suite:
     # The name says when the run was less than the whole scheme or was
     # planted, because it is what stands beside the commit.
-    name: iOS 27.2 (${{ matrix.scheme }}${{ inputs.suites && ', named suites' || '' }}${{ inputs.fault && ', planted fault' || '' }})
+    name: iOS 27.3 (${{ matrix.scheme }}${{ inputs.suites && ', named suites' || '' }}${{ inputs.fault && ', planted fault' || '' }})
     needs: build
     # One scheme's failed build does not keep the other's suites from
     # running; the failed one's job stops at the missing products.
     if: ${{ !cancelled() }}
     runs-on: xcode-27
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         scheme: ${{ inputs.scheme && fromJSON(format('["{0}"]', inputs.scheme)) || fromJSON('["RedactionEngine", "ResectaApp"]') }}
     env:
       SCHEME: ${{ matrix.scheme }}
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       TEST_BATCHED_ONLY: ${{ inputs.suites }}
       TEST_BATCHED_STALL_SECS: '900'
       # The suites sim-suite.yml leaves out on a hosted Mac, for the reasons
@@ -157,7 +162,46 @@ jobs:
           sw_vers
           xcodebuild -version
           sysctl -n hw.ncpu hw.memsize
+          df -h /
           xcrun simctl list runtimes
+
+      # The help text is printed so that the log shows the command's form in
+      # this Xcode. The progress goes to a file; its end is printed.
+      - name: Get the iOS 27.3 simulator if it is not there
+        timeout-minutes: 75
+        run: |
+          have() {
+            xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          for r in json.load(sys.stdin)["runtimes"]:
+              if r["identifier"].endswith(".iOS-27-3") and r.get("isAvailable"):
+                  print(r["name"], r["version"], r["buildversion"], r["identifier"])
+                  sys.exit(0)
+          sys.exit(1)
+          '
+          }
+          if have; then echo "on the image already"; exit 0; fi
+          { xcodebuild -help 2>&1 || true; } | /usr/bin/grep -i -A 3 -e '-downloadPlatform' || true
+          t0=$SECONDS
+          log="${RUNNER_TEMP}/download.log"
+          got=no
+          for try in 1 2; do
+            if xcodebuild -downloadPlatform iOS -buildVersion 27.3 > "$log" 2>&1; then got=yes; fi
+            tr '\r' '\n' < "$log" | tail -n 8
+            [ "$got" = yes ] && break
+            echo "download, try $try: failed after $((SECONDS - t0)) s"
+            sleep 30
+          done
+          [ "$got" = yes ] || { echo "the iOS 27.3 simulator could not be downloaded"; exit 1; }
+          echo "download: $((SECONDS - t0)) s"
+          for _ in $(seq 1 30); do
+            if have; then break; fi
+            sleep 10
+          done
+          xcrun simctl list runtimes
+          xcrun simctl runtime list
+          df -h /
+          have || { echo "downloaded, but simctl lists no usable iOS 27.3"; exit 1; }
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -176,18 +220,22 @@ jobs:
             echo "TEST_BATCHED_DD=${RUNNER_TEMP}/dd"
           } >> "$GITHUB_ENV"
 
-      - name: Boot an iPhone 17 on iOS 27.2
-        timeout-minutes: 20
+      # A runtime that was just downloaded may come without devices.
+      - name: Boot an iPhone 17 on iOS 27.3
+        timeout-minutes: 30
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           for runtime, devices in json.load(sys.stdin)["devices"].items():
               for d in devices:
-                  if runtime.endswith("iOS-27-2") and d["name"] == "iPhone 17":
+                  if runtime.endswith(".iOS-27-3") and d["name"] == "iPhone 17":
                       print(d["udid"])
                       sys.exit(0)
-          sys.exit("no iPhone 17 on iOS 27.2")
           ')
+          if [ -z "$udid" ]; then
+            udid=$(xcrun simctl create "iPhone 17" "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+            echo "made an iPhone 17 on iOS 27.3"
+          fi
           t0=$SECONDS
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
@@ -225,9 +273,17 @@ jobs:
               done
             fi
           fi
+          # Whether the downloaded simulator was still there at the end: a
+          # runtime that went away mid-run is the machine's fault, not a test's.
+          {
+            xcrun simctl list runtimes
+            xcrun simctl runtime list
+            xcrun simctl list devices | /usr/bin/grep -A 3 'iOS 27.3' || true
+          } > "$up/simulator-at-the-end.txt" 2>&1 || true
+          tail -n 3000 ~/Library/Logs/CoreSimulator/CoreSimulator.log > "$up/CoreSimulator-tail.log" 2>/dev/null || true
           du -sh "$up"
           {
-            echo "## iOS 27.2 ($SCHEME)"
+            echo "## iOS 27.3 ($SCHEME)"
             echo
             if [ -n "$FAULT" ]; then
               echo "**A stored fault was planted: \`$FAULT\`. This run is meant to be red and says nothing about the commit.**"
