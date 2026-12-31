@@ -66,7 +66,8 @@ boundary.
   checks (`VerificationLayer`) — text extraction, OCR of the rendered
   output, a byte-level string search, structure and metadata checks, then
   a re-run of the applied searches on the output and, for coverage, on
-  the original page, a
+  the original page, and of typed searches that listed no match on the
+  output, a
   sweep of the structured detectors (names and addresses are not swept),
   and a check of each box's fill in the stored page images.
 
