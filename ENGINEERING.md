@@ -76,7 +76,8 @@ Rasterization output gets eight layers, numbered here in the engine's order:
    end-of-file markers — the signature of an incremental update appended
    after redaction);
 5. metadata checks;
-6. a search re-check that re-runs each search you applied through the search
+6. a search re-check that re-runs each search you applied, and a typed search
+   that listed no match unless a term in it is very short, through the search
    engine itself against the output (OCR of the rendered pages in this mode)
    and reports what it observed per search, and re-runs each applied search
    and scan on the original page to fail a box that leaves part of its match
@@ -111,7 +112,11 @@ Details a reviewer should know exist:
   OCR did not read for the re-check or the sweep, layers that could not
   execute, and per-page fallbacks all reach the results screen as explicit
   lines or states, never folded into a pass. A page OCR reads as empty is the
-  exception: it counts as read (`KNOWN_ISSUES.md`, KI-57 and KI-89).
+  exception: it counts as read (`KNOWN_ISSUES.md`, KI-57 and KI-89), except in
+  the re-check of a search that listed no match, when the page shows print
+  outside its boxes. For a word with a letter it cannot read, or a Regex
+  search with an accented letter, that re-check says "Could not verify", even
+  if nothing in the file matches.
 - The verdict tiers are calibrated against alarm fatigue: conditions that are
   expected under the chosen mode read as passing checks with a detail line,
   a check that had nothing to check is listed under Nothing to check and
@@ -132,13 +137,13 @@ the product treats verification as a check on your review, not a substitute
 for it (`THREAT-MODEL.md`, parts 1 and 7). The search re-check
 and the detection sweep on image-only output are OCR-bounded the same way and
 say so in their rows. That is the standing posture everywhere: mechanism
-claims, not outcome promises. In 1.4.0 OCR is asked for English only, so a
-page in another script can go unread while every check passes, and no row
-says so (`KNOWN_ISSUES.md`, KI-89); and OCR can drop an accent that the
-comparison keeps (KI-90). On `main`, which has not been released, a check that
-was told of a word it cannot read says so and reads "Could not verify", but
-for the cases `VERIFICATION-SPEC.md` 2.3 names, and most words with an accent
-are looked for once more with the reading Search uses.
+claims, not outcome promises. OCR is asked for English only, so a
+page in another script can go unread while every check passes
+(`KNOWN_ISSUES.md`, KI-89); and OCR can drop an accent that the comparison
+keeps (KI-90). Since 1.4.1, a check that was told of a word it cannot read says
+so and reads "Could not verify", but for the cases `VERIFICATION-SPEC.md` 2.3
+names, and most words with an accent are looked for once more with the reading
+Search uses.
 
 ## 3. The classic fake-redaction failures are pinned by name
 
