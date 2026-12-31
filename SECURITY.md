@@ -12,6 +12,8 @@ The threat model this policy is written against — what the app protects, whom 
 | Earlier releases | Best effort |
 | Pre-release builds | No |
 
+Resecta 1.4.2 and later will require iOS 27. Version 1.4.1 is the last for iOS 26.
+
 When reproducing a report, please use the bundled sample document (Home → Try the Sample, `Resources/SampleDocument.pdf`) or the synthetic sample bank statement in the engine's test fixtures (`Packages/RedactionEngine/Tests/RedactionEngineTests/Fixtures/TestResources/sample-bank-statement.pdf`) rather than real personal documents — reports should never contain real PII.
 
 ## Verifying a release tag
