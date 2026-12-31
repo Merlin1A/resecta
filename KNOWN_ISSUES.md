@@ -1265,7 +1265,7 @@ All of this was tested with the 1.4.0 code on the iOS 26.4.1 simulator, on pages
 ---
 
 ### KI-97: After You Redact with Scan, the Checks Can Pass with Another Copy of a Covered Number or Name Left Printed (High)
-**Affects:** Resecta 1.4.0, Verification, when you redact what Scan lists. Whether the same happens with the matches of a Search has not been tested, nor have real scans and earlier versions.
+**Affects:** Resecta 1.4.0, and 1.4.1 in part (see the end of this entry), Verification, when you redact what Scan lists. Whether the same happens with the matches of a Search has not been tested, nor have real scans and earlier versions.
 
 After you redact, Text Recognition of Each Page looks on the exported pages for the words you covered, so that it can report another copy that is still printed. Two things can keep a covered number or name from that check:
 
@@ -1291,6 +1291,12 @@ If you have used Scan already, run the searches all the same: Search can list co
 In a test with a number on a typed page, with no Scan before it, a Text search listed both copies. One was left on purpose, and the checks reported it. The other steps have not been tested.
 
 **Fixed in 1.4.1 in part:** when you apply results, the checks now also look for the words of a result that gets no box of its own because another box already covers it, and for a number that Scan recognizes inside an address it lists, such as a phone or account number. With this change, the results for the three pages above read "Needs Review" and named the copy that was left. The change reports that copy; it does not cover it. You still have to do that yourself, and a copy that text recognition reads wrongly can still go unreported. If boxes already cover every result you ticked, from Search or from Scan, Apply still stays gray, and ticking them does not make the checks look for their words.
+
+**Still open in 1.4.1: a record number or license plate that Scan lists together with its label.** Scan lists "MRN: 51234567" as one result. The checks then look for "MRN: 51234567", not for the number by itself. A copy printed elsewhere without the label is not reported where Scan does not list it, and the results can read "Checks Passed". For the workaround above, type the number without its label.
+
+This was tested with the 1.4.1 code on the iOS 26.4.1 simulator, on three typed pages made for the test, once at each setting: the result was applied, and a copy without the label was left. For the lines "Hospital admission, MRN: 51234567" and "Vehicle stopped at the gate, License Plate: ABC 1234", the results read "Checks Passed" at Conservative, Balanced and Sensitive. Without a word such as "hospital" or "vehicle" near the label, Scan may list such a number at Sensitive only (KI-79). With a number of nine digits in the first line, the copy was reported at Balanced and Sensitive, because Scan also reads nine digits as a Social Security number, but not at Conservative. A Text search for the number without its label, applied with no Scan before it, made the checks report the copy on all three pages. The results were applied by the test's code, not by taps. Real documents, scans, an iPhone and iOS 27 were not tested.
+
+**Fix:** Planned for 1.4.2.
 
 ---
 
