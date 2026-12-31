@@ -1,8 +1,8 @@
-# The simulator suites on iOS 27.2: the products are built with Xcode 26.6
-# on a macos-26 runner, as the shipped app is, handed over, and run by
-# Scripts/test-batched.sh on an iPhone 17 simulator of iOS 27.2 on GitHub's
-# xcode-27 runner (the macos-26 image has iOS 26 simulators only). Both
-# machines check out to the same path, which the products carry.
+# The simulator suites on iOS 27.2: on this branch the products are built with
+# Xcode 27.2 too, on GitHub's xcode-27 runner, handed over, and run by
+# Scripts/test-batched.sh on an iPhone 17 simulator of iOS 27.2 on another
+# machine of the same kind. Both machines check out to the same path, which
+# the products carry.
 #
 # Both schemes run every Monday and on release tags; a dispatch runs the
 # scheme it names, and only the suites it names when it names any. It never
@@ -59,8 +59,8 @@ env:
 
 jobs:
   build:
-    name: build with Xcode 26.6 (${{ matrix.scheme }})
-    runs-on: macos-26
+    name: build with Xcode 27.2 (${{ matrix.scheme }})
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -68,7 +68,7 @@ jobs:
         scheme: ${{ inputs.scheme && fromJSON(format('["{0}"]', inputs.scheme)) || fromJSON('["RedactionEngine", "ResectaApp"]') }}
     env:
       SCHEME: ${{ matrix.scheme }}
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
