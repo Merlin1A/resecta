@@ -7,7 +7,7 @@ options:
   # degraded-detection banner (also fired on NER-asset absence) cover the
   # 26.0–26.3 gap. Do not raise the floor to 26.4.
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "27.0"
   createIntermediateGroups: true
   generateEmptyDirectories: true
 

@@ -97,7 +97,7 @@ let package = Package(
     // macOS is a TOOLING destination only (lets `swift test` run on Mac hosts);
     // the shipping product is iOS. Platform seams are conditional-compilation
     // only — the iOS compilation path is unchanged.
-    platforms: [.iOS(.v26), .macOS(.v15)],
+    platforms: [.iOS("27.0"), .macOS(.v15)],
     products: products,
     targets: targets
 )
