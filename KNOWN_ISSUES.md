@@ -5,6 +5,8 @@
 > When fixed, move to the **Fixed** section with the resolution and date.
 >
 > Open entries hold for the current App Store release (1.4.1). An entry whose "Affects" line begins with Resecta 1.4.0 was written and tested for that version. A line "Fixed in 1.4.1 …" in it says what 1.4.1 changes and what is left; an entry with no such line is still open in 1.4.1. An entry whose fix is on `main` but not yet released stays open until the release that carries the fix.
+>
+> Resecta 1.4.2 and later will require iOS 27. Version 1.4.1 is the last for iOS 26. Where an entry says a fix is planned for 1.4.2, that fix will need iOS 27.
 
 ---
 
