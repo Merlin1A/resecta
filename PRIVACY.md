@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** 2026-12-09
+**Effective date:** 2026-12-31
 
 Resecta is an on-device document-redaction app for iOS. This Privacy Policy
 describes how Resecta handles information. It is written to satisfy Apple's
@@ -96,7 +96,9 @@ workspace in the app's private container as the redaction run proceeds, and
 that workspace is removed when the session closes; if the app is interrupted
 before then, a sweep at the next launch and on each return to the foreground
 removes what the interrupted session left behind once it is more than an hour
-old. Nothing is retained by the app after that.
+old. Nothing is retained by the app after that. (In 1.4.0 and 1.4.1, a working
+copy of a document that Search or Scan has read, or text from it, can stay in
+the app's memory until the app is quit; see the known issues.)
 
 ## What an exported file contains
 
