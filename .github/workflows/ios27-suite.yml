@@ -136,8 +136,12 @@ jobs:
       TEST_BATCHED_ONLY: ${{ inputs.suites }}
       TEST_BATCHED_STALL_SECS: '900'
       # The suites sim-suite.yml leaves out on a hosted Mac, for the reasons
-      # it gives; the two lists are kept the same.
-      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests' }}
+      # it gives, and for the engine one more: NameModelWarmupTests asks the
+      # system's name model for names on iOS 27, and the iOS 27.2 simulator
+      # here has no name model, so that test is red whatever the code does.
+      # `swift test` on a Mac that has the model runs it. A change to
+      # either list is otherwise made to both.
+      TEST_BATCHED_EXCLUDE: ${{ matrix.scheme == 'ResectaApp' && 'PipelineCoordinatorSecurityTests PageParallelRasterizationTests' || 'PacketOCRQualityRoleTests SearchRecheckOCRTests SearchRecheckParallelismTests OCREngineTests OCRCacheCoherenceTests PageImageInkFitTests PageImageInkFitStallTests InkFitBusyPoolTests FirstEditStartTests BoxFillOwnRecordTests BoxFillRowTests InkFitBandTests DocumentSearcherContentionTests NameModelWarmupTests' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
