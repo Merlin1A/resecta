@@ -1,9 +1,11 @@
 # The batched simulator suites (Scripts/test-batched.sh <scheme>) on a
-# hosted macos-26 runner: build once, then serial suite-level batches on
-# an iPhone 17 simulator under a watchdog, perf suites alone and
-# report-only. Both schemes run every Monday and on release tags, one job
-# each; a dispatch runs the scheme it names; ResectaApp alone runs on every
-# pull request to main as a required check (about forty-five minutes).
+# hosted Mac: build once, then serial suite-level batches on an iPhone 17
+# simulator under a watchdog, perf suites alone and report-only. ResectaApp
+# is built with Xcode 27.2 and runs on iOS 27.2, on GitHub's xcode-27
+# runner; RedactionEngine is built with Xcode 26.6 and runs on iOS 26, on
+# the macos-26 runner. Both schemes run every Monday and on release tags,
+# one job each; a dispatch runs the scheme it names; ResectaApp alone runs
+# on every pull request to main as a required check.
 # A pull request that changes only documents (Scripts/docs-only-change.sh:
 # Markdown at the root other than EULA.md and PRIVACY.md, and the release
 # records in RELEASES/) runs the same job, under the same check name, on a
@@ -74,10 +76,6 @@ defaults:
 env:
   XCODEGEN_VERSION: 2.45.3
   XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
-  # The toolchain by name, the same as ci.yml's: an image update moves
-  # neither the compiler nor, with the choice of simulator below, the
-  # system under the required check.
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   # On a pull request: whether it changes only documents, by the base
@@ -119,7 +117,7 @@ jobs:
     # empty and the suite runs on macOS.
     needs: changes
     if: ${{ !cancelled() }}
-    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || 'macos-26' }}
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-24.04' || matrix.scheme == 'ResectaApp' && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -128,6 +126,12 @@ jobs:
     env:
       SCHEME: ${{ matrix.scheme }}
       DOCS_ONLY: ${{ needs.changes.outputs.docs_only == 'true' }}
+      # The toolchain by name, for the app the same as ci.yml's: an image
+      # update moves neither the compiler nor, with the choice of simulator
+      # below, the system under the required check.
+      DEVELOPER_DIR: ${{ matrix.scheme == 'ResectaApp' && '/Applications/Xcode_27.2.app/Contents/Developer' || '/Applications/Xcode_26.6.app/Contents/Developer' }}
+      # The simulator's system: 27.2 and no other, or the newest iOS 26.
+      SIM_SYSTEM: ${{ matrix.scheme == 'ResectaApp' && '27.2' || '26' }}
       # Seconds of no output before the batched runner kills an invocation
       # (the local default is 180). See the header.
       TEST_BATCHED_STALL_SECS: '900'
@@ -239,15 +243,15 @@ jobs:
         if: env.DOCS_ONLY != 'true'
         run: ./regenerate.sh
 
-      - name: iOS 26 simulator runtime
+      - name: Simulator runtime
         if: env.DOCS_ONLY != 'true'
         run: |
           xcodebuild -version
           xcrun simctl list runtimes
-          if xcrun simctl list runtimes | /usr/bin/grep -q 'iOS 26'; then
-            echo "iOS 26 runtime present; no download"
+          if xcrun simctl list runtimes | /usr/bin/grep -qF "iOS ${SIM_SYSTEM}"; then
+            echo "iOS ${SIM_SYSTEM} runtime present; no download"
           else
-            echo "no iOS 26 runtime on this image; downloading"
+            echo "no iOS ${SIM_SYSTEM} runtime on this image; downloading"
             t0=$SECONDS
             xcodebuild -downloadPlatform iOS
             echo "runtime download: $((SECONDS - t0)) s"
@@ -260,18 +264,19 @@ jobs:
       # invocation and erases the device; boot once here and wait for it.
       # The runner does not resolve simulators by name: the id found here is
       # exported as TEST_BATCHED_SIM_UDID (the job fails when none exists).
-      # Only an iOS 26 simulator is taken, the newest one: a newer system on
-      # the image is not what this check has been judged on.
+      # Only a simulator of SIM_SYSTEM is taken, the newest one that fits:
+      # another system on the image is not what this check has been judged on.
       - name: Boot the simulator
         if: env.DOCS_ONLY != 'true'
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c '
-          import json, re, sys
+          import json, os, re, sys
+          want = tuple(int(n) for n in os.environ["SIM_SYSTEM"].split("."))
           best = None
           for runtime, devs in json.load(sys.stdin)["devices"].items():
               m = re.search(r"iOS-(\d+)-(\d+)$", runtime)
               ver = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
-              if ver[0] != 26:
+              if ver[:len(want)] != want:
                   continue
               for d in devs:
                   if d["name"] != "iPhone 17":
@@ -279,7 +284,7 @@ jobs:
                   if best is None or ver > best[0]:
                       best = (ver, d["udid"], runtime)
           if best is None:
-              sys.exit("no iPhone 17 simulator of iOS 26")
+              sys.exit("no iPhone 17 simulator of iOS " + os.environ["SIM_SYSTEM"])
           print(best[1])
           ')
           echo "booting $udid"

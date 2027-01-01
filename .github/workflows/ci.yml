@@ -10,8 +10,8 @@
 # bundle are built without running them. The scripts run
 # from the base branch's copies, so a change cannot edit a lint script it is
 # gated by (an edit to this workflow is itself reviewed in the pull
-# request); the change's own copies run once more, report-only. About twenty
-# minutes on a hosted macos-26 runner, most of it the three compiles. A
+# request); the change's own copies run once more, report-only. It runs on
+# GitHub's xcode-27 runner, most of its time the three compiles. A
 # pull request that changes only documents (Scripts/docs-only-change.sh:
 # Markdown at the root other than EULA.md and PRIVACY.md, which the app
 # bundles, and the release records in RELEASES/) skips the three compiles,
@@ -40,14 +40,14 @@ defaults:
 env:
   XCODEGEN_VERSION: 2.45.3
   XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
-  # The toolchain is selected by name (the 1.2.0 archive's), not left to the
-  # image's default, so an image update does not move the compiler under
-  # the gate; the summary prints the version that ran.
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  # The toolchain is selected by name, not left to the image's default, so
+  # an image update does not move the compiler under the gate; the summary
+  # prints the version that ran.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
   pr-gate:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
