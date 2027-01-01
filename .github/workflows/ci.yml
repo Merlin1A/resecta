@@ -24,7 +24,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, toolchain/built-with-xcode-27-2-trial]
 
 permissions:
   contents: read
